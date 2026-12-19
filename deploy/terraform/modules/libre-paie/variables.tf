@@ -94,7 +94,7 @@ variable "min_replicas" {
 }
 
 variable "max_replicas" {
-  description = "Réplicas maximum (1 à 5)."
+  description = "Réplicas maximum (1 à 5). Exactement 1 avec `oidc` (précondition) : les sessions et la clé des flux de connexion vivent en mémoire du processus, tant qu'elles ne sont pas en base."
   type        = number
   default     = 1
 

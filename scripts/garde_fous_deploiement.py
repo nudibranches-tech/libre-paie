@@ -6,6 +6,8 @@ Le module `deploy/terraform/modules/libre-paie` doit, par construction :
     conteneur) ;
   - refuser `deploy_app = true` tant que `oidc` est nul (précondition sur le conteneur ; `oidc`
     nul par défaut) ;
+  - refuser plus d'un réplica avec `oidc` (précondition sur le conteneur) : sessions et clé des
+    flux de connexion vivent en mémoire du processus ;
   - ne pas exposer à Internet par défaut (`expose_to_internet` faux par défaut).
 Les environnements du dépôt gardent `deploy_app` faux et `oidc` nul par défaut : l'opérateur les
 règle hors du dépôt. Aucun fichier de `deploy/` ne lance l'ancien mode
@@ -67,6 +69,13 @@ def controler(variables: str, main: str, autres: dict[str, str]) -> list[str]:
             reste = reste[reste.find("precondition") + len("precondition") + len(p) :]
         if not any(re.search(r"^\s*condition\s*=\s*var\.oidc\s*!=\s*null\s*$", p, re.M) for p in preconditions):
             erreurs.append("hyperfluid_container_app.app : précondition `condition = var.oidc != null` absente")
+        if not any(
+            re.search(r"^\s*condition\s*=\s*var\.oidc\s*==\s*null\s*\|\|\s*var\.max_replicas\s*==\s*1\s*$", p, re.M)
+            for p in preconditions
+        ):
+            erreurs.append(
+                "hyperfluid_container_app.app : précondition `condition = var.oidc == null || var.max_replicas == 1` absente"
+            )
     for chemin, texte in autres.items():
         if chemin.startswith("deploy/terraform/envs/") and chemin.endswith("variables.tf"):
             for nom, attendu in (("deploy_app", "false"), ("oidc", "null")):

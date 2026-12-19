@@ -38,6 +38,16 @@ mutations = {
         main.replace("condition     = var.oidc != null", "condition     = true"),
         {},
     ),
+    "précondition d'un seul réplica retirée": (
+        variables,
+        main.replace("condition     = var.oidc == null || var.max_replicas == 1", "condition     = true"),
+        {},
+    ),
+    "précondition d'un seul réplica affaiblie": (
+        variables,
+        main.replace("var.oidc == null || var.max_replicas == 1", "var.oidc == null || var.max_replicas <= 5"),
+        {},
+    ),
     "oidc fourni par défaut dans le module": (
         variables.replace("  default = null\n", '  default = { url_publique = "https://x" }\n', 1),
         main,

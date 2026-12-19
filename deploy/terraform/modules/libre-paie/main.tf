@@ -289,6 +289,10 @@ resource "hyperfluid_container_app" "app" {
       error_message = "deploy_app exige oidc : le serveur libre-paie refuse de s'exposer sans authentification OIDC."
     }
     precondition {
+      condition     = var.oidc == null || var.max_replicas == 1
+      error_message = "Avec oidc, max_replicas doit valoir 1 : les sessions et la clé des flux de connexion vivent en mémoire du processus. Sur un autre réplica, un retour de connexion échoue et une déconnexion ne ferme pas la session."
+    }
+    precondition {
       condition     = var.min_replicas <= var.max_replicas
       error_message = "min_replicas ne peut pas dépasser max_replicas."
     }
