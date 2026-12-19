@@ -69,14 +69,22 @@ impl Kek {
     /// ou des autres est refusé.
     ///
     /// Le chemin n'est résolu qu'une fois : le type et le mode sont lus sur le descripteur
-    /// ouvert, celui-là même qui est lu ensuite. La lecture est bornée à
-    /// 66 octets : un fichier de plus de 65 octets est refusé sans être lu
-    /// en entier.
+    /// ouvert, celui-là même qui est lu ensuite. Sous Unix, l'ouverture est non bloquante
+    /// (`O_NONBLOCK`) : un FIFO, même sans écrivain, est refusé par le contrôle du type au lieu
+    /// de bloquer le démarrage. La lecture est bornée à 66 octets : un fichier de plus de
+    /// 65 octets est refusé sans être lu en entier.
     ///
     /// # Errors
     /// Fichier illisible, trop ouvert ou mal formé.
     pub fn depuis_fichier(chemin: &Path) -> Resultat<Self> {
-        let mut fichier = std::fs::File::open(chemin).context(KekIllisibleSnafu)?;
+        let mut options = std::fs::OpenOptions::new();
+        options.read(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.custom_flags(libc::O_NONBLOCK);
+        }
+        let mut fichier = options.open(chemin).context(KekIllisibleSnafu)?;
         let meta = fichier.metadata().context(KekIllisibleSnafu)?;
         ensure!(meta.is_file(), crate::erreur::KekNonFichierSnafu);
         #[cfg(unix)]
@@ -438,6 +446,41 @@ mod tests {
             std::fs::metadata(&valide).unwrap().len(),
             TAILLE_FICHIER_KEK as u64
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn sec_kek_fifo_refuse_sans_blocage() {
+        let rep = fichier_kek("fifo", 0o600);
+        let rep = rep.parent().unwrap().to_path_buf();
+        let fifo = rep.join("fifo");
+        let _ = std::fs::remove_file(&fifo);
+        let cree = std::process::Command::new("mkfifo")
+            .arg("-m")
+            .arg("600")
+            .arg(&fifo)
+            .status()
+            .unwrap();
+        assert!(cree.success());
+        let lien = rep.join("lien-fifo");
+        let _ = std::fs::remove_file(&lien);
+        std::os::unix::fs::symlink(&fifo, &lien).unwrap();
+        for chemin in [fifo, lien] {
+            // Sans écrivain, une ouverture bloquante ne rendrait jamais la main : l'appel se fait
+            // dans un fil, attendu au plus quelques secondes.
+            let (envoi, reception) = std::sync::mpsc::channel();
+            let c = chemin.clone();
+            std::thread::spawn(move || {
+                let _ = envoi.send(Kek::depuis_fichier(&c));
+            });
+            let r = reception
+                .recv_timeout(std::time::Duration::from_secs(5))
+                .unwrap_or_else(|_| panic!("ouverture bloquée sur le FIFO {chemin:?}"));
+            assert!(
+                matches!(r, Err(crate::ErreurStockage::KekNonFichier)),
+                "{chemin:?} : {r:?}"
+            );
+        }
     }
 
     #[test]

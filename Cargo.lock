@@ -1221,6 +1221,7 @@ version = "0.1.0"
 dependencies = [
  "aes-gcm",
  "getrandom 0.4.4",
+ "libc",
  "paie-referentiel",
  "paie-types",
  "serde",
