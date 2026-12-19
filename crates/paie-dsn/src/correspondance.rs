@@ -246,8 +246,9 @@ pub struct EntreePas {
     /// et lui seul.
     #[serde(default)]
     pub identifiant_requis: bool,
-    /// Natures de contrat (S21.G00.40.007) admises avec ce type de taux, en liste fermée ; absente,
-    /// toutes le sont. Une autre nature refuse la DSN.
+    /// Natures de contrat (S21.G00.40.007) admises avec ce type de taux, en liste fermée. Une
+    /// autre nature refuse la DSN. Obligatoire, au chargement, pour tout type de taux sans
+    /// identifiant (barème) ; absente pour un type à identifiant, toutes les natures sont admises.
     #[serde(default)]
     pub natures_contrat: Option<Vec<String>>,
     /// Statut.
@@ -270,6 +271,24 @@ pub struct EntreeVersement {
     /// impôt (élément que la définition ne place pas) ou si le net à payer n'est pas ce net moins
     /// le prélèvement à la source (versement non soumis, autre retenue).
     pub net_verse: Vec<String>,
+    /// Statut.
+    pub statut: Statut,
+    /// Confiance.
+    pub confiance: Confiance,
+    /// Sources.
+    pub sources: Vec<String>,
+    /// Note.
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+/// Règles de cohérence du contrat (S21.G00.40).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EntreeContrat {
+    /// Natures de contrat (S21.G00.40.007) à durée indéterminée : un contrat marqué court (deux
+    /// mois au plus) avec l'une d'elles est une entrée contradictoire, refusée.
+    pub natures_sans_terme: Vec<String>,
     /// Statut.
     pub statut: Statut,
     /// Confiance.
@@ -393,6 +412,8 @@ pub struct Correspondance {
     pub urssaf: EntreeUrssaf,
     /// Versement individu (S21.G00.50).
     pub versement: EntreeVersement,
+    /// Cohérence du contrat (S21.G00.40).
+    pub contrat: EntreeContrat,
     /// Ventilations déclaratives.
     #[serde(rename = "ventilation", default)]
     pub ventilations: Vec<Ventilation>,
@@ -921,6 +942,7 @@ impl Correspondance {
         source_connue(&c.envoi.sources, "envoi")?;
         source_connue(&c.urssaf.sources, "urssaf")?;
         source_connue(&c.versement.sources, "versement")?;
+        source_connue(&c.contrat.sources, "contrat")?;
         ensure!(
             !c.versement.net_verse.is_empty(),
             TableSnafu {
@@ -937,6 +959,20 @@ impl Correspondance {
                     }
                 );
             }
+        }
+        ensure!(
+            !c.contrat.natures_sans_terme.is_empty(),
+            TableSnafu {
+                motif: "contrat : aucune nature sans terme".to_owned()
+            }
+        );
+        for n in &c.contrat.natures_sans_terme {
+            ensure!(
+                enumeration("S21.G00.40.007", n),
+                TableSnafu {
+                    motif: format!("contrat : nature {n} hors énumération")
+                }
+            );
         }
         ensure!(
             enumeration("S10.G00.00.005", &c.envoi.code_essai)
@@ -1070,6 +1106,15 @@ impl Correspondance {
                 enumeration("S21.G00.50.007", &p.code),
                 TableSnafu {
                     motif: format!("type de taux PAS {} hors énumération", p.code)
+                }
+            );
+            ensure!(
+                p.identifiant_requis || p.natures_contrat.as_ref().is_some_and(|n| !n.is_empty()),
+                TableSnafu {
+                    motif: format!(
+                        "type de taux PAS {} sans identifiant : liste natures_contrat obligatoire",
+                        p.code
+                    )
                 }
             );
             for n in p.natures_contrat.iter().flatten() {

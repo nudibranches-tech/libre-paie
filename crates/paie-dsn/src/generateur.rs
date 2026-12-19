@@ -945,6 +945,22 @@ impl Generation<'_> {
             });
         }
 
+        // Contrat marqué court (deux mois au plus) d'une nature à durée indéterminée : entrée
+        // contradictoire, refusée quel que soit le type de taux PAS.
+        if p.entrees().contrat.contrat_court_premiers_mois
+            && self
+                .table
+                .contrat
+                .natures_sans_terme
+                .contains(&s.contrat.nature)
+        {
+            return Err(refus(format!(
+                "contrat marqué court avec la nature {} (durée indéterminée) : entrée \
+                 contradictoire",
+                s.contrat.nature
+            )));
+        }
+
         // Montant net versé (S21.G00.50.004).
         noter_statut(
             &mut self.avertissements,

@@ -434,7 +434,9 @@ fn dsn_generation_contrat_court_au_bareme_refuse() {
         },
     )];
     assert_eq!(court[0].bulletin().pas.type_taux, "non_personnalise");
-    let refus = generer(&norme, &table, &r, &entree(&court), &court);
+    let mut court_cdd = entree(&court);
+    court_cdd.salaries[0].contrat.nature = "02".to_owned();
+    let refus = generer(&norme, &table, &r, &court_cdd, &court);
     assert!(
         matches!(&refus, Err(ErreurGeneration::NonDeclarable { motif, .. }) if motif.contains("S21.G00.50.008")),
         "{refus:?}"
@@ -554,6 +556,50 @@ fn dsn_net_verse_versement_non_soumis_ou_autre_retenue_refuse() {
             "{quoi} : {refus:?}"
         );
     }
+}
+
+/// Un contrat marqué court (deux mois au plus) avec une nature à durée indéterminée
+/// (S21.G00.40.007, énumération du cahier CT2027.1.3 consultée le 2026-12-19) est une entrée
+/// contradictoire, refusée quel que soit le type de taux PAS. Contrôle positif : la même paie
+/// non marquée passe.
+#[test]
+fn dsn_generation_cdi_marque_court_refuse() {
+    let r = referentiel();
+    let norme = Norme::p27v01().unwrap();
+    let table = Correspondance::p27v01(&norme).unwrap();
+    for cas in [
+        "02-etam-35h-au-smic",
+        "01-cadre-forfait-jours-au-dessus-du-plafond",
+    ] {
+        let normal = [commun::paie_du_cas(&r, cas)];
+        assert!(generer(&norme, &table, &r, &entree(&normal), &normal).is_ok());
+        let court = [commun::paie_du_cas_modifiee(&r, cas, |x| {
+            x.contrat.contrat_court_premiers_mois = true;
+        })];
+        for nature in ["01", "07", "08", "09", "82"] {
+            let mut e = entree(&court);
+            e.salaries[0].contrat.nature = nature.to_owned();
+            let refus = generer(&norme, &table, &r, &e, &court);
+            assert!(
+                matches!(&refus, Err(ErreurGeneration::NonDeclarable { motif, .. }) if motif.contains("contradictoire")),
+                "{cas}, nature {nature} : {refus:?}"
+            );
+        }
+    }
+}
+
+/// Toute entrée de barème (type de taux sans identifiant) doit porter sa liste fermée de natures
+/// de contrat : sans elle, la table est refusée au chargement. Contrôle positif : la table
+/// livrée se charge.
+#[test]
+fn dsn_table_bareme_sans_natures_contrat_refusee() {
+    let norme = Norme::p27v01().unwrap();
+    assert!(Correspondance::p27v01(&norme).is_ok());
+    let refus = table_mutee(&norme, "natures_contrat = [\"01\"]\n", "").unwrap_err();
+    assert!(refus.contains("natures_contrat"), "{refus}");
+    let refus =
+        table_mutee(&norme, "natures_contrat = [\"01\"]", "natures_contrat = []").unwrap_err();
+    assert!(refus.contains("natures_contrat"), "{refus}");
 }
 
 /// Valeur ajoutée à un paramètre du référentiel des tests (nouvelle entrée datée, connue avant
