@@ -88,3 +88,12 @@ libre-paie est un logiciel de paie français à **source disponible**, **multi-t
 - Règle le rythme de la flotte pour que le quota d'usage ne coupe jamais tous les agents en même temps. Les agents commitent et poussent au moins une fois par heure.
 - Un SIREN « 9999999xx » à clé exacte n'est pas forcément fictif : 999999972 et 999999998 existent dans l'annuaire public. Vérifier chaque identifiant fictif avant de l'employer.
 - DSN-Val sert d'oracle local : ses tables d'organismes (dans le plugin `n4ds.dsn.*.jar`) donnent les identifiants publics à employer dans une DSN de test ; on n'en versionne rien.
+- Une fusion (squash ou merge) peut retirer une recette de `just ci` sans conflit : après chaque fusion, relis la ligne `ci:` du `justfile`. Un test de garde-fou absent de `just ci` n'est jamais rejoué.
+- Un contrôle de push n'exclut que ce que le dépôt cible a publié (`git ls-remote <url>`), jamais les références de suivi locales (`--remotes`), qui peuvent venir d'un autre dépôt ou être périmées.
+- Un montant déclaré en DSN a un test à attendu recalculé depuis la définition de la rubrique, sur un cas qui le distingue du montant voisin ; un instantané du générateur ou l'absence d'anomalie DSN-Val ne prouvent pas un montant.
+- Dans ce dépôt, `cp` et `rm` peuvent être des alias interactifs dans le shell des agents : utilise `command cp -f` et `command rm -f`.
+- `just ci` exige la chaîne Catala (`OPAMROOT` et `OPAMSWITCH` en développement, `CATALA_TOOLCHAIN` en CI) ; un `ChaineAbsente` est un défaut d'environnement, pas un échec du code.
+- Avant de retenir une dépendance, lance `cargo deny` sur tout son graphe : une interdiction transitive (`async-trait`, chaîne cryptographique) suffit à l'exclure.
+- Un fichier de test derrière `required-features` échappe à clippy si la recette ne l'active pas ; un fichier de test qui n'est ni `tests.rs` ni sous `tests/` est contrôlé comme du code de production par `taux-en-dur`.
+- Un test qui crée une ressource externe (conteneur) la détruit depuis son propre processus, même tué, et un script vérifie ensuite qu'il n'en reste rien.
+- Décide « essai ou réel » dans le générateur, jamais dans l'entrée : l'échec fermé devient infalsifiable. Indexe les blocs une seule fois avant de valider un gros fichier.

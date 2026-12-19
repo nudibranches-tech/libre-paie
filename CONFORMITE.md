@@ -43,16 +43,16 @@ Rien n'est conforme : les règles `AcquisitionConges`, `ReportMaladie`, `Indemni
 - Les variables de congés pour le moteur portent leurs valeurs `non_validee` (`VariablesCongesMois::emissible`) ; le moteur ne lit qu'un lot par mois (`docs/dev/demandes-de-contrat/paie-conges.md`).
 
 ## Périmètre visé
-Convention collective Syntec (IDCC 1486) d'abord ; paie, bulletin, DSN, DPAE, congés. Seul le
-calcul du bulletin (moteur) est livré, sur le périmètre ci-dessus ; ni bulletin clarifié, ni
-DPAE. La DSN mensuelle P27V01 est générée en **essai** seulement : format et contrôles
+Convention collective Syntec (IDCC 1486) d'abord ; paie, bulletin, DSN, DPAE, congés. Sont livrés, sur le périmètre ci-dessus : le
+calcul du bulletin (moteur), le bulletin clarifié (HTML et PDF), le calcul des congés et le serveur
+avec authentification OIDC ; pas de DPAE. La DSN mensuelle P27V01 est générée en **essai** seulement : format et contrôles
 déterministes du cahier vérifiés, correspondance des cotisations non validée.
 
 ## Écarts connus
 - Règles NV utilisées par tout bulletin : `Arrondis`, Agirc-Arrco (taux non relus),
   montant net social, PAS, `TauxRgdu` (statut à confirmer), exonération d'impôt des
   heures, maintien, congés (questions juridiques ouvertes).
-- Non calculé : protection sociale complémentaire obligatoire (santé, prévoyance), forfait social,
+- Non calculé : protection sociale complémentaire obligatoire (santé, prévoyance ; issue « Moteur : protection sociale complémentaire (santé, prévoyance) non calculée »), forfait social,
   formation professionnelle, taxe d'apprentissage, minima Syntec, prime de vacances, acquisition
   des congés, rappels, segmentation, Alsace-Moselle, *de minimis* de la déduction forfaitaire.
 - Refusé par le moteur : apprentis, subrogation, maintien de salaire hors Syntec, absence maladie
@@ -70,7 +70,7 @@ déterministes du cahier vérifiés, correspondance des cotisations non validée
   refusé.
 - DSN, deux points **ambigus** laissés en l'état, non validés, en attente des questions juridiques
   ouvertes : montant d'assiette (`S21.G00.81.003`) écrit sous les cotisations Agirc-Arrco 131 et 132
-  (question « DSN, montant d'assiette des cotisations Agirc-Arrco 131 et 132 ») ; CSG non
+  (question « DSN, montant d'assiette des cotisations Agirc-Arrco 131 et 132 (S21.G00.81.003) ») ; CSG non
   déductible déclarée sous 072 avec la CSG déductible, CRDS seule sous 079 (question « DSN, codes
   072 et 079 pour la CSG non déductible et la CRDS »).
 - DSN : taux de ventilation (part sous le CTP 100, complément sous les CTP 635 et 430) lus dans
@@ -94,6 +94,13 @@ déterministes du cahier vérifiés, correspondance des cotisations non validée
 - DSN : **aucun CDD ne peut être déclaré**. Le générateur n'émet pas la date de fin prévisionnelle
   (`S21.G00.40.010`), donc le contrôle `S21.G00.40.010/CCH-12` refuse toute DSN qui contient un CDD
   (échec fermé ; issue « DSN : déclarer les CDD (date de fin prévisionnelle S21.G00.40.010) »).
+- DSN : seul le montant net versé (`S21.G00.50.004`) a un test à attendu indépendant recalculé depuis la
+  définition de sa rubrique. Les autres montants déclarés ne sont prouvés que par la réconciliation
+  du générateur avec le bulletin scellé et par les 0 anomalie de DSN-Val (relevé local, hors CI), qui
+  ne prouvent aucun montant. Suites de la dernière revue du générateur : issue « DSN : suites de la
+  revue du montant net versé (nature 91, refus) » (nature 91 absente des natures à durée
+  indéterminée, motif d'un refus inexact, comparaison par total et non terme à terme, deux refus sans
+  bulletin d'essai par le générateur).
 - DSN : formation professionnelle, taxe d'apprentissage et prévoyance ne sont pas calculées par le
   moteur, donc pas déclarées ; préalable à tout envoi réel.
 - DSN : heures rémunérées (`S21.G00.53.002`), quotités du contrat et ancienneté (`S21.G00.86`)
@@ -123,3 +130,24 @@ déterministes du cahier vérifiés, correspondance des cotisations non validée
   rapport. Écarts avec DSN-Val sur les fixtures : `S21.G00.40.001/SIG-14` (datation, non
   automatisable) et `S21.G00.78.003/SIG-17` (exige le bloc 62), tous deux non bloquants.
 - Archivage légal non couvert par l'hébergeur (voir ADR-0005).
+- Authentification OIDC : **jamais exécutée contre un vrai fournisseur d'identité** (fournisseur simulé
+  en processus seulement). La preuve de la MFA exige un `acr` ou `amr` distinctif du fournisseur (issue
+  « Preuve de la MFA dans l'ID token du fournisseur d'identité »). Sessions en mémoire (un seul
+  réplica), annuaire en fichier, journal d'audit sur la sortie d'erreur, pas de limitation de débit
+  des requêtes, écrans non adaptés aux rôles employeur et salarié. Constats mineurs ouverts : issue
+  « Authentification : constats mineurs de la contre-revue de sécurité ».
+- Stockage PostgreSQL : **jamais exécuté contre une base gérée**, et `paie-stockage` n'est branché sur
+  aucune autre crate (le serveur lit un dépôt en mémoire). Le contexte de dossier posé en base n'est
+  pas prouvé : une session compromise du rôle d'exécution peut lire un autre dossier (issue
+  « Stockage : contexte de dossier signé, vérifié en base »). Autres constats ouverts : issues
+  « Stockage : constats de la dernière revue (gabarits, grands objets, isolation des tests) »,
+  « Registre : contraindre l'horodatage des entrées en base » et « Liste blanche des rôles : comparer
+  les expressions des politiques RLS ». Préparation de la base gérée : issue « Préparer la base
+  PostgreSQL gérée pour la liste blanche du rôle d'exécution » (action d'un mainteneur). Les tests
+  `tenant_*` et `sec_*` de PostgreSQL sont sautés par `just ci` sans moteur de conteneurs.
+- Hook `pre-push` de confidentialité : le contenu des commits intermédiaires et le message et le
+  tagueur d'un tag annoté ne sont pas contrôlés (issues « Hook pre-push : le contenu des commits
+  intermédiaires n'est pas contrôlé » et « Hook pre-push : le message et le tagueur d'un tag annoté
+  ne sont pas contrôlés ») ; suites de la contre-revue : issue « Hook pre-push : suites de la
+  contre-revue (tests, nombre de refs) ». Un commit publié par la cible mais absent du clone
+  n'exclut rien : ses ancêtres sont relus.
