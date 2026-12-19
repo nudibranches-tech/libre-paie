@@ -225,6 +225,10 @@ pub struct EntreePas {
     pub territoire: Option<String>,
     /// Code S21.G00.50.007.
     pub code: String,
+    /// L'identifiant du taux (S21.G00.50.008, retour CRM de la DGFiP) accompagne ce type de taux,
+    /// et lui seul.
+    #[serde(default)]
+    pub identifiant_requis: bool,
     /// Statut.
     pub statut: Statut,
     /// Confiance.

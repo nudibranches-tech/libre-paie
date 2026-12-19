@@ -878,10 +878,24 @@ impl Generation<'_> {
             "type de taux PAS",
             &type_pas.code,
         );
-        if b.pas.type_taux == "personnalise" && s.identifiant_taux_pas.is_none() {
-            return Err(refus(
-                "identifiant du taux PAS personnalisé absent".to_owned(),
-            ));
+        // Identifiant du taux (S21.G00.50.008) : avec le seul type de taux qui l'exige.
+        match (
+            type_pas.identifiant_requis,
+            s.identifiant_taux_pas.is_some(),
+        ) {
+            (true, false) => {
+                return Err(refus(format!(
+                    "identifiant du taux PAS absent (type de taux {})",
+                    type_pas.code
+                )));
+            }
+            (false, true) => {
+                return Err(refus(format!(
+                    "identifiant du taux PAS fourni pour un type de taux {} qui n'en a pas",
+                    type_pas.code
+                )));
+            }
+            _ => {}
         }
         let taux_pas = pourcentage(b.pas.taux.valeur())
             .ok_or_else(|| refus("taux PAS non représentable à deux décimales".to_owned()))?;

@@ -46,7 +46,7 @@ valeur = "1"
 
 [etam]
 date_versement = "2026-12-31"
-identifiant_taux_pas = "100000002"
+# Barème non personnalisé : pas d'identifiant de taux (S21.G00.50.008).
 heures_remunerees = "151.67"
 [etam.identite]
 nir = "2921175999002"

@@ -74,6 +74,12 @@ fn salarie(p: &Paie, rang: usize) -> SalarieEntree {
         mois.nombre_de_jours(),
     )
     .unwrap();
+    // Identifiant du taux PAS (retour CRM, fictif) : seulement pour un taux transmis par la DGFiP.
+    s.identifiant_taux_pas = (p.bulletin().pas.type_taux == "personnalise").then(|| {
+        s.identifiant_taux_pas
+            .clone()
+            .unwrap_or_else(|| "100000002".to_owned())
+    });
     if let TempsTravail::Heures {
         heures_mensuelles,
         temps_partiel,
@@ -362,6 +368,49 @@ fn dsn_generation_remuneration_002_sans_assurance_chomage() {
             .collect();
         assert!(types.iter().any(|t| t == "002"), "{nom} : {types:?}");
     }
+}
+
+/// L'identifiant du taux PAS (S21.G00.50.008) n'accompagne que le type de taux « 01 - taux
+/// transmis par la DGFiP », où il est obligatoire (S21.G00.50.008/CCH-11 et définition de la
+/// rubrique, cahier CT2027.1.3 consulté le 2026-12-19).
+#[test]
+fn dsn_generation_identifiant_taux_pas_reserve_au_type_01() {
+    let r = referentiel();
+    let norme = Norme::p27v01().unwrap();
+    let table = Correspondance::p27v01(&norme).unwrap();
+    let rubrique = |o: &[u8], id: &str| -> Vec<String> {
+        paie_dsn::physique::lire(o)
+            .unwrap()
+            .into_iter()
+            .filter(|l| l.rubrique == id)
+            .map(|l| l.valeur)
+            .collect()
+    };
+    // Taux personnalisé : type 01 et identifiant.
+    let cadre = [commun::paie_du_cas(
+        &r,
+        "01-cadre-forfait-jours-au-dessus-du-plafond",
+    )];
+    let dsn = generer(&norme, &table, &entree(&cadre), &cadre).unwrap();
+    assert_eq!(rubrique(dsn.octets(), "S21.G00.50.007"), ["01"]);
+    assert_eq!(rubrique(dsn.octets(), "S21.G00.50.008").len(), 1);
+    let mut sans = entree(&cadre);
+    sans.salaries[0].identifiant_taux_pas = None;
+    assert!(matches!(
+        generer(&norme, &table, &sans, &cadre),
+        Err(ErreurGeneration::NonDeclarable { .. })
+    ));
+    // Barème (type 13) : aucun identifiant ; en fournir un est refusé.
+    let etam = [commun::paie_du_cas(&r, "02-etam-35h-au-smic")];
+    let dsn = generer(&norme, &table, &entree(&etam), &etam).unwrap();
+    assert_eq!(rubrique(dsn.octets(), "S21.G00.50.007"), ["13"]);
+    assert!(rubrique(dsn.octets(), "S21.G00.50.008").is_empty());
+    let mut avec = entree(&etam);
+    avec.salaries[0].identifiant_taux_pas = Some("100000002".to_owned());
+    assert!(matches!(
+        generer(&norme, &table, &avec, &etam),
+        Err(ErreurGeneration::NonDeclarable { .. })
+    ));
 }
 
 /// Deux dossiers générés en parallèle ne partagent rien : chaque fichier est identique à sa

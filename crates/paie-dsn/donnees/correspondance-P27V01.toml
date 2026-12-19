@@ -285,10 +285,11 @@ sources = ["S1"]
 [[pas]]
 type_taux = "personnalise"
 code = "01"
+identifiant_requis = true
 statut = "non_validee"
 confiance = "primaire"
 sources = ["S1"]
-note = "taux transmis par la DGFiP : S21.G00.50.008 (identifiant du taux, retour CRM) est alors requis"
+note = "taux transmis par la DGFiP : S21.G00.50.008 (identifiant du taux, retour CRM) est alors requis (S21.G00.50.008/CCH-11) ; il n'est émis pour aucun autre type"
 
 [[pas]]
 type_taux = "non_personnalise"
