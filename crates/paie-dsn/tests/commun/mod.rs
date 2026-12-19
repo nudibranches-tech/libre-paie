@@ -44,6 +44,12 @@ fn fichiers(dir: &Path, base: &Path, out: &mut Vec<(String, Vec<u8>)>) {
 /// `referentiel/` complété par `tests/golden/referentiel-complement/` (voir son README) : un
 /// fichier qui existe déjà reçoit seulement les entrées `[[valeur]]` du complément.
 pub(crate) fn referentiel_golden() -> Referentiel {
+    referentiel_golden_modifie(|_, _| {})
+}
+
+/// Comme [`referentiel_golden`], après modification du texte de chaque fichier (chemin relatif à
+/// `referentiel/`, contenu) : pour éprouver la lecture des paramètres datés.
+pub(crate) fn referentiel_golden_modifie(modifier: impl Fn(&str, &mut String)) -> Referentiel {
     let r = racine();
     let mut base = Vec::new();
     fichiers(&r.join("referentiel"), &r.join("referentiel"), &mut base);
@@ -61,6 +67,11 @@ pub(crate) fn referentiel_golden() -> Referentiel {
         } else {
             base.push((rel, texte.into_bytes()));
         }
+    }
+    for (rel, octets) in &mut base {
+        let mut texte = String::from_utf8(std::mem::take(octets)).unwrap();
+        modifier(rel, &mut texte);
+        *octets = texte.into_bytes();
     }
     Referentiel::depuis_fichiers(&base).unwrap_or_else(|e| panic!("référentiel des tests : {e}"))
 }

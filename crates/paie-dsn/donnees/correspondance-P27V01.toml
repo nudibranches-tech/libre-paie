@@ -90,25 +90,27 @@ note = "guide v5.2, § 6.2"
 
 # Ventilations : depuis 2026, la cotisation maladie et la cotisation d'allocations familiales du
 # bulletin se déclarent en deux parts, la part principale sous le CTP 100 et le complément sous les
-# CTP 635 (code 907) et 430 (code 102). La somme des deux taux doit être exactement le taux patronal
-# du bulletin, sinon la DSN est refusée. Le complément vaut assiette × taux, arrondi au centime.
+# CTP 635 (code 907) et 430 (code 102). Les deux taux sont des PARAMÈTRES DATÉS du référentiel
+# (referentiel/securite-sociale/), résolus à la date du fait générateur : la table ne porte que leurs
+# identifiants, jamais un taux. La somme des deux taux doit être exactement le taux patronal du
+# bulletin, sinon la DSN est refusée. Le complément vaut assiette × taux, arrondi au centime.
 [[ventilation]]
 ligne = "maladie"
-taux_principal = "7.00"
-taux_complement = "6.00"
+parametre_principal = "maladie-employeur-part-ctp-100"
+parametre_complement = "maladie-employeur-complement-ctp-635"
 statut = "non_validee"
 confiance = "primaire"
 sources = ["S2", "S3", "S9"]
-note = "table des CTP : 100 à 13,26 % déplafonné depuis le 01/01/2026 (maladie 7 %) ; complément sous le CTP 635 (guide v5.2, § 8.2)"
+note = "complément maladie sous le CTP 635 (guide v5.2, § 8.2) ; taux dans le référentiel"
 
 [[ventilation]]
 ligne = "allocations_familiales"
-taux_principal = "3.45"
-taux_complement = "1.80"
+parametre_principal = "allocations-familiales-employeur-part-ctp-100"
+parametre_complement = "allocations-familiales-employeur-complement-ctp-430"
 statut = "non_validee"
 confiance = "primaire"
 sources = ["S2", "S3", "S9"]
-note = "allocations familiales 3,45 % sous le CTP 100, complément sous le CTP 430"
+note = "complément allocations familiales sous le CTP 430 (guide v5.2, § 8.2) ; taux dans le référentiel"
 
 # ---------------------------------------------------------------------------------------------------
 # Lignes du bulletin reconnues. Toute ligne absente de cette liste bloque la DSN (échec fermé).

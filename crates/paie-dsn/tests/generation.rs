@@ -131,14 +131,15 @@ fn referentiel() -> Referentiel {
 
 /// Génère et compare au fichier figé (ou le réécrit avec `DSN_REGENERER=1`).
 fn verifier_fige(nom: &str, paies: &[Paie]) -> paie_dsn::DsnGeneree {
+    let r = referentiel();
     let norme = Norme::p27v01().unwrap();
     let table = Correspondance::p27v01(&norme).unwrap();
     let e = entree(paies);
-    let dsn = generer(&norme, &table, &e, paies).unwrap_or_else(|err| panic!("{nom} : {err}"));
+    let dsn = generer(&norme, &table, &r, &e, paies).unwrap_or_else(|err| panic!("{nom} : {err}"));
     assert!(dsn.essai());
     assert!(dsn.rapport().sans_anomalie_bloquante());
     // Déterminisme : deux générations, mêmes octets.
-    let bis = generer(&norme, &table, &e, paies).unwrap();
+    let bis = generer(&norme, &table, &r, &e, paies).unwrap();
     assert_eq!(
         dsn.octets(),
         bis.octets(),
@@ -205,7 +206,7 @@ fn dsn_generation_cas_non_pris_en_charge_echec_ferme() {
         ("09-sortie-solde-conges", "S21.G00.62"),
     ] {
         let paies = [commun::paie_du_cas(&r, nom)];
-        match generer(&norme, &table, &entree(&paies), &paies) {
+        match generer(&norme, &table, &r, &entree(&paies), &paies) {
             Err(ErreurGeneration::NonDeclarable { motif: m, .. }) => {
                 assert!(m.contains(motif), "{nom} : {m}");
             }
@@ -222,7 +223,7 @@ fn dsn_generation_envoi_reel_refuse_sans_emissibilite_ni_validation() {
     let paies = [commun::paie_du_cas(&r, "02-etam-35h-au-smic")];
     let mut e = entree(&paies);
     e.demande_envoi_reel = true;
-    match generer(&norme, &table, &e, &paies) {
+    match generer(&norme, &table, &r, &e, &paies) {
         Err(ErreurGeneration::EnvoiReelRefuse { motifs }) => {
             assert!(motifs.iter().any(|m| m.contains("non émissible")));
         }
@@ -242,12 +243,12 @@ fn dsn_generation_bulletin_incoherent_refuse() {
     assert!(base.verifier());
     // Contrôle positif : la paie intacte passe.
     let e = entree(std::slice::from_ref(&base));
-    assert!(generer(&norme, &table, &e, std::slice::from_ref(&base)).is_ok());
+    assert!(generer(&norme, &table, &r, &e, std::slice::from_ref(&base)).is_ok());
     // Bulletin d'un autre mois que la déclaration.
     let mut e2 = e.clone();
     e2.declaration.mois = Periode::new(2027, 1).unwrap();
     assert!(matches!(
-        generer(&norme, &table, &e2, std::slice::from_ref(&base)),
+        generer(&norme, &table, &r, &e2, std::slice::from_ref(&base)),
         Err(ErreurGeneration::NonDeclarable { .. })
     ));
     // IDCC absent du dossier (bulletin recalculé et scellé sans IDCC) : convention différente de
@@ -255,7 +256,7 @@ fn dsn_generation_bulletin_incoherent_refuse() {
     let sans_idcc = commun::paie_du_cas_modifiee(&r, "02-etam-35h-au-smic", |x| {
         x.dossier.idcc = None;
     });
-    match generer(&norme, &table, &e, &[sans_idcc]) {
+    match generer(&norme, &table, &r, &e, &[sans_idcc]) {
         Err(ErreurGeneration::NonDeclarable { motif, .. }) => assert!(motif.contains("convention")),
         autre => panic!("refus attendu, obtenu {autre:?}"),
     }
@@ -263,20 +264,20 @@ fn dsn_generation_bulletin_incoherent_refuse() {
     let mut e3 = e.clone();
     e3.salaries[0].identite.nir = "190037599900".to_owned();
     assert!(matches!(
-        generer(&norme, &table, &e3, std::slice::from_ref(&base)),
+        generer(&norme, &table, &r, &e3, std::slice::from_ref(&base)),
         Err(ErreurGeneration::ValidationNative { .. })
     ));
     // Lieu de naissance (S21.G00.30.007) donné sous forme de code commune : refus (la rubrique
     // attend le nom de la localité en toutes lettres, cahier CT2027.1.3 consulté le 2026-12-19).
     let mut e4 = e.clone();
     e4.salaries[0].identite.lieu_naissance = Some("75056".to_owned());
-    match generer(&norme, &table, &e4, std::slice::from_ref(&base)) {
+    match generer(&norme, &table, &r, &e4, std::slice::from_ref(&base)) {
         Err(ErreurGeneration::NonDeclarable { motif, .. }) => {
             assert!(motif.contains("lieu de naissance"), "{motif}");
         }
         autre => panic!("refus attendu, obtenu {autre:?}"),
     }
-    let texte: String = generer(&norme, &table, &e, std::slice::from_ref(&base))
+    let texte: String = generer(&norme, &table, &r, &e, std::slice::from_ref(&base))
         .unwrap()
         .octets()
         .iter()
@@ -285,7 +286,7 @@ fn dsn_generation_bulletin_incoherent_refuse() {
     assert!(texte.contains("S21.G00.30.007,'PARIS'"));
     // Autant de paies que de salariés.
     assert!(matches!(
-        generer(&norme, &table, &e, &[base.clone(), base]),
+        generer(&norme, &table, &r, &e, &[base.clone(), base]),
         Err(ErreurGeneration::Entree { .. })
     ));
 }
@@ -322,7 +323,7 @@ fn dsn_generation_activite_sous_la_remuneration_002() {
         "08-conges-maintien",
     ] {
         let paies = [commun::paie_du_cas(&r, nom)];
-        let dsn = generer(&norme, &table, &entree(&paies), &paies).unwrap();
+        let dsn = generer(&norme, &table, &r, &entree(&paies), &paies).unwrap();
         assert_eq!(parents_des_activites(dsn.octets()), ["002"], "{nom}");
     }
     // Forfait jours : aucune activité déclarée.
@@ -330,7 +331,7 @@ fn dsn_generation_activite_sous_la_remuneration_002() {
         &r,
         "01-cadre-forfait-jours-au-dessus-du-plafond",
     )];
-    let dsn = generer(&norme, &table, &entree(&paies), &paies).unwrap();
+    let dsn = generer(&norme, &table, &r, &entree(&paies), &paies).unwrap();
     assert!(parents_des_activites(dsn.octets()).is_empty());
     // La table doit désigner exactement une rémunération porteuse de l'activité.
     assert!(table_mutee(&norme, "porte_activite = true\n", "").is_err());
@@ -339,7 +340,7 @@ fn dsn_generation_activite_sous_la_remuneration_002() {
     let mut e = entree(&paies);
     e.salaries[0].heures_remunerees = None;
     assert!(matches!(
-        generer(&norme, &table, &e, &paies),
+        generer(&norme, &table, &r, &e, &paies),
         Err(ErreurGeneration::NonDeclarable { .. })
     ));
 }
@@ -358,7 +359,7 @@ fn dsn_generation_remuneration_002_sans_assurance_chomage() {
         let paies = [commun::paie_du_cas_modifiee(&r, nom, |x| {
             x.contrat.assujetti_assurance_chomage = false;
         })];
-        let dsn = generer(&norme, &table, &entree(&paies), &paies)
+        let dsn = generer(&norme, &table, &r, &entree(&paies), &paies)
             .unwrap_or_else(|err| panic!("{nom} : {err}"));
         let types: Vec<String> = paie_dsn::physique::lire(dsn.octets())
             .unwrap()
@@ -391,26 +392,200 @@ fn dsn_generation_identifiant_taux_pas_reserve_au_type_01() {
         &r,
         "01-cadre-forfait-jours-au-dessus-du-plafond",
     )];
-    let dsn = generer(&norme, &table, &entree(&cadre), &cadre).unwrap();
+    let dsn = generer(&norme, &table, &r, &entree(&cadre), &cadre).unwrap();
     assert_eq!(rubrique(dsn.octets(), "S21.G00.50.007"), ["01"]);
     assert_eq!(rubrique(dsn.octets(), "S21.G00.50.008").len(), 1);
     let mut sans = entree(&cadre);
     sans.salaries[0].identifiant_taux_pas = None;
     assert!(matches!(
-        generer(&norme, &table, &sans, &cadre),
+        generer(&norme, &table, &r, &sans, &cadre),
         Err(ErreurGeneration::NonDeclarable { .. })
     ));
     // Barème (type 13) : aucun identifiant ; en fournir un est refusé.
     let etam = [commun::paie_du_cas(&r, "02-etam-35h-au-smic")];
-    let dsn = generer(&norme, &table, &entree(&etam), &etam).unwrap();
+    let dsn = generer(&norme, &table, &r, &entree(&etam), &etam).unwrap();
     assert_eq!(rubrique(dsn.octets(), "S21.G00.50.007"), ["13"]);
     assert!(rubrique(dsn.octets(), "S21.G00.50.008").is_empty());
     let mut avec = entree(&etam);
     avec.salaries[0].identifiant_taux_pas = Some("100000002".to_owned());
     assert!(matches!(
-        generer(&norme, &table, &avec, &etam),
+        generer(&norme, &table, &r, &avec, &etam),
         Err(ErreurGeneration::NonDeclarable { .. })
     ));
+}
+
+/// Valeur ajoutée à un paramètre du référentiel des tests (nouvelle entrée datée, connue avant
+/// l'instant de lecture de la déclaration).
+fn nouvelle_valeur(id: &str, effet: &str, valeur: &str) -> String {
+    format!(
+        "\n[[valeur]]\nid = \"{id}-test\"\ncle = {{}}\neffet_debut = {effet}\npublie_le = 2026-11-01\n\
+         saisi_le = 2026-12-19T17:50:00Z\nsaisi_par = \"test:ventilation\"\nvaleur = \"{valeur}\"\n\
+         [valeur.source]\nreference = \"Répartition fictive (test)\"\nurl = \"https://exemple.invalid/\"\n\
+         consulte_le = 2026-12-19\n"
+    )
+}
+
+fn referentiel_avec(ajouts: &[(&str, &str)]) -> Referentiel {
+    commun::referentiel_golden_modifie(|rel, texte| {
+        for (id, ajout) in ajouts {
+            if rel.ends_with(&format!("/{id}.toml")) {
+                texte.push_str(ajout);
+            }
+        }
+    })
+}
+
+/// Les taux de ventilation (part sous le CTP 100, complément sous les CTP 635 et 430) sont des
+/// paramètres datés du référentiel, lus à la date du fait générateur : un changement de
+/// répartition fait d'un seul côté est refusé, une répartition complète est suivie, une date
+/// sans valeur ou une valeur pas encore connue refuse la DSN.
+#[test]
+fn dsn_generation_ventilation_lue_dans_le_referentiel() {
+    let norme = Norme::p27v01().unwrap();
+    let table = Correspondance::p27v01(&norme).unwrap();
+    let r = referentiel();
+    let paies = [commun::paie_du_cas(&r, "02-etam-35h-au-smic")];
+    let e = entree(&paies);
+    // Contrôle positif : le référentiel livré passe, avec l'avertissement « non validée ».
+    let reference = generer(&norme, &table, &r, &e, &paies).unwrap();
+    assert!(
+        reference
+            .avertissements()
+            .iter()
+            .any(|a| a.contains("maladie-employeur-part-ctp-100"))
+    );
+    // Répartition changée d'un seul côté au 01/12/2026, taux total du bulletin inchangé : refus.
+    let un_cote = referentiel_avec(&[(
+        "maladie-employeur-part-ctp-100",
+        &nouvelle_valeur("maladie-employeur-part-ctp-100", "2026-12-01", "0.075"),
+    )]);
+    match generer(&norme, &table, &un_cote, &e, &paies) {
+        Err(ErreurGeneration::Correspondance { source }) => {
+            assert!(
+                source.to_string().contains("ventilation de maladie"),
+                "{source}"
+            );
+        }
+        autre => panic!("refus attendu, obtenu {autre:?}"),
+    }
+    // Répartition changée des deux côtés (7,50 + 5,50 = 13) : acceptée et suivie.
+    let deux_cotes = referentiel_avec(&[
+        (
+            "maladie-employeur-part-ctp-100",
+            &nouvelle_valeur("maladie-employeur-part-ctp-100", "2026-12-01", "0.075"),
+        ),
+        (
+            "maladie-employeur-complement-ctp-635",
+            &nouvelle_valeur(
+                "maladie-employeur-complement-ctp-635",
+                "2026-12-01",
+                "0.055",
+            ),
+        ),
+    ]);
+    let suivie = generer(&norme, &table, &deux_cotes, &e, &paies).unwrap();
+    assert_ne!(suivie.octets(), reference.octets());
+    // Taux du code 907 (complément maladie, S21.G00.81.007) : 6,00 puis 5,50.
+    let taux_907 = |o: &[u8]| -> String {
+        let l = paie_dsn::physique::lire(o).unwrap();
+        let i = l
+            .iter()
+            .position(|x| x.rubrique == "S21.G00.81.001" && x.valeur == "907")
+            .unwrap();
+        l[i..]
+            .iter()
+            .find(|x| x.rubrique == "S21.G00.81.007")
+            .unwrap()
+            .valeur
+            .clone()
+    };
+    assert_eq!(taux_907(reference.octets()), "6.00");
+    assert_eq!(taux_907(suivie.octets()), "5.50");
+    // Nouvelle répartition datée après le mois déclaré : sans effet sur décembre 2026.
+    let plus_tard = referentiel_avec(&[
+        (
+            "maladie-employeur-part-ctp-100",
+            &nouvelle_valeur("maladie-employeur-part-ctp-100", "2027-01-01", "0.075"),
+        ),
+        (
+            "maladie-employeur-complement-ctp-635",
+            &nouvelle_valeur(
+                "maladie-employeur-complement-ctp-635",
+                "2027-01-01",
+                "0.055",
+            ),
+        ),
+    ]);
+    let inchange = generer(&norme, &table, &plus_tard, &e, &paies).unwrap();
+    assert_eq!(inchange.octets(), reference.octets());
+    // Aucune valeur à la date du fait générateur : refus (échec fermé).
+    let sans_valeur = commun::referentiel_golden_modifie(|rel, texte| {
+        if rel.ends_with("/allocations-familiales-employeur-complement-ctp-430.toml") {
+            *texte = texte.replace("effet_debut = 2026-01-01", "effet_debut = 2027-01-01");
+        }
+    });
+    assert!(matches!(
+        generer(&norme, &table, &sans_valeur, &e, &paies),
+        Err(ErreurGeneration::Correspondance { .. })
+    ));
+    // Valeur saisie après l'instant de lecture de la déclaration : inconnue, refus.
+    let mut tot = e.clone();
+    tot.declaration.referentiel_connu_a = "2026-12-19T12:00:00Z".to_owned();
+    assert!(matches!(
+        generer(&norme, &table, &r, &tot, &paies),
+        Err(ErreurGeneration::Correspondance { .. })
+    ));
+    // Instant illisible : refus.
+    let mut illisible = e.clone();
+    illisible.declaration.referentiel_connu_a = "hier".to_owned();
+    assert!(matches!(
+        generer(&norme, &table, &r, &illisible, &paies),
+        Err(ErreurGeneration::Entree { .. })
+    ));
+}
+
+/// Les taux de ventilation du référentiel somment, à chaque date de leurs entrées, le taux
+/// patronal de la cotisation du bulletin (même référentiel), et aucun n'est écrit dans la table.
+#[test]
+fn dsn_ventilation_referentiel_coherent_avec_les_taux_du_bulletin() {
+    use paie_referentiel::{Cle, Contenu, SansSurcharges, instant_exact};
+    let r = referentiel();
+    let connu = instant_exact("2026-12-19T18:00:00Z").unwrap();
+    let taux = |id: &str, d| match r
+        .resoudre(id, &Cle::default(), d, connu, &SansSurcharges)
+        .unwrap()
+        .contenu()
+    {
+        Contenu::Decimal(x) => x.clone(),
+        _ => panic!("{id} : décimal attendu"),
+    };
+    for jour in ["2026-01-01", "2026-12-31", "2027-01-31"] {
+        let d = paie_referentiel::time::Date::parse(
+            jour,
+            &paie_referentiel::time::format_description::well_known::Iso8601::DATE,
+        )
+        .unwrap();
+        for (total, principal, complement) in [
+            (
+                "maladie-employeur",
+                "maladie-employeur-part-ctp-100",
+                "maladie-employeur-complement-ctp-635",
+            ),
+            (
+                "allocations-familiales-employeur",
+                "allocations-familiales-employeur-part-ctp-100",
+                "allocations-familiales-employeur-complement-ctp-430",
+            ),
+        ] {
+            assert_eq!(
+                taux(principal, d) + taux(complement, d),
+                taux(total, d),
+                "{total} {jour}"
+            );
+        }
+    }
+    assert!(!paie_dsn::correspondance::P27V01.contains("taux_principal ="));
+    assert!(!paie_dsn::correspondance::P27V01.contains("taux_complement ="));
 }
 
 /// Deux dossiers générés en parallèle ne partagent rien : chaque fichier est identique à sa
@@ -434,11 +609,27 @@ fn tenant_dsn_deux_dossiers_en_parallele() {
     e2.entreprise.nic_siege = "00011".to_owned();
     e2.etablissement.nic = "00011".to_owned();
     e2.salaries[0].contrat.lieu_travail = "99999996400011".to_owned();
-    let seul1 = generer(&norme, &table, &e1, &p1).unwrap().octets().to_vec();
-    let seul2 = generer(&norme, &table, &e2, &p2).unwrap().octets().to_vec();
+    let seul1 = generer(&norme, &table, &r, &e1, &p1)
+        .unwrap()
+        .octets()
+        .to_vec();
+    let seul2 = generer(&norme, &table, &r, &e2, &p2)
+        .unwrap()
+        .octets()
+        .to_vec();
     let (a, b) = std::thread::scope(|s| {
-        let h1 = s.spawn(|| generer(&norme, &table, &e1, &p1).unwrap().octets().to_vec());
-        let h2 = s.spawn(|| generer(&norme, &table, &e2, &p2).unwrap().octets().to_vec());
+        let h1 = s.spawn(|| {
+            generer(&norme, &table, &r, &e1, &p1)
+                .unwrap()
+                .octets()
+                .to_vec()
+        });
+        let h2 = s.spawn(|| {
+            generer(&norme, &table, &r, &e2, &p2)
+                .unwrap()
+                .octets()
+                .to_vec()
+        });
         (h1.join().unwrap(), h2.join().unwrap())
     });
     assert_eq!(a, seul1);
@@ -474,7 +665,7 @@ fn dsn_generation_reconciliation_refuse_les_tables_desequilibrees() {
     let e = entree(&paies);
     // Contrôle positif : la table livrée passe.
     let t = Correspondance::p27v01(&norme).unwrap();
-    assert!(generer(&norme, &t, &e, &paies).is_ok());
+    assert!(generer(&norme, &t, &r, &e, &paies).is_ok());
     let mutations = [
         // CTP 260 sans la CRDS.
         (
@@ -509,7 +700,7 @@ taux = ["dialogue_social.taux_patronal"]"#,
     ];
     for (de, vers) in mutations {
         let t = table_mutee(&norme, de, vers).unwrap();
-        match generer(&norme, &t, &e, &paies) {
+        match generer(&norme, &t, &r, &e, &paies) {
             Err(ErreurGeneration::Reconciliation { .. }) => {}
             autre => {
                 panic!("mutation {vers:?} : refus de réconciliation attendu, obtenu {autre:?}")
@@ -527,7 +718,7 @@ statut"#,
     )
     .unwrap();
     assert!(matches!(
-        generer(&norme, &t, &e, &paies),
+        generer(&norme, &t, &r, &e, &paies),
         Err(ErreurGeneration::NonDeclarable { .. })
     ));
     // Une ligne Urssaf sans cotisation agrégée rend la table invalide (bordereau sans 668).
@@ -556,12 +747,12 @@ fn dsn_generation_taux_agreges_differents_refuses() {
         commun::paie_du_cas(&r, "01-cadre-forfait-jours-au-dessus-du-plafond"),
         commun::paie_du_cas_complete(&r, "02-etam-35h-au-smic", |_| {}, Some("0.012")),
     ];
-    match generer(&norme, &t, &entree(&paies), &paies) {
+    match generer(&norme, &t, &r, &entree(&paies), &paies) {
         Err(ErreurGeneration::NonDeclarable { motif, .. }) => assert!(motif.contains("taux")),
         autre => panic!("refus attendu, obtenu {autre:?}"),
     }
     let ok = deux_salaries(&r);
-    assert!(generer(&norme, &t, &entree(&ok), &ok).is_ok());
+    assert!(generer(&norme, &t, &r, &entree(&ok), &ok).is_ok());
 }
 
 /// Effectifs mêlés et même paie déclarée deux fois : refusés.
@@ -575,7 +766,7 @@ fn dsn_generation_ensemble_incoherent_refuse() {
         x.dossier.categorie_effectif = paie_moteur::CategorieEffectif::CinquanteEtPlus;
     });
     assert!(matches!(
-        generer(&norme, &t, &entree(&paies), &paies),
+        generer(&norme, &t, &r, &entree(&paies), &paies),
         Err(ErreurGeneration::NonDeclarable { .. })
     ));
     let p = commun::paie_du_cas(&r, "02-etam-35h-au-smic");
@@ -583,7 +774,7 @@ fn dsn_generation_ensemble_incoherent_refuse() {
     let mut e = entree(&doublon);
     e.salaries[1].identite.nir = "1900375999001".to_owned();
     assert!(matches!(
-        generer(&norme, &t, &e, &doublon),
+        generer(&norme, &t, &r, &e, &doublon),
         Err(ErreurGeneration::NonDeclarable { .. })
     ));
 }
@@ -614,7 +805,7 @@ fn dsn_generation_invariants_du_fichier() {
     let centimes = |v: &str| v.parse::<paie_types::Montant>().unwrap().centimes();
     for paies in jeux {
         let e = entree(&paies);
-        let dsn = generer(&norme, &t, &e, &paies).unwrap();
+        let dsn = generer(&norme, &t, &r, &e, &paies).unwrap();
         let lignes = paie_dsn::physique::lire(dsn.octets()).unwrap();
         let (m, _) = paie_dsn::message::structurer(&norme, &lignes);
         let mut s81_urssaf = 0i64;
@@ -676,6 +867,9 @@ fn dsn_generation_invariants_du_fichier() {
     }
 }
 
+/// Contexte partagé du test de propriété : norme, référentiel, paies, entrée, fichier de référence.
+type Contexte = (Norme, Referentiel, Vec<Paie>, DsnMensuelleEntree, Vec<u8>);
+
 proptest::proptest! {
     #![proptest_config(proptest::prelude::ProptestConfig::with_cases(256))]
     /// Retirer n'importe quel terme de montant d'une cotisation (individuelle ou agrégée, Urssaf
@@ -684,15 +878,15 @@ proptest::proptest! {
     #[test]
     fn dsn_generation_proptest_aucun_desequilibre_ne_sort(choix in 0usize..10_000) {
         use std::sync::OnceLock;
-        static CONTEXTE: OnceLock<(Norme, Vec<Paie>, DsnMensuelleEntree, Vec<u8>)> = OnceLock::new();
-        let (norme, paies, e, reference) = CONTEXTE.get_or_init(|| {
+        static CONTEXTE: OnceLock<Contexte> = OnceLock::new();
+        let (norme, r, paies, e, reference) = CONTEXTE.get_or_init(|| {
             let r = referentiel();
             let norme = Norme::p27v01().unwrap();
             let paies = deux_salaries(&r);
             let e = entree(&paies);
             let t = Correspondance::p27v01(&norme).unwrap();
-            let reference = generer(&norme, &t, &e, &paies).unwrap().octets().to_vec();
-            (norme, paies, e, reference)
+            let reference = generer(&norme, &t, &r, &e, &paies).unwrap().octets().to_vec();
+            (norme, r, paies, e, reference)
         });
         let mut table: toml::Table = toml::from_str(paie_dsn::correspondance::P27V01).unwrap();
         let mut cibles = Vec::new();
@@ -712,7 +906,7 @@ proptest::proptest! {
         let Ok(t) = Correspondance::charger(&texte, norme) else {
             return Ok(());
         };
-        match generer(norme, &t, e, paies) {
+        match generer(norme, &t, r, e, paies) {
             Err(_) => {}
             Ok(d) => proptest::prop_assert_eq!(d.octets(), reference.as_slice(), "{} {} {}", section, i, k),
         }

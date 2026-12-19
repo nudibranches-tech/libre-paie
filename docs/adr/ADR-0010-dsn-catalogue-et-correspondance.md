@@ -23,13 +23,19 @@
 - Chaque entrée cite ses sources, porte une **confiance** (primaire, primaire ancienne, déduite) et
   un **statut** (`validee` après revue juridique, sinon `non_validee`).
 - Ventilations déclaratives : quand une cotisation du bulletin se déclare en deux parts (complément
-  maladie et allocations familiales sous les CTP 635 et 430 depuis 2026), la table donne les deux
-  taux ; leur somme doit être exactement le taux du bulletin, sinon refus. Le complément vaut
+  maladie et allocations familiales sous les CTP 635 et 430 depuis 2026), les deux taux sont des
+  **paramètres datés de `referentiel/`** (ADR-0009, statut `non_validee` tant qu'ils ne sont pas
+  relus sur la source primaire) ; la table ne porte que leurs identifiants, jamais un taux.
+  `generer` reçoit le référentiel et les résout à la date du fait générateur de chaque bulletin,
+  tels que connus à l'instant `declaration.referentiel_connu_a` (paramètre, aucune horloge). Une
+  valeur absente refuse la DSN ; une valeur non validée interdit le réel. Leur somme doit être
+  exactement le taux du bulletin, sinon refus : une répartition changée d'un seul côté est
+  refusée, une répartition complète datée est suivie. Le complément vaut
   assiette × taux, arrondi au centime comme toute cotisation (ADR-0008) : c'est le seul calcul de
   montant fait par `paie-dsn`, avec l'arrondi à l'euro des blocs agrégés (L. 130-1 CSS ; guide
   Urssaf v5.2, § 1.6 ; méthode du total en question).
-- Ce n'est pas un paramètre bitemporel de `referentiel/` (ADR-0009) : la correspondance suit le
-  millésime de la norme, comme le catalogue. Une évolution en cours d'année (nouveau CTP) se fait
+- La correspondance des **codes** n'est pas un paramètre bitemporel de `referentiel/` (ADR-0009) :
+  elle suit le millésime de la norme, comme le catalogue. Tout taux, lui, vit dans le référentiel. Une évolution en cours d'année (nouveau CTP) se fait
   par une nouvelle table et une révision de cette ADR.
 - La table est vérifiée au chargement : sources connues, codes présents dans les énumérations du
   catalogue, chaque ligne Urssaf couverte par une cotisation individuelle **et** une agrégée, chaque

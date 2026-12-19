@@ -22,10 +22,11 @@
 //! fn f(
 //!     n: &paie_dsn::Norme,
 //!     t: &paie_dsn::Correspondance,
+//!     r: &paie_referentiel::Referentiel,
 //!     e: &paie_dsn::DsnMensuelleEntree,
 //!     b: paie_moteur::Bulletin,
 //! ) {
-//!     let _ = paie_dsn::generer(n, t, e, &[b]);
+//!     let _ = paie_dsn::generer(n, t, r, e, &[b]);
 //! }
 //! ```
 //!
@@ -34,11 +35,12 @@
 //! fn f(
 //!     n: &paie_dsn::Norme,
 //!     t: &paie_dsn::Correspondance,
+//!     r: &paie_referentiel::Referentiel,
 //!     e: &paie_dsn::DsnMensuelleEntree,
 //!     x: paie_moteur::EntreesBulletin,
 //!     b: paie_moteur::Bulletin,
 //! ) {
-//!     let _ = paie_dsn::generer(n, t, e, &[(x, b)]);
+//!     let _ = paie_dsn::generer(n, t, r, e, &[(x, b)]);
 //! }
 //! ```
 //!
@@ -99,15 +101,16 @@ use std::collections::BTreeMap;
 
 use paie_moteur::nombre::date_iso;
 use paie_moteur::{BulletinScelle, EntreesBulletin, TempsTravail};
-use paie_referentiel::time::{Date, Month};
+use paie_referentiel::time::{Date, Month, OffsetDateTime};
+use paie_referentiel::{Referentiel, instant_exact};
 use paie_types::{ModeArrondi, Montant, Periode};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use snafu::Snafu;
 
 use crate::correspondance::{
-    Condition, Correspondance, Entree, ErreurCorrespondance, OrganismeLigne, Statut, ligne,
-    pourcentage,
+    Condition, Correspondance, Entree, ErreurCorrespondance, OrganismeLigne, Statut, Ventiles,
+    ligne, pourcentage,
 };
 use crate::modele::{
     Activite, Adresse, Anciennete, BaseAssujettie, Bordereau, Composant, Contact, Contrat,
@@ -264,6 +267,10 @@ pub struct DeclarationEntree {
     /// Date de constitution du fichier : paramètre (aucune horloge).
     #[serde(with = "date_iso")]
     pub date_constitution: Date,
+    /// Instant de connaissance (UTC, `AAAA-MM-JJThh:mm:ssZ`) auquel le générateur lit dans le
+    /// référentiel les paramètres propres à la déclaration (taux des ventilations), chacun à la
+    /// date du fait générateur de son bulletin : paramètre (aucune horloge).
+    pub referentiel_connu_a: String,
     /// Champ.
     pub champ: String,
     /// Devise.
@@ -572,6 +579,8 @@ struct Agregat {
 
 struct Generation<'a> {
     table: &'a Correspondance,
+    referentiel: &'a Referentiel,
+    connu_a: OffsetDateTime,
     entree: &'a DsnMensuelleEntree,
     debut_mois: Date,
     fin_mois: Date,
@@ -741,6 +750,18 @@ impl Generation<'_> {
             motif,
         };
         let b = p.bulletin();
+        // Taux des ventilations : référentiel à la date du fait générateur du bulletin.
+        let (ventiles, non_validees): (Ventiles, Vec<String>) = self.table.resoudre_ventilations(
+            self.referentiel,
+            p.entrees().date_fait_generateur,
+            self.connu_a,
+        )?;
+        for v in non_validees {
+            noter(
+                &mut self.avertissements,
+                format!("référentiel : valeur non validée {v}"),
+            );
+        }
         let debut = p.entrees().contrat.date_debut.max(self.debut_mois);
         let fin = self.fin_mois;
 
@@ -786,9 +807,12 @@ impl Generation<'_> {
             employeurs_multiples: c.employeurs_multiples.clone(),
             regime_at: c.regime_at.clone(),
             code_risque_at: c.code_risque_at.clone(),
-            taux_at: self
-                .table
-                .taux(b, &["accidents_du_travail.taux_patronal".to_owned()], 2)?,
+            taux_at: self.table.taux(
+                b,
+                &["accidents_du_travail.taux_patronal".to_owned()],
+                2,
+                &ventiles,
+            )?,
             retraites: UnOuPlus {
                 premier: RetraiteComplementaire {
                     code_regime: c.code_regime_retraite.clone(),
@@ -835,7 +859,7 @@ impl Generation<'_> {
                 fin,
                 contrat: c.numero.clone(),
                 type_remuneration: e.code.clone(),
-                montant: self.table.evaluer(b, &e.montant)?,
+                montant: self.table.evaluer(b, &e.montant, &ventiles)?,
                 activites,
             });
         }
@@ -857,7 +881,7 @@ impl Generation<'_> {
             noter_statut(&mut self.avertissements, e.statut, "élément net", &e.code);
             elements_nets.push(ElementNet {
                 type_element: e.code.clone(),
-                montant: self.table.evaluer(b, &e.montant)?,
+                montant: self.table.evaluer(b, &e.montant, &ventiles)?,
             });
         }
 
@@ -911,7 +935,7 @@ impl Generation<'_> {
                 code: e.code.clone(),
                 debut,
                 fin,
-                montant: self.table.evaluer(b, &e.montant)?,
+                montant: self.table.evaluer(b, &e.montant, &ventiles)?,
                 composants: Vec::new(),
                 cotisations: Vec::new(),
             });
@@ -928,7 +952,7 @@ impl Generation<'_> {
                 .ok_or_else(|| refus(format!("composant {} sans base {base}", e.code)))?;
             cible.composants.push(Composant {
                 type_composant: e.code.clone(),
-                montant: self.table.evaluer(b, &e.montant)?,
+                montant: self.table.evaluer(b, &e.montant, &ventiles)?,
             });
         }
         for e in &self.table.individuelles {
@@ -942,7 +966,7 @@ impl Generation<'_> {
                 &e.code,
             );
             let base = e.base.as_deref().unwrap_or_default();
-            let montant = self.table.evaluer(b, &e.montant)?;
+            let montant = self.table.evaluer(b, &e.montant, &ventiles)?;
             let organisme = match e.organisme.as_deref() {
                 Some("urssaf") => Some(self.entree.urssaf.identifiant.clone()),
                 Some(autre) => {
@@ -962,9 +986,11 @@ impl Generation<'_> {
             let assiette = if e.assiette.is_empty() {
                 None
             } else {
-                Some(self.table.evaluer(b, &e.assiette)?)
+                Some(self.table.evaluer(b, &e.assiette, &ventiles)?)
             };
-            let taux = self.table.taux(b, &e.taux, DECIMALES_TAUX_INDIVIDUEL)?;
+            let taux = self
+                .table
+                .taux(b, &e.taux, DECIMALES_TAUX_INDIVIDUEL, &ventiles)?;
             let cible = bases
                 .iter_mut()
                 .find(|x| x.code == base)
@@ -991,7 +1017,7 @@ impl Generation<'_> {
                 continue;
             }
             noter_statut(&mut self.avertissements, e.statut, "CTP", &e.code);
-            let montant = self.table.evaluer(b, &e.montant)?;
+            let montant = self.table.evaluer(b, &e.montant, &ventiles)?;
             if e.sens.as_deref() == Some("deduction") && montant > Montant::ZERO {
                 return Err(refus(format!(
                     "CTP {} : réduction de signe inverse (régularisation non prise en charge)",
@@ -1001,9 +1027,11 @@ impl Generation<'_> {
             let assiette = if e.assiette.is_empty() {
                 None
             } else {
-                Some(self.table.evaluer(b, &e.assiette)?)
+                Some(self.table.evaluer(b, &e.assiette, &ventiles)?)
             };
-            let taux = self.table.taux(b, &e.taux, DECIMALES_TAUX_AGREGE)?;
+            let taux = self
+                .table
+                .taux(b, &e.taux, DECIMALES_TAUX_AGREGE, &ventiles)?;
             let a = self.agregats.entry(i).or_default();
             a.montant = ajouter(a.montant, montant, "cotisation agrégée")?;
             if let Some(v) = assiette {
@@ -1153,6 +1181,7 @@ fn verifier_ensemble(entree: &DsnMensuelleEntree, paies: &[BulletinScelle]) -> R
 #[allow(clippy::too_many_lines)] // assemblage du message, bloc par bloc
 fn construire(
     table: &Correspondance,
+    referentiel: &Referentiel,
     entree: &DsnMensuelleEntree,
     paies: &[BulletinScelle],
     verifier_sceau: fn(&BulletinScelle) -> bool,
@@ -1181,8 +1210,16 @@ fn construire(
     let mois = entree.declaration.mois;
     let debut_mois = jour(mois, 1)?;
     let fin_mois = jour(mois, mois.nombre_de_jours())?;
+    let connu_a = instant_exact(&entree.declaration.referentiel_connu_a).map_err(|_| {
+        entree_err(
+            "declaration.referentiel_connu_a",
+            "instant illisible (AAAA-MM-JJThh:mm:ssZ attendu)",
+        )
+    })?;
     let mut g = Generation {
         table,
+        referentiel,
+        connu_a,
         entree,
         debut_mois,
         fin_mois,
@@ -1441,26 +1478,39 @@ fn reconcilier(table: &Correspondance, d: &DsnMensuelle, urssaf: &str) -> Result
 ///   émissibles et que toute la correspondance employée est validée ; sinon essai, ou refus si
 ///   le réel était demandé.
 /// - Réconciliation des montants vérifiée avant l'écriture ; validation native du fichier.
+/// - Paramètres propres à la déclaration (taux des ventilations) : lus dans `referentiel` à la
+///   date du fait générateur de chaque bulletin, tels que connus à
+///   `entree.declaration.referentiel_connu_a` ; une valeur absente refuse la DSN, une valeur non
+///   validée interdit le réel.
 ///
 /// # Errors
 /// Voir [`ErreurGeneration`] : aucun fichier partiel.
 pub fn generer(
     norme: &Norme,
     table: &Correspondance,
+    referentiel: &Referentiel,
     entree: &DsnMensuelleEntree,
     paies: &[BulletinScelle],
 ) -> Resultat<DsnGeneree> {
-    generer_avec(norme, table, entree, paies, BulletinScelle::verifier)
+    generer_avec(
+        norme,
+        table,
+        referentiel,
+        entree,
+        paies,
+        BulletinScelle::verifier,
+    )
 }
 
 fn generer_avec(
     norme: &Norme,
     table: &Correspondance,
+    referentiel: &Referentiel,
     entree: &DsnMensuelleEntree,
     paies: &[BulletinScelle],
     verifier_sceau: fn(&BulletinScelle) -> bool,
 ) -> Resultat<DsnGeneree> {
-    let c = construire(table, entree, paies, verifier_sceau)?;
+    let c = construire(table, referentiel, entree, paies, verifier_sceau)?;
     reconcilier(table, &c.dsn, &entree.urssaf.identifiant)?;
     let mut lignes: Vec<Ligne> = c.dsn.message().lignes();
     for (i, l) in lignes.iter_mut().enumerate() {
@@ -1526,9 +1576,9 @@ mod tests {
         e.salaries = vec![s];
         e.declaration.mois = p.bulletin().periode;
         let paies = [p];
-        assert!(generer_avec(&norme, &table, &e, &paies, BulletinScelle::verifier).is_ok());
+        assert!(generer_avec(&norme, &table, &r, &e, &paies, BulletinScelle::verifier).is_ok());
         assert!(matches!(
-            generer_avec(&norme, &table, &e, &paies, |_| false),
+            generer_avec(&norme, &table, &r, &e, &paies, |_| false),
             Err(ErreurGeneration::NonDeclarable { .. })
         ));
     }

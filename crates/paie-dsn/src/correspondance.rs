@@ -2,12 +2,14 @@
 //! (`donnees/correspondance-P27V01.toml`), jamais du code. Voir l'en-tête du fichier pour la
 //! grammaire des grandeurs et le sens des statuts.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use num_bigint::BigInt;
 use num_rational::BigRational;
 use num_traits::{CheckedAdd, CheckedMul, Signed};
 use paie_moteur::{Bulletin, Ligne as LigneBulletin};
+use paie_referentiel::time::{Date, OffsetDateTime};
+use paie_referentiel::{Cle, Contenu, ErreurResolution, Referentiel, SansSurcharges};
 use paie_types::{ModeArrondi, Montant};
 use serde::Deserialize;
 use snafu::{ResultExt, Snafu, ensure};
@@ -58,6 +60,21 @@ pub enum ErreurCorrespondance {
     VentilationIncoherente {
         /// Rubrique.
         rubrique: String,
+    },
+    /// Taux d'une ventilation introuvable dans le référentiel à la date demandée (échec fermé).
+    #[snafu(display("paramètre {parametre} du référentiel : {source}"))]
+    Referentiel {
+        /// Identifiant du paramètre.
+        parametre: String,
+        /// Cause.
+        #[snafu(source(from(ErreurResolution, Box::new)))]
+        source: Box<ErreurResolution>,
+    },
+    /// Paramètre du référentiel d'un autre type qu'un taux décimal.
+    #[snafu(display("paramètre {parametre} du référentiel : taux décimal attendu"))]
+    TypeParametre {
+        /// Identifiant du paramètre.
+        parametre: String,
     },
     /// Taux non représentable exactement en pourcentage à deux décimales.
     #[snafu(display("taux de {rubrique} non représentable en pourcentage à deux décimales"))]
@@ -261,17 +278,19 @@ pub struct EntreeUnite {
 
 /// Ventilation déclarative d'une cotisation du bulletin entre une part « principale » et un
 /// « complément » déclarés sous des codes distincts (complément maladie et allocations familiales
-/// sous les CTP 635 et 430 depuis 2026). Les deux taux viennent de la table et leur somme doit
-/// être exactement le taux patronal de la ligne du bulletin, sinon la DSN est refusée.
+/// sous les CTP 635 et 430 depuis 2026). Les deux taux sont des paramètres datés du référentiel
+/// (ADR-0009), résolus à la date du fait générateur du bulletin ; la table ne porte que leurs
+/// identifiants. Leur somme doit être exactement le taux patronal de la ligne du bulletin, sinon
+/// la DSN est refusée.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Ventilation {
     /// Ligne du bulletin.
     pub ligne: String,
-    /// Taux de la part principale, en pourcentage décimal (`"7.00"`).
-    pub taux_principal: String,
-    /// Taux du complément, en pourcentage décimal (`"6.00"`).
-    pub taux_complement: String,
+    /// Identifiant du paramètre du référentiel : taux de la part principale.
+    pub parametre_principal: String,
+    /// Identifiant du paramètre du référentiel : taux du complément.
+    pub parametre_complement: String,
     /// Statut.
     pub statut: Statut,
     /// Confiance.
@@ -282,6 +301,18 @@ pub struct Ventilation {
     #[serde(default)]
     pub note: Option<String>,
 }
+
+/// Taux d'une ventilation, résolus dans le référentiel (fractions exactes).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TauxVentiles {
+    /// Part principale.
+    pub principal: BigRational,
+    /// Complément.
+    pub complement: BigRational,
+}
+
+/// Taux ventilés d'un bulletin, par ligne du bulletin.
+pub type Ventiles = BTreeMap<String, TauxVentiles>;
 
 /// Codes de l'envoi (S10.G00.00.005) : données de la norme, jamais de l'entrée.
 #[derive(Debug, Clone, Deserialize)]
@@ -482,24 +513,6 @@ fn somme(a: Montant, b: Montant, contexte: &str) -> Result<Montant, ErreurCorres
     })
 }
 
-/// Taux en pourcentage décimal de la table (`"6.00"`) → fraction exacte.
-fn fraction_de_pourcentage(texte: &str) -> Option<BigRational> {
-    let (e, d) = texte.split_once('.')?;
-    if e.is_empty()
-        || d.is_empty()
-        || d.len() > 6
-        || !e.bytes().chain(d.bytes()).all(|c| c.is_ascii_digit())
-    {
-        return None;
-    }
-    let n: BigInt = format!("{e}{d}").parse().ok()?;
-    let mut den = BigInt::from(CENT);
-    for _ in 0..d.len() {
-        den = den.checked_mul(&BigInt::from(DIX))?;
-    }
-    Some(BigRational::new(n, den))
-}
-
 /// Facteur d'un pourcentage et base décimale de l'écriture (pas des paramètres réglementaires).
 const CENT: i64 = 100;
 const DIX: i64 = 10;
@@ -543,20 +556,71 @@ impl Correspondance {
         self.ventilations.iter().find(|v| v.ligne == ligne)
     }
 
+    /// Résout les taux des ventilations dans le référentiel « à la date d'effet D, tels que
+    /// connus à l'instant C » (portée nationale, sans surcharge). Rend aussi les identifiants des
+    /// valeurs retenues qui ne sont pas validées (elles interdisent l'envoi réel).
+    ///
+    /// # Errors
+    /// Paramètre inconnu, valeur absente à D ou d'un autre type qu'un décimal : échec fermé.
+    pub fn resoudre_ventilations(
+        &self,
+        referentiel: &Referentiel,
+        date_effet: Date,
+        connu_a: OffsetDateTime,
+    ) -> Result<(Ventiles, Vec<String>), ErreurCorrespondance> {
+        let mut ventiles = Ventiles::new();
+        let mut non_validees = Vec::new();
+        let mut taux = |parametre: &str| -> Result<BigRational, ErreurCorrespondance> {
+            let v = referentiel
+                .resoudre(
+                    parametre,
+                    &Cle::default(),
+                    date_effet,
+                    connu_a,
+                    &SansSurcharges,
+                )
+                .context(ReferentielSnafu { parametre })?;
+            if v.statut() != paie_referentiel::Statut::Validee {
+                non_validees.push(v.valeur.id.clone());
+            }
+            match v.contenu() {
+                Contenu::Decimal(r) => Ok(r.clone()),
+                _ => TypeParametreSnafu { parametre }.fail(),
+            }
+        };
+        for v in &self.ventilations {
+            let principal = taux(&v.parametre_principal)?;
+            let complement = taux(&v.parametre_complement)?;
+            ventiles.insert(
+                v.ligne.clone(),
+                TauxVentiles {
+                    principal,
+                    complement,
+                },
+            );
+        }
+        Ok((ventiles, non_validees))
+    }
+
     /// Complément d'une ligne ventilée : assiette patronale × taux du complément, arrondi au
     /// centime le plus proche (demi-centime s'éloignant de zéro), comme chaque cotisation du
     /// bulletin (même convention que `Arrondis.montant_au_taux` des règles, ADR-0008). Vérifie que
-    /// les deux taux de la table somment exactement au taux patronal de la ligne.
-    fn complement(&self, l: &LigneBulletin) -> Result<Montant, ErreurCorrespondance> {
+    /// les deux taux résolus somment exactement au taux patronal de la ligne : un taux total ou
+    /// une répartition modifiés d'un seul côté sont refusés.
+    fn complement(
+        &self,
+        l: &LigneBulletin,
+        ventiles: &Ventiles,
+    ) -> Result<Montant, ErreurCorrespondance> {
         let incoherent = || ErreurCorrespondance::VentilationIncoherente {
             rubrique: l.rubrique.clone(),
         };
-        let v = self.ventilation(&l.rubrique).ok_or_else(incoherent)?;
-        let tp = fraction_de_pourcentage(&v.taux_principal).ok_or_else(incoherent)?;
-        let tc = fraction_de_pourcentage(&v.taux_complement).ok_or_else(incoherent)?;
+        self.ventilation(&l.rubrique).ok_or_else(incoherent)?;
+        let v = ventiles.get(&l.rubrique).ok_or_else(incoherent)?;
+        let (tp, tc) = (&v.principal, &v.complement);
         let taux_ligne = l.taux_patronal.as_ref().ok_or_else(incoherent)?;
         ensure!(
-            tp.checked_add(&tc).as_ref() == Some(taux_ligne.valeur()),
+            tp.checked_add(tc).as_ref() == Some(taux_ligne.valeur()),
             VentilationIncoherenteSnafu {
                 rubrique: l.rubrique.clone()
             }
@@ -582,7 +646,12 @@ impl Correspondance {
     ///
     /// # Errors
     /// Ligne en double, dépassement, ventilation incohérente.
-    pub fn valeur(&self, b: &Bulletin, g: &Grandeur) -> Result<Montant, ErreurCorrespondance> {
+    pub fn valeur(
+        &self,
+        b: &Bulletin,
+        g: &Grandeur,
+        ventiles: &Ventiles,
+    ) -> Result<Montant, ErreurCorrespondance> {
         Ok(match g {
             Grandeur::Brut => b.brut,
             Grandeur::Plafond => b.plafond_periode,
@@ -609,12 +678,14 @@ impl Correspondance {
                     Champ::Patronal => l.part_patronale.unwrap_or(z),
                     Champ::Gain => l.gain.unwrap_or(z),
                     Champ::Total => total,
-                    Champ::Complement => self.complement(l)?,
-                    Champ::Principal => total.soustraire(self.complement(l)?).map_err(|_| {
-                        ErreurCorrespondance::Depassement {
-                            contexte: r.clone(),
-                        }
-                    })?,
+                    Champ::Complement => self.complement(l, ventiles)?,
+                    Champ::Principal => {
+                        total
+                            .soustraire(self.complement(l, ventiles)?)
+                            .map_err(|_| ErreurCorrespondance::Depassement {
+                                contexte: r.clone(),
+                            })?
+                    }
                 }
             }
         })
@@ -628,11 +699,12 @@ impl Correspondance {
         &self,
         b: &Bulletin,
         grandeurs: &[String],
+        ventiles: &Ventiles,
     ) -> Result<Montant, ErreurCorrespondance> {
         let mut total = Montant::ZERO;
         for t in grandeurs {
             let (moins, g) = lire_grandeur(t)?;
-            let v = self.valeur(b, &g)?;
+            let v = self.valeur(b, &g, ventiles)?;
             total = if moins {
                 total
                     .soustraire(v)
@@ -657,6 +729,7 @@ impl Correspondance {
         b: &Bulletin,
         termes: &[String],
         max: u32,
+        ventiles: &Ventiles,
     ) -> Result<Option<String>, ErreurCorrespondance> {
         let mut total: Option<BigRational> = None;
         for terme in termes {
@@ -671,13 +744,13 @@ impl Correspondance {
                 "taux_patronal" => l.taux_patronal.as_ref().map(|n| n.valeur().clone()),
                 "taux_salarial" => l.taux_salarial.as_ref().map(|n| n.valeur().clone()),
                 "taux_principal" | "taux_complement" => {
-                    let ve = self.ventilation(r).ok_or_else(inconnu)?;
-                    let s = if champ == "taux_principal" {
-                        &ve.taux_principal
+                    self.ventilation(r).ok_or_else(inconnu)?;
+                    let ve = ventiles.get(r).ok_or_else(inconnu)?;
+                    Some(if champ == "taux_principal" {
+                        ve.principal.clone()
                     } else {
-                        &ve.taux_complement
-                    };
-                    fraction_de_pourcentage(s)
+                        ve.complement.clone()
+                    })
                 }
                 _ => return Err(inconnu()),
             };
@@ -838,14 +911,27 @@ impl Correspondance {
                 }
             );
         }
+        let mut parametres = BTreeSet::new();
+        let mut lignes_ventilees = BTreeSet::new();
         for v in &c.ventilations {
             source_connue(&v.sources, &v.ligne)?;
+            let identifiant = |p: &str| {
+                !p.is_empty()
+                    && p.bytes()
+                        .all(|o| o.is_ascii_lowercase() || o.is_ascii_digit() || o == b'-')
+            };
             ensure!(
                 exactes.contains(&v.ligne)
-                    && fraction_de_pourcentage(&v.taux_principal).is_some()
-                    && fraction_de_pourcentage(&v.taux_complement).is_some(),
+                    && lignes_ventilees.insert(v.ligne.as_str())
+                    && identifiant(&v.parametre_principal)
+                    && identifiant(&v.parametre_complement)
+                    && parametres.insert(v.parametre_principal.as_str())
+                    && parametres.insert(v.parametre_complement.as_str()),
                 TableSnafu {
-                    motif: format!("ventilation de {} : ligne ou taux illisible", v.ligne)
+                    motif: format!(
+                        "ventilation de {} : ligne inconnue ou en double, paramètre illisible ou partagé",
+                        v.ligne
+                    )
                 }
             );
         }
@@ -1055,8 +1141,18 @@ mod tests {
             1,
         );
         assert!(Correspondance::charger(&t, &n).is_err());
-        // Ventilation illisible.
-        let t = P27V01.replacen("taux_complement = \"6.00\"", "taux_complement = \"6\"", 1);
+        // Ventilation : paramètre illisible, ou même paramètre pour les deux parts.
+        let t = P27V01.replacen(
+            "parametre_complement = \"maladie-employeur-complement-ctp-635\"",
+            "parametre_complement = \"6.00\"",
+            1,
+        );
+        assert!(Correspondance::charger(&t, &n).is_err());
+        let t = P27V01.replacen(
+            "parametre_complement = \"maladie-employeur-complement-ctp-635\"",
+            "parametre_complement = \"maladie-employeur-part-ctp-100\"",
+            1,
+        );
         assert!(Correspondance::charger(&t, &n).is_err());
     }
 }

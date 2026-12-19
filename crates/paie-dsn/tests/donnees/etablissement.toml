@@ -31,6 +31,8 @@ fraction = "11"
 numero_ordre = "0"
 mois = "2026-12"
 date_constitution = "2027-01-05"
+# Instant de connaissance du référentiel pour les taux de ventilation (paramètre de test, aucune horloge).
+referentiel_connu_a = "2026-12-19T18:00:00Z"
 champ = "01"
 devise = "01"
 

@@ -88,6 +88,8 @@ Vérification : `libre-paie referentiel verifier` (`just referentiel`, dans `jus
 | retraite | [`apec-limite-pass`](retraite/apec-limite-pass.toml) | 1 | 2027-01-01 → ouvert | secondaire seule | non_validee |
 | retraite | [`apec-salarie`](retraite/apec-salarie.toml) | 1 | 2027-01-01 → ouvert | secondaire seule | non_validee |
 | securite-sociale | [`allocations-familiales-employeur`](securite-sociale/allocations-familiales-employeur.toml) | 1 | 2026-01-01 → ouvert | source officielle lue | non_validee |
+| securite-sociale | [`allocations-familiales-employeur-complement-ctp-430`](securite-sociale/allocations-familiales-employeur-complement-ctp-430.toml) | 1 | 2026-01-01 → ouvert | source officielle citée par la table DSN, non relue | non_validee |
+| securite-sociale | [`allocations-familiales-employeur-part-ctp-100`](securite-sociale/allocations-familiales-employeur-part-ctp-100.toml) | 1 | 2026-01-01 → ouvert | source officielle citée par la table DSN, non relue | non_validee |
 | securite-sociale | [`at-mp-taux`](securite-sociale/at-mp-taux.toml) | 0 | — | déclaration sans valeur | non_validee |
 | securite-sociale | [`contribution-dialogue-social`](securite-sociale/contribution-dialogue-social.toml) | 1 | 2026-01-01 → ouvert | source officielle lue | non_validee |
 | securite-sociale | [`csa-employeur`](securite-sociale/csa-employeur.toml) | 1 | 2026-01-01 → ouvert | source officielle lue | non_validee |
@@ -95,6 +97,8 @@ Vérification : `libre-paie referentiel verifier` (`just referentiel`, dans `jus
 | securite-sociale | [`forfait-social-prevoyance`](securite-sociale/forfait-social-prevoyance.toml) | 1 | 2027-01-01 → ouvert | secondaire seule | non_validee |
 | securite-sociale | [`forfait-social-retraite-supplementaire`](securite-sociale/forfait-social-retraite-supplementaire.toml) | 1 | 2027-01-01 → ouvert | secondaire seule | non_validee |
 | securite-sociale | [`maladie-employeur`](securite-sociale/maladie-employeur.toml) | 1 | 2026-01-01 → ouvert | source officielle lue | non_validee |
+| securite-sociale | [`maladie-employeur-complement-ctp-635`](securite-sociale/maladie-employeur-complement-ctp-635.toml) | 1 | 2026-01-01 → ouvert | source officielle citée par la table DSN, non relue | non_validee |
+| securite-sociale | [`maladie-employeur-part-ctp-100`](securite-sociale/maladie-employeur-part-ctp-100.toml) | 1 | 2026-01-01 → ouvert | source officielle citée par la table DSN, non relue | non_validee |
 | securite-sociale | [`pass`](securite-sociale/pass.toml) | 2 | 2026-01-01 → ouvert | mixte | non_validee |
 | securite-sociale | [`plafond-horaire-ss`](securite-sociale/plafond-horaire-ss.toml) | 1 | 2026-01-01 → 2026-12-31 | source officielle lue | non_validee |
 | securite-sociale | [`plafond-journalier-ss`](securite-sociale/plafond-journalier-ss.toml) | 2 | 2026-01-01 → ouvert | source officielle lue | non_validee |
@@ -159,6 +163,8 @@ Vérification : `libre-paie referentiel verifier` (`just referentiel`, dans `jus
 - **PAS** : grille du 01/01 au 30/04/2026 non saisie ; grille 2027 non publiée ; pas d'entrée pour la grille « DOM » autre que les trois territoires de la grille BOFiP.
 - **Syntec** : minima 2025 relevés sur un site tiers (l'accord n'a pas été lu) ; aucune revalorisation 2026 ou 2027 publiée ; seuils des modalités 2 et 3 et prime de vacances issus de sources secondaires ; prévoyance : texte de l'avenant n° 8 non lu.
 - **Indemnités de rupture, apprentis, stagiaires, saisies, congés** : non couverts à ce stade.
+
+- **Ventilations déclaratives de la DSN** (`*-part-ctp-100`, `*-complement-ctp-635`, `*-complement-ctp-430`) : répartition, entre le CTP 100 et son complément, des taux maladie et allocations familiales du bulletin, lue par `paie-dsn` à la date du fait générateur (ADR-0010). Saisie `agent:correctif-dsn` d'après les sources Urssaf citées par la table de correspondance P27V01, sans relecture sur la source primaire. La somme des deux parts doit égaler le taux du bulletin (`maladie-employeur`, `allocations-familiales-employeur`) : un test le vérifie.
 
 - **Règles Catala** : paramètres `input` des règles (maintien de salaire légal et Syntec, congés payés, barème d'ancienneté Syntec, apprentis, RGDU forfait jours, APEC). Saisie `agent:i6-referentiel`, sans aucune validation. Le taux de la seconde période du maintien légal est saisi en fraction exacte `"2/3"` (ADR-0009 révision 2). Les congés payés de droit commun sont dans le domaine `conges`. Les dates d'effet suivent la version de l'article lue dans LEGI ou KALI ; les dates `publie_le` sont celles du JO du texte (loi, décret ou arrêté d'extension) relevées dans les métadonnées LEGI et KALI de la DILA. `retraite/apec-limite-pass` reste non vérifiable (ANI APEC non lu, source secondaire).
 
