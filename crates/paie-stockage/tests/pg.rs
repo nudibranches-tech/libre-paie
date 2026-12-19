@@ -9,7 +9,8 @@
 //!
 //! Dans ce conteneur jetable, le superutilisateur crée les rôles `lp_migrations`, `lp_execution`
 //! et `lp_administration` (`NOINHERIT`, mots de passe aléatoires de l'exécution) et retire à
-//! `PUBLIC` le droit `TEMPORARY` sur les bases, comme le demande un déploiement conforme. Les
+//! `PUBLIC` le droit `TEMPORARY` sur les bases et l'exécution des fonctions de grand objet, comme
+//! le demande un déploiement conforme. Les
 //! assertions passent par les **rôles réels** ; le superutilisateur ne sert qu'à préparer :
 //! amorcer les données, altérer une ligne hors application, poser une attaque sur un rôle.
 //!
@@ -60,6 +61,14 @@ const ETIQUETTE: &str = "libre-paie.test-pg";
 const BASE: &str = "libre_paie";
 /// Rôles applicatifs créés dans le conteneur.
 const ROLES: [&str; 3] = ["lp_migrations", "lp_execution", "lp_administration"];
+/// Retire à `PUBLIC` l'exécution des fonctions serveur de grand objet, comme le demande un
+/// déploiement conforme (voir le README de la crate).
+const REVOQUER_GRANDS_OBJETS: &str = "DO $$ DECLARE f regprocedure; BEGIN
+    FOR f IN SELECT p.oid::regprocedure FROM pg_catalog.pg_proc p
+             WHERE p.pronamespace = 'pg_catalog'::regnamespace
+               AND (p.proname LIKE 'lo\\_%' OR p.proname IN ('loread', 'lowrite'))
+    LOOP EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', f); END LOOP;
+END $$;";
 /// Délai maximal de démarrage du conteneur.
 const DEMARRAGE: Duration = Duration::from_secs(90);
 
@@ -247,6 +256,8 @@ async fn preparer(g: &Grappe) -> Result<(), String> {
     for base in [BASE, "postgres", "template1"] {
         sql.push_str(&format!("REVOKE TEMPORARY ON DATABASE {base} FROM PUBLIC;"));
     }
+    // Grands objets : hors RLS, ils formeraient un canal entre tenants.
+    sql.push_str(REVOQUER_GRANDS_OBJETS);
     su.execute(sqlx::AssertSqlSafe(sql))
         .await
         .map_err(|e| format!("préparation des rôles : {e}"))?;
@@ -1418,6 +1429,87 @@ async fn sec_pool_objets_temporaires() {
         .await
         .unwrap();
     verifier(&m, "lp_execution").await.unwrap();
+}
+
+/// Ce qu'un emprunt laisse dans la session : un curseur `WITH HOLD` ouvert dans le contexte de A
+/// (puis validé), un abonnement `LISTEN` et un verrou consultatif de session.
+async fn laisser_residus(pool: &PgPool, m: &Monde) {
+    let mut c = pool.acquire().await.unwrap();
+    c.execute("BEGIN").await.unwrap();
+    sqlx::query(
+        "SELECT set_config('lp.utilisateur_id', $1, true), set_config('lp.dossier_id', $2, true)",
+    )
+    .bind(m.u_a.to_string())
+    .bind(m.a.to_string())
+    .execute(&mut *c)
+    .await
+    .unwrap();
+    c.execute("DECLARE fuite CURSOR WITH HOLD FOR SELECT dossier_id FROM salarie")
+        .await
+        .unwrap();
+    c.execute("COMMIT").await.unwrap();
+    c.execute("LISTEN canal_residuel").await.unwrap();
+    c.execute("SELECT pg_advisory_lock(4242)").await.unwrap();
+}
+
+/// Résidus trouvés au réemprunt : (lignes de A relues par le curseur, abonnements, verrous
+/// consultatifs). Le contexte de tenant, lui, est vide dans tous les cas.
+async fn residus(pool: &PgPool, m: &Monde) -> (Option<usize>, i64, i64) {
+    let mut c = pool.acquire().await.unwrap();
+    assert_eq!(
+        toutes_visibles(&mut c).await,
+        0,
+        "aucun contexte au réemprunt"
+    );
+    let lignes = match sqlx::query_scalar::<_, Uuid>("FETCH ALL FROM fuite")
+        .fetch_all(&mut *c)
+        .await
+    {
+        Ok(v) => {
+            assert!(v.iter().all(|d| *d == u(m.a)), "{v:?}");
+            Some(v.len())
+        }
+        Err(e) => {
+            assert_eq!(code(&e), "34000", "curseur inexistant attendu : {e}");
+            None
+        }
+    };
+    let abonnements: i64 = sqlx::query_scalar("SELECT count(*) FROM pg_listening_channels()")
+        .fetch_one(&mut *c)
+        .await
+        .unwrap();
+    let verrous: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND pid = pg_backend_pid()",
+    )
+    .fetch_one(&mut *c)
+    .await
+    .unwrap();
+    (lignes, abonnements, verrous)
+}
+
+#[tokio::test]
+async fn tenant_pool_curseur_with_hold() {
+    let m = monde().await;
+    // Pool configuré comme celui de Stockage::connecter : rien ne survit d'un emprunt à l'autre.
+    let pool = Stockage::options_pool(1)
+        .connect_with(m.base.options("lp_execution"))
+        .await
+        .unwrap();
+    laisser_residus(&pool, &m).await;
+    assert_eq!(residus(&pool, &m).await, (None, 0, 0));
+    pool.close().await;
+    // Contrôle positif : un pool sans cette remise à zéro rend, sans aucun contexte, les lignes
+    // de A lues par le curseur, et garde abonnement et verrou.
+    let nu = PgPoolOptions::new()
+        .max_connections(1)
+        .connect_with(m.base.options("lp_execution"))
+        .await
+        .unwrap();
+    laisser_residus(&nu, &m).await;
+    let (lignes, abonnements, verrous) = residus(&nu, &m).await;
+    assert!(lignes.is_some_and(|n| n >= 1), "{lignes:?}");
+    assert_eq!((abonnements, verrous), (1, 1));
+    nu.close().await;
 }
 
 #[tokio::test]
@@ -2655,4 +2747,229 @@ async fn sec_registre_empreinte_sql_vecteurs() {
     // Contrôle négatif : une microseconde de plus change l'empreinte.
     assert_ne!(hex(&empreinte(&mut c, 1, 1_001, 1, vec![0; 32]).await), E1);
     c.close().await.unwrap();
+}
+
+#[tokio::test]
+async fn sec_chiffres_non_modifiables() {
+    let m = monde().await;
+    let colonnes = [
+        "nom_chiffre",
+        "prenoms_chiffre",
+        "nir_chiffre",
+        "iban_chiffre",
+    ];
+    // Remettre un chiffré (ici le sien) sur sa propre cellule : refusé pour chaque colonne.
+    for col in colonnes {
+        let mut tx = tx_ctx(&m.base.exec, m.u_a, m.a).await;
+        let e = sqlx::query(sqlx::AssertSqlSafe(format!(
+            "UPDATE salarie SET {col} = {col} WHERE id = $1"
+        )))
+        .bind(u(m.salarie_a))
+        .execute(&mut *tx)
+        .await
+        .unwrap_err();
+        assert_eq!(code(&e), "42501", "{col} : {e}");
+        tx.rollback().await.unwrap();
+    }
+    // Le contexte est bon : une colonne en clair modifiable passe.
+    let mut tx = tx_ctx(&m.base.exec, m.u_a, m.a).await;
+    let r = sqlx::query("UPDATE salarie SET matricule = matricule WHERE id = $1")
+        .bind(u(m.salarie_a))
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    assert_eq!(r.rows_affected(), 1);
+    tx.rollback().await.unwrap();
+    // Contrôle positif : le droit rendu, la même mise à jour passe, et la liste blanche le relève.
+    let mut migr = m.base.connexion("lp_migrations").await;
+    migr.execute("GRANT UPDATE (nir_chiffre) ON salarie TO lp_execution")
+        .await
+        .unwrap();
+    let mut tx = tx_ctx(&m.base.exec, m.u_a, m.a).await;
+    let r = sqlx::query("UPDATE salarie SET nir_chiffre = nir_chiffre WHERE id = $1")
+        .bind(u(m.salarie_a))
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    assert_eq!(r.rows_affected(), 1);
+    tx.rollback().await.unwrap();
+    migr.execute("REVOKE UPDATE (nir_chiffre) ON salarie FROM lp_execution")
+        .await
+        .unwrap();
+    ecart_detecte(
+        &m,
+        "lp_execution",
+        "GRANT UPDATE (iban_chiffre) ON salarie TO lp_execution",
+        "REVOKE UPDATE (iban_chiffre) ON salarie FROM lp_execution",
+        "privilège de colonne en trop : UPDATE sur {s}.salarie.iban_chiffre",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn tenant_grands_objets_fermes() {
+    let m = monde().await;
+    let ecrire = "SELECT lo_from_bytea(0, '\\x6e6972'::bytea)::oid::int8";
+    let mut c = m.base.connexion("lp_execution").await;
+    let e = sqlx::query_scalar::<_, i64>(ecrire)
+        .fetch_one(&mut c)
+        .await
+        .unwrap_err();
+    assert_eq!(code(&e), "42501", "{e}");
+    verifier(&m, "lp_execution").await.unwrap();
+    // Contrôle positif : avec l'exécution rendue, une session dépose un grand objet hors de tout
+    // contexte, une autre session du même rôle le relit ; la liste blanche relève le droit et
+    // l'objet.
+    let mut admin = m.base.connexion_admin().await;
+    admin
+        .execute("GRANT EXECUTE ON FUNCTION lo_from_bytea(oid, bytea), lo_get(oid) TO lp_execution")
+        .await
+        .unwrap();
+    let oid: i64 = sqlx::query_scalar(ecrire).fetch_one(&mut c).await.unwrap();
+    let mut autre = m.base.connexion("lp_execution").await;
+    let lu: Vec<u8> = sqlx::query_scalar("SELECT lo_get($1::int8::oid)")
+        .bind(oid)
+        .fetch_one(&mut autre)
+        .await
+        .unwrap();
+    assert_eq!(lu, b"nir");
+    match verifier(&m, "lp_execution").await {
+        Err(ErreurStockage::RoleNonConforme { constats }) => {
+            for attendu in [
+                "fonction de grand objet exécutable : pg_catalog.lo_from_bytea",
+                "fonction de grand objet exécutable : pg_catalog.lo_get",
+                "grands objets présents dans la base : 1",
+            ] {
+                assert!(
+                    constats.iter().any(|k| k == attendu),
+                    "{attendu} : {constats:?}"
+                );
+            }
+        }
+        autre => panic!("refus attendu, obtenu {autre:?}"),
+    }
+    admin
+        .execute(sqlx::AssertSqlSafe(format!(
+            "SELECT lo_unlink({oid}); \
+             REVOKE EXECUTE ON FUNCTION lo_from_bytea(oid, bytea), lo_get(oid) FROM lp_execution"
+        )))
+        .await
+        .unwrap();
+    verifier(&m, "lp_execution").await.unwrap();
+}
+
+#[tokio::test]
+async fn sec_parametres_par_defaut_du_role() {
+    let m = monde().await;
+    // Un rôle peut poser ses propres valeurs par défaut (et changer son mot de passe : aucun
+    // droit ne l'interdit). La liste blanche refuse toute valeur par défaut qui s'applique à ses
+    // sessions.
+    let mut c = m.base.connexion("lp_execution").await;
+    c.execute("ALTER ROLE lp_execution SET work_mem = '77MB'")
+        .await
+        .unwrap();
+    let resultat = verifier(&m, "lp_execution").await;
+    c.execute("ALTER ROLE lp_execution RESET work_mem")
+        .await
+        .unwrap();
+    match resultat {
+        Err(ErreurStockage::RoleNonConforme { constats }) => assert!(
+            constats.iter().any(
+                |k| k == "paramètre par défaut lp_execution / toutes les bases : work_mem=77MB"
+            ),
+            "{constats:?}"
+        ),
+        autre => panic!("refus attendu, obtenu {autre:?}"),
+    }
+    // Contrôle positif : retiré, le rôle est de nouveau conforme.
+    verifier(&m, "lp_execution").await.unwrap();
+    // Valeurs posées par un administrateur sur la base, ou sur le rôle dans cette base.
+    for role in ["lp_execution", "lp_administration"] {
+        attaque_detectee(
+            &m,
+            role,
+            "ALTER DATABASE libre_paie SET work_mem = '77MB'",
+            "ALTER DATABASE libre_paie RESET work_mem",
+            "paramètre par défaut tous les rôles / libre_paie : work_mem=77MB",
+        )
+        .await;
+        attaque_detectee(
+            &m,
+            role,
+            "ALTER ROLE {r} IN DATABASE libre_paie SET statement_timeout = '1h'",
+            "ALTER ROLE {r} IN DATABASE libre_paie RESET statement_timeout",
+            "/ libre_paie : statement_timeout=1h",
+        )
+        .await;
+    }
+}
+
+async fn schema_absent(c: &mut PgConnection, nom: &str) -> bool {
+    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM pg_namespace WHERE nspname = $1")
+        .bind(nom)
+        .fetch_one(c)
+        .await
+        .unwrap();
+    n == 0
+}
+
+#[tokio::test]
+async fn sec_migrations_refusent_un_role_qui_contourne_la_rls() {
+    let m = monde().await;
+    let mut admin = m.base.connexion_admin().await;
+    let nom = format!("lp_r_{}", execution());
+    let cible = NomSchema::new(&nom).unwrap();
+    admin
+        .execute("ALTER ROLE lp_migrations BYPASSRLS")
+        .await
+        .unwrap();
+    let mut migr = PgConnection::connect_with(&options_role("lp_migrations"))
+        .await
+        .unwrap();
+    let resultat = appliquer_migrations(&mut migr, &cible).await;
+    admin
+        .execute("ALTER ROLE lp_migrations NOBYPASSRLS")
+        .await
+        .unwrap();
+    match resultat {
+        Err(ErreurStockage::RoleNonConforme { constats }) => {
+            assert_eq!(
+                constats,
+                vec!["attribut de rôle BYPASSRLS sur lp_migrations".to_owned()]
+            );
+        }
+        autre => panic!("refus attendu, obtenu {autre:?}"),
+    }
+    assert!(schema_absent(&mut admin, &nom).await, "rien n'est créé");
+    // Un autre rôle que lp_migrations (ici le superutilisateur) est refusé aussi.
+    match appliquer_migrations(&mut admin, &cible).await {
+        Err(ErreurStockage::RoleNonConforme { constats }) => {
+            assert!(
+                constats
+                    .iter()
+                    .any(|k| k.contains("alors que lp_migrations")),
+                "{constats:?}"
+            );
+            assert!(
+                constats.iter().any(|k| k.contains("SUPERUSER")),
+                "{constats:?}"
+            );
+        }
+        autre => panic!("refus attendu, obtenu {autre:?}"),
+    }
+    assert!(schema_absent(&mut admin, &nom).await, "rien n'est créé");
+    // Contrôle positif : lp_migrations sans BYPASSRLS migre.
+    let mut migr = PgConnection::connect_with(&options_role("lp_migrations"))
+        .await
+        .unwrap();
+    assert_eq!(
+        appliquer_migrations(&mut migr, &cible).await.unwrap(),
+        vec![1, 2, 3]
+    );
+    admin
+        .execute(sqlx::AssertSqlSafe(format!(
+            "DROP SCHEMA \"{nom}\" CASCADE; DROP SCHEMA \"{nom}_migrations\" CASCADE"
+        )))
+        .await
+        .unwrap();
 }
