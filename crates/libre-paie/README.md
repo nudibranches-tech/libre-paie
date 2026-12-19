@@ -40,7 +40,7 @@ Binaire unique du projet : serveur axum, ligne de commande et worker de calcul.
 - **Garde-fous** (`garde.rs`, échec fermé) : écoute hors boucle locale seulement avec l'OIDC
   validé au démarrage ; en-tête `Host` en liste blanche (421 sinon, contre le rebinding DNS) ;
   toute méthode non sûre exige `Sec-Fetch-Site: same-origin` ou un `Origin` égal à l'hôte servi
-  (403 sinon), **puis** le jeton CSRF de la session.
+  (403 sinon ; en mode OIDC, en `https://` seulement), **puis** le jeton CSRF de la session.
 - **Démonstration** : `demo/cabinet.toml` et les entrées des bulletins de référence
   (`tests/golden/cas/`), voir [`demo/README.md`](demo/README.md). Le référentiel est lu sur le
   disque (`--referentiel`) et complété par `tests/golden/referentiel-complement/`.
@@ -49,17 +49,19 @@ Binaire unique du projet : serveur axum, ligne de commande et worker de calcul.
 
 ## Authentification et autorisations (ADR-0014)
 
+Modèle de menaces : [`docs/securite/authentification-menaces.md`](../../docs/securite/authentification-menaces.md).
+
 ```mermaid
 sequenceDiagram
     participant N as Navigateur
     participant L as libre-paie
     participant F as Fournisseur OIDC
     N->>L: GET /auth/connexion?retour=/…
-    L->>L: flux : state, nonce, vérificateur PKCE (usage unique, 10 min)
-    L-->>N: 303 vers F (code, S256, acr_values) + cookie de flux __Host-lp_flux
+    L->>L: flux : state, nonce, vérificateur PKCE, retour (10 min), chiffré et authentifié
+    L-->>N: 303 vers F (code, S256, acr_values) + cookie de flux __Host-lp_flux (le flux chiffré)
     N->>F: authentification (second facteur selon le rôle)
     F-->>N: 303 /auth/retour?code&state
-    N->>L: GET /auth/retour + cookie de flux
+    N->>L: GET /auth/retour + cookie de flux (state égal, flux jamais consommé)
     L->>F: POST code + vérificateur (+ secret du client)
     F-->>L: ID token (le jeton d'accès est ignoré)
     L->>L: JWKS (cache), iss, aud/azp, exp, iat, nonce → (iss, sub)
@@ -69,12 +71,17 @@ sequenceDiagram
 
 - **Aucun jeton dans le navigateur** : la session vit côté serveur ; le cookie ne porte qu'un
   identifiant opaque de 256 bits, régénéré à chaque connexion (l'ancienne session est fermée).
-  Les tables sont indexées par l'empreinte SHA-256 de l'identifiant. Session : 8 h au plus,
-  30 min d'inactivité.
+  La table des sessions est indexée par l'empreinte SHA-256 de l'identifiant. Session : 8 h au
+  plus, 30 min d'inactivité.
+- **Flux sans état serveur** : un flux ouvert n'occupe aucune place côté serveur ; il voyage dans
+  le cookie de flux, chiffré et authentifié (ChaCha20-Poly1305, clé tirée au démarrage). L'usage
+  unique est gardé par une table bornée des flux consommés, qui évince le plus ancien au lieu de
+  refuser. Un anonyme ne peut donc pas bloquer les connexions des autres.
 - **ID token** (`auth/jeton.rs`, fonction pure, heure en paramètre) : algorithmes `RS256`,
   `PS256`, `ES256` seulement (jamais `none` ni HMAC) ; clé choisie par `kid` **et** algorithme ;
   `iss` égal octet pour octet ; `aud` contient le client, `azp` exigé si plusieurs audiences ;
-  `exp`, `iat` (60 s de tolérance, 10 min d'âge au plus) ; `nonce` comparé en temps constant.
+  `exp`, `iat`, `nbf` (60 s de tolérance, 10 min d'âge au plus) ; `nonce` comparé en temps
+  constant.
   JWKS en cache 1 h, relu au plus une fois par minute sur `kid` inconnu.
 - **Les revendications identifient, l'annuaire autorise** (`auth/annuaire.rs`) : (`iss`, `sub`)
   désigne un utilisateur de libre-paie ; ses rôles et rattachements viennent de l'annuaire, relu
@@ -102,7 +109,12 @@ sequenceDiagram
   actions sensibles (avant exécution). Ajout seul (une seule opération, `consigner`), une ligne
   JSON par événement préfixée `audit ` sur la sortie d'erreur. Aucun jeton, code, `state`,
   `nonce`, cookie ni secret : les événements sont des types fermés ; le sujet d'une identité
-  inconnue n'y figure que sous forme d'empreinte courte. Journal indisponible : action refusée.
+  inconnue n'y figure que sous forme d'empreinte courte. Les valeurs venues du client ou du
+  fournisseur (chemin, codes, `acr`, `amr`) sont bornées (`ChampBorne`). Les refus de connexion
+  qu'un anonyme provoque à volonté sont limités à 20 lignes par minute ; le surplus est compté
+  (`refus_anonymes_ecartes`). Un échec d'échange porte sa cause dans une liste fermée
+  (`fournisseur_injoignable`, code d'erreur OAuth reconnu, classe du statut…). Journal
+  indisponible : action refusée.
 - **Déconnexion** : `POST /auth/deconnexion` (CSRF) ferme la session et renvoie vers
   `/auth/deconnecte` (redirection locale : `form-action 'self'` interdit à un formulaire
   d'aboutir chez le fournisseur). Cette page propose la déconnexion chez le fournisseur
@@ -206,24 +218,34 @@ police de repli.
   positifs ; mutations vérifiées (garde retirée : les tests échouent).
 - `just deploiement-garde-fous` : le module Terraform ne déploie pas l'application par défaut,
   refuse `deploy_app` sans `oidc`, n'expose rien par défaut, et les environnements du dépôt gardent
-  `deploy_app` faux et `oidc` nul (contrôle statique, 8 mutations refusées).
+  `deploy_app` faux et `oidc` nul, et impose un seul réplica avec `oidc` (contrôle statique,
+  10 mutations refusées).
 - **Authentification** (`src/serveur/auth/tests/mod.rs`, `src/serveur/tests/oidc.rs`), avec un
   fournisseur d'identité **simulé en processus** (`auth/tests/idp_simule.rs` : découverte, JWKS RSA et
   ECDSA, point de jeton qui vérifie PKCE, client et usage unique du code ; aucun réseau). Chaque
   refus a son contrôle positif :
   - ID token : `signature_refusee`, `hmac_refuse`, `emetteur_refuse`, `audience_refusee`,
-    `expiration_et_emission`, `nonce_et_sujet_refuses`, `controle_positif_rs256_et_es256` ;
+    `expiration_et_emission`, `nbf_futur_refuse`, `nonce_et_sujet_refuses`,
+    `jetons_forges_refuses`, `controle_positif_rs256_et_es256` ;
   - flux : `connexion_complete_cookie_de_session_sans_jeton`,
     `jeton_refuse_signature_iss_aud_expire`, `nonce_et_retour_rejoues_refuses`,
     `flux_lie_au_navigateur_et_borne_dans_le_temps`, `sans_session_redirige_ou_refuse`,
-    `retour_local_seulement` ;
+    `retour_local_seulement`, `retour_local_refuse_les_chemins_douteux`,
+    `retour_non_ascii_ramene_a_la_racine`, `redirection_toujours_avec_location`,
+    `flux_d_un_tiers_n_empechent_pas_la_connexion`, `cookie_de_flux_authentifie`,
+    `flux_sans_plafond_et_table_des_consommes_bornee` ;
   - utilisateurs : `utilisateur_inconnu_ou_desactive_refuse`,
     `mfa_exigee_pour_gestionnaire_et_responsable`, `les_revendications_ne_donnent_aucun_role`,
     `changement_de_role_journalise_et_applique` ;
   - autorisations : `matrice_des_roles`, `tenant_autre_cabinet_par_oidc`,
     `salarie_ne_lit_que_ses_bulletins`, `employeur_lit_son_dossier_sans_agir` ;
   - `csrf_exige_sur_les_formulaires`, `session_regeneree_expiree_et_fermee`,
-    `journal_sans_secret`, `demarrage_exige_un_fournisseur_valide`,
+    `origine_http_refusee_en_mode_oidc`, `cookie_en_double_refuse`,
+    `journal_sans_secret`, `journal_borne_les_valeurs_du_client`,
+    `retours_invalides_anonymes_limites_dans_le_journal`,
+    `cause_d_echec_du_fournisseur_journalisee`, `demarrage_exige_un_fournisseur_valide`,
+    `decouverte_refusee_hors_de_l_hote_de_l_emetteur`,
+    `methode_d_authentification_du_client_annoncee`, `echange_avec_la_methode_retenue`,
     `jwks_relu_une_fois_par_minute_au_plus` ;
   - `exposition_refusee_hors_boucle_locale_sans_oidc`, et dans `tests/cli.rs`
     `serveur_refuse_une_adresse_publique_sans_oidc`,
@@ -236,6 +258,8 @@ police de repli.
   laissé 2, couverts à leur tour ; une vérification ciblée en a trouvé un dernier
   (responsable lu comme gestionnaire), tué par `rattachements_superflus_refuses`. Constat notable : le contrôle d'origine n'était plus testé,
   masqué par le CSRF ; `post_d_une_autre_origine_refuse` envoie désormais un jeton valide.
+  **Ces chiffres précèdent le flux sans état serveur, le limiteur du journal et le choix de la
+  méthode du client** : `cargo mutants` n'a pas été relancé sur ce code.
 - `accessibilite_de_base_des_six_ecrans` (+ deux contrôles positifs) : `lang`, lien d'évitement,
   repères, un seul `h1`, aucun saut de niveau de titre, chaque champ étiqueté, chaque tableau
   légendé, chaque `th` avec `scope`, aucun bouton sans texte.
@@ -246,8 +270,11 @@ police de repli.
   - la preuve de la MFA dépend du fournisseur : il doit émettre un `acr` (ou un `amr`) qui
     distingue une authentification à deux facteurs. Sans cela, les gestionnaires, responsables et
     employeurs ne peuvent pas se connecter (échec fermé) ;
-  - sessions et flux en mémoire du processus : un seul réplica tant que le stockage ne les
-    porte pas ; un redémarrage déconnecte tout le monde ;
+  - sessions, clé des flux et flux consommés en mémoire du processus : un seul réplica
+    (précondition du module Terraform) tant que le stockage ne les porte pas ; un redémarrage
+    déconnecte tout le monde et invalide les connexions en cours ;
+  - pas de déconnexion par canal arrière : une session survit à la déconnexion chez le
+    fournisseur jusqu'à son expiration ;
   - annuaire en fichier TOML, chargé au démarrage (un changement exige un redémarrage) ; la
     gestion des utilisateurs et des rôles dans l'application n'existe pas ;
   - une clé retirée du JWKS reste acceptée jusqu'à une heure (durée du cache) ;

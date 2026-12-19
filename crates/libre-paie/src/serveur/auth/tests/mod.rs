@@ -394,3 +394,26 @@ fn redirection_toujours_avec_location() {
         assert_eq!(redirection(vers).headers()[LOCATION], attendu, "{vers:?}");
     }
 }
+
+/// Un cookie présent deux fois (par exemple injecté par un sous-domaine) n'est pas lu.
+#[test]
+fn cookie_en_double_refuse() {
+    use axum::http::{HeaderMap, HeaderValue, header::COOKIE};
+
+    use crate::serveur::auth::{COOKIE_SESSION, lire_cookie};
+    let mut h = HeaderMap::new();
+    h.insert(
+        COOKIE,
+        HeaderValue::from_str(&format!("a=1; {COOKIE_SESSION}=x")).unwrap(),
+    );
+    assert_eq!(
+        lire_cookie(&h, COOKIE_SESSION).as_deref(),
+        Some("x"),
+        "contrôle positif"
+    );
+    h.append(
+        COOKIE,
+        HeaderValue::from_str(&format!("{COOKIE_SESSION}=y")).unwrap(),
+    );
+    assert_eq!(lire_cookie(&h, COOKIE_SESSION), None);
+}
