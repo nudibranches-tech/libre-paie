@@ -9,5 +9,31 @@ repository.workspace = true
 authors.workspace = true
 publish.workspace = true
 
+[dependencies]
+paie-types = { path = "../paie-types" }
+paie-referentiel = { path = "../paie-referentiel" }
+serde.workspace = true
+snafu.workspace = true
+serde_json.workspace = true
+sqlx = { version = "0.9.1", default-features = false, features = ["postgres", "runtime-tokio", "tls-rustls-ring-native-roots", "uuid", "time", "json"] }
+uuid = { version = "1", default-features = false, features = ["v4", "std"] }
+time = { version = "0.3", default-features = false, features = ["std"] }
+aes-gcm = { version = "0.10.3", default-features = false, features = ["aes", "alloc", "zeroize"] }
+sha2 = { version = "0.10", default-features = false }
+getrandom = { version = "0.4", default-features = false }
+zeroize = { version = "1", default-features = false, features = ["alloc"] }
+
+[features]
+# Compile les tests PostgreSQL de `tests/pg.rs` (conteneur jetable, moteur de conteneurs requis).
+# Lancés par `just test-pg`, jamais par `cargo test --workspace`.
+test-pg = []
+
+[dev-dependencies]
+tokio = { version = "1", default-features = false, features = ["macros", "rt-multi-thread", "sync", "time"] }
+
+[[test]]
+name = "pg"
+required-features = ["test-pg"]
+
 [lints]
 workspace = true
