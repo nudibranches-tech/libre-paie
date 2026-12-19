@@ -1,0 +1,384 @@
+//! Chiffrement en enveloppe par dossier (ADR-0005).
+//!
+//! - La **KEK** (clé maîtresse, 256 bits) est lue dans un fichier monté par le
+//!   déploiement (`LIBRE_PAIE_KEK_FILE`, cf. `deploy/terraform`) : 64 chiffres
+//!   hexadécimaux, suivis au plus d'un saut de ligne.
+//! - Chaque dossier a une **DEK** (256 bits, aléa du système), stockée enveloppée
+//!   par la KEK dans `cle_dossier`.
+//! - Les champs sensibles sont chiffrés en AES-256-GCM (crate RustCrypto `aes-gcm`)
+//!   avec un nonce aléatoire de 96 bits et des données associées qui lient le chiffré
+//!   à son dossier, sa table, sa colonne et sa ligne : un chiffré déplacé est refusé.
+//!
+//! Format d'un chiffré : `0x01 | nonce (12 o) | chiffré + étiquette (16 o)`.
+
+use std::fmt;
+use std::path::Path;
+
+use aes_gcm::aead::{Aead, Payload};
+use aes_gcm::{Aes256Gcm, KeyInit, Nonce};
+use paie_types::DossierId;
+use sha2::{Digest, Sha256};
+use snafu::{OptionExt, ResultExt, ensure};
+use zeroize::Zeroizing;
+
+use crate::erreur::{
+    AleaSnafu, ChiffrementSnafu, DechiffrementSnafu, KekFormatSnafu, KekIllisibleSnafu, Resultat,
+};
+
+const VERSION_FORMAT: u8 = 1;
+const TAILLE_NONCE: usize = 12;
+const TAILLE_CLE: usize = 32;
+
+/// Clé maîtresse (KEK). Jamais affichée ; effacée de la mémoire à la libération.
+pub struct Kek {
+    cle: Zeroizing<[u8; TAILLE_CLE]>,
+    empreinte: String,
+}
+
+impl fmt::Debug for Kek {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Kek")
+            .field("empreinte", &self.empreinte)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Kek {
+    /// Construit une KEK à partir de ses 32 octets. L'appelant reste responsable d'effacer
+    /// sa propre copie.
+    #[must_use]
+    pub fn depuis_octets(octets: &[u8; TAILLE_CLE]) -> Self {
+        let mut cle = Zeroizing::new([0_u8; TAILLE_CLE]);
+        cle.copy_from_slice(octets);
+        Self::depuis_cle(cle)
+    }
+
+    fn depuis_cle(cle: Zeroizing<[u8; TAILLE_CLE]>) -> Self {
+        let mut h = Sha256::new();
+        h.update(b"libre-paie/kek/v1");
+        h.update(cle.as_slice());
+        let empreinte = hex(h.finalize().iter().take(8).copied());
+        Self { cle, empreinte }
+    }
+
+    /// Lit la KEK dans un fichier : 64 chiffres hexadécimaux, au plus un saut de ligne
+    /// final. Le chemin doit mener (liens suivis) à un fichier ordinaire. Sous Unix, seuls les
+    /// modes `0400` et `0600` sont admis : tout bit d'exécution, spécial, ou d'accès du groupe
+    /// ou des autres est refusé.
+    ///
+    /// # Errors
+    /// Fichier illisible, trop ouvert ou mal formé.
+    pub fn depuis_fichier(chemin: &Path) -> Resultat<Self> {
+        #[cfg(not(unix))]
+        {
+            let meta = std::fs::metadata(chemin).context(KekIllisibleSnafu)?;
+            snafu::ensure!(meta.is_file(), crate::erreur::KekNonFichierSnafu);
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let meta = std::fs::metadata(chemin).context(KekIllisibleSnafu)?;
+            snafu::ensure!(meta.is_file(), crate::erreur::KekNonFichierSnafu);
+            let mode = meta.permissions().mode() & 0o7777;
+            snafu::ensure!(
+                mode & 0o7177 == 0,
+                crate::erreur::KekPermissionsSnafu { mode }
+            );
+        }
+        let texte = Zeroizing::new(std::fs::read_to_string(chemin).context(KekIllisibleSnafu)?);
+        Self::depuis_hex(&texte)
+    }
+
+    /// Lit une KEK écrite en 64 chiffres hexadécimaux (au plus un saut de ligne final).
+    ///
+    /// # Errors
+    /// [`crate::ErreurStockage::KekFormat`] si le texte n'a pas cette forme.
+    pub fn depuis_hex(texte: &str) -> Resultat<Self> {
+        let texte = texte.strip_suffix('\n').unwrap_or(texte);
+        ensure!(
+            texte.len() == 2 * TAILLE_CLE && texte.bytes().all(|o| o.is_ascii_hexdigit()),
+            KekFormatSnafu
+        );
+        let mut octets = Zeroizing::new([0_u8; TAILLE_CLE]);
+        for (i, octet) in octets.iter_mut().enumerate() {
+            let debut = i.checked_mul(2).context(KekFormatSnafu)?;
+            let fin = debut.checked_add(2).context(KekFormatSnafu)?;
+            let paire = texte.get(debut..fin).context(KekFormatSnafu)?;
+            *octet = u8::from_str_radix(paire, 16).ok().context(KekFormatSnafu)?;
+        }
+        Ok(Self::depuis_cle(octets))
+    }
+
+    /// Empreinte publique de la KEK (8 premiers octets de SHA-256, préfixés), stockée
+    /// avec chaque DEK pour détecter une KEK erronée sans tenter de déchiffrer.
+    #[must_use]
+    pub fn empreinte(&self) -> &str {
+        &self.empreinte
+    }
+
+    pub(crate) fn envelopper(&self, dossier: DossierId, dek: &Dek) -> Resultat<Vec<u8>> {
+        chiffrer(&self.cle, &aad_dek(dossier), dek.0.as_slice())
+    }
+
+    pub(crate) fn desenvelopper(&self, dossier: DossierId, enveloppe: &[u8]) -> Resultat<Dek> {
+        let clair = dechiffrer(&self.cle, &aad_dek(dossier), enveloppe)?;
+        ensure!(clair.len() == TAILLE_CLE, DechiffrementSnafu);
+        let mut octets = Zeroizing::new([0_u8; TAILLE_CLE]);
+        octets.copy_from_slice(&clair);
+        Ok(Dek(octets))
+    }
+}
+
+/// Clé de données d'un dossier (DEK), en clair uniquement en mémoire.
+pub(crate) struct Dek(Zeroizing<[u8; TAILLE_CLE]>);
+
+impl fmt::Debug for Dek {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Dek(<masquée>)")
+    }
+}
+
+impl Dek {
+    pub(crate) fn generer() -> Resultat<Self> {
+        let mut octets = Zeroizing::new([0_u8; TAILLE_CLE]);
+        getrandom::fill(octets.as_mut_slice())
+            .ok()
+            .context(AleaSnafu)?;
+        Ok(Self(octets))
+    }
+
+    pub(crate) fn chiffrer(&self, aad: &[u8], clair: &[u8]) -> Resultat<Vec<u8>> {
+        chiffrer(&self.0, aad, clair)
+    }
+
+    pub(crate) fn dechiffrer(&self, aad: &[u8], chiffre: &[u8]) -> Resultat<Zeroizing<Vec<u8>>> {
+        dechiffrer(&self.0, aad, chiffre)
+    }
+}
+
+/// 16 octets aléatoires du système (identifiants de ligne).
+pub(crate) fn octets_aleatoires() -> Resultat<[u8; 16]> {
+    let mut octets = [0_u8; 16];
+    getrandom::fill(&mut octets).ok().context(AleaSnafu)?;
+    Ok(octets)
+}
+
+fn chiffrer(cle: &[u8; TAILLE_CLE], aad: &[u8], clair: &[u8]) -> Resultat<Vec<u8>> {
+    let chiffreur = Aes256Gcm::new_from_slice(cle)
+        .ok()
+        .context(ChiffrementSnafu)?;
+    let mut nonce = [0_u8; TAILLE_NONCE];
+    getrandom::fill(&mut nonce).ok().context(AleaSnafu)?;
+    let corps = chiffreur
+        .encrypt(&Nonce::from(nonce), Payload { msg: clair, aad })
+        .ok()
+        .context(ChiffrementSnafu)?;
+    let mut sortie = Vec::with_capacity(
+        1_usize
+            .saturating_add(TAILLE_NONCE)
+            .saturating_add(corps.len()),
+    );
+    sortie.push(VERSION_FORMAT);
+    sortie.extend_from_slice(&nonce);
+    sortie.extend_from_slice(&corps);
+    Ok(sortie)
+}
+
+fn dechiffrer(cle: &[u8; TAILLE_CLE], aad: &[u8], chiffre: &[u8]) -> Resultat<Zeroizing<Vec<u8>>> {
+    let (version, reste) = chiffre.split_first().context(DechiffrementSnafu)?;
+    ensure!(*version == VERSION_FORMAT, DechiffrementSnafu);
+    let (nonce, corps) = reste
+        .split_at_checked(TAILLE_NONCE)
+        .context(DechiffrementSnafu)?;
+    let nonce: [u8; TAILLE_NONCE] = nonce.try_into().ok().context(DechiffrementSnafu)?;
+    let chiffreur = Aes256Gcm::new_from_slice(cle)
+        .ok()
+        .context(DechiffrementSnafu)?;
+    let clair = chiffreur
+        .decrypt(&Nonce::from(nonce), Payload { msg: corps, aad })
+        .ok()
+        .context(DechiffrementSnafu)?;
+    Ok(Zeroizing::new(clair))
+}
+
+fn longueur_prefixee(sortie: &mut Vec<u8>, octets: &[u8]) -> Resultat<()> {
+    let n = u32::try_from(octets.len())
+        .ok()
+        .context(crate::erreur::HorsBornesSnafu {
+            quoi: "longueur de données associées",
+        })?;
+    sortie.extend_from_slice(&n.to_be_bytes());
+    sortie.extend_from_slice(octets);
+    Ok(())
+}
+
+fn aad_dek(dossier: DossierId) -> Vec<u8> {
+    let mut aad = b"libre-paie/dek/v1".to_vec();
+    aad.extend_from_slice(&dossier.octets());
+    aad
+}
+
+/// Données associées d'un champ : dossier, table, colonne, ligne.
+pub(crate) fn aad_champ(
+    dossier: DossierId,
+    table: &str,
+    colonne: &str,
+    ligne: [u8; 16],
+) -> Resultat<Vec<u8>> {
+    let mut aad = b"libre-paie/champ/v1".to_vec();
+    aad.extend_from_slice(&dossier.octets());
+    longueur_prefixee(&mut aad, table.as_bytes())?;
+    longueur_prefixee(&mut aad, colonne.as_bytes())?;
+    aad.extend_from_slice(&ligne);
+    Ok(aad)
+}
+
+/// Données associées d'une entrée du registre : dossier, séquence, nature.
+pub(crate) fn aad_registre(dossier: DossierId, sequence: i64, nature: &str) -> Resultat<Vec<u8>> {
+    let mut aad = b"libre-paie/registre/v1".to_vec();
+    aad.extend_from_slice(&dossier.octets());
+    aad.extend_from_slice(&sequence.to_be_bytes());
+    longueur_prefixee(&mut aad, nature.as_bytes())?;
+    Ok(aad)
+}
+
+pub(crate) fn hex(octets: impl IntoIterator<Item = u8>) -> String {
+    use fmt::Write;
+    let mut s = String::new();
+    for o in octets {
+        let _ = write!(s, "{o:02x}");
+    }
+    s
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn dossier(n: u8) -> DossierId {
+        DossierId::depuis_octets([n; 16])
+    }
+
+    #[test]
+    fn aller_retour_champ() {
+        let dek = Dek::generer().unwrap();
+        let aad = aad_champ(dossier(1), "salarie", "nir", [9; 16]).unwrap();
+        let c = dek.chiffrer(&aad, b"secret").unwrap();
+        assert_eq!(dek.dechiffrer(&aad, &c).unwrap().as_slice(), b"secret");
+    }
+
+    #[test]
+    fn sec_crypto_chiffre_deplace_refuse() {
+        let dek = Dek::generer().unwrap();
+        let aad = aad_champ(dossier(1), "salarie", "nir", [9; 16]).unwrap();
+        let c = dek.chiffrer(&aad, b"secret").unwrap();
+        // Contrôle positif : la bonne adresse déchiffre.
+        assert!(dek.dechiffrer(&aad, &c).is_ok());
+        for autre in [
+            aad_champ(dossier(2), "salarie", "nir", [9; 16]).unwrap(),
+            aad_champ(dossier(1), "salarie", "iban", [9; 16]).unwrap(),
+            aad_champ(dossier(1), "salarie", "nir", [8; 16]).unwrap(),
+        ] {
+            assert!(dek.dechiffrer(&autre, &c).is_err());
+        }
+        let autre_dek = Dek::generer().unwrap();
+        assert!(autre_dek.dechiffrer(&aad, &c).is_err());
+    }
+
+    #[test]
+    fn chiffre_altere_refuse() {
+        let dek = Dek::generer().unwrap();
+        let aad = b"x".to_vec();
+        let mut c = dek.chiffrer(&aad, b"secret").unwrap();
+        let dernier = c.last_mut().unwrap();
+        *dernier ^= 1;
+        assert!(dek.dechiffrer(&aad, &c).is_err());
+        assert!(dek.dechiffrer(&aad, &[]).is_err());
+        assert!(dek.dechiffrer(&aad, &[2; 40]).is_err());
+    }
+
+    #[test]
+    fn enveloppe_liee_au_dossier() {
+        let kek = Kek::depuis_octets(&[3; 32]);
+        let dek = Dek::generer().unwrap();
+        let env = kek.envelopper(dossier(1), &dek).unwrap();
+        let rendue = kek.desenvelopper(dossier(1), &env).unwrap();
+        assert_eq!(*rendue.0, *dek.0);
+        assert!(kek.desenvelopper(dossier(2), &env).is_err());
+        assert!(
+            Kek::depuis_octets(&[4; 32])
+                .desenvelopper(dossier(1), &env)
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn sec_crypto_aad_registre_liee_a_la_sequence() {
+        let dek = Dek::generer().unwrap();
+        let aad = aad_registre(dossier(1), 2, "bulletin").unwrap();
+        let c = dek.chiffrer(&aad, b"bulletin 2").unwrap();
+        // Contrôle positif : même dossier, même séquence, même nature.
+        assert!(dek.dechiffrer(&aad, &c).is_ok());
+        for autre in [
+            aad_registre(dossier(1), 3, "bulletin").unwrap(),
+            aad_registre(dossier(1), 2, "dsn").unwrap(),
+            aad_registre(dossier(2), 2, "bulletin").unwrap(),
+        ] {
+            assert!(dek.dechiffrer(&autre, &c).is_err());
+        }
+    }
+
+    #[cfg(unix)]
+    fn fichier_kek(nom: &str, mode: u32) -> std::path::PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        let rep = std::env::temp_dir().join(format!("lp-kek-{}-{nom}", std::process::id()));
+        std::fs::create_dir_all(&rep).unwrap();
+        let chemin = rep.join("kek");
+        let _ = std::fs::remove_file(&chemin);
+        std::fs::write(&chemin, "ab".repeat(32) + "\n").unwrap();
+        std::fs::set_permissions(&chemin, std::fs::Permissions::from_mode(mode)).unwrap();
+        chemin
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn sec_kek_fichier_droits() {
+        // Contrôles positifs : 0400 et 0600.
+        for mode in [0o400, 0o600] {
+            let c = fichier_kek(&format!("{mode:o}"), mode);
+            assert!(Kek::depuis_fichier(&c).is_ok(), "mode {mode:o}");
+        }
+        for mode in [0o440, 0o644, 0o604, 0o700, 0o4600] {
+            let c = fichier_kek(&format!("{mode:o}"), mode);
+            assert!(
+                matches!(
+                    Kek::depuis_fichier(&c),
+                    Err(crate::ErreurStockage::KekPermissions { .. })
+                ),
+                "mode {mode:o}"
+            );
+        }
+        let absent = std::env::temp_dir().join(format!("lp-kek-absent-{}", std::process::id()));
+        assert!(matches!(
+            Kek::depuis_fichier(&absent),
+            Err(crate::ErreurStockage::KekIllisible { .. })
+        ));
+        let rep = fichier_kek("rep", 0o600);
+        let rep = rep.parent().unwrap();
+        assert!(matches!(
+            Kek::depuis_fichier(rep),
+            Err(crate::ErreurStockage::KekNonFichier)
+        ));
+    }
+
+    #[test]
+    fn kek_hex() {
+        let texte = "00".repeat(31) + "ff\n";
+        let kek = Kek::depuis_hex(&texte).unwrap();
+        assert_eq!(kek.cle[31], 0xff);
+        assert!(Kek::depuis_hex(&"00".repeat(31)).is_err());
+        assert!(Kek::depuis_hex(&("zz".to_owned() + &"00".repeat(31))).is_err());
+        assert!(Kek::depuis_hex(&("00".repeat(32) + "\n\n")).is_err());
+        assert!(!format!("{kek:?}").contains(texte.trim()));
+    }
+}
