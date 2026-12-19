@@ -19,8 +19,13 @@ lint:
 test:
     cargo test --workspace
 
+# La crate de fuzzing est hors du workspace (chaîne nightly pour `cargo fuzz`) : ses dépendances et
+# les exceptions de `deny.toml` qui la visent sont éprouvées ici, sur son `Cargo.lock` versionné,
+# et elle compile sur la chaîne stable (`cargo check --locked`).
 deny:
     cargo deny check
+    cargo deny --manifest-path crates/paie-dsn/fuzz/Cargo.toml check
+    cargo check --locked --manifest-path crates/paie-dsn/fuzz/Cargo.toml
 
 # Aucun taux, plafond, seuil ou barème en dur dans crates/*/src hors tests.
 # Teste d'abord le contrôle lui-même (fixture positive refusée, négative acceptée).
