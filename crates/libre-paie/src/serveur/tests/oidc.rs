@@ -118,6 +118,7 @@ async fn banc() -> Banc {
         journal: journal.clone(),
         magasin: Magasin::nouveau().unwrap(),
         horloge: Arc::new(move || horloge.load(Ordering::SeqCst)),
+        bruit: crate::serveur::auth::audit::LimiteurAnonyme::default(),
     });
     let mut autre = demo::cabinet_demo().unwrap();
     autre.cabinet.id = AUTRE_CABINET;
@@ -1217,5 +1218,134 @@ async fn origine_http_refusee_en_mode_oidc() {
         rep.statut,
         StatusCode::SEE_OTHER,
         "contrôle positif : https"
+    );
+}
+
+/// M3 : une valeur tirée du chemin entre bornée et normalisée dans le journal.
+#[tokio::test]
+async fn journal_borne_les_valeurs_du_client() {
+    let b = banc().await;
+    let id = session(&b, "s-sal").await;
+    let long = format!("{}%0A%22x", "d".repeat(5000));
+    get(&b.r, &format!("/dossiers/{long}"), &id).await;
+    let gest = session(&b, "s-gest").await;
+    envoyer(
+        &b.r,
+        Method::POST,
+        &format!("/dossiers/{long}/calcul"),
+        &[(COOKIE_SESSION, &gest)],
+        None,
+        &[],
+    )
+    .await;
+    let e = evenements(&b);
+    let refus = e
+        .iter()
+        .find_map(|e| match e {
+            Evenement::AccesRefuse { action, .. } => Some(serde_json::to_string(action).unwrap()),
+            _ => None,
+        })
+        .expect("refus journalisé");
+    let csrf = e
+        .iter()
+        .find_map(|e| match e {
+            Evenement::CsrfRefuse { chemin, .. } => Some(serde_json::to_string(chemin).unwrap()),
+            _ => None,
+        })
+        .expect("CSRF journalisé");
+    for v in [refus, csrf] {
+        assert!(v.len() <= 200, "{} octets", v.len());
+        assert!(!v.contains("\\n") && !v.contains("\\\""), "{v}");
+    }
+}
+
+/// M4 : les retours invalides anonymes n'inondent pas le journal ; le premier est journalisé.
+#[tokio::test]
+async fn retours_invalides_anonymes_limites_dans_le_journal() {
+    let b = banc().await;
+    for i in 0..1000 {
+        envoyer(
+            &b.r,
+            Method::GET,
+            &format!("/auth/retour?state=s{i}&code=c"),
+            &[],
+            None,
+            &[],
+        )
+        .await;
+    }
+    let n = evenements(&b).len();
+    assert!(n >= 1, "contrôle positif : le premier refus est journalisé");
+    assert!(n <= 100, "{n} lignes pour 1000 retours invalides");
+    // Fenêtre suivante : le surplus écarté est compté en une ligne, puis le refus est journalisé.
+    b.idp.avancer(crate::serveur::auth::bornes::FENETRE_BRUIT);
+    envoyer(&b.r, Method::GET, "/auth/retour?state=s", &[], None, &[]).await;
+    let e = evenements(&b);
+    assert_eq!(e.len(), n + 2);
+    assert_eq!(
+        e[n],
+        Evenement::RefusAnonymesEcartes {
+            nombre: (1000 - n) as u64
+        }
+    );
+    assert!(matches!(
+        e[n + 1],
+        Evenement::ConnexionRefusee {
+            motif: MotifEchec::FluxInconnu,
+            ..
+        }
+    ));
+}
+
+/// M5 : la cause d'un échec d'échange est journalisée (catégorie fermée).
+#[tokio::test]
+async fn cause_d_echec_du_fournisseur_journalisee() {
+    let b = banc().await;
+    let (url, flux) = demarrer(&b).await;
+    let (code, state) = b.idp.authentifier(&url, "s-gest", Some("mfa"));
+    b.idp.joignable(false);
+    envoyer(
+        &b.r,
+        Method::GET,
+        &format!("/auth/retour?code={code}&state={state}"),
+        &[(COOKIE_FLUX, &flux)],
+        None,
+        &[],
+    )
+    .await;
+    assert_eq!(
+        dernier_refus(&b),
+        (MotifEchec::Echange, Some("fournisseur_injoignable"))
+    );
+    b.idp.joignable(true);
+    let (url, flux) = demarrer(&b).await;
+    let (_, state) = b.idp.authentifier(&url, "s-gest", Some("mfa"));
+    envoyer(
+        &b.r,
+        Method::GET,
+        &format!("/auth/retour?code=code-inconnu&state={state}"),
+        &[(COOKIE_FLUX, &flux)],
+        None,
+        &[],
+    )
+    .await;
+    assert_eq!(
+        dernier_refus(&b),
+        (MotifEchec::Echange, Some("invalid_grant"))
+    );
+    let (url, flux) = demarrer(&b).await;
+    let (_, state) = b.idp.authentifier(&url, "s-gest", Some("mfa"));
+    envoyer(
+        &b.r,
+        Method::GET,
+        &format!("/auth/retour?error=access_denied&state={state}"),
+        &[(COOKIE_FLUX, &flux)],
+        None,
+        &[],
+    )
+    .await;
+    assert_eq!(
+        dernier_refus(&b),
+        (MotifEchec::RefusFournisseur, Some("access_denied"))
     );
 }

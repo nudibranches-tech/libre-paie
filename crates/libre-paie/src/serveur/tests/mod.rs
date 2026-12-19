@@ -76,6 +76,7 @@ fn auth_locale(cabinet: CabinetId) -> Arc<Authentification> {
         journal: Arc::new(JournalMemoire::default()),
         magasin: Magasin::nouveau().unwrap(),
         horloge: Arc::new(|| 0),
+        bruit: crate::serveur::auth::audit::LimiteurAnonyme::default(),
     })
 }
 

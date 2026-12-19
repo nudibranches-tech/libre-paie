@@ -31,7 +31,9 @@ pub(crate) enum ErreurFournisseur {
     /// Réponse refusée.
     #[snafu(display("réponse du fournisseur refusée : {raison}"))]
     Reponse {
-        /// Raison.
+        /// Cause, dans une liste fermée (publiable dans le journal d'audit).
+        cause: &'static str,
+        /// Raison (message de démarrage ; jamais journalisée dans l'audit).
         raison: String,
     },
     /// ID token refusé.
@@ -40,6 +42,51 @@ pub(crate) enum ErreurFournisseur {
         /// Motif.
         motif: RefusJeton,
     },
+}
+
+impl ErreurFournisseur {
+    /// Cause, dans une liste fermée, publiable dans le journal d'audit : aucun contenu reçu,
+    /// aucun jeton, aucune donnée personnelle.
+    pub(crate) fn cause(&self) -> &'static str {
+        match self {
+            Self::Injoignable { .. } => "fournisseur_injoignable",
+            Self::Reponse { cause, .. } => cause,
+            Self::Jeton { motif } => motif.code(),
+        }
+    }
+}
+
+/// Codes d'erreur du point de jeton reconnus (RFC 6749, § 5.2).
+const ERREURS_POINT_DE_JETON: [&str; 6] = [
+    "invalid_request",
+    "invalid_client",
+    "invalid_grant",
+    "unauthorized_client",
+    "unsupported_grant_type",
+    "invalid_scope",
+];
+
+#[derive(Deserialize)]
+struct ErreurOAuth {
+    error: String,
+}
+
+/// Cause d'une réponse non 200 : code d'erreur OAuth reconnu, sinon classe du statut.
+fn cause_statut(statut: u16, corps: &[u8]) -> &'static str {
+    let code = serde_json::from_slice::<ErreurOAuth>(corps)
+        .ok()
+        .and_then(|e| {
+            ERREURS_POINT_DE_JETON
+                .iter()
+                .find(|c| **c == e.error)
+                .copied()
+        });
+    match (code, statut) {
+        (Some(c), _) => c,
+        (None, 400..=499) => "statut_4xx",
+        (None, 500..=599) => "statut_5xx",
+        (None, _) => "statut_inattendu",
+    }
 }
 
 /// Document de découverte, réduit à ce que libre-paie utilise.
@@ -81,6 +128,7 @@ fn https(u: &Url, quoi: &str) -> Result<(), ErreurFournisseur> {
         Ok(())
     } else {
         Err(ErreurFournisseur::Reponse {
+            cause: "decouverte",
             raison: format!("{quoi} doit être en https"),
         })
     }
@@ -97,6 +145,7 @@ async fn lire_json(
         .map_err(|source| ErreurFournisseur::Injoignable { source })?;
     if r.statut != axum::http::StatusCode::OK.as_u16() {
         return Err(ErreurFournisseur::Reponse {
+            cause: cause_statut(r.statut, &r.corps),
             raison: format!("{quoi} : statut HTTP {}", r.statut),
         });
     }
@@ -121,15 +170,18 @@ impl Fournisseur {
             config.emetteur.trim_end_matches('/')
         ))
         .map_err(|_| ErreurFournisseur::Reponse {
+            cause: "decouverte",
             raison: "URL de découverte invalide".to_owned(),
         })?;
         let corps = lire_json(transport.as_ref(), RequeteHttp::Get(url), "découverte").await?;
         let meta: Metadonnees =
             serde_json::from_slice(&corps).map_err(|_| ErreurFournisseur::Reponse {
+                cause: "decouverte",
                 raison: "document de découverte illisible".to_owned(),
             })?;
         if meta.issuer != config.emetteur {
             return Err(ErreurFournisseur::Reponse {
+                cause: "decouverte",
                 raison: "l'émetteur annoncé diffère de l'émetteur configuré".to_owned(),
             });
         }
@@ -143,6 +195,7 @@ impl Fournisseur {
             && !m.iter().any(|x| x == "S256")
         {
             return Err(ErreurFournisseur::Reponse {
+                cause: "decouverte",
                 raison: "PKCE S256 non pris en charge".to_owned(),
             });
         }
@@ -161,6 +214,7 @@ impl Fournisseur {
     async fn lire_jwks(transport: &dyn Transport, url: &Url) -> Result<Jwks, ErreurFournisseur> {
         let corps = lire_json(transport, RequeteHttp::Get(url.clone()), "JWKS").await?;
         Jwks::depuis_json(&corps).map_err(|r| ErreurFournisseur::Reponse {
+            cause: "jwks_illisible",
             raison: r.to_owned(),
         })
     }
@@ -180,6 +234,7 @@ impl Fournisseur {
             .read()
             .map(|c| (c.jwks.clone(), c.lu_a))
             .map_err(|_| ErreurFournisseur::Reponse {
+                cause: "cache_jwks",
                 raison: "cache JWKS empoisonné".to_owned(),
             })
     }
@@ -254,10 +309,12 @@ impl Fournisseur {
         .await?;
         let r: ReponseJeton =
             serde_json::from_slice(&corps).map_err(|_| ErreurFournisseur::Reponse {
+                cause: "reponse_illisible",
                 raison: "réponse du point de jeton illisible".to_owned(),
             })?;
         if !r.token_type.eq_ignore_ascii_case("bearer") {
             return Err(ErreurFournisseur::Reponse {
+                cause: "type_de_jeton",
                 raison: "type de jeton inattendu".to_owned(),
             });
         }

@@ -532,6 +532,7 @@ pub(crate) fn authentification_demo(
         journal,
         magasin: auth::sessions::Magasin::nouveau().map_err(|e| e.to_string())?,
         horloge: auth::horloge_systeme(),
+        bruit: auth::audit::LimiteurAnonyme::default(),
     })
 }
 
@@ -581,6 +582,7 @@ async fn preparer(l: &Lancement) -> Result<(Arc<Authentification>, Vec<String>),
                 journal,
                 magasin: auth::sessions::Magasin::nouveau().map_err(|e| e.to_string())?,
                 horloge,
+                bruit: auth::audit::LimiteurAnonyme::default(),
             }
         }
         (Some(_), None) => {

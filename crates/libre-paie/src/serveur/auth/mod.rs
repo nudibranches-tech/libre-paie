@@ -39,7 +39,7 @@ use axum::middleware::Next;
 use axum::response::{Html, IntoResponse, Response};
 
 use self::annuaire::{Annuaire, Utilisateur};
-use self::audit::{Entree, Evenement, Journal, MotifEchec};
+use self::audit::{Bruit, ChampBorne, Entree, Evenement, Journal, LimiteurAnonyme, MotifEchec};
 use self::autorisation::{Action, Habilitation, Refus, UtilisateurId, autoriser};
 use self::fournisseur::{ErreurFournisseur, Fournisseur};
 use self::sessions::{Magasin, RefusFlux, SessionOuverte};
@@ -95,6 +95,8 @@ pub(crate) struct Authentification {
     pub(crate) magasin: Magasin,
     /// Horloge.
     pub(crate) horloge: Horloge,
+    /// Limiteur des refus de connexion anonymes dans le journal.
+    pub(crate) bruit: LimiteurAnonyme,
 }
 
 impl fmt::Debug for Authentification {
@@ -177,7 +179,7 @@ impl Session {
                     self.journal
                         .consigner(entree(Evenement::ActionSensible {
                             utilisateur: self.utilisateur.as_str().to_owned(),
-                            action: action.decrire(),
+                            action: ChampBorne::nouveau(&action.decrire()),
                         }))
                         .await
                         .map_err(|_| RefusAcces::Journal)?;
@@ -189,7 +191,7 @@ impl Session {
                     .journal
                     .consigner(entree(Evenement::AccesRefuse {
                         utilisateur: self.utilisateur.as_str().to_owned(),
-                        action: action.decrire(),
+                        action: ChampBorne::nouveau(&action.decrire()),
                         refus: refus.code(),
                     }))
                     .await;
@@ -440,7 +442,7 @@ pub(crate) async fn authentifier(
                 if let Err(r) = auth
                     .consigner(Evenement::CsrfRefuse {
                         utilisateur: session.utilisateur.as_str().to_owned(),
-                        chemin,
+                        chemin: ChampBorne::nouveau(&chemin),
                     })
                     .await
                 {
@@ -530,7 +532,48 @@ pub(crate) async fn connexion(
     r
 }
 
-/// Refus de connexion : journalisé, cookie de flux effacé, page sans détail exploitable.
+/// Refus qu'un anonyme peut provoquer à volonté, sans compte chez le fournisseur : leur
+/// journalisation passe par le limiteur.
+fn refus_anonyme(motif: MotifEchec) -> bool {
+    matches!(
+        motif,
+        MotifEchec::FluxInconnu
+            | MotifEchec::FluxDuNavigateur
+            | MotifEchec::RefusFournisseur
+            | MotifEchec::Echange
+    )
+}
+
+/// Code d'erreur d'autorisation reconnu (RFC 6749, § 4.1.2.1 ; OpenID Connect Core 1.0,
+/// § 3.1.2.6), sinon `autre` : jamais la valeur reçue telle quelle.
+fn erreur_autorisation(code: &str) -> &'static str {
+    const CODES: [&str; 16] = [
+        "access_denied",
+        "invalid_request",
+        "unauthorized_client",
+        "unsupported_response_type",
+        "invalid_scope",
+        "server_error",
+        "temporarily_unavailable",
+        "interaction_required",
+        "login_required",
+        "account_selection_required",
+        "consent_required",
+        "invalid_request_uri",
+        "invalid_request_object",
+        "request_not_supported",
+        "request_uri_not_supported",
+        "registration_not_supported",
+    ];
+    CODES
+        .iter()
+        .find(|c| **c == code)
+        .copied()
+        .unwrap_or("autre")
+}
+
+/// Refus de connexion : journalisé (refus anonymes : par le limiteur), cookie de flux effacé,
+/// page sans détail exploitable.
 async fn refuser(
     auth: &Authentification,
     motif: MotifEchec,
@@ -538,16 +581,30 @@ async fn refuser(
     utilisateur: Option<String>,
     sujet_empreinte: Option<String>,
 ) -> Response {
-    if let Err(r) = auth
-        .consigner(Evenement::ConnexionRefusee {
-            motif,
-            detail,
-            utilisateur,
-            sujet_empreinte,
-        })
-        .await
-    {
-        return r;
+    let bruit = if refus_anonyme(motif) {
+        auth.bruit.admettre(auth.maintenant())
+    } else {
+        Bruit::Journaliser { ecartes: 0 }
+    };
+    if let Bruit::Journaliser { ecartes } = bruit {
+        if ecartes > 0
+            && let Err(r) = auth
+                .consigner(Evenement::RefusAnonymesEcartes { nombre: ecartes })
+                .await
+        {
+            return r;
+        }
+        if let Err(r) = auth
+            .consigner(Evenement::ConnexionRefusee {
+                motif,
+                detail,
+                utilisateur,
+                sujet_empreinte,
+            })
+            .await
+        {
+            return r;
+        }
     }
     let (statut, message) = match motif {
         MotifEchec::MfaAbsente => (
@@ -602,11 +659,12 @@ pub(crate) async fn retour(
             return refuser(&auth, MotifEchec::FluxDuNavigateur, None, None, None).await;
         }
     };
-    if q.contains_key("error") {
-        return refuser(&auth, MotifEchec::RefusFournisseur, None, None, None).await;
+    if let Some(erreur) = q.get("error") {
+        let detail = Some(erreur_autorisation(erreur));
+        return refuser(&auth, MotifEchec::RefusFournisseur, detail, None, None).await;
     }
     let Some(code) = q.get("code") else {
-        return refuser(&auth, MotifEchec::Echange, None, None, None).await;
+        return refuser(&auth, MotifEchec::Echange, Some("code_absent"), None, None).await;
     };
     let identite = match f
         .echanger(code, &flux.verificateur, &flux.nonce, maintenant)
@@ -616,7 +674,7 @@ pub(crate) async fn retour(
         Err(ErreurFournisseur::Jeton { motif }) => {
             return refuser(&auth, MotifEchec::Jeton, Some(motif.code()), None, None).await;
         }
-        Err(_) => return refuser(&auth, MotifEchec::Echange, None, None, None).await,
+        Err(e) => return refuser(&auth, MotifEchec::Echange, Some(e.cause()), None, None).await,
     };
     let empreinte = Some(aleatoire::empreinte_courte(&identite.sujet));
     let u = match auth
@@ -656,8 +714,8 @@ pub(crate) async fn retour(
     if let Err(r) = auth
         .consigner(Evenement::ConnexionReussie {
             utilisateur: u.id.as_str().to_owned(),
-            acr: identite.acr,
-            amr: identite.amr,
+            acr: identite.acr.as_deref().map(ChampBorne::nouveau),
+            amr: ChampBorne::liste(&identite.amr),
         })
         .await
     {

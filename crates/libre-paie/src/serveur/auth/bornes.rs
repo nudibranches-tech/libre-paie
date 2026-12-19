@@ -24,5 +24,13 @@ pub(crate) const IDENTIFIANT_MAX: usize = 255;
 pub(crate) const NOM_MAX: usize = 200;
 /// Longueur maximale du chemin de retour après connexion.
 pub(crate) const RETOUR_MAX: usize = 512;
+/// Longueur maximale d'une valeur venue du client ou du fournisseur dans le journal d'audit.
+pub(crate) const CHAMP_JOURNAL_MAX: usize = 128;
+/// Nombre maximal de valeurs `amr` écrites au journal.
+pub(crate) const AMR_JOURNAL_MAX: usize = 8;
+/// Fenêtre du limiteur des refus de connexion anonymes, en secondes.
+pub(crate) const FENETRE_BRUIT: u64 = 60;
+/// Nombre maximal de refus de connexion anonymes journalisés par fenêtre.
+pub(crate) const REFUS_ANONYMES_MAX: u32 = 20;
 /// Taille maximale du corps d'une requête non sûre, en octets.
 pub(crate) const CORPS_MAX: usize = 64 * 1024;
