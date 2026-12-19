@@ -822,7 +822,7 @@ mod tests {
     #[test]
     fn sec_liste_blanche_attaques_simulees() {
         type Attaque = (&'static str, fn(&mut EtatRole));
-        let attaques: [Attaque; 21] = [
+        let attaques: [Attaque; 22] = [
             (
                 "privilège sur le paramètre session_replication_role (SET)",
                 |e| {
@@ -861,6 +861,9 @@ mod tests {
                 e.droits_bases.push(("postgres".into(), "TEMPORARY".into()))
             }),
             ("droit CONNECT manquant", |e| e.connect = false),
+            ("droit USAGE manquant sur le schéma paie", |e| {
+                e.schemas[0].2 = false
+            }),
             ("droit CREATE sur le schéma paie", |e| {
                 e.schemas[0].1 = true
             }),
@@ -902,6 +905,47 @@ mod tests {
             let c = constats(&e);
             assert!(c.iter().any(|k| k.contains(attendu)), "{attendu} : {c:?}");
         }
+    }
+
+    #[test]
+    fn listes_attendues_explicites() {
+        let s = schema();
+        let t = attendus_tables(&LISTE_EXECUTION, &s);
+        assert_eq!(t.len(), 16);
+        for (table, p) in [
+            ("paie.registre", "INSERT"),
+            ("paie.registre", "SELECT"),
+            ("paie.dossier", "SELECT"),
+            ("paie.utilisateur", "SELECT"),
+        ] {
+            assert!(t.contains(&(table.to_owned(), p.to_owned())), "{table} {p}");
+        }
+        assert!(attendus_tables(&LISTE_ADMINISTRATION, &s).is_empty());
+        let colonnes = vec![
+            ("paie.dossier".to_owned(), "raison_sociale".to_owned()),
+            ("paie.dossier".to_owned(), "siren".to_owned()),
+            ("paie.cle_dossier".to_owned(), "detruite_le".to_owned()),
+            ("paie.cle_dossier".to_owned(), "dek_enveloppee".to_owned()),
+        ];
+        let c = |p: &str, t: &str, col: &str| (t.to_owned(), col.to_owned(), p.to_owned());
+        assert_eq!(
+            attendus_colonnes(&LISTE_EXECUTION, &s, &colonnes),
+            BTreeSet::from([
+                c("SELECT", "paie.dossier", "raison_sociale"),
+                c("UPDATE", "paie.dossier", "raison_sociale"),
+                c("SELECT", "paie.dossier", "siren"),
+                c("SELECT", "paie.cle_dossier", "detruite_le"),
+                c("SELECT", "paie.cle_dossier", "dek_enveloppee"),
+            ])
+        );
+        assert_eq!(
+            attendus_colonnes(&LISTE_ADMINISTRATION, &s, &colonnes),
+            BTreeSet::from([
+                c("SELECT", "paie.cle_dossier", "detruite_le"),
+                c("UPDATE", "paie.cle_dossier", "detruite_le"),
+                c("UPDATE", "paie.cle_dossier", "dek_enveloppee"),
+            ])
+        );
     }
 
     #[test]
@@ -959,6 +1003,22 @@ mod tests {
             let c = constats(&e);
             assert!(c.iter().any(|k| k.contains(attendu)), "{attendu} : {c:?}");
         }
+        // Une table partitionnée suit la même règle ; une vue n'a pas de RLS (relation en trop).
+        let mut e = conforme();
+        e.tables
+            .push(("partitionnee".into(), "p".into(), true, false));
+        e.tables.push(("vue".into(), "v".into(), false, false));
+        let c = constats(&e);
+        assert!(
+            c.iter()
+                .any(|k| k == "RLS non forcée sur paie.partitionnee"),
+            "{c:?}"
+        );
+        assert!(
+            !c.iter().any(|k| k == "RLS non forcée sur paie.vue"),
+            "{c:?}"
+        );
+        assert!(c.iter().any(|k| k.contains("en trop : paie.vue")), "{c:?}");
         // Condition de la politique d'effacement : seule la forme exacte est admise.
         let mut e = conforme();
         for p in &mut e.politiques {

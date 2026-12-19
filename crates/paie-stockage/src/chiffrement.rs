@@ -380,5 +380,14 @@ mod tests {
         assert!(Kek::depuis_hex(&("zz".to_owned() + &"00".repeat(31))).is_err());
         assert!(Kek::depuis_hex(&("00".repeat(32) + "\n\n")).is_err());
         assert!(!format!("{kek:?}").contains(texte.trim()));
+        // L'empreinte publique : 16 chiffres hexadécimaux, propres à la clé, visibles en Debug.
+        let empreinte = kek.empreinte().to_owned();
+        assert_eq!(empreinte.len(), 16);
+        assert!(empreinte.bytes().all(|o| o.is_ascii_hexdigit()));
+        assert_ne!(Kek::depuis_octets(&[1; 32]).empreinte(), empreinte);
+        assert_eq!(Kek::depuis_hex(&texte).unwrap().empreinte(), empreinte);
+        assert!(format!("{kek:?}").contains(&empreinte));
+        assert_eq!(format!("{:?}", Dek::generer().unwrap()), "Dek(<masquée>)");
+        assert_eq!(hex([0x0a_u8, 0xff]), "0aff");
     }
 }
