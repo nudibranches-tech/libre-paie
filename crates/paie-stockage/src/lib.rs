@@ -28,8 +28,9 @@ pub use migrations::{MIGRATIONS, Migration, appliquer_migrations};
 pub use registre::{ChaineVerifiee, EMPREINTE_INITIALE, EntreeStockee, empreinte, verifier_chaine};
 pub use roles::{
     DECLENCHEURS, DefautAcl, DroitsTable, EtatRole, LISTE_ADMINISTRATION, LISTE_EXECUTION,
-    ListeBlanche, POLITIQUES, PolitiqueRelevee, TABLES_AJOUT_SEUL, TABLES_METIER, analyser,
-    collecter, verifier_role, verifier_role_administration, verifier_role_execution,
+    ListeBlanche, PARAMETRES_DEFAUT_ADMIS, POLITIQUES, PolitiqueRelevee, TABLES_AJOUT_SEUL,
+    TABLES_METIER, analyser, collecter, verifier_role, verifier_role_administration,
+    verifier_role_execution,
 };
 pub use schema::NomSchema;
 pub use sensible::DonneeSensible;
