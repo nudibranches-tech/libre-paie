@@ -72,9 +72,10 @@ regles-derive:
     scripts/test_regles_rust.sh
     scripts/regles-rust.sh derive
 
-# Tant que le serveur n'a pas d'authentification (OIDC à venir) : le module Terraform ne déploie aucune
-# application par défaut, refuse `deploy_app` sans `authentification_activee`, n'expose rien par
-# défaut, et aucun fichier de `deploy/` ne lance le mode démonstration sans authentification.
+# Pas d'application sans authentification OIDC : le module Terraform ne déploie aucune
+# application par défaut, refuse `deploy_app` sans `oidc`, n'expose rien par défaut ; les
+# environnements du dépôt gardent `deploy_app` faux et `oidc` nul, et aucun fichier de `deploy/`
+# ne lance l'ancien mode de démonstration sans authentification.
 # Teste d'abord le contrôle lui-même (mutations refusées).
 deploiement-garde-fous:
     python3 -I -B scripts/test_garde_fous_deploiement.py

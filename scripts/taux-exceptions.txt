@@ -15,3 +15,4 @@ crates/paie-bulletin/src/pdf/metriques.rs:^pub\(super\) const HELVETICA(_BOLD)?:
 crates/libre-paie/src/serveur/format.rs:const CENT: u32 = 100; # pourcentage : taux × 100 pour l'affichage, pas un paramètre réglementaire
 crates/paie-stockage/src/stockage.rs:\b1_000\b # conversion nanosecondes/microsecondes de l'horodatage du registre, pas un paramètre réglementaire
 crates/paie-stockage/src/roles.rs:\b150_000\b # numéro de version de PostgreSQL 15 (server_version_num), pas un paramètre réglementaire
+crates/libre-paie/src/serveur/auth/bornes.rs:^pub\(crate\) const [A-Z_]+: (u64|usize) = [0-9_ *]+;$ # bornes techniques de l'authentification (durées de vie, tailles, longueurs), regroupées et documentées dans ce seul fichier ; rien de réglementaire

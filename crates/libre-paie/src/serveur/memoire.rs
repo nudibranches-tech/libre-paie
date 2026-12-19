@@ -51,7 +51,7 @@ impl DepotMemoire {
     ) -> ResultatDepot<T> {
         let cabinets = self.cabinets.read().map_err(|_| indisponible())?;
         let donnees = cabinets
-            .get(&t.cabinet)
+            .get(&t.cabinet())
             .ok_or_else(|| introuvable("cabinet"))?;
         f(donnees)
     }
@@ -63,7 +63,7 @@ impl DepotMemoire {
     ) -> ResultatDepot<T> {
         let mut cabinets = self.cabinets.write().map_err(|_| indisponible())?;
         let donnees = cabinets
-            .get_mut(&t.cabinet)
+            .get_mut(&t.cabinet())
             .ok_or_else(|| introuvable("cabinet"))?;
         f(donnees)
     }
