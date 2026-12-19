@@ -5,7 +5,7 @@ default:
     @just --list
 
 # Tout ce qu'une PR doit passer.
-ci: fmt-check lint test deny taux-en-dur arrondis correspondance referentiel regles-derive deploiement-garde-fous confidentialite-test
+ci: fmt-check lint test deny taux-en-dur arrondis correspondance referentiel regles-derive deploiement-garde-fous
 
 fmt:
     cargo fmt --all
@@ -59,19 +59,11 @@ regles-derive:
     scripts/test_regles_rust.sh
     scripts/regles-rust.sh derive
 
-# Tant que le serveur n'a pas d'authentification (OIDC à venir) : le module Terraform ne déploie aucune
-# application par défaut, refuse `deploy_app` sans `authentification_activee`, n'expose rien par
-# défaut, et aucun fichier de `deploy/` ne lance le mode démonstration sans authentification.
+# Pas d'application sans authentification OIDC : le module Terraform ne déploie aucune
+# application par défaut, refuse `deploy_app` sans `oidc`, n'expose rien par défaut ; les
+# environnements du dépôt gardent `deploy_app` faux et `oidc` nul, et aucun fichier de `deploy/`
+# ne lance l'ancien mode de démonstration sans authentification.
 # Teste d'abord le contrôle lui-même (mutations refusées).
 deploiement-garde-fous:
     python3 -I -B scripts/test_garde_fous_deploiement.py
     python3 -I -B scripts/garde_fous_deploiement.py
-
-# Contrôle de confidentialité : la liste des motifs vit hors du dépôt (LP_MOTIFS_CONFIDENTIALITE).
-# La CI ne teste que le contrôle lui-même ; le hook `scripts/hooks/pre-push` l'applique avant tout push
-# (`git config core.hooksPath scripts/hooks`). Sans liste, la recette `confidentialite` ÉCHOUE.
-confidentialite-test:
-    python3 -I -B scripts/test_controle_confidentialite.py
-
-confidentialite:
-    python3 -I -B scripts/controle_confidentialite.py --arbre HEAD

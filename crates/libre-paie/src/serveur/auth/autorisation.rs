@@ -1,0 +1,432 @@
+//! Autorisations : fonction **pure** de (habilitations, action) vers un cabinet ou un refus.
+//!
+//! Les habilitations viennent de l'annuaire de libre-paie (la base, avec le stockage PostgreSQL), jamais du jeton.
+//! Échec fermé : une action qu'aucune habilitation n'accorde explicitement est refusée.
+//!
+//! | Rôle | Accordé |
+//! |---|---|
+//! | Responsable, Gestionnaire (cabinet) | tous les écrans des dossiers du cabinet (le mandat est vérifié par le dépôt, puis par la RLS), confirmation de la saisie, lancement du calcul |
+//! | Employeur (dossier) | lecture de son dossier : dossier, variables, contrôle, fiches, bulletins |
+//! | Salarié | lecture de **ses** bulletins seulement |
+//! | Manager (dossier, équipe) | congés de son équipe (aucun écran encore) |
+
+use paie_types::CabinetId;
+
+/// Identifiant interne d'un utilisateur de libre-paie.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(crate) struct UtilisateurId(String);
+
+impl UtilisateurId {
+    /// Identifiant : 1 à 64 caractères parmi `a-z`, `0-9`, `-` et `_`.
+    pub(crate) fn nouveau(v: &str) -> Option<Self> {
+        let ok = !v.is_empty()
+            && v.len() <= 64
+            && v.bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_');
+        ok.then(|| Self(v.to_owned()))
+    }
+
+    /// Valeur.
+    pub(crate) fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// Rattachement d'un utilisateur, avec son rôle.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(crate) enum Habilitation {
+    /// Responsable d'un cabinet.
+    Responsable {
+        /// Cabinet.
+        cabinet: CabinetId,
+    },
+    /// Gestionnaire de paie d'un cabinet.
+    Gestionnaire {
+        /// Cabinet.
+        cabinet: CabinetId,
+    },
+    /// Employeur : un dossier.
+    Employeur {
+        /// Cabinet mandaté sur le dossier.
+        cabinet: CabinetId,
+        /// Code du dossier.
+        dossier: String,
+    },
+    /// Salarié : ses propres bulletins.
+    Salarie {
+        /// Cabinet mandaté sur le dossier.
+        cabinet: CabinetId,
+        /// Code du dossier.
+        dossier: String,
+        /// Code du salarié.
+        salarie: String,
+    },
+    /// Manager : les congés de son équipe.
+    Manager {
+        /// Cabinet mandaté sur le dossier.
+        cabinet: CabinetId,
+        /// Code du dossier.
+        dossier: String,
+        /// Codes des salariés de l'équipe.
+        equipe: Vec<String>,
+    },
+}
+
+impl Habilitation {
+    /// Cabinet de rattachement.
+    pub(crate) fn cabinet(&self) -> CabinetId {
+        match self {
+            Self::Responsable { cabinet }
+            | Self::Gestionnaire { cabinet }
+            | Self::Employeur { cabinet, .. }
+            | Self::Salarie { cabinet, .. }
+            | Self::Manager { cabinet, .. } => *cabinet,
+        }
+    }
+
+    /// Ce rôle exige-t-il une authentification multifacteur ?
+    pub(crate) fn exige_mfa(&self) -> bool {
+        matches!(
+            self,
+            Self::Responsable { .. } | Self::Gestionnaire { .. } | Self::Employeur { .. }
+        )
+    }
+
+    /// Libellé du rôle.
+    pub(crate) fn libelle(&self) -> &'static str {
+        match self {
+            Self::Responsable { .. } => "Responsable",
+            Self::Gestionnaire { .. } => "Gestionnaire",
+            Self::Employeur { .. } => "Employeur",
+            Self::Salarie { .. } => "Salarié",
+            Self::Manager { .. } => "Manager",
+        }
+    }
+}
+
+/// Action demandée.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Action<'a> {
+    /// Écran 01 : liste des dossiers du cabinet.
+    ListerDossiers,
+    /// Écrans 02, 04 (lecture) et 05 : un dossier.
+    LireDossier {
+        /// Dossier.
+        dossier: &'a str,
+    },
+    /// Écran 03 : la fiche d'un salarié.
+    LireSalarie {
+        /// Dossier.
+        dossier: &'a str,
+        /// Salarié.
+        salarie: &'a str,
+    },
+    /// Écran 06 et PDF : le bulletin d'un salarié.
+    LireBulletin {
+        /// Dossier.
+        dossier: &'a str,
+        /// Salarié.
+        salarie: &'a str,
+    },
+    /// Confirmer la saisie du mois d'un salarié.
+    ConfirmerVariables {
+        /// Dossier.
+        dossier: &'a str,
+        /// Salarié.
+        salarie: &'a str,
+    },
+    /// Lancer le calcul d'un dossier.
+    LancerCalcul {
+        /// Dossier.
+        dossier: &'a str,
+    },
+    /// Gérer les congés d'un salarié de son équipe. Aucun écran ne l'utilise encore (écrans 07 à
+    /// 09 à venir) : la règle est posée et testée dès maintenant.
+    #[cfg_attr(not(test), allow(dead_code))]
+    GererCongesEquipe {
+        /// Dossier.
+        dossier: &'a str,
+        /// Salarié.
+        salarie: &'a str,
+    },
+}
+
+impl Action<'_> {
+    /// Description publiable (journal d'audit) : codes seulement, aucun nom.
+    pub(crate) fn decrire(&self) -> String {
+        match self {
+            Self::ListerDossiers => "lister_dossiers".to_owned(),
+            Self::LireDossier { dossier } => format!("lire_dossier dossier={dossier}"),
+            Self::LireSalarie { dossier, salarie } => {
+                format!("lire_salarie dossier={dossier} salarie={salarie}")
+            }
+            Self::LireBulletin { dossier, salarie } => {
+                format!("lire_bulletin dossier={dossier} salarie={salarie}")
+            }
+            Self::ConfirmerVariables { dossier, salarie } => {
+                format!("confirmer_variables dossier={dossier} salarie={salarie}")
+            }
+            Self::LancerCalcul { dossier } => format!("lancer_calcul dossier={dossier}"),
+            Self::GererCongesEquipe { dossier, salarie } => {
+                format!("gerer_conges dossier={dossier} salarie={salarie}")
+            }
+        }
+    }
+
+    /// L'action modifie-t-elle des données (journal des actions sensibles) ?
+    pub(crate) fn sensible(&self) -> bool {
+        matches!(
+            self,
+            Self::ConfirmerVariables { .. }
+                | Self::LancerCalcul { .. }
+                | Self::GererCongesEquipe { .. }
+        )
+    }
+
+    fn dossier(&self) -> Option<&str> {
+        match self {
+            Self::ListerDossiers => None,
+            Self::LireDossier { dossier }
+            | Self::LancerCalcul { dossier }
+            | Self::LireSalarie { dossier, .. }
+            | Self::LireBulletin { dossier, .. }
+            | Self::ConfirmerVariables { dossier, .. }
+            | Self::GererCongesEquipe { dossier, .. } => Some(dossier),
+        }
+    }
+
+    fn salarie(&self) -> Option<&str> {
+        match self {
+            Self::LireSalarie { salarie, .. }
+            | Self::LireBulletin { salarie, .. }
+            | Self::ConfirmerVariables { salarie, .. }
+            | Self::GererCongesEquipe { salarie, .. } => Some(salarie),
+            _ => None,
+        }
+    }
+}
+
+/// Refus d'autorisation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Refus {
+    /// L'objet est hors du périmètre de l'utilisateur : répondu comme une donnée inexistante
+    /// (404), pour ne pas révéler son existence.
+    HorsPerimetre,
+    /// Le rôle n'accorde pas cette action sur un objet de son périmètre (403).
+    ActionInterdite,
+}
+
+impl Refus {
+    /// Code stable, pour le journal.
+    pub(crate) fn code(self) -> &'static str {
+        match self {
+            Self::HorsPerimetre => "hors_perimetre",
+            Self::ActionInterdite => "action_interdite",
+        }
+    }
+}
+
+fn une(h: &Habilitation, a: &Action<'_>) -> Result<CabinetId, Refus> {
+    let dans = |d: &str| a.dossier().is_some_and(|x| x == d);
+    match h {
+        Habilitation::Responsable { cabinet } | Habilitation::Gestionnaire { cabinet } => match a {
+            Action::GererCongesEquipe { .. } => Err(Refus::ActionInterdite),
+            _ => Ok(*cabinet),
+        },
+        Habilitation::Employeur { cabinet, dossier } => match a {
+            Action::ListerDossiers => Err(Refus::ActionInterdite),
+            _ if !dans(dossier) => Err(Refus::HorsPerimetre),
+            Action::LireDossier { .. }
+            | Action::LireSalarie { .. }
+            | Action::LireBulletin { .. } => Ok(*cabinet),
+            _ => Err(Refus::ActionInterdite),
+        },
+        Habilitation::Salarie {
+            cabinet,
+            dossier,
+            salarie,
+        } => match a {
+            Action::ListerDossiers => Err(Refus::ActionInterdite),
+            _ if !dans(dossier) => Err(Refus::HorsPerimetre),
+            _ if a.salarie().is_some_and(|s| s != salarie) => Err(Refus::HorsPerimetre),
+            Action::LireBulletin { .. } => Ok(*cabinet),
+            _ => Err(Refus::ActionInterdite),
+        },
+        Habilitation::Manager {
+            cabinet,
+            dossier,
+            equipe,
+        } => match a {
+            Action::ListerDossiers => Err(Refus::ActionInterdite),
+            _ if !dans(dossier) => Err(Refus::HorsPerimetre),
+            Action::GererCongesEquipe { salarie, .. } if equipe.iter().any(|s| s == salarie) => {
+                Ok(*cabinet)
+            }
+            Action::GererCongesEquipe { .. } => Err(Refus::HorsPerimetre),
+            _ => Err(Refus::ActionInterdite),
+        },
+    }
+}
+
+/// Autorise `action` pour un utilisateur qui a `habilitations`. Renvoie le cabinet du contexte
+/// tenant. Si aucune habilitation n'accorde l'action : `ActionInterdite` si l'une d'elles couvre
+/// l'objet, `HorsPerimetre` sinon.
+pub(crate) fn autoriser(
+    habilitations: &[Habilitation],
+    action: &Action<'_>,
+) -> Result<CabinetId, Refus> {
+    let mut refus = Refus::HorsPerimetre;
+    for h in habilitations {
+        match une(h, action) {
+            Ok(c) => return Ok(c),
+            Err(Refus::ActionInterdite) => refus = Refus::ActionInterdite,
+            Err(Refus::HorsPerimetre) => {}
+        }
+    }
+    Err(refus)
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+    use super::*;
+
+    const C: CabinetId = CabinetId::depuis_octets([1; 16]);
+
+    fn employeur() -> Habilitation {
+        Habilitation::Employeur {
+            cabinet: C,
+            dossier: "alpha".to_owned(),
+        }
+    }
+    fn salarie() -> Habilitation {
+        Habilitation::Salarie {
+            cabinet: C,
+            dossier: "alpha".to_owned(),
+            salarie: "a-1".to_owned(),
+        }
+    }
+    fn manager() -> Habilitation {
+        Habilitation::Manager {
+            cabinet: C,
+            dossier: "alpha".to_owned(),
+            equipe: vec!["a-1".to_owned()],
+        }
+    }
+
+    /// Matrice complète : chaque rôle contre chaque action, dans et hors de son périmètre.
+    #[test]
+    fn matrice_des_roles() {
+        use Action::*;
+        let ok = Ok(C);
+        let interdit = Err(Refus::ActionInterdite);
+        let hors = Err(Refus::HorsPerimetre);
+        let actions = [
+            ListerDossiers,
+            LireDossier { dossier: "alpha" },
+            LireSalarie {
+                dossier: "alpha",
+                salarie: "a-1",
+            },
+            LireBulletin {
+                dossier: "alpha",
+                salarie: "a-1",
+            },
+            LireBulletin {
+                dossier: "alpha",
+                salarie: "a-2",
+            },
+            LireBulletin {
+                dossier: "beta",
+                salarie: "a-1",
+            },
+            ConfirmerVariables {
+                dossier: "alpha",
+                salarie: "a-1",
+            },
+            LancerCalcul { dossier: "alpha" },
+            GererCongesEquipe {
+                dossier: "alpha",
+                salarie: "a-1",
+            },
+            GererCongesEquipe {
+                dossier: "alpha",
+                salarie: "a-2",
+            },
+        ];
+        let attendus: [(Habilitation, [Result<CabinetId, Refus>; 10]); 5] = [
+            (
+                Habilitation::Responsable { cabinet: C },
+                [ok, ok, ok, ok, ok, ok, ok, ok, interdit, interdit],
+            ),
+            (
+                Habilitation::Gestionnaire { cabinet: C },
+                [ok, ok, ok, ok, ok, ok, ok, ok, interdit, interdit],
+            ),
+            (
+                employeur(),
+                [
+                    interdit, ok, ok, ok, ok, hors, interdit, interdit, interdit, interdit,
+                ],
+            ),
+            (
+                salarie(),
+                [
+                    interdit, interdit, interdit, ok, hors, hors, interdit, interdit, interdit,
+                    hors,
+                ],
+            ),
+            (
+                manager(),
+                [
+                    interdit, interdit, interdit, interdit, interdit, hors, interdit, interdit, ok,
+                    hors,
+                ],
+            ),
+        ];
+        for (h, ligne) in attendus {
+            for (a, attendu) in actions.iter().zip(ligne) {
+                assert_eq!(
+                    autoriser(std::slice::from_ref(&h), a),
+                    attendu,
+                    "{h:?} {a:?}"
+                );
+            }
+        }
+        assert_eq!(autoriser(&[], &ListerDossiers), hors, "aucune habilitation");
+    }
+
+    #[test]
+    fn salarie_ne_lit_que_ses_bulletins() {
+        let h = [salarie()];
+        assert!(
+            autoriser(
+                &h,
+                &Action::LireBulletin {
+                    dossier: "alpha",
+                    salarie: "a-1"
+                }
+            )
+            .is_ok(),
+            "contrôle positif"
+        );
+        assert_eq!(
+            autoriser(
+                &h,
+                &Action::LireBulletin {
+                    dossier: "alpha",
+                    salarie: "a-2"
+                }
+            ),
+            Err(Refus::HorsPerimetre)
+        );
+    }
+
+    #[test]
+    fn identifiant_utilisateur() {
+        assert!(UtilisateurId::nouveau("u-gest_1").is_some());
+        for mauvais in ["", "U", "a b", "é", &"x".repeat(65)] {
+            assert!(UtilisateurId::nouveau(mauvais).is_none(), "{mauvais}");
+        }
+    }
+}

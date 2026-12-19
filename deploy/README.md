@@ -39,7 +39,7 @@ Aucune n'a de valeur par défaut : le module ne nomme aucune instance.
 
 ## Garde-fous
 
-- **Pas d'application sans authentification.** `deploy_app` et `authentification_activee` sont faux par défaut ; `deploy_app = true` est refusé au plan tant que l'authentification OIDC du serveur n'existe pas. `just deploiement-garde-fous` vérifie ces propriétés en CI.
+- **Pas d'application sans authentification.** `deploy_app` est faux et `oidc` nul par défaut ; `deploy_app = true` est refusé au plan tant que `oidc` est nul. `just deploiement-garde-fous` vérifie ces propriétés en CI.
 - **Pas d'exposition par défaut** : `expose_to_internet` est faux.
 - **État chiffré obligatoire** : l'état contient la clé S3 de l'application. Chiffrer l'état (chiffrement natif d'OpenTofu) avant tout plan.
 - **Migrations à la main.** L'URL de `lp_migrations` n'est jamais donnée à l'application ; l'opérateur lance `libre-paie migrate` hors du conteneur, à chaque version, avant de changer `image_tag`.
@@ -80,3 +80,7 @@ Tant que ces exigences ne sont pas couvertes, **ne pas déclarer une production 
 - Le fournisseur d'identité OIDC n'est pas déployé par ce module.
 - Les alertes (échec de sauvegarde, disque de la base, erreurs de l'application) ne sont pas incluses.
 - Un exercice de restauration est requis avant toute donnée réelle, puis chaque trimestre.
+
+## Authentification OIDC
+
+Le fournisseur d'identité n'est pas déployé par ce module. Le conteneur reçoit l'émetteur, l'identifiant, les portées et le secret du client (`OIDC_ISSUER_URL`, `OIDC_CLIENT_ID`, `OIDC_SCOPES`, `OIDC_CLIENT_SECRET`) de la plateforme ou d'`external_secrets` ; le module ne porte que `oidc` (URL publique, politique MFA, nom du secret de l'annuaire). L'URL de redirection à enregistrer pour le client est `<URL publique>/auth/retour`.

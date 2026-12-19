@@ -15,7 +15,7 @@ paie-types = { path = "../paie-types" }
 paie-moteur = { path = "../paie-moteur" }
 paie-bulletin = { path = "../paie-bulletin" }
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "form", "query"] }
-tokio = { version = "1", features = ["rt-multi-thread", "net", "signal", "macros"] }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "signal", "macros", "time"] }
 maud = "0.28.0"
 serde = { workspace = true }
 snafu = { workspace = true }
@@ -23,6 +23,17 @@ toml = "1"
 num-bigint = "0.4"
 num-rational = { version = "0.4", default-features = false, features = ["std", "num-bigint-std"] }
 num-traits = "0.2"
+# Authentification OIDC : voir le README, « Choix des dépendances OIDC ».
+jsonwebtoken = { version = "9.3.1", default-features = false }
+ring = "0.17"
+base64 = "0.22"
+url = { version = "2", features = ["serde"] }
+serde_json = { workspace = true }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+hyper = { version = "1", default-features = false, features = ["client", "http1"] }
+hyper-rustls = { version = "0.27", default-features = false, features = ["ring", "native-tokio", "http1", "tls12"] }
+hyper-util = { version = "0.1", default-features = false, features = ["client-legacy", "http1", "tokio"] }
+http-body-util = "0.1"
 
 [dev-dependencies]
 tempfile = "3"
