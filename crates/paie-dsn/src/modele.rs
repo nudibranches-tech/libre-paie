@@ -167,7 +167,7 @@ pub(crate) struct Emetteur {
 }
 
 /// S10.G00.02 : contact de l'émetteur.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub(crate) struct Contact {
     /// .002 nom et prénom.
     pub(crate) nom: String,
@@ -233,7 +233,7 @@ pub(crate) struct Etablissement {
 }
 
 /// S21.G00.20 : versement à un organisme.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub(crate) struct VersementOrganisme {
     /// .001 identifiant de l'organisme.
     pub(crate) organisme: String,
@@ -289,7 +289,7 @@ pub(crate) struct CotisationAgregee {
 }
 
 /// S21.G00.30 : individu.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub(crate) struct Individu {
     /// .001 NIR.
     pub(crate) nir: String,
@@ -315,6 +315,49 @@ pub(crate) struct Individu {
     pub(crate) versements: UnOuPlus<VersementIndividu>,
     /// S21.G00.86.
     pub(crate) anciennetes: Vec<Anciennete>,
+}
+
+/// Valeur personnelle remplacée dans un `Debug` (NIR, nom, coordonnées, IBAN, BIC).
+pub(crate) const MASQUE: &str = "<masqué>";
+
+/// Présence d'une valeur personnelle facultative, sans la valeur.
+pub(crate) fn masque_option(v: Option<&String>) -> &'static str {
+    if v.is_some() { MASQUE } else { "absent" }
+}
+
+impl std::fmt::Debug for Contact {
+    /// Ni nom, ni adresse mél, ni téléphone.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Contact(<masqué>)")
+    }
+}
+
+impl std::fmt::Debug for VersementOrganisme {
+    /// Ni BIC ni IBAN.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("VersementOrganisme")
+            .field("organisme", &self.organisme)
+            .field("entite_affectation", &self.entite_affectation)
+            .field("montant", &self.montant)
+            .field("debut", &self.debut)
+            .field("fin", &self.fin)
+            .field("bic", &masque_option(self.bic.as_ref()))
+            .field("iban", &masque_option(self.iban.as_ref()))
+            .field("mode_paiement", &self.mode_paiement)
+            .finish()
+    }
+}
+
+impl std::fmt::Debug for Individu {
+    /// Ni NIR, ni nom, ni prénoms, ni naissance, ni adresse.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Individu")
+            .field("identite", &MASQUE)
+            .field("contrats", &self.contrats)
+            .field("versements", &self.versements)
+            .field("anciennetes", &self.anciennetes)
+            .finish()
+    }
 }
 
 /// S21.G00.40 : contrat (rubriques obligatoires en DSN mensuelle, et taux AT).

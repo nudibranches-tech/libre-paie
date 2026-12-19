@@ -238,8 +238,8 @@ pub struct EmetteurEntree {
     pub adresse: AdresseEntree,
 }
 
-/// Contact (S10.G00.02).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+/// Contact (S10.G00.02) : donnée nominative.
+#[derive(Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ContactEntree {
     /// Nom et prénom.
@@ -305,7 +305,7 @@ pub struct EtablissementEntree {
 }
 
 /// Organisme destinataire d'un versement (S21.G00.20).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OrganismeEntree {
     /// Identifiant de l'organisme (SIRET de l'Urssaf, du groupe de protection sociale…).
@@ -348,6 +348,26 @@ pub struct IdentiteEntree {
     pub departement_naissance: String,
     /// Pays de naissance.
     pub pays_naissance: String,
+}
+
+impl std::fmt::Debug for ContactEntree {
+    /// Ni nom, ni adresse mél, ni téléphone dans un `Debug`.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ContactEntree(<masqué>)")
+    }
+}
+
+impl std::fmt::Debug for OrganismeEntree {
+    /// Ni BIC ni IBAN dans un `Debug`.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("OrganismeEntree")
+            .field("identifiant", &self.identifiant)
+            .field("entite_affectation", &self.entite_affectation)
+            .field("mode_paiement", &self.mode_paiement)
+            .field("bic", &crate::modele::masque_option(self.bic.as_ref()))
+            .field("iban", &crate::modele::masque_option(self.iban.as_ref()))
+            .finish()
+    }
 }
 
 impl std::fmt::Debug for IdentiteEntree {
@@ -470,13 +490,29 @@ pub struct DsnMensuelleEntree {
 }
 
 /// DSN produite : ne se construit que par [`generer`] (champs privés).
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct DsnGeneree {
     octets: Vec<u8>,
     empreinte: String,
     essai: bool,
     avertissements: Vec<String>,
     rapport: Rapport,
+}
+
+impl std::fmt::Debug for DsnGeneree {
+    /// Aucun octet du fichier (NIR, noms, IBAN) : sa taille et son empreinte seulement.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DsnGeneree")
+            .field(
+                "octets",
+                &format_args!("<{} octets masqués>", self.octets.len()),
+            )
+            .field("empreinte", &self.empreinte)
+            .field("essai", &self.essai)
+            .field("avertissements", &self.avertissements)
+            .field("rapport", &self.rapport)
+            .finish()
+    }
 }
 
 impl DsnGeneree {
@@ -1554,6 +1590,86 @@ mod tests {
     use super::*;
 
     use super::commun_tests as commun;
+
+    /// Aucun octet du fichier, NIR, nom, prénom, coordonnée, IBAN ni BIC dans un `Debug`
+    /// (checklist de revue, « Vie privée »). Contrôle positif : le fichier les contient bien.
+    #[test]
+    fn dsn_debug_sans_donnee_personnelle() {
+        let r = commun::referentiel_golden();
+        let norme = Norme::p27v01().unwrap();
+        let table = Correspondance::p27v01(&norme).unwrap();
+        let p = commun::paie_du_cas(&r, "02-etam-35h-au-smic");
+        let racine = commun::racine().join("crates/paie-dsn/tests/donnees");
+        let mut e: DsnMensuelleEntree =
+            toml::from_str(&std::fs::read_to_string(racine.join("etablissement.toml")).unwrap())
+                .unwrap();
+        let modeles: BTreeMap<String, SalarieEntree> =
+            toml::from_str(&std::fs::read_to_string(racine.join("salaries.toml")).unwrap())
+                .unwrap();
+        let mut s = modeles["etam"].clone();
+        s.anciennetes[0].valeur = "1".to_owned();
+        e.salaries = vec![s.clone()];
+        e.declaration.mois = p.bulletin().periode;
+        let paies = [p];
+        let dsn = generer(&norme, &table, &r, &e, &paies).unwrap();
+        let fichier: String = dsn.octets().iter().map(|o| char::from(*o)).collect();
+        let personnelles = [
+            s.identite.nir.as_str(),
+            s.identite.nom.as_str(),
+            s.identite.prenoms.as_str(),
+            s.identite.adresse.voie.as_str(),
+            e.contact.nom.as_str(),
+            e.contact.mel.as_str(),
+        ];
+        for v in personnelles {
+            assert!(
+                fichier.contains(v),
+                "contrôle positif : {v} absent du fichier"
+            );
+        }
+        // BIC et IBAN fictifs, marqueurs reconnaissables.
+        let mut organisme = e.urssaf.clone();
+        organisme.bic = Some("MARQUEURBIC".to_owned());
+        organisme.iban = Some("MARQUEURIBAN".to_owned());
+        let versement = crate::modele::VersementOrganisme {
+            organisme: organisme.identifiant.clone(),
+            entite_affectation: None,
+            montant: Montant::ZERO,
+            debut: e.declaration.date_constitution,
+            fin: e.declaration.date_constitution,
+            bic: organisme.bic.clone(),
+            iban: organisme.iban.clone(),
+            mode_paiement: organisme.mode_paiement.clone(),
+        };
+        let construction = construire(&table, &r, &e, &paies, BulletinScelle::verifier).unwrap();
+        let lignes = physique::lire(dsn.octets()).unwrap();
+        let (message, _) = crate::message::structurer(&norme, &lignes);
+        let debug = [
+            format!("{dsn:?}"),
+            format!("{e:?}"),
+            format!("{organisme:?}"),
+            format!("{versement:?}"),
+            format!("{:?}", construction.dsn),
+            format!("{lignes:?}"),
+            format!("{message:?}"),
+        ];
+        for d in &debug {
+            for v in personnelles.iter().chain(&["MARQUEURBIC", "MARQUEURIBAN"]) {
+                assert!(!d.contains(v), "donnée personnelle dans un Debug : {d}");
+                // Ni sous forme d'octets (`[50, 57, …]`).
+                let octets = format!("{:?}", v.as_bytes());
+                let octets = octets.trim_start_matches('[').trim_end_matches(']');
+                assert!(
+                    !d.contains(octets),
+                    "octets d'une donnée personnelle dans un Debug"
+                );
+            }
+            assert!(
+                !d.contains("S21.G00.30.001,"),
+                "octets du fichier dans un Debug"
+            );
+        }
+    }
 
     /// Un sceau qui ne se vérifie pas bloque la DSN. Le sceau du moteur ne se falsifie pas par son
     /// API : on passe donc par la vérification injectée (`generer_avec`), seule différence avec
