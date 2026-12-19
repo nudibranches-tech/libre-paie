@@ -246,6 +246,10 @@ pub struct EntreePas {
     /// et lui seul.
     #[serde(default)]
     pub identifiant_requis: bool,
+    /// Natures de contrat (S21.G00.40.007) admises avec ce type de taux, en liste fermée ; absente,
+    /// toutes le sont. Une autre nature refuse la DSN.
+    #[serde(default)]
+    pub natures_contrat: Option<Vec<String>>,
     /// Statut.
     pub statut: Statut,
     /// Confiance.
@@ -1028,6 +1032,14 @@ impl Correspondance {
                     motif: format!("type de taux PAS {} hors énumération", p.code)
                 }
             );
+            for n in p.natures_contrat.iter().flatten() {
+                ensure!(
+                    enumeration("S21.G00.40.007", n),
+                    TableSnafu {
+                        motif: format!("type de taux PAS {} : nature {n} hors énumération", p.code)
+                    }
+                );
+            }
         }
         for u in &c.unites {
             ensure!(

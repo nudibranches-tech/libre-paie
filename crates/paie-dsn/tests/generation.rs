@@ -414,6 +414,54 @@ fn dsn_generation_identifiant_taux_pas_reserve_au_type_01() {
     ));
 }
 
+/// Au barème, un CDD court ou à terme imprécis appellerait la valeur convenue de S21.G00.50.008
+/// (définition de la rubrique, cahier CT2027.1.3 consulté le 2026-12-19), dont l'usage hors du
+/// type 01 n'est pas tranché : la DSN est refusée, jamais émise sans la rubrique. Contrôle
+/// positif : le même salarié en CDI au barème passe.
+#[test]
+fn dsn_generation_contrat_court_au_bareme_refuse() {
+    let r = referentiel();
+    let norme = Norme::p27v01().unwrap();
+    let table = Correspondance::p27v01(&norme).unwrap();
+    let etam = [commun::paie_du_cas(&r, "02-etam-35h-au-smic")];
+    assert!(generer(&norme, &table, &r, &entree(&etam), &etam).is_ok());
+    // Contrat court (deux mois au plus, dans ses deux premiers mois) au barème : refus.
+    let court = [commun::paie_du_cas_modifiee(
+        &r,
+        "02-etam-35h-au-smic",
+        |x| {
+            x.contrat.contrat_court_premiers_mois = true;
+        },
+    )];
+    assert_eq!(court[0].bulletin().pas.type_taux, "non_personnalise");
+    let refus = generer(&norme, &table, &r, &entree(&court), &court);
+    assert!(
+        matches!(&refus, Err(ErreurGeneration::NonDeclarable { motif, .. }) if motif.contains("S21.G00.50.008")),
+        "{refus:?}"
+    );
+    // CDD (02) au barème : terme initial inconnu de l'entrée, refus.
+    let mut cdd = entree(&etam);
+    cdd.salaries[0].contrat.nature = "02".to_owned();
+    let refus = generer(&norme, &table, &r, &cdd, &etam);
+    assert!(
+        matches!(&refus, Err(ErreurGeneration::NonDeclarable { motif, .. }) if motif.contains("S21.G00.50.008")),
+        "{refus:?}"
+    );
+    // Taux transmis par la DGFiP (type 01) : la nature du contrat ne déclenche pas ce refus ; le
+    // CDD est arrêté plus loin par le validateur natif (date de fin prévisionnelle non émise).
+    let cadre = [commun::paie_du_cas(
+        &r,
+        "01-cadre-forfait-jours-au-dessus-du-plafond",
+    )];
+    let mut cdd = entree(&cadre);
+    cdd.salaries[0].contrat.nature = "02".to_owned();
+    let suite = generer(&norme, &table, &r, &cdd, &cadre);
+    assert!(
+        matches!(&suite, Err(ErreurGeneration::ValidationNative { controles }) if controles == &["S21.G00.40.010/CCH-12"]),
+        "{suite:?}"
+    );
+}
+
 /// Valeur ajoutée à un paramètre du référentiel des tests (nouvelle entrée datée, connue avant
 /// l'instant de lecture de la déclaration).
 fn nouvelle_valeur(id: &str, effet: &str, valeur: &str) -> String {

@@ -74,10 +74,21 @@ déterministes du cahier vérifiés, correspondance des cotisations non validée
   déductible déclarée sous 072 avec la CSG déductible, CRDS seule sous 079 (question « DSN, codes
   072 et 079 pour la CSG non déductible et la CRDS »).
 - DSN : taux de ventilation (part sous le CTP 100, complément sous les CTP 635 et 430) lus dans
-  `referentiel/securite-sociale/`, `non_validee` (repris des sources Urssaf citées, non relus sur
-  la source primaire).
-- DSN : rémunération 002 émise pour tout contrat (requise en mensuelle), au montant du brut, y
-  compris pour un salarié non assujetti à l'assurance chômage : montant à confirmer dans ce cas.
+  `referentiel/securite-sociale/`, `non_validee`. Les compléments se lisent dans la table Urssaf
+  des codes types de personnel (données ouvertes) ; les parts sous le CTP 100 ne sont écrites dans
+  aucune source : elles sont déduites (taux du bulletin moins le complément) et recoupées avec le
+  taux déplafonné du CTP 100 de la même table.
+- DSN, point **ambigu** : rémunération 002 émise pour tout contrat (requise en mensuelle,
+  `S21.G00.51.011/CCH-11`), au montant du brut, y compris pour un salarié non assujetti à
+  l'assurance chômage ; aucune source primaire ne fixe ce montant, et une source secondaire
+  indique zéro (question « DSN, montant de la rémunération 002 pour un salarié non assujetti à
+  l'assurance chômage »).
+- DSN, point **ambigu** : l'identifiant du taux PAS (`S21.G00.50.008`) n'est émis qu'avec le type
+  de taux 01 (taux transmis par la DGFiP), où il est obligatoire ; il est refusé avec tout autre
+  type. La définition de la rubrique prévoit pourtant une valeur convenue pour un CDD court ou à
+  terme imprécis, dont l'usage au barème n'est pas tranché (question « DSN, identifiant du taux PAS
+  (S21.G00.50.008) hors du taux transmis par la DGFiP »). Échec fermé en attendant : au barème, un
+  contrat court ou toute nature de contrat autre que le CDI de droit privé (01) refuse la DSN.
 - DSN : formation professionnelle, taxe d'apprentissage et prévoyance ne sont pas calculées par le
   moteur, donc pas déclarées ; préalable à tout envoi réel.
 - DSN : heures rémunérées (`S21.G00.53.002`), quotités du contrat et ancienneté (`S21.G00.86`)

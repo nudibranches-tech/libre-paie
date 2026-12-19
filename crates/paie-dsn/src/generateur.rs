@@ -981,6 +981,29 @@ impl Generation<'_> {
             }
             _ => {}
         }
+        // Hors du type de taux transmis par la DGFiP, la définition de S21.G00.50.008 prévoit une
+        // valeur convenue pour un CDD court ou à terme imprécis, et son usage au barème n'est pas
+        // tranché (question juridique « DSN, identifiant du taux PAS (S21.G00.50.008) hors du
+        // taux transmis par la DGFiP ») : ce cas est refusé, jamais émis sans la rubrique.
+        if !type_pas.identifiant_requis {
+            if p.entrees().contrat.contrat_court_premiers_mois {
+                return Err(refus(format!(
+                    "contrat court au type de taux PAS {} : identifiant du taux (S21.G00.50.008) \
+                     non tranché, DSN refusée",
+                    type_pas.code
+                )));
+            }
+            if let Some(natures) = &type_pas.natures_contrat
+                && !natures.contains(&s.contrat.nature)
+            {
+                return Err(refus(format!(
+                    "nature de contrat {} au type de taux PAS {} : un CDD court ou à terme \
+                     imprécis appelle un identifiant du taux (S21.G00.50.008) non tranché, DSN \
+                     refusée",
+                    s.contrat.nature, type_pas.code
+                )));
+            }
+        }
         let taux_pas = pourcentage(b.pas.taux.valeur())
             .ok_or_else(|| refus("taux PAS non représentable à deux décimales".to_owned()))?;
 

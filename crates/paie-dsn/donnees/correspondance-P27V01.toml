@@ -297,10 +297,11 @@ note = "taux transmis par la DGFiP : S21.G00.50.008 (identifiant du taux, retour
 type_taux = "non_personnalise"
 territoire = "metropole"
 code = "13"
+natures_contrat = ["01"]
 statut = "non_validee"
 confiance = "infere"
 sources = ["S1"]
-note = "barème mensuel de métropole (grille du référentiel pas/pas-taux-non-personnalise)"
+note = "barème mensuel de métropole (grille du référentiel pas/pas-taux-non-personnalise). La définition de S21.G00.50.008 prévoit une valeur convenue pour un CDD court ou à terme imprécis ; son usage au barème est une question juridique ouverte (DSN, identifiant du taux PAS (S21.G00.50.008) hors du taux transmis par la DGFiP). Échec fermé : au barème, seul le CDI de droit privé (01) est admis, et un contrat court est refusé"
 
 # Unité de mesure de la quotité (S21.G00.40.011), selon le temps de travail du contrat.
 [[unite]]
