@@ -290,17 +290,20 @@ fn indisponible() -> Response {
     )
 }
 
+/// Redirection 303 vers `vers` ; une destination qui n'est pas une valeur d'en-tête valide
+/// ramène à `/` (jamais de 303 sans `Location`).
 fn redirection(vers: &str) -> Response {
     let mut r = StatusCode::SEE_OTHER.into_response();
-    if let Ok(v) = HeaderValue::from_str(vers) {
-        r.headers_mut().insert(header::LOCATION, v);
-    }
+    let location = HeaderValue::from_str(vers).unwrap_or(HeaderValue::from_static("/"));
+    r.headers_mut().insert(header::LOCATION, location);
     r.headers_mut()
         .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     r
 }
 
-/// Chemin local sûr où revenir : commence par un seul `/`, sans `\` ni caractère de contrôle.
+/// Chemin local sûr où revenir : commence par un seul `/`, sans `\`, en ASCII imprimable
+/// seulement (ni espace, ni caractère de contrôle, ni non-ASCII : un chemin légitime arrive
+/// encodé en pourcents). Tout le reste ramène à `/`.
 pub(crate) fn retour_local(v: Option<&str>) -> String {
     match v {
         Some(r)
@@ -309,7 +312,7 @@ pub(crate) fn retour_local(v: Option<&str>) -> String {
                 && !r.contains('\\')
                 && !r.starts_with("/auth/")
                 && r.len() <= bornes::RETOUR_MAX
-                && !r.chars().any(char::is_control) =>
+                && r.bytes().all(|o| o.is_ascii_graphic()) =>
         {
             r.to_owned()
         }

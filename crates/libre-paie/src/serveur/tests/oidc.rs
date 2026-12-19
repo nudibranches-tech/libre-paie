@@ -1147,3 +1147,37 @@ async fn flux_d_un_tiers_n_empechent_pas_la_connexion() {
     assert_eq!(rep.statut, StatusCode::SEE_OTHER, "{}", rep.corps);
     assert!(rep.cookie(COOKIE_SESSION).is_some());
 }
+
+/// M6 : un retour non ASCII est ramené à `/` ; une connexion réussie redirige toujours avec un
+/// `Location`.
+#[tokio::test]
+async fn retour_non_ascii_ramene_a_la_racine() {
+    let b = banc().await;
+    let rep = envoyer(
+        &b.r,
+        Method::GET,
+        "/auth/connexion?retour=%2F%C2%A0x",
+        &[],
+        None,
+        &[],
+    )
+    .await;
+    let (url, flux) = (rep.location().to_owned(), rep.cookie(COOKIE_FLUX).unwrap());
+    let (code, state) = b.idp.authentifier(&url, "s-gest", Some("mfa"));
+    let rep = envoyer(
+        &b.r,
+        Method::GET,
+        &format!("/auth/retour?code={code}&state={state}"),
+        &[(COOKIE_FLUX, &flux)],
+        None,
+        &[],
+    )
+    .await;
+    assert_eq!(rep.statut, StatusCode::SEE_OTHER);
+    assert_eq!(
+        rep.entetes
+            .get(header::LOCATION)
+            .map(|v| v.to_str().unwrap()),
+        Some("/")
+    );
+}

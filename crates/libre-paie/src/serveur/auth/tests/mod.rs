@@ -354,3 +354,43 @@ fn jetons_forges_refuses() {
         }
     }
 }
+
+/// Chemins de retour : seul un chemin local en ASCII imprimable est conservé.
+#[test]
+fn retour_local_refuse_les_chemins_douteux() {
+    use crate::serveur::auth::retour_local;
+    for v in [
+        "//evil.example",
+        "/\\evil.example",
+        "\\\\evil.example",
+        "https://evil.example",
+        "/\t/evil.example",
+        "/auth/retour",
+        "evil",
+        "/\u{0}x",
+        "/\u{a0}x",
+        "/é",
+        "/ /evil",
+        "/\u{7f}",
+    ] {
+        assert_eq!(retour_local(Some(v)), "/", "{v:?}");
+    }
+    for v in ["/dossiers/a?x=1#f", "/%2F%2Fevil.example", "/%C2%A0x"] {
+        assert_eq!(retour_local(Some(v)), v, "contrôle positif : {v:?}");
+    }
+}
+
+/// Une redirection porte toujours un `Location` : une destination invalide ramène à `/`.
+#[test]
+fn redirection_toujours_avec_location() {
+    use axum::http::header::LOCATION;
+
+    use crate::serveur::auth::redirection;
+    for (vers, attendu) in [
+        ("/a\nb", "/"),
+        ("/\u{a0}x", "/"),
+        ("/dossiers/a", "/dossiers/a"),
+    ] {
+        assert_eq!(redirection(vers).headers()[LOCATION], attendu, "{vers:?}");
+    }
+}
