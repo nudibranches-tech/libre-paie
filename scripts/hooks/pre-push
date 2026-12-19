@@ -7,16 +7,39 @@ set -euo pipefail
 racine="$(git rev-parse --show-toplevel)"
 controle="$racine/scripts/controle_confidentialite.py"
 zero=0000000000000000000000000000000000000000
-statut=0
-while read -r ref_locale sha_local ref_distante sha_distant; do
-  [ "$sha_local" = "$zero" ] && continue # suppression d'une référence distante : rien à lire
-  if [ "$sha_distant" = "$zero" ]; then
-    plage="$sha_local --not --remotes"
-  else
-    plage="$sha_distant..$sha_local"
+motif_sha='^[0-9a-f]{40}([0-9a-f]{24})?$'
+url="${2:-}"
+
+# Seuls les commits que le dépôt cible a déjà publiés sont exclus de la lecture des messages : on
+# les demande au dépôt cible lui-même, jamais aux références de suivi locales (autre dépôt distant,
+# références périmées). Un commit annoncé mais absent du clone n'exclut rien : après un `git fetch`
+# du dépôt cible, il le fera. Si le dépôt cible ne répond pas, le push est refusé.
+if ! annonces="$(git ls-remote -- "$url")"; then
+  echo "pre-push : impossible de lire les références du dépôt cible, push refusé." >&2
+  exit 1
+fi
+candidats=()
+while read -r sha _ref; do
+  [ -n "$sha" ] || continue
+  if ! [[ "$sha" =~ $motif_sha ]]; then
+    echo "pre-push : identifiant de commit invalide annoncé par le dépôt cible, push refusé." >&2
+    exit 1
   fi
-  # shellcheck disable=SC2086 # la plage est une liste d'arguments de git rev-list
-  if ! python3 -I -B "$controle" --racine "$racine" --arbre "$sha_local" --messages "$plage"; then
+  candidats+=("$sha")
+done <<<"$annonces"
+publies=""
+if [ "${#candidats[@]}" -gt 0 ]; then
+  while read -r sha type; do
+    if [ "$type" = commit ] && [[ "$sha" =~ $motif_sha ]]; then
+      publies="$publies $sha"
+    fi
+  done < <(printf '%s^{commit}\n' "${candidats[@]}" | git cat-file --batch-check='%(objectname) %(objecttype)')
+fi
+
+statut=0
+while read -r ref_locale sha_local ref_distante _sha_distant; do
+  [ "$sha_local" = "$zero" ] && continue # suppression d'une référence distante : rien à lire
+  if ! python3 -I -B "$controle" --racine "$racine" --arbre "$sha_local" --messages "$sha_local --not$publies"; then
     echo "pre-push : $ref_locale -> $ref_distante refusé (confidentialité)." >&2
     statut=1
   fi
