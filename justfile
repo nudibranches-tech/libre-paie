@@ -5,7 +5,7 @@ default:
     @just --list
 
 # Tout ce qu'une PR doit passer.
-ci: fmt-check lint test deny taux-en-dur arrondis correspondance referentiel regles-derive deploiement-garde-fous
+ci: fmt-check lint test deny confidentialite taux-en-dur arrondis correspondance referentiel regles-derive deploiement-garde-fous
 
 fmt:
     cargo fmt --all
@@ -21,6 +21,10 @@ test:
 
 deny:
     cargo deny check
+
+# Teste le contrôle de confidentialité et le hook pre-push, avec une liste de motifs fabriquée par le test.
+confidentialite:
+    python3 -I -B scripts/test_controle_confidentialite.py
 
 # Aucun taux, plafond, seuil ou barème en dur dans crates/*/src hors tests.
 # Teste d'abord le contrôle lui-même (fixture positive refusée, négative acceptée).

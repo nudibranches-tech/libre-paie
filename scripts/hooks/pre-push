@@ -10,10 +10,12 @@ zero=0000000000000000000000000000000000000000
 statut=0
 while read -r ref_locale sha_local ref_distante sha_distant; do
   [ "$sha_local" = "$zero" ] && continue # suppression d'une référence distante : rien à lire
+  # Seuls les commits absents de tout dépôt distant sont lus : un commit déjà public (par exemple
+  # celui de `main` fusionné dans la branche) n'est pas la contribution de ce push.
   if [ "$sha_distant" = "$zero" ]; then
     plage="$sha_local --not --remotes"
   else
-    plage="$sha_distant..$sha_local"
+    plage="$sha_local --not $sha_distant --remotes"
   fi
   # shellcheck disable=SC2086 # la plage est une liste d'arguments de git rev-list
   if ! python3 -I -B "$controle" --racine "$racine" --arbre "$sha_local" --messages "$plage"; then
