@@ -1,0 +1,67 @@
+# Modèle de menaces : stockage PostgreSQL multi-tenant
+
+Décision de référence : [ADR-0015](../adr/ADR-0015-stockage-postgresql.md). Code : `crates/paie-stockage`.
+
+Convention : `sec_*` prouve une propriété de sécurité, `tenant_*` une propriété d'isolation. Chaque test de refus a son contrôle positif : le même cas sans la protection laisse passer l'attaque. Les tests PostgreSQL tournent par `just test-pg`, sur une base jetable, avec les rôles réels.
+
+## Hypothèses
+
+- L'application est le seul client de `lp_execution`. Elle n'émet que des requêtes paramétrées.
+- L'utilisateur qui agit est authentifié en amont (fournisseur d'identité). Le stockage reçoit un `ContexteDossier` déjà authentifié et **ne le prouve pas**.
+- PostgreSQL, son superutilisateur et l'hébergeur de la base sont de confiance. Leur compromission est hors de ce document, sauf pour ce que le registre peut encore détecter.
+- `lp_migrations` et `lp_administration` ne sont jamais donnés à l'application. Ils servent à la main, à un opérateur.
+
+## Biens à protéger
+
+| Bien | Pourquoi |
+|---|---|
+| Étanchéité entre dossiers | secret professionnel, RGPD |
+| NIR, IBAN, nom, prénoms | données à régime renforcé ; un IBAN remplacé détourne un virement |
+| KEK et DEK | qui les tient lit tout |
+| Registre | preuve de ce qui a été calculé et émis |
+| Disponibilité de l'application | la paie a des échéances légales |
+
+## Frontières de confiance
+
+```mermaid
+flowchart LR
+  U[Utilisateur authentifié] -->|ContexteDossier| APP[Application<br/>rôle lp_execution]
+  APP -->|set_config par transaction<br/>requêtes paramétrées| PG[(PostgreSQL<br/>RLS forcée)]
+  OP[Opérateur] -->|lp_migrations| PG
+  OP -->|lp_administration<br/>effacement| PG
+  F[Fichier de KEK monté] -->|lecture au démarrage| APP
+```
+
+La frontière qui compte est entre l'application et la base : la base fait respecter la RLS et les droits de `lp_execution`, mais **elle croit l'application sur le contexte**.
+
+## Ce que la base garantit, et ce qu'elle ne garantit pas
+
+- **Garanti** : pour un couple (utilisateur, dossier), seules les lignes de ce dossier sont visibles ou insérables, et seulement si cet utilisateur actif y a un rôle employeur actif ou un mandat de cabinet en cours. Sans contexte, ou avec un contexte non autorisé, rien n'est visible. `lp_execution` n'a ni `DELETE`, ni `TRUNCATE`, ni `UPDATE` sur une colonne chiffrée, ni aucun droit hors de sa liste blanche.
+- **Pas garanti** : que le couple posé soit celui de l'utilisateur réellement authentifié. Une session `lp_execution` compromise peut poser n'importe quel couple autorisé et lire le dossier visé.
+
+## Menaces, contrôles et preuves
+
+| # | Menace | Contrôle | Preuve |
+|---|---|---|---|
+| S1 | Requête de l'application oubliée ou mal filtrée qui lit un autre dossier | RLS forcée sur toutes les tables, contexte par transaction | `tenant_dossier_a_ne_lit_pas_b`, `tenant_dossier_a_n_ecrit_pas_b`, `tenant_sans_contexte_rien`, `sec_rls_toutes_tables` |
+| S2 | Contexte, curseur `WITH HOLD`, abonnement, verrou ou objet temporaire qui survit au retour de la connexion dans le pool | remise à zéro complète de la session à chaque emprunt ; connexion jetée s'il reste un `lp.*` | `sec_pool_contexte`, `sec_pool_objets_temporaires`, `tenant_pool_curseur_with_hold` |
+| S3 | Session `lp_execution` compromise qui choisit son contexte | **non couvert** : le contexte n'est pas signé. Atténuations : requêtes paramétrées, liste blanche minimale, aucun `DELETE` | aucune ; piste : contexte signé vérifié par une fonction `SECURITY DEFINER` dont la clé reste hors de portée de `lp_execution` |
+| S4 | Canal hors RLS entre tenants : grands objets | `EXECUTE` retiré à `PUBLIC` sur les fonctions de grand objet ; la liste blanche refuse toute fonction de grand objet exécutable, tout grand objet présent et `lo_compat_privileges` | `tenant_grands_objets_fermes` |
+| S5 | Droit en trop accordé au rôle (par une plateforme, une migration, un opérateur) | liste blanche fermée vérifiée au démarrage : attributs, appartenances, privilèges effectifs, ACL, propriété, paramètres par défaut, catalogue | `sec_role_execution`, `sec_role_execution_liste_blanche`, `sec_role_attaques_reelles`, `sec_parametres_par_defaut_du_role` |
+| S6 | Le rôle pose ses propres valeurs par défaut (`ALTER ROLE … SET`) pour gêner ou persister | la liste blanche refuse tout paramètre par défaut qui s'applique au rôle | `sec_parametres_par_defaut_du_role` |
+| S7 | Le rôle change son propre mot de passe | **non couvert** : aucun droit PostgreSQL ne l'interdit. Effet : déni de service ou accès durable avec le même rôle, sans droit en plus | aucune |
+| S8 | Rejeu d'un ancien chiffré sur la même cellule (IBAN remplacé par un ancien) | aucune colonne chiffrée modifiable ; versionner les données associées avant d'ouvrir ce droit | `sec_chiffres_non_modifiables` |
+| S9 | Chiffré déplacé vers une autre ligne, colonne ou dossier | données associées : dossier, table, colonne, ligne | `sec_crypto_chiffre_deplace_refuse`, `sec_crypto_chiffre_deplace_en_base` |
+| S10 | Fichier de KEK remplacé entre le contrôle et la lecture, ou démesuré | ouverture unique, type et mode lus sur le descripteur, lecture bornée | `sec_kek_fichier_droits`, `sec_kek_fichier_lecture_bornee_et_descripteur`, `sec_kek_lecture_bornee` |
+| S11 | Modification ou suppression d'une entrée du registre par l'application | aucun `UPDATE` ni `DELETE`, déclencheurs d'ajout seul, chaînage recalculé par la base | `sec_registre_refuse_modification`, `sec_registre_chaine_detecte_alteration` |
+| S12 | Entrée du registre antidatée, ou contenu hors format, insérée en SQL brut | **non couvert** (issue ouverte) | aucune |
+| S13 | Réécriture complète ou troncature en queue du registre par le propriétaire ou un superutilisateur | **non couvert** : empreinte sans clé, tête non ancrée hors de la base (issues ouvertes) | `troncature_de_queue_non_detectee` (limite documentée) |
+| S14 | Le propriétaire remplace une fonction de contexte, une politique ou la fonction d'un déclencheur sous le même nom | **non couvert** : la liste blanche ne compare pas encore l'empreinte du catalogue (issue ouverte) | aucune |
+| S15 | Migrations lancées par un rôle qui contourne la RLS | le lanceur refuse un autre rôle que `lp_migrations`, ou ce rôle superutilisateur ou `BYPASSRLS` | `sec_migrations_refusent_un_role_qui_contourne_la_rls`, `sec_migrations_refusent_un_schema_usurpe` |
+| S16 | Effacement RGPD incomplet | destruction de la DEK par `lp_administration` seul | `sec_effacement`, `sec_dek_ecriture_reservee` ; limite : sauvegardes et WAL tant que la KEK ne tourne pas |
+
+## Fuites connues, acceptées
+
+- `pg_stat_user_tables` révèle le nombre de lignes par table, tous dossiers confondus.
+- `LISTEN`/`NOTIFY` ne sont pas cloisonnés entre sessions du même rôle ; l'application ne s'en sert pas, et le pool désabonne chaque connexion à l'emprunt.
+- `lp_administration` voit l'identifiant de tous les dossiers, par conception.
