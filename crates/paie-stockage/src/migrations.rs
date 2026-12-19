@@ -8,6 +8,10 @@
 //! Le lanceur refuse un schéma cible ou de journal qui existe déjà sans appartenir à
 //! `lp_migrations` : un rôle qui a pu créer un schéma (droit `CREATE` sur la base) y aurait
 //! préparé des objets (fonction, table, opérateur) que les migrations utiliseraient ensuite.
+//!
+//! Il refuse aussi de migrer sous un autre rôle que `lp_migrations`, ou si ce rôle est
+//! superutilisateur ou `BYPASSRLS` : les politiques visent le rôle qui migre, et la RLS forcée
+//! sur le propriétaire n'a de sens que s'il ne la contourne pas.
 
 use sha2::{Digest, Sha256};
 use snafu::{ResultExt, ensure};
@@ -15,7 +19,7 @@ use sqlx::{Connection, PgConnection};
 
 use crate::erreur::{
     BaseSnafu, MigrationInconnueSnafu, MigrationModifieeSnafu, MigrationSnafu, Resultat,
-    SchemaUsurpeSnafu,
+    RoleNonConformeSnafu, SchemaUsurpeSnafu,
 };
 use crate::schema::NomSchema;
 
@@ -55,14 +59,41 @@ const PROPRIETAIRE: &str = "lp_migrations";
 // Clé du verrou consultatif qui sérialise les migrations concurrentes.
 const VERROU_MIGRATIONS: i64 = 0x6c70_6d69_6772;
 
+/// Refuse un rôle de migration autre que [`PROPRIETAIRE`], superutilisateur ou `BYPASSRLS`.
+async fn verifier_role_migrations(conn: &mut PgConnection) -> Resultat<()> {
+    let (role, superutilisateur, bypassrls): (String, bool, bool) = sqlx::query_as(
+        "SELECT rolname::text, rolsuper, rolbypassrls
+         FROM pg_catalog.pg_roles WHERE rolname = current_user",
+    )
+    .fetch_one(&mut *conn)
+    .await
+    .context(BaseSnafu)?;
+    let mut constats = Vec::new();
+    if role != PROPRIETAIRE {
+        constats.push(format!(
+            "migrations lancées en {role}, alors que {PROPRIETAIRE} est attendu"
+        ));
+    }
+    if superutilisateur {
+        constats.push(format!("attribut de rôle SUPERUSER sur {role}"));
+    }
+    if bypassrls {
+        constats.push(format!("attribut de rôle BYPASSRLS sur {role}"));
+    }
+    ensure!(constats.is_empty(), RoleNonConformeSnafu { constats });
+    Ok(())
+}
+
 /// Applique les migrations manquantes, chacune dans sa transaction.
 ///
 /// # Errors
-/// Migration en échec, migration appliquée modifiée, migration inconnue en base.
+/// Rôle de migration non conforme (autre que `lp_migrations`, superutilisateur ou
+/// `BYPASSRLS`), migration en échec, migration appliquée modifiée, migration inconnue en base.
 pub async fn appliquer_migrations(
     conn: &mut PgConnection,
     schema: &NomSchema,
 ) -> Resultat<Vec<i64>> {
+    verifier_role_migrations(conn).await?;
     sqlx::query("SELECT pg_advisory_lock($1)")
         .bind(VERROU_MIGRATIONS)
         .execute(&mut *conn)

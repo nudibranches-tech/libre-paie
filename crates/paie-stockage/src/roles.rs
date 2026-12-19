@@ -15,6 +15,12 @@
 //!   paramètres (`pg_parameter_acl`, `GRANT SET` / `ALTER SYSTEM`), accordés au rôle ou à
 //!   `PUBLIC` ;
 //! - propriété : le rôle ne possède aucun objet (base, schéma, relation, fonction, type) ;
+//! - paramètres par défaut (`pg_db_role_setting`) qui s'appliquent à ses sessions : aucun, ni
+//!   posé sur le rôle (`ALTER ROLE … SET`, qu'un rôle peut faire sur lui-même), ni sur la base
+//!   (`ALTER DATABASE … SET`), ni pour tous les rôles ;
+//! - grands objets, qui échappent à la RLS : aucune fonction serveur de grand objet
+//!   (`lo_*`, `loread`, `lowrite`) exécutable, aucun grand objet présent dans la base, et
+//!   `lo_compat_privileges` désactivé ;
 //! - catalogue de `paie` : ensemble exact des tables, RLS forcée, ensemble exact des
 //!   politiques et de leurs rôles (jamais `PUBLIC`), déclencheurs de garantie actifs.
 //!
@@ -85,14 +91,7 @@ pub const LISTE_EXECUTION: ListeBlanche = ListeBlanche {
             table: "salarie",
             table_privs: &["INSERT", "SELECT"],
             colonnes_select: &[],
-            colonnes_update: &[
-                "etablissement_id",
-                "iban_chiffre",
-                "matricule",
-                "nir_chiffre",
-                "nom_chiffre",
-                "prenoms_chiffre",
-            ],
+            colonnes_update: &["etablissement_id", "matricule"],
         },
         table("utilisateur", &["SELECT"]),
     ],
@@ -247,6 +246,14 @@ pub struct EtatRole {
     pub politiques: Vec<PolitiqueRelevee>,
     /// Déclencheurs actifs : (table, nom).
     pub declencheurs: BTreeSet<(String, String)>,
+    /// Paramètres par défaut applicables à ses sessions (`rôle / base : paramètre=valeur`).
+    pub parametres_defaut: Vec<String>,
+    /// Fonctions serveur de grand objet (`pg_catalog`) qu'il peut exécuter.
+    pub fonctions_grands_objets: Vec<String>,
+    /// Nombre de grands objets présents dans la base.
+    pub grands_objets: i64,
+    /// `lo_compat_privileges` activé : les droits des grands objets ne sont plus vérifiés.
+    pub lo_compat_privileges: bool,
 }
 
 type Paires = BTreeSet<(String, String)>;
@@ -425,6 +432,23 @@ pub fn analyser(etat: &EtatRole, liste: &ListeBlanche, schema: &NomSchema) -> Re
     }
     for p in &etat.acl_parametres {
         constats.push(format!("privilège sur le paramètre {p}"));
+    }
+    for p in &etat.parametres_defaut {
+        constats.push(format!("paramètre par défaut {p}"));
+    }
+    for f in &etat.fonctions_grands_objets {
+        constats.push(format!(
+            "fonction de grand objet exécutable : pg_catalog.{f}"
+        ));
+    }
+    if etat.grands_objets != 0 {
+        constats.push(format!(
+            "grands objets présents dans la base : {}",
+            etat.grands_objets
+        ));
+    }
+    if etat.lo_compat_privileges {
+        constats.push("paramètre lo_compat_privileges activé".to_owned());
     }
 
     let reelles: Paires = etat
@@ -715,6 +739,41 @@ pub async fn collecter(conn: &mut PgConnection, schema: &NomSchema) -> Resultat<
     .await
     .context(BaseSnafu)?;
     e.declencheurs = declencheurs.into_iter().collect();
+    e.parametres_defaut = noms(
+        conn,
+        "SELECT CASE WHEN s.setrole = 0 THEN 'tous les rôles'
+                     ELSE pg_catalog.pg_get_userbyid(s.setrole)::text END
+                || ' / '
+                || CASE WHEN s.setdatabase = 0 THEN 'toutes les bases'
+                        ELSE (SELECT d.datname::text FROM pg_catalog.pg_database d
+                              WHERE d.oid = s.setdatabase) END
+                || ' : ' || c.parametre
+         FROM pg_catalog.pg_db_role_setting s
+         CROSS JOIN LATERAL unnest(s.setconfig) AS c(parametre)
+         WHERE (s.setrole = 0 OR pg_catalog.pg_has_role(current_user, s.setrole, 'MEMBER'))
+           AND (s.setdatabase = 0 OR s.setdatabase =
+                (SELECT d.oid FROM pg_catalog.pg_database d WHERE d.datname = current_database()))
+         ORDER BY 1",
+    )
+    .await?;
+    e.fonctions_grands_objets = noms(
+        conn,
+        "SELECT DISTINCT p.proname::text FROM pg_catalog.pg_proc p
+         WHERE p.pronamespace = 'pg_catalog'::regnamespace
+           AND (p.proname LIKE 'lo\\_%' OR p.proname IN ('loread', 'lowrite'))
+           AND pg_catalog.has_function_privilege(p.oid, 'EXECUTE')
+         ORDER BY 1",
+    )
+    .await?;
+    e.grands_objets = sqlx::query_scalar("SELECT count(*) FROM pg_catalog.pg_largeobject_metadata")
+        .fetch_one(&mut *conn)
+        .await
+        .context(BaseSnafu)?;
+    e.lo_compat_privileges =
+        sqlx::query_scalar("SELECT pg_catalog.current_setting('lo_compat_privileges')::bool")
+            .fetch_one(&mut *conn)
+            .await
+            .context(BaseSnafu)?;
     Ok(e)
 }
 
@@ -822,7 +881,24 @@ mod tests {
     #[test]
     fn sec_liste_blanche_attaques_simulees() {
         type Attaque = (&'static str, fn(&mut EtatRole));
-        let attaques: [Attaque; 22] = [
+        let attaques: [Attaque; 26] = [
+            (
+                "paramètre par défaut lp_execution / libre_paie : statement_timeout=1ms",
+                |e| {
+                    e.parametres_defaut
+                        .push("lp_execution / libre_paie : statement_timeout=1ms".into());
+                },
+            ),
+            (
+                "fonction de grand objet exécutable : pg_catalog.lo_from_bytea",
+                |e| e.fonctions_grands_objets.push("lo_from_bytea".into()),
+            ),
+            ("grands objets présents dans la base : 1", |e| {
+                e.grands_objets = 1
+            }),
+            ("paramètre lo_compat_privileges activé", |e| {
+                e.lo_compat_privileges = true
+            }),
             (
                 "privilège sur le paramètre session_replication_role (SET)",
                 |e| {
