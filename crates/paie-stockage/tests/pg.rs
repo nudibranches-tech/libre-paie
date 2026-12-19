@@ -9,8 +9,9 @@
 //!
 //! Dans ce conteneur jetable, le superutilisateur crée les rôles `lp_migrations`, `lp_execution`
 //! et `lp_administration` (`NOINHERIT`, mots de passe aléatoires de l'exécution) et retire à
-//! `PUBLIC` le droit `TEMPORARY` sur les bases et l'exécution des fonctions de grand objet, comme
-//! le demande un déploiement conforme. Les
+//! `PUBLIC` le droit `TEMPORARY` sur les bases, comme le demande un déploiement conforme. Il ne
+//! fait rien qu'un administrateur de PostgreSQL géré, non superutilisateur, ne puisse faire
+//! (ADR-0016) : l'exécution des fonctions de grand objet reste accordée à `PUBLIC`. Les
 //! assertions passent par les **rôles réels** ; le superutilisateur ne sert qu'à préparer :
 //! amorcer les données, altérer une ligne hors application, poser une attaque sur un rôle.
 //!
@@ -61,14 +62,6 @@ const ETIQUETTE: &str = "libre-paie.test-pg";
 const BASE: &str = "libre_paie";
 /// Rôles applicatifs créés dans le conteneur.
 const ROLES: [&str; 3] = ["lp_migrations", "lp_execution", "lp_administration"];
-/// Retire à `PUBLIC` l'exécution des fonctions serveur de grand objet, comme le demande un
-/// déploiement conforme (voir le README de la crate).
-const REVOQUER_GRANDS_OBJETS: &str = "DO $$ DECLARE f regprocedure; BEGIN
-    FOR f IN SELECT p.oid::regprocedure FROM pg_catalog.pg_proc p
-             WHERE p.pronamespace = 'pg_catalog'::regnamespace
-               AND (p.proname LIKE 'lo\\_%' OR p.proname IN ('loread', 'lowrite'))
-    LOOP EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', f); END LOOP;
-END $$;";
 /// Délai maximal de démarrage du conteneur.
 const DEMARRAGE: Duration = Duration::from_secs(90);
 
@@ -256,8 +249,6 @@ async fn preparer(g: &Grappe) -> Result<(), String> {
     for base in [BASE, "postgres", "template1"] {
         sql.push_str(&format!("REVOKE TEMPORARY ON DATABASE {base} FROM PUBLIC;"));
     }
-    // Grands objets : hors RLS, ils formeraient un canal entre tenants.
-    sql.push_str(REVOQUER_GRANDS_OBJETS);
     su.execute(sqlx::AssertSqlSafe(sql))
         .await
         .map_err(|e| format!("préparation des rôles : {e}"))?;
@@ -1510,6 +1501,112 @@ async fn tenant_pool_curseur_with_hold() {
     assert!(lignes.is_some_and(|n| n >= 1), "{lignes:?}");
     assert_eq!((abonnements, verrous), (1, 1));
     nu.close().await;
+}
+
+/// Emprunte une connexion, passe par `SET ROLE` au rôle `sonde`, puis la rend au pool. Renvoie
+/// le rôle courant au réemprunt.
+async fn role_au_reemprunt(pool: &PgPool, sonde: &str) -> String {
+    {
+        let mut c = pool.acquire().await.unwrap();
+        c.execute(sqlx::AssertSqlSafe(format!("SET ROLE {sonde}")))
+            .await
+            .unwrap();
+    }
+    let mut c = pool.acquire().await.unwrap();
+    sqlx::query_scalar("SELECT current_user::text")
+        .fetch_one(&mut *c)
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn sec_pool_role_residuel() {
+    let m = monde().await;
+    let sonde = format!("lp_sonde_{}", execution());
+    let mut admin = m.base.connexion_admin().await;
+    // Une base où `lp_execution` serait membre d'un autre rôle (la liste blanche le refuse, mais
+    // seulement au démarrage).
+    admin
+        .execute(sqlx::AssertSqlSafe(format!(
+            "CREATE ROLE {sonde} NOLOGIN; GRANT {sonde} TO lp_execution"
+        )))
+        .await
+        .unwrap();
+    let pool = Stockage::options_pool(1)
+        .connect_with(m.base.options("lp_execution"))
+        .await
+        .unwrap();
+    let apres = role_au_reemprunt(&pool, &sonde).await;
+    pool.close().await;
+    // Contrôle positif : un pool sans cette remise à zéro garde le rôle.
+    let nu = PgPoolOptions::new()
+        .max_connections(1)
+        .connect_with(m.base.options("lp_execution"))
+        .await
+        .unwrap();
+    let nu_apres = role_au_reemprunt(&nu, &sonde).await;
+    nu.close().await;
+    admin
+        .execute(sqlx::AssertSqlSafe(format!(
+            "REVOKE {sonde} FROM lp_execution; DROP ROLE {sonde}"
+        )))
+        .await
+        .unwrap();
+    assert_eq!(apres, "lp_execution");
+    assert_eq!(nu_apres, sonde);
+}
+
+/// Sur un emprunt, ouvre en SQL brut une transaction sous le contexte de A, modifie la raison
+/// sociale de A sans valider, et rend la connexion. Un autre emprunteur ouvre ensuite une
+/// transaction sur le dossier B et la valide. Renvoie le nombre de lignes portant la marque.
+async fn ecriture_de_a_validee_par_b(pool: &PgPool, m: &Monde, marque: &str) -> i64 {
+    {
+        let mut c = pool.acquire().await.unwrap();
+        c.execute("BEGIN").await.unwrap();
+        sqlx::query(
+            "SELECT set_config('lp.utilisateur_id', $1, true), set_config('lp.dossier_id', $2, true)",
+        )
+        .bind(m.u_a.to_string())
+        .bind(m.a.to_string())
+        .execute(&mut *c)
+        .await
+        .unwrap();
+        let r = sqlx::query("UPDATE dossier SET raison_sociale = $1")
+            .bind(marque)
+            .execute(&mut *c)
+            .await
+            .unwrap();
+        assert_eq!(r.rows_affected(), 1);
+    }
+    let tx = tx_ctx(pool, m.u_b, m.b).await;
+    tx.commit().await.unwrap();
+    let mut admin = m.base.connexion_admin().await;
+    sqlx::query_scalar("SELECT count(*) FROM dossier WHERE raison_sociale = $1")
+        .bind(marque)
+        .fetch_one(&mut admin)
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn sec_pool_transaction_ouverte() {
+    let m = monde().await;
+    let pool = Stockage::options_pool(1)
+        .connect_with(m.base.options("lp_execution"))
+        .await
+        .unwrap();
+    let valide = ecriture_de_a_validee_par_b(&pool, &m, "RESIDU-A FICTIF").await;
+    pool.close().await;
+    // Contrôle positif : sans cette remise à zéro, l'emprunteur de B valide l'écriture de A.
+    let nu = PgPoolOptions::new()
+        .max_connections(1)
+        .connect_with(m.base.options("lp_execution"))
+        .await
+        .unwrap();
+    let nu_valide = ecriture_de_a_validee_par_b(&nu, &m, "RESIDU-A NU FICTIF").await;
+    nu.close().await;
+    assert_eq!(valide, 0);
+    assert_eq!(nu_valide, 1);
 }
 
 #[tokio::test]
@@ -2807,63 +2904,106 @@ async fn sec_chiffres_non_modifiables() {
 }
 
 #[tokio::test]
-async fn tenant_grands_objets_fermes() {
+async fn sec_grand_objet_present_refuse() {
     let m = monde().await;
-    let ecrire = "SELECT lo_from_bytea(0, '\\x6e6972'::bytea)::oid::int8";
+    verifier(&m, "lp_execution").await.unwrap();
+    // L'exécution des fonctions de grand objet reste accordée à `PUBLIC` (ADR-0016) : une session
+    // `lp_execution` peut déposer un grand objet hors de tout contexte. Sa seule présence rend le
+    // rôle non conforme.
     let mut c = m.base.connexion("lp_execution").await;
-    let e = sqlx::query_scalar::<_, i64>(ecrire)
+    let oid: i64 = sqlx::query_scalar("SELECT lo_from_bytea(0, '\\x6e6972'::bytea)::oid::int8")
         .fetch_one(&mut c)
         .await
-        .unwrap_err();
-    assert_eq!(code(&e), "42501", "{e}");
-    verifier(&m, "lp_execution").await.unwrap();
-    // Contrôle positif : avec l'exécution rendue, une session dépose un grand objet hors de tout
-    // contexte, une autre session du même rôle le relit ; la liste blanche relève le droit et
-    // l'objet.
-    let mut admin = m.base.connexion_admin().await;
-    admin
-        .execute("GRANT EXECUTE ON FUNCTION lo_from_bytea(oid, bytea), lo_get(oid) TO lp_execution")
-        .await
         .unwrap();
-    let oid: i64 = sqlx::query_scalar(ecrire).fetch_one(&mut c).await.unwrap();
-    let mut autre = m.base.connexion("lp_execution").await;
-    let lu: Vec<u8> = sqlx::query_scalar("SELECT lo_get($1::int8::oid)")
-        .bind(oid)
-        .fetch_one(&mut autre)
-        .await
-        .unwrap();
-    assert_eq!(lu, b"nir");
     match verifier(&m, "lp_execution").await {
-        Err(ErreurStockage::RoleNonConforme { constats }) => {
-            for attendu in [
-                "fonction de grand objet exécutable : pg_catalog.lo_from_bytea",
-                "fonction de grand objet exécutable : pg_catalog.lo_get",
-                "grands objets présents dans la base : 1",
-            ] {
-                assert!(
-                    constats.iter().any(|k| k == attendu),
-                    "{attendu} : {constats:?}"
-                );
-            }
-        }
+        Err(ErreurStockage::RoleNonConforme { constats }) => assert!(
+            constats
+                .iter()
+                .any(|k| k == "grands objets présents dans la base : 1"),
+            "{constats:?}"
+        ),
         autre => panic!("refus attendu, obtenu {autre:?}"),
     }
-    admin
-        .execute(sqlx::AssertSqlSafe(format!(
-            "SELECT lo_unlink({oid}); \
-             REVOKE EXECUTE ON FUNCTION lo_from_bytea(oid, bytea), lo_get(oid) FROM lp_execution"
-        )))
+    sqlx::query("SELECT lo_unlink($1::int8::oid)")
+        .bind(oid)
+        .execute(&mut c)
         .await
         .unwrap();
+    // Contrôle positif : l'objet retiré, le rôle est de nouveau conforme.
     verifier(&m, "lp_execution").await.unwrap();
+}
+
+/// Constats de la vérification de `lp_execution`, qui doit refuser.
+async fn refus(m: &Monde) -> Vec<String> {
+    match verifier(m, "lp_execution").await {
+        Err(ErreurStockage::RoleNonConforme { constats }) => constats,
+        autre => panic!("refus attendu, obtenu {autre:?}"),
+    }
+}
+
+#[tokio::test]
+async fn sec_lo_compat_privileges_refuse() {
+    let m = monde().await;
+    let constat = "paramètre lo_compat_privileges activé".to_owned();
+    let mut admin = m.base.connexion_admin().await;
+    // Activé pour toute l'instance : seul le relevé de `lo_compat_privileges` le voit, aucun
+    // paramètre par défaut n'étant posé.
+    admin
+        .execute("ALTER SYSTEM SET lo_compat_privileges = on")
+        .await
+        .unwrap();
+    admin.execute("SELECT pg_reload_conf()").await.unwrap();
+    let debut = Instant::now();
+    loop {
+        let mut c = m.base.connexion("lp_execution").await;
+        let actif: bool =
+            sqlx::query_scalar("SELECT current_setting('lo_compat_privileges')::bool")
+                .fetch_one(&mut c)
+                .await
+                .unwrap();
+        if actif {
+            break;
+        }
+        assert!(
+            debut.elapsed() < Duration::from_secs(10),
+            "rechargement non pris en compte"
+        );
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let constats = refus(&m).await;
+    admin
+        .execute("ALTER SYSTEM RESET lo_compat_privileges")
+        .await
+        .unwrap();
+    admin.execute("SELECT pg_reload_conf()").await.unwrap();
+    assert_eq!(constats, vec![constat.clone()]);
+    // Activé pour le rôle dans la base : relevé aussi comme paramètre par défaut non admis.
+    admin
+        .execute("ALTER ROLE lp_execution IN DATABASE libre_paie SET lo_compat_privileges = on")
+        .await
+        .unwrap();
+    let constats = refus(&m).await;
+    admin
+        .execute("ALTER ROLE lp_execution IN DATABASE libre_paie RESET lo_compat_privileges")
+        .await
+        .unwrap();
+    assert!(constats.contains(&constat), "{constats:?}");
+    // Contrôle positif : désactivé partout, le rôle est conforme.
+    let debut = Instant::now();
+    while verifier(&m, "lp_execution").await.is_err() {
+        assert!(
+            debut.elapsed() < Duration::from_secs(10),
+            "rechargement non pris en compte"
+        );
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
 }
 
 #[tokio::test]
 async fn sec_parametres_par_defaut_du_role() {
     let m = monde().await;
     // Un rôle peut poser ses propres valeurs par défaut (et changer son mot de passe : aucun
-    // droit ne l'interdit). La liste blanche refuse toute valeur par défaut qui s'applique à ses
-    // sessions.
+    // droit ne l'interdit). La liste blanche n'admet que les délais (ADR-0016).
     let mut c = m.base.connexion("lp_execution").await;
     c.execute("ALTER ROLE lp_execution SET work_mem = '77MB'")
         .await
@@ -2883,7 +3023,34 @@ async fn sec_parametres_par_defaut_du_role() {
     }
     // Contrôle positif : retiré, le rôle est de nouveau conforme.
     verifier(&m, "lp_execution").await.unwrap();
-    // Valeurs posées par un administrateur sur la base, ou sur le rôle dans cette base.
+    // Paramètres admis : posés par le rôle lui-même, sur le rôle dans la base et sur la base.
+    let mut admin = m.base.connexion_admin().await;
+    c.execute("ALTER ROLE lp_execution SET statement_timeout = '30s'")
+        .await
+        .unwrap();
+    for role in ["lp_execution", "lp_administration"] {
+        admin
+            .execute(sqlx::AssertSqlSafe(format!(
+                "ALTER ROLE {role} IN DATABASE libre_paie SET idle_in_transaction_session_timeout = '1min'; \
+                 ALTER DATABASE libre_paie SET lock_timeout = '5s'"
+            )))
+            .await
+            .unwrap();
+        let resultat = verifier(&m, role).await;
+        admin
+            .execute(sqlx::AssertSqlSafe(format!(
+                "ALTER ROLE {role} IN DATABASE libre_paie RESET idle_in_transaction_session_timeout; \
+                 ALTER DATABASE libre_paie RESET lock_timeout"
+            )))
+            .await
+            .unwrap();
+        resultat.unwrap_or_else(|e| panic!("{role} : paramètres admis refusés : {e}"));
+    }
+    c.execute("ALTER ROLE lp_execution RESET statement_timeout")
+        .await
+        .unwrap();
+    // Paramètres non admis, posés par un administrateur sur la base ou sur le rôle dans cette
+    // base.
     for role in ["lp_execution", "lp_administration"] {
         attaque_detectee(
             &m,
@@ -2896,9 +3063,9 @@ async fn sec_parametres_par_defaut_du_role() {
         attaque_detectee(
             &m,
             role,
-            "ALTER ROLE {r} IN DATABASE libre_paie SET statement_timeout = '1h'",
-            "ALTER ROLE {r} IN DATABASE libre_paie RESET statement_timeout",
-            "/ libre_paie : statement_timeout=1h",
+            "ALTER ROLE {r} IN DATABASE libre_paie SET search_path = 'public'",
+            "ALTER ROLE {r} IN DATABASE libre_paie RESET search_path",
+            "/ libre_paie : search_path=public",
         )
         .await;
     }
