@@ -1,0 +1,1300 @@
+# Cas des contrôles du bloc Contrat (S21.G00.40) et de ses enfants (60, 65, 70, 71), et du lieu de travail (S21.G00.85).
+# Valeurs fictives : SIREN 999999980, SIRET 99999998000017.
+
+[[cas]]
+controle = "S21.G00.40.009/CCH-13"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.009", valeur = "C2019-0009" },
+]
+
+[[cas]]
+controle = "S21.G00.40.001/CCH-15"
+note = "date de début égale à la naissance : refusée"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.001", valeur = "15031990" },
+]
+
+[[cas]]
+controle = "S21.G00.40.003/CCH-11"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.002", valeur = "05" },
+]
+
+[[cas]]
+controle = "S21.G00.40.003/CCH-16"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.71.002", valeur = "RETA" },
+]
+
+[[cas]]
+controle = "S21.G00.40.003/CCH-17"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.71.002", valeur = "RETC", occurrence = 2 },
+]
+
+[[cas]]
+controle = "S21.G00.40.003/SIG-12"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.71.002", valeur = "IRCANTEC", occurrence = 2 },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.003", valeur = "01", occurrence = 2 },
+]
+
+[[cas]]
+controle = "S21.G00.40.003/SIG-15"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.003", valeur = "02" },
+  { op = "remplacer", rubrique = "S21.G00.40.002", valeur = "05" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.002", valeur = "04" },
+]
+
+[[cas]]
+controle = "S21.G00.40.004/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.004", valeur = "389b" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.004", lignes = ["S21.G00.40.005,'T389N'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.005", valeur = "P352" },
+]
+
+[[cas]]
+controle = "S21.G00.40.004/CCH-12"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.004", valeur = "352a" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.004", lignes = ["S21.G00.40.005,'P352'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.005", valeur = "06" },
+]
+
+[[cas]]
+controle = "S21.G00.40.004/CCH-13"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.004", valeur = "463a" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.004", lignes = ["S21.G00.40.005,'06'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.005", valeur = "P352" },
+]
+
+[[cas]]
+controle = "S21.G00.40.004/CCH-14"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.004", valeur = "643a" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.004", lignes = ["S21.G00.40.005,'C643'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.005", valeur = "P352" },
+]
+
+[[cas]]
+controle = "S21.G00.40.004/SIG-16"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.004", valeur = "546d" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.004", lignes = ["S21.G00.40.005,'546dN'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.005", valeur = "P352" },
+]
+
+[[cas]]
+controle = "S21.G00.40.004/CCH-11"
+note = "complément réservé à 389b, présent avec un autre code"
+negatif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.004", lignes = ["S21.G00.40.005,'T389N'"] },
+]
+
+[[cas]]
+controle = "S21.G00.40.005/CCH-19"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.004", valeur = "424a" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.004", lignes = ["S21.G00.40.005,'S001'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.004", valeur = "388a" },
+]
+
+[[cas]]
+controle = "S21.G00.40.006/CSL-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.006", valeur = "INGENIEUR III" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.006", valeur = "AAAB" },
+]
+
+[[cas]]
+controle = "S21.G00.40.006/CSL-11"
+note = "début par un caractère spécial"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.006", valeur = "-ABC" },
+]
+
+[[cas]]
+controle = "S21.G00.40.007/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S20.G00.05.001", valeur = "10" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "03" },
+]
+
+[[cas]]
+controle = "S21.G00.40.008/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.008", valeur = "81" },
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "02" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "01" },
+]
+
+[[cas]]
+controle = "S21.G00.40.008/CCH-12"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.008", valeur = "70" },
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "02" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "01" },
+]
+
+[[cas]]
+controle = "S21.G00.40.008/CCH-13"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.008", valeur = "80" },
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "01" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "02" },
+]
+
+[[cas]]
+controle = "S21.G00.40.008/CCH-14"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.008", valeur = "64" },
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "01" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "82" },
+]
+
+[[cas]]
+controle = "S21.G00.40.008/CCH-15"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.008", valeur = "21" },
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "02" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "09" },
+]
+
+[[cas]]
+controle = "S21.G00.40.008/CCH-16"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.008", valeur = "71" },
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "02" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "01" },
+]
+
+[[cas]]
+controle = "S21.G00.40.008/CCH-18"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.008", valeur = "83" },
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "01" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "02" },
+]
+
+[[cas]]
+controle = "S21.G00.40.008/CCH-17"
+positif = [
+  { op = "remplacer", rubrique = "S20.G00.05.001", valeur = "10" },
+  { op = "remplacer", rubrique = "S21.G00.40.008", valeur = "21" },
+  { op = "remplacer", rubrique = "S21.G00.40.008", valeur = "21", occurrence = 2 },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.008", valeur = "99" },
+]
+
+[[cas]]
+controle = "S21.G00.40.009/CCH-12"
+note = "second contrat de l'individu avec le même numéro"
+negatif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.001,'02092019'", "S21.G00.40.009,'C2019-0001'"] },
+]
+
+[[cas]]
+controle = "S21.G00.40.009/CCH-15"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "03" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.009", valeur = "000000" },
+]
+
+[[cas]]
+controle = "S21.G00.40.010/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.009", lignes = ["S21.G00.40.010,'02092020'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.010", valeur = "01012019" },
+]
+
+[[cas]]
+controle = "S21.G00.40.010/CCH-12"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "02" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.009", lignes = ["S21.G00.40.010,'31122027'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.40.010" },
+]
+
+[[cas]]
+controle = "S21.G00.40.011/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.011", valeur = "31" },
+  { op = "remplacer", rubrique = "S21.G00.40.004", valeur = "352a" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.004", valeur = "388a" },
+]
+
+[[cas]]
+controle = "S21.G00.40.011/CCH-12"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.012", valeur = "40.00" },
+]
+
+[[cas]]
+controle = "S21.G00.40.011/CCH-13"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.013", valeur = "300.00", occurrence = 2 },
+]
+
+[[cas]]
+controle = "S21.G00.40.011/CCH-15"
+note = "aussi hors DSN mensuelle (nature 04) : la norme ne restreint pas le contrôle"
+negatif = [
+  { op = "remplacer", rubrique = "S20.G00.05.001", valeur = "04" },
+  { op = "supprimer", rubrique = "S21.G00.53.001" },
+  { op = "supprimer", rubrique = "S21.G00.53.002" },
+]
+
+[[cas]]
+controle = "S21.G00.40.011/CCH-15"
+note = "individu 2 en heures sans bloc activité"
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.53.001" },
+  { op = "supprimer", rubrique = "S21.G00.53.002" },
+]
+
+[[cas]]
+controle = "S21.G00.40.011/CCH-16"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.085,'01'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.011", valeur = "10" },
+]
+
+[[cas]]
+controle = "S21.G00.40.011/SIG-14"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.011", valeur = "32" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.004", lignes = ["S21.G00.40.005,'49'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.005", valeur = "P352" },
+]
+
+[[cas]]
+controle = "S21.G00.40.012/CCH-11"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.012", valeur = "0.00" },
+]
+
+[[cas]]
+controle = "S21.G00.40.014/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.014", valeur = "41" },
+  { op = "remplacer", rubrique = "S21.G00.40.020", valeur = "134" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.020", valeur = "200" },
+]
+
+[[cas]]
+controle = "S21.G00.40.014/CCH-12"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.014", valeur = "20" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.044,'01'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.014", valeur = "10" },
+]
+
+[[cas]]
+controle = "S21.G00.40.018/CCH-14"
+positif = [
+  { op = "remplacer", rubrique = "S10.G00.00.007", valeur = "02" },
+  { op = "remplacer", rubrique = "S21.G00.40.018", valeur = "300" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S10.G00.00.007", valeur = "01" },
+]
+
+[[cas]]
+controle = "S21.G00.40.019/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.019", valeur = "99999998000025" },
+  { op = "inserer_apres", rubrique = "S21.G00.86.005", occurrence = 2, lignes = ["S21.G00.85.001,'99999998000025'", "S21.G00.85.010,'01'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.85.001", valeur = "99999998000033" },
+]
+
+[[cas]]
+controle = "S21.G00.40.019/CCH-12"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "03" },
+  { op = "remplacer", rubrique = "S21.G00.40.019", valeur = "99999998000025" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.019", valeur = "99999998000017" },
+]
+
+[[cas]]
+controle = "S21.G00.40.020/CCH-12"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.020", valeur = "120" },
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "20" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "01" },
+]
+
+[[cas]]
+controle = "S21.G00.40.020/CCH-13"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.020", valeur = "995" },
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "52" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "01" },
+]
+
+[[cas]]
+controle = "S21.G00.40.020/CCH-15"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.020", valeur = "997" },
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "29" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "01" },
+]
+
+[[cas]]
+controle = "S21.G00.40.020/CCH-16"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.020", valeur = "998" },
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "81" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "01" },
+]
+
+[[cas]]
+controle = "S21.G00.40.020/CCH-17"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.020", valeur = "994" },
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "90" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "01" },
+]
+
+[[cas]]
+controle = "S21.G00.40.020/CCH-14"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.020", valeur = "996" },
+  { op = "remplacer", rubrique = "S21.G00.40.024", valeur = "02" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.024", valeur = "99" },
+]
+
+[[cas]]
+controle = "S21.G00.40.021/CCH-12"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "03" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.020", lignes = ["S21.G00.40.021,'11'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "01" },
+]
+
+[[cas]]
+controle = "S21.G00.40.021/CCH-13"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "92" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.020", lignes = ["S21.G00.40.021,'14'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "02" },
+]
+
+[[cas]]
+controle = "S21.G00.40.021/SIG-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "02" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.020", lignes = ["S21.G00.40.021,'01'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.40.021" },
+]
+
+[[cas]]
+controle = "S21.G00.40.022/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.020", lignes = ["S21.G00.40.022,'01'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.022", valeur = "99" },
+]
+
+[[cas]]
+controle = "S21.G00.40.027/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.026", lignes = ["S21.G00.40.027,'ABCDEF'", "S21.G00.40.029,'02'", "S21.G00.40.033,'C123'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.029", valeur = "01" },
+]
+
+[[cas]]
+controle = "S21.G00.40.027/CCH-12"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.026", lignes = ["S21.G00.40.027,'ABCDEF'", "S21.G00.40.029,'02'", "S21.G00.40.033,'D1234567'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.40.027" },
+]
+
+[[cas]]
+controle = "S21.G00.40.029/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.026", lignes = ["S21.G00.40.029,'05'"] },
+  { op = "remplacer", rubrique = "S21.G00.40.008", valeur = "81" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.008", valeur = "99" },
+]
+
+[[cas]]
+controle = "S21.G00.40.029/SIG-12"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.11.005", lignes = ["S21.G00.11.017,'02'"] },
+  { op = "inserer_apres", rubrique = "S21.G00.40.026", lignes = ["S21.G00.40.029,'01'"] },
+  { op = "inserer_apres", rubrique = "S21.G00.40.026", occurrence = 2, lignes = ["S21.G00.40.029,'01'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.40.029" },
+]
+
+[[cas]]
+controle = "S21.G00.40.030/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.026", lignes = ["S21.G00.40.029,'03'", "S21.G00.40.030,'01012020'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.40.030" },
+]
+
+[[cas]]
+controle = "S21.G00.40.031/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.026", lignes = ["S21.G00.40.029,'01'"] },
+]
+negatif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.029", lignes = ["S21.G00.40.031,'01012020'"] },
+]
+
+[[cas]]
+controle = "S21.G00.40.032/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.026", lignes = ["S21.G00.40.029,'02'", "S21.G00.40.032,'01012020'", "S21.G00.40.033,'C123'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.029", valeur = "03" },
+]
+
+[[cas]]
+controle = "S21.G00.40.033/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.026", lignes = ["S21.G00.40.029,'02'", "S21.G00.40.033,'C123'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.40.033" },
+]
+
+[[cas]]
+controle = "S21.G00.40.033/CCH-12"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.026", lignes = ["S21.G00.40.029,'02'", "S21.G00.40.032,'01012009'", "S21.G00.40.033,'C123'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.033", valeur = "D123" },
+]
+
+[[cas]]
+controle = "S21.G00.40.039/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.039", valeur = "300" },
+  { op = "remplacer", rubrique = "S21.G00.40.040", valeur = "RA100" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.040", valeur = "723ZAB" },
+]
+
+[[cas]]
+controle = "S21.G00.40.040/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.039", valeur = "147" },
+  { op = "remplacer", rubrique = "S21.G00.40.040", valeur = "401ZE" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.040", valeur = "723ZAB" },
+]
+
+[[cas]]
+controle = "S21.G00.40.040/CCH-12"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.046,'99999998000017'"] },
+  { op = "remplacer", rubrique = "S21.G00.40.040", valeur = "745BD" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.040", valeur = "723ZAB" },
+]
+
+[[cas]]
+controle = "S21.G00.40.040/CCH-15"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.040", valeur = "RA100" },
+  { op = "remplacer", rubrique = "S21.G00.40.039", valeur = "300" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.039", valeur = "200" },
+]
+
+[[cas]]
+controle = "S21.G00.40.041/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.040", lignes = ["S21.G00.40.041,'ABC'"] },
+]
+negatif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.040", lignes = ["S21.G00.40.041,'ZZZ'"] },
+]
+
+[[cas]]
+controle = "S21.G00.40.042/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.018", valeur = "300" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.040", lignes = ["S21.G00.40.042,'01'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.40.042" },
+]
+
+[[cas]]
+controle = "S21.G00.40.043/SIG-11"
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.40.043" },
+]
+
+[[cas]]
+controle = "S21.G00.40.046/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "03" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.046,'99999998000017'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.40.046" },
+]
+
+[[cas]]
+controle = "S21.G00.40.046/CCH-12"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "08" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.046,'99999998000017'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.40.046" },
+]
+
+[[cas]]
+controle = "S21.G00.40.046/CCH-13"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.046,'99999998000025'"] },
+  { op = "inserer_apres", rubrique = "S21.G00.86.005", occurrence = 2, lignes = ["S21.G00.85.001,'99999998000025'", "S21.G00.85.010,'01'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.85.001", valeur = "99999998000033" },
+]
+
+[[cas]]
+controle = "S21.G00.40.050/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "02" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.050,'123456789012'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "01" },
+]
+
+[[cas]]
+controle = "S21.G00.40.052/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.026", valeur = "01" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.052,'A1'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.026", valeur = "99" },
+]
+
+[[cas]]
+controle = "S21.G00.40.057/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.026", valeur = "01" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.057,'100'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.026", valeur = "99" },
+]
+
+[[cas]]
+controle = "S21.G00.40.058/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.026", valeur = "01" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.058,'300'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.026", valeur = "99" },
+]
+
+[[cas]]
+controle = "S21.G00.40.059/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.026", valeur = "01" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.059,'10'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.026", valeur = "99" },
+]
+
+[[cas]]
+controle = "S21.G00.40.060/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.026", valeur = "01" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.060,'AB1'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.026", valeur = "99" },
+]
+
+[[cas]]
+controle = "S21.G00.40.061/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.026", valeur = "01" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.061,'AB1'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.026", valeur = "99" },
+]
+
+[[cas]]
+controle = "S21.G00.40.062/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.026", valeur = "01" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.062,'01'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.026", valeur = "99" },
+]
+
+[[cas]]
+controle = "S21.G00.40.064/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.026", valeur = "01" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.064,'AB1'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.026", valeur = "99" },
+]
+
+[[cas]]
+controle = "S21.G00.40.065/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.026", valeur = "01" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.065,'AB1'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.026", valeur = "99" },
+]
+
+[[cas]]
+controle = "S21.G00.40.080/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.026", valeur = "01" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.080,'100'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.026", valeur = "99" },
+]
+
+[[cas]]
+controle = "S21.G00.40.053/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.020", valeur = "134" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.053,'01'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.020", valeur = "200" },
+]
+
+[[cas]]
+controle = "S21.G00.40.054/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.053,'02'", "S21.G00.40.054,'35.00'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.40.054" },
+]
+
+[[cas]]
+controle = "S21.G00.40.057/CCH-12"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.057,'AB1'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.057", valeur = "ZZ9" },
+]
+
+[[cas]]
+controle = "S21.G00.40.060/CCH-12"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.060,'AB1'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.060", valeur = "ZZ9" },
+]
+
+[[cas]]
+controle = "S21.G00.40.061/CCH-12"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.061,'AB1'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.061", valeur = "ZZ9" },
+]
+
+[[cas]]
+controle = "S21.G00.40.064/CCH-12"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.064,'AB1'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.064", valeur = "ZZ9" },
+]
+
+[[cas]]
+controle = "S21.G00.40.065/CCH-12"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.065,'AB1'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.065", valeur = "ZZ9" },
+]
+
+[[cas]]
+controle = "S21.G00.40.080/CCH-12"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.080,'100'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.080", valeur = "999" },
+]
+
+[[cas]]
+controle = "S21.G00.40.063/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.062,'01'", "S21.G00.40.063,'AB1'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.40.063" },
+]
+
+[[cas]]
+controle = "S21.G00.40.063/CCH-12"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.062,'01'", "S21.G00.40.063,'AB1'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.063", valeur = "ZZ9" },
+]
+
+[[cas]]
+controle = "S21.G00.40.066/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "20" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.066,'01'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.40.066" },
+]
+
+[[cas]]
+controle = "S21.G00.40.069/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.069,'123'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.069", valeur = "ZZZ" },
+]
+
+[[cas]]
+controle = "S21.G00.40.071/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.071,'100'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.071", valeur = "000" },
+]
+
+[[cas]]
+controle = "S21.G00.40.074/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.074,'03'"] },
+  { op = "remplacer", rubrique = "S21.G00.40.019", valeur = "99999998000025" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.019", valeur = "99999998000017" },
+]
+
+[[cas]]
+controle = "S21.G00.40.075/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.020", valeur = "136" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.075,'01'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.020", valeur = "200" },
+]
+
+[[cas]]
+controle = "S21.G00.40.076/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "93" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.076,'MAR-0001'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.40.076" },
+]
+
+[[cas]]
+controle = "S21.G00.40.078/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.078,'01'"] },
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 4, lignes = ["S21.G00.51.001,'01012027'", "S21.G00.51.002,'31012027'", "S21.G00.51.010,'C2019-0001'", "S21.G00.51.011,'019'", "S21.G00.51.012,'10.00'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.51.012", valeur = "0.00" },
+]
+
+[[cas]]
+controle = "S21.G00.40.078/CCH-12"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.078,'01'"] },
+  { op = "inserer_apres", rubrique = "S21.G00.40.078", lignes = ["S21.G00.65.001,'602'", "S21.G00.65.002,'01012027'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.65.001", valeur = "507" },
+]
+
+[[cas]]
+controle = "S21.G00.40.079/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.079,'A1'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.079", valeur = "99999" },
+]
+
+[[cas]]
+controle = "S21.G00.40.081/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.081,'123456789'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.081", valeur = "999999999" },
+]
+
+[[cas]]
+controle = "S21.G00.40.082/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S20.G00.05.001", valeur = "10" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.082,'30'"] },
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", occurrence = 2, lignes = ["S21.G00.40.082,'30'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.40.082" },
+]
+
+[[cas]]
+controle = "S21.G00.40.082/CCH-12"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "02" },
+  { op = "remplacer", rubrique = "S21.G00.40.001", valeur = "01012027" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.009", lignes = ["S21.G00.40.010,'30062027'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.010", valeur = "02072027" },
+]
+
+[[cas]]
+controle = "S21.G00.60.001/CCH-12"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.60.001,'99'", "S21.G00.60.002,'15012027'", "S21.G00.60.003,'20012027'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S20.G00.05.001", valeur = "02" },
+]
+
+[[cas]]
+controle = "S21.G00.60.001/CCH-14"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.60.001,'15'", "S21.G00.60.002,'15012027'", "S21.G00.60.003,'20012027'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S20.G00.05.001", valeur = "02" },
+]
+
+[[cas]]
+controle = "S21.G00.60.002/CCH-12"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.60.001,'03'", "S21.G00.60.002,'15012027'", "S21.G00.60.003,'20012027'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.60.003", valeur = "10012027" },
+]
+
+[[cas]]
+controle = "S21.G00.60.002/CCH-13"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.60.001,'03'", "S21.G00.60.002,'15012027'", "S21.G00.60.003,'20012027'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.60.002", valeur = "01012019" },
+]
+
+[[cas]]
+controle = "S21.G00.60.002/CCH-18"
+positif = [
+  { op = "remplacer", rubrique = "S20.G00.05.001", valeur = "02" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.60.001,'03'", "S21.G00.60.002,'15012027'", "S21.G00.60.003,'20012027'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.60.002", valeur = "01012019" },
+]
+
+[[cas]]
+controle = "S21.G00.60.005/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.60.001,'03'", "S21.G00.60.002,'15012027'", "S21.G00.60.003,'20012027'"] },
+  { op = "inserer_apres", rubrique = "S21.G00.60.003", lignes = ["S21.G00.60.004,'01'", "S21.G00.60.005,'16012027'", "S21.G00.60.006,'18012027'", "S21.G00.60.007,'XX0000000000'", "S21.G00.60.008,'XXXXXXXX'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.60.004", valeur = "02" },
+]
+
+[[cas]]
+controle = "S21.G00.60.006/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.60.001,'03'", "S21.G00.60.002,'15012027'", "S21.G00.60.003,'20012027'"] },
+  { op = "inserer_apres", rubrique = "S21.G00.60.003", lignes = ["S21.G00.60.004,'01'", "S21.G00.60.005,'16012027'", "S21.G00.60.006,'18012027'", "S21.G00.60.007,'XX0000000000'", "S21.G00.60.008,'XXXXXXXX'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.60.004", valeur = "02" },
+]
+
+[[cas]]
+controle = "S21.G00.60.006/CCH-12"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.60.001,'03'", "S21.G00.60.002,'15012027'", "S21.G00.60.003,'20012027'"] },
+  { op = "inserer_apres", rubrique = "S21.G00.60.003", lignes = ["S21.G00.60.004,'01'", "S21.G00.60.005,'16012027'", "S21.G00.60.006,'18012027'", "S21.G00.60.007,'XX0000000000'", "S21.G00.60.008,'XXXXXXXX'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.60.006", valeur = "10012027" },
+]
+
+[[cas]]
+controle = "S21.G00.60.007/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.60.001,'03'", "S21.G00.60.002,'15012027'", "S21.G00.60.003,'20012027'"] },
+  { op = "inserer_apres", rubrique = "S21.G00.60.003", lignes = ["S21.G00.60.004,'01'", "S21.G00.60.005,'16012027'", "S21.G00.60.006,'18012027'", "S21.G00.60.007,'XX0000000000'", "S21.G00.60.008,'XXXXXXXX'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.60.007" },
+]
+
+[[cas]]
+controle = "S21.G00.60.008/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.60.001,'03'", "S21.G00.60.002,'15012027'", "S21.G00.60.003,'20012027'"] },
+  { op = "inserer_apres", rubrique = "S21.G00.60.003", lignes = ["S21.G00.60.004,'01'", "S21.G00.60.005,'16012027'", "S21.G00.60.006,'18012027'", "S21.G00.60.007,'XX0000000000'", "S21.G00.60.008,'XXXXXXXX'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.60.008" },
+]
+
+[[cas]]
+controle = "S21.G00.60.010/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.60.001,'03'", "S21.G00.60.002,'15012027'", "S21.G00.60.003,'20012027'"] },
+  { op = "inserer_apres", rubrique = "S21.G00.60.003", lignes = ["S21.G00.60.010,'21012027'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.60.010", valeur = "10012027" },
+]
+
+[[cas]]
+controle = "S21.G00.60.011/CCH-12"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.60.001,'03'", "S21.G00.60.002,'15012027'", "S21.G00.60.003,'20012027'"] },
+  { op = "inserer_apres", rubrique = "S21.G00.60.003", lignes = ["S21.G00.60.011,'02'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S20.G00.05.001", valeur = "02" },
+]
+
+[[cas]]
+controle = "S21.G00.60.012/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.60.001,'04'", "S21.G00.60.002,'15012027'", "S21.G00.60.003,'20012027'"] },
+  { op = "inserer_apres", rubrique = "S21.G00.60.003", lignes = ["S21.G00.60.012,'10012027'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.60.012" },
+]
+
+[[cas]]
+controle = "S21.G00.60.012/SIG-14"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.60.001,'03'", "S21.G00.60.002,'15012027'", "S21.G00.60.003,'20012027'"] },
+  { op = "inserer_apres", rubrique = "S21.G00.60.003", lignes = ["S21.G00.60.012,'10012027'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.60.012", valeur = "01012019" },
+]
+
+[[cas]]
+controle = "S21.G00.65.001/CCH-12"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.65.001,'605'", "S21.G00.65.002,'31122026'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.65.002", valeur = "01012027" },
+]
+
+[[cas]]
+controle = "S21.G00.65.001/SIG-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.65.001,'602'", "S21.G00.65.002,'15012027'"] },
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 4, lignes = ["S21.G00.51.001,'01012027'", "S21.G00.51.010,'C2019-0001'", "S21.G00.51.011,'019'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.51.011", valeur = "001", occurrence = 5 },
+]
+
+[[cas]]
+controle = "S21.G00.65.002/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.65.001,'501'", "S21.G00.65.002,'15012027'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.65.002", valeur = "01012019" },
+]
+
+[[cas]]
+controle = "S21.G00.65.003/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.65.001,'501'", "S21.G00.65.002,'15012027'", "S21.G00.65.003,'20012027'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.65.003", valeur = "10012027" },
+]
+
+[[cas]]
+controle = "S21.G00.65.004/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.65.001,'655'", "S21.G00.65.002,'15012027'", "S21.G00.65.004,'01'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.65.001", valeur = "501" },
+]
+
+[[cas]]
+controle = "S21.G00.70.012/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "03" },
+  { op = "inserer_apres", rubrique = "S21.G00.70.013", lignes = ["S21.G00.70.012,'1'", "S21.G00.70.013,'1'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "01" },
+]
+
+[[cas]]
+controle = "S21.G00.70.013/CCH-11"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.70.013", valeur = "9" },
+]
+
+[[cas]]
+controle = "S21.G00.70.013/CCH-12"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.70.013", lignes = ["S21.G00.70.004,'OPT1'", "S21.G00.70.012,'2'", "S21.G00.70.013,'1'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.70.004" },
+]
+
+[[cas]]
+controle = "S21.G00.70.015/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.70.013", lignes = ["S21.G00.70.014,'01012027'", "S21.G00.70.015,'31012027'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.70.015", valeur = "01012026" },
+]
+
+[[cas]]
+controle = "S21.G00.70.016/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "03" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.043", lignes = ["S21.G00.40.001,'02092019'", "S21.G00.40.007,'03'", "S21.G00.40.009,'C2019-0099'"] },
+  { op = "inserer_apres", rubrique = "S21.G00.70.013", lignes = ["S21.G00.70.016,'01'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", valeur = "01", occurrence = 2 },
+]
+
+[[cas]]
+controle = "S21.G00.71.002/CCH-12"
+note = "bloc « pas de régime » accompagné d'un autre bloc"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.71.002", valeur = "90000" },
+]
+negatif = [
+  { op = "inserer_apres", rubrique = "S21.G00.71.002", lignes = ["S21.G00.71.002,'RETA'"] },
+]
+
+[[cas]]
+controle = "S21.G00.71.002/CCH-13"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.71.002", valeur = "RETC" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.003", valeur = "98" },
+]
+
+[[cas]]
+controle = "S21.G00.71.002/SIG-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.71.002", valeur = "CRPCEN" },
+  { op = "remplacer", rubrique = "S21.G00.40.016", valeur = "01" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.016", valeur = "99" },
+]
+
+[[cas]]
+controle = "S21.G00.71.002/SIG-14"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.020", valeur = "140" },
+  { op = "remplacer", rubrique = "S21.G00.71.002", valeur = "90000" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.71.002", valeur = "RUAA" },
+]
+
+[[cas]]
+controle = "S21.G00.85.001/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.86.005", occurrence = 2, lignes = ["S21.G00.85.001,'99999998000025'", "S21.G00.85.010,'01'"] },
+  { op = "remplacer", rubrique = "S21.G00.85.001", valeur = "99999998000017" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.85.001", valeur = "12345678900017" },
+]
+
+[[cas]]
+controle = "S21.G00.85.001/CCH-12"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.86.005", occurrence = 2, lignes = ["S21.G00.85.001,'99999998000025'", "S21.G00.85.010,'01'"] },
+  { op = "remplacer", rubrique = "S21.G00.85.001", valeur = "99999998000017" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.85.001", valeur = "9999999800001" },
+]
+
+[[cas]]
+controle = "S21.G00.85.001/CCH-13"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.86.005", occurrence = 2, lignes = ["S21.G00.85.001,'99999998000025'", "S21.G00.85.010,'01'"] },
+  { op = "remplacer", rubrique = "S21.G00.85.001", valeur = "99999998000017" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.85.010", valeur = "03" },
+]
+
+[[cas]]
+controle = "S21.G00.85.004/CCH-12"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.86.005", occurrence = 2, lignes = ["S21.G00.85.001,'99999998000025'", "S21.G00.85.010,'01'", "S21.G00.85.004,'75001'", "S21.G00.85.005,'PARIS'"] },
+]
+negatif = [
+  { op = "inserer_apres", rubrique = "S21.G00.85.005", lignes = ["S21.G00.85.006,'FR'"] },
+]
+
+[[cas]]
+controle = "S21.G00.85.005/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.86.005", occurrence = 2, lignes = ["S21.G00.85.001,'99999998000025'", "S21.G00.85.010,'01'", "S21.G00.85.004,'75001'", "S21.G00.85.005,'PARIS'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.85.005" },
+]
+
+[[cas]]
+controle = "S21.G00.85.011/CCH-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.86.005", occurrence = 2, lignes = ["S21.G00.85.001,'99999998000025'", "S21.G00.85.010,'01'", "S21.G00.85.011,'75056'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.85.011" },
+]
+
+
+[[cas]]
+controle = "S21.G00.40.009/CCH-13"
+note = "numéro de contrat absent : aucune rémunération ne peut s'y rattacher (comportement de DSN-Val)"
+negatif = [{ op = "supprimer", rubrique = "S21.G00.40.009" }]

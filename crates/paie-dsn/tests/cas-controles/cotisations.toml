@@ -1,0 +1,366 @@
+# Cas des contrôles des blocs Base assujettie (78), Composant (79), Cotisation individuelle (81).
+
+[[cas]]
+controle = "S21.G00.78.005/CCH-12"
+negatif = [{ op = "remplacer", rubrique = "S21.G00.78.005", valeur = "9" }]
+
+[[cas]]
+controle = "S21.G00.78.001/CCH-11"
+note = "base CIBTP : code de caisse de congés payés valide"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.020", occurrence = 1, lignes = ["S21.G00.40.022,'05'"] },
+  { op = "inserer_apres", rubrique = "S21.G00.81.004", occurrence = 2, lignes = ["S21.G00.78.001,'21'", "S21.G00.78.002,'01012027'", "S21.G00.78.003,'31012027'", "S21.G00.78.004,'100.00'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.022", occurrence = 1, valeur = "99" },
+]
+
+[[cas]]
+controle = "S21.G00.78.001/CCH-13"
+note = "chaque affiliation a sa base 31"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.70.012", occurrence = 1, valeur = "5" },
+]
+
+[[cas]]
+controle = "S21.G00.78.001/CCH-14"
+note = "signalement de fin de contrat : base 31 interdite"
+positif = [
+  { op = "remplacer", rubrique = "S20.G00.05.001", occurrence = 1, valeur = "07" },
+  { op = "remplacer", rubrique = "S21.G00.78.001", occurrence = 4, valeur = "04" },
+  { op = "remplacer", rubrique = "S21.G00.78.001", occurrence = 8, valeur = "04" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.78.001", occurrence = 4, valeur = "31" },
+]
+
+[[cas]]
+controle = "S21.G00.78.001/CCH-24"
+note = "base 20 : code de caisse renseigné"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.020", occurrence = 1, lignes = ["S21.G00.40.022,'05'"] },
+  { op = "inserer_apres", rubrique = "S21.G00.81.004", occurrence = 2, lignes = ["S21.G00.78.001,'20'", "S21.G00.78.002,'01012027'", "S21.G00.78.003,'31012027'", "S21.G00.78.004,'100.00'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.40.022", occurrence = 1 },
+]
+
+[[cas]]
+controle = "S21.G00.78.001/CCH-25"
+note = "signalement de fin de contrat : bases CIBTP et caisse valide"
+positif = [
+  { op = "remplacer", rubrique = "S20.G00.05.001", occurrence = 1, valeur = "07" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.020", occurrence = 1, lignes = ["S21.G00.40.022,'05'"] },
+  { op = "inserer_apres", rubrique = "S21.G00.81.004", occurrence = 2, lignes = ["S21.G00.78.001,'21'", "S21.G00.78.002,'01012027'", "S21.G00.78.003,'31012027'", "S21.G00.78.004,'100.00'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.022", occurrence = 1, valeur = "99" },
+]
+
+[[cas]]
+controle = "S21.G00.78.001/CCH-26"
+note = "signalement de fin de contrat : base 20 et caisse"
+positif = [
+  { op = "remplacer", rubrique = "S20.G00.05.001", occurrence = 1, valeur = "07" },
+  { op = "inserer_apres", rubrique = "S21.G00.40.020", occurrence = 1, lignes = ["S21.G00.40.022,'05'"] },
+  { op = "inserer_apres", rubrique = "S21.G00.81.004", occurrence = 2, lignes = ["S21.G00.78.001,'20'", "S21.G00.78.002,'01012027'", "S21.G00.78.003,'31012027'", "S21.G00.78.004,'100.00'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.40.022", occurrence = 1 },
+]
+
+[[cas]]
+controle = "S21.G00.78.001/SIG-18"
+note = "régime CRPNPAC : base 41 ou 42"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.71.002", occurrence = 1, valeur = "CRPNPAC" },
+  { op = "inserer_apres", rubrique = "S21.G00.81.004", occurrence = 2, lignes = ["S21.G00.78.001,'41'", "S21.G00.78.002,'01012027'", "S21.G00.78.003,'31012027'", "S21.G00.78.004,'100.00'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.78.001", occurrence = 5, valeur = "04" },
+]
+
+[[cas]]
+controle = "S21.G00.78.001/SIG-19"
+note = "bases 02 et 03 jumelées sur le mois principal"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.78.001", occurrence = 2, valeur = "04" },
+]
+
+[[cas]]
+controle = "S21.G00.78.001/SIG-23"
+note = "deux bases 31 de même période et affiliation : montants de signes opposés"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.81.004", occurrence = 2, lignes = ["S21.G00.78.001,'31'", "S21.G00.78.002,'01012027'", "S21.G00.78.003,'31012027'", "S21.G00.78.004,'0.00'", "S21.G00.78.005,'1'", "S21.G00.79.001,'10'", "S21.G00.79.004,'4800.00'", "S21.G00.81.001,'059'", "S21.G00.81.004,'-30.00'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.81.004", occurrence = 3, valeur = "30.00" },
+]
+
+[[cas]]
+controle = "S21.G00.78.003/CCH-12"
+note = "fin de période non antérieure au début"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.78.003", occurrence = 1, valeur = "31122026" },
+]
+
+[[cas]]
+controle = "S21.G00.78.003/CCH-15"
+note = "fin de période au plus tard à la fin du mois principal"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.78.003", occurrence = 1, valeur = "28022027" },
+]
+
+[[cas]]
+controle = "S21.G00.78.003/CCH-16"
+note = "début et fin dans la même année civile"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.78.002", occurrence = 1, valeur = "01122026" },
+]
+
+[[cas]]
+controle = "S21.G00.78.003/SIG-11"
+note = "base 31 sur un seul mois civil"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.78.003", occurrence = 4, valeur = "28022027" },
+]
+
+[[cas]]
+controle = "S21.G00.78.004/CCH-11"
+note = "base 31 : montant nul"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.78.004", occurrence = 4, valeur = "10.00" },
+]
+
+[[cas]]
+controle = "S21.G00.78.005/CCH-11"
+note = "affiliation renseignée si et seulement si la base est 31"
+negatif = [
+  { op = "inserer_apres", rubrique = "S21.G00.78.004", occurrence = 3, lignes = ["S21.G00.78.005,'1'"] },
+]
+
+[[cas]]
+controle = "S21.G00.78.007/CCH-11"
+note = "référence CRM : période antérieure au mois principal"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.78.002", occurrence = 1, valeur = "01122026" },
+  { op = "remplacer", rubrique = "S21.G00.78.003", occurrence = 1, valeur = "31122026" },
+  { op = "inserer_apres", rubrique = "S21.G00.78.004", occurrence = 1, lignes = ["S21.G00.78.007,'CRM1'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.78.002", occurrence = 1, valeur = "01012027" },
+  { op = "remplacer", rubrique = "S21.G00.78.003", occurrence = 1, valeur = "31012027" },
+]
+
+[[cas]]
+controle = "S21.G00.79.001/CCH-11"
+note = "base 31 : au moins un composant"
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.79.001", occurrence = 1 },
+  { op = "supprimer", rubrique = "S21.G00.79.004", occurrence = 1 },
+]
+
+[[cas]]
+controle = "S21.G00.79.001/CCH-12"
+note = "base 31 : type de composant de prévoyance"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.79.001", occurrence = 1, valeur = "01" },
+]
+
+[[cas]]
+controle = "S21.G00.79.001/CCH-13"
+note = "composant 23 : cotisation nulle"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.79.001", occurrence = 1, valeur = "23" },
+  { op = "remplacer", rubrique = "S21.G00.79.004", occurrence = 1, valeur = "0.00" },
+  { op = "remplacer", rubrique = "S21.G00.81.004", occurrence = 2, valeur = "0.00" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.81.004", occurrence = 2, valeur = "5.00" },
+]
+
+[[cas]]
+controle = "S21.G00.79.001/CCH-14"
+note = "composant de SMIC (01) sous une base 03 ou 19"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.78.004", occurrence = 2, lignes = ["S21.G00.79.001,'01'", "S21.G00.79.004,'1000.00'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.78.001", occurrence = 2, valeur = "04" },
+]
+
+[[cas]]
+controle = "S21.G00.79.001/CCH-16"
+note = "base 31 : un seul composant par type de prévoyance"
+negatif = [
+  { op = "inserer_apres", rubrique = "S21.G00.79.004", occurrence = 1, lignes = ["S21.G00.79.001,'10'", "S21.G00.79.004,'1.00'"] },
+]
+
+[[cas]]
+controle = "S21.G00.79.001/CCH-17"
+note = "base 31 : composants de type paie interdits"
+negatif = [
+  { op = "inserer_apres", rubrique = "S21.G00.79.004", occurrence = 1, lignes = ["S21.G00.79.001,'90'", "S21.G00.79.004,'1.00'"] },
+]
+
+[[cas]]
+controle = "S21.G00.79.001/SIG-18"
+note = "composant 23 seul dans sa base"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.79.001", occurrence = 1, valeur = "23" },
+  { op = "remplacer", rubrique = "S21.G00.79.004", occurrence = 1, valeur = "0.00" },
+  { op = "remplacer", rubrique = "S21.G00.81.004", occurrence = 2, valeur = "0.00" },
+]
+negatif = [
+  { op = "inserer_apres", rubrique = "S21.G00.79.004", occurrence = 1, lignes = ["S21.G00.79.001,'10'", "S21.G00.79.004,'1.00'"] },
+]
+
+[[cas]]
+controle = "S21.G00.79.001/SIG-19"
+note = "composant 23 : montant nul"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.79.001", occurrence = 1, valeur = "23" },
+  { op = "remplacer", rubrique = "S21.G00.79.004", occurrence = 1, valeur = "0.00" },
+  { op = "remplacer", rubrique = "S21.G00.81.004", occurrence = 2, valeur = "0.00" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.79.004", occurrence = 1, valeur = "5.00" },
+]
+
+[[cas]]
+controle = "S21.G00.79.005/CCH-11"
+note = "référence CRM d'un composant : période antérieure au mois principal"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.78.002", occurrence = 4, valeur = "01122026" },
+  { op = "remplacer", rubrique = "S21.G00.78.003", occurrence = 4, valeur = "31122026" },
+  { op = "inserer_apres", rubrique = "S21.G00.79.004", occurrence = 1, lignes = ["S21.G00.79.005,'CRM1'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.78.002", occurrence = 4, valeur = "01012027" },
+  { op = "remplacer", rubrique = "S21.G00.78.003", occurrence = 4, valeur = "31012027" },
+]
+
+[[cas]]
+controle = "S21.G00.81.001/CCH-11"
+note = "base 28 : cotisation IRCANTEC"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.81.004", occurrence = 2, lignes = ["S21.G00.78.001,'28'", "S21.G00.78.002,'01012027'", "S21.G00.78.003,'31012027'", "S21.G00.78.004,'100.00'", "S21.G00.81.001,'060'", "S21.G00.81.003,'100.00'", "S21.G00.81.004,'5.00'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.81.001", occurrence = 3, valeur = "076" },
+]
+
+[[cas]]
+controle = "S21.G00.81.001/CCH-13"
+note = "059 réservée à la base 31"
+negatif = [
+  { op = "inserer_apres", rubrique = "S21.G00.81.004", occurrence = 1, lignes = ["S21.G00.81.001,'059'", "S21.G00.81.004,'1.00'"] },
+]
+
+[[cas]]
+controle = "S21.G00.81.001/CCH-15"
+note = "base 31 : une seule cotisation 059"
+negatif = [
+  { op = "inserer_apres", rubrique = "S21.G00.81.004", occurrence = 2, lignes = ["S21.G00.81.001,'059'", "S21.G00.81.004,'1.00'"] },
+]
+
+[[cas]]
+controle = "S21.G00.81.001/CCH-16"
+note = "réduction 018 : assiette et montant renseignés"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.81.004", occurrence = 1, lignes = ["S21.G00.81.001,'018'", "S21.G00.81.003,'100.00'", "S21.G00.81.004,'-5.00'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.81.003", occurrence = 2 },
+]
+
+[[cas]]
+controle = "S21.G00.81.001/CCH-17"
+note = "réduction 018 : composant de SMIC sous une base 03"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.78.004", occurrence = 2, lignes = ["S21.G00.79.001,'01'", "S21.G00.79.004,'1000.00'", "S21.G00.81.001,'018'", "S21.G00.81.003,'100.00'", "S21.G00.81.004,'-5.00'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.78.001", occurrence = 2, valeur = "04" },
+]
+
+[[cas]]
+controle = "S21.G00.81.001/SIG-18"
+note = "131 sur le mois principal : 142 dans le versement"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.81.004", occurrence = 1, lignes = ["S21.G00.81.001,'131'", "S21.G00.81.004,'5.00'", "S21.G00.81.001,'142'", "S21.G00.81.004,'5.00'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.81.001", occurrence = 3, valeur = "076" },
+]
+
+[[cas]]
+controle = "S21.G00.81.002/CCH-11"
+note = "059 sans identifiant d'organisme"
+negatif = [
+  { op = "inserer_apres", rubrique = "S21.G00.81.001", occurrence = 2, lignes = ["S21.G00.81.002,'12345678901234'"] },
+]
+
+[[cas]]
+controle = "S21.G00.81.003/CCH-11"
+note = "IRCANTEC : assiette obligatoire"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.81.004", occurrence = 1, lignes = ["S21.G00.81.001,'060'", "S21.G00.81.003,'100.00'", "S21.G00.81.004,'5.00'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.81.003", occurrence = 2 },
+]
+
+[[cas]]
+controle = "S21.G00.81.003/CCH-12"
+note = "059 sans assiette"
+negatif = [
+  { op = "inserer_apres", rubrique = "S21.G00.81.001", occurrence = 2, lignes = ["S21.G00.81.003,'10.00'"] },
+]
+
+[[cas]]
+controle = "S21.G00.81.004/CCH-11"
+note = "059 : montant obligatoire"
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.81.004", occurrence = 2 },
+]
+
+[[cas]]
+controle = "S21.G00.81.004/CCH-12"
+note = "131 : montant obligatoire"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.81.004", occurrence = 1, lignes = ["S21.G00.81.001,'131'", "S21.G00.81.004,'5.00'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.81.004", occurrence = 2 },
+]
+
+[[cas]]
+controle = "S21.G00.81.004/CCH-13"
+note = "IRCANTEC : montant obligatoire"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.81.004", occurrence = 1, lignes = ["S21.G00.81.001,'060'", "S21.G00.81.003,'100.00'", "S21.G00.81.004,'5.00'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.81.004", occurrence = 2 },
+]
+
+[[cas]]
+controle = "S21.G00.81.005/CCH-11"
+note = "059 sans code commune"
+negatif = [
+  { op = "inserer_apres", rubrique = "S21.G00.81.004", occurrence = 2, lignes = ["S21.G00.81.005,'75056'"] },
+]
+
+[[cas]]
+controle = "S21.G00.81.006/CCH-11"
+note = "référence CRM d'une cotisation : période antérieure au mois principal"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.78.002", occurrence = 1, valeur = "01122026" },
+  { op = "remplacer", rubrique = "S21.G00.78.003", occurrence = 1, valeur = "31122026" },
+  { op = "inserer_apres", rubrique = "S21.G00.81.004", occurrence = 1, lignes = ["S21.G00.81.006,'CRM1'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.78.002", occurrence = 1, valeur = "01012027" },
+  { op = "remplacer", rubrique = "S21.G00.78.003", occurrence = 1, valeur = "31012027" },
+]

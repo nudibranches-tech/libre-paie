@@ -11,6 +11,7 @@
 | [0007](ADR-0007-referentiel-bitemporel.md) | Paramètres réglementaires bitemporels et sourcés | Acceptée |
 | [0008](ADR-0008-montant-et-types-geles.md) | `Montant` en centimes entiers et types de base gelés | Acceptée |
 | [0009](ADR-0009-format-referentiel.md) | Format du référentiel de paramètres (contrat gelé, révision 2) | Acceptée |
+| [0010](ADR-0010-dsn-catalogue-et-correspondance.md) | DSN : catalogue de la norme et table de correspondance en données | Proposée |
 | [0011](ADR-0011-fonctions-ia-internes.md) | Fonctions IA internes : port `LlmBackend`, propositions, barrière mécanique | Proposée ; modèles, propositions et ordre de livraison tranchés |
 | [0012](ADR-0012-serveur-mcp.md) | Serveur MCP de libre-paie | Reportée |
 | [0013](ADR-0013-licence-busl.md) | Licence BUSL 1.1, bascule en AGPL-3.0, CLA | Acceptée |

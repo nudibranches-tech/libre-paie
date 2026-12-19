@@ -45,7 +45,8 @@ Rien n'est conforme : les règles `AcquisitionConges`, `ReportMaladie`, `Indemni
 ## Périmètre visé
 Convention collective Syntec (IDCC 1486) d'abord ; paie, bulletin, DSN, DPAE, congés. Seul le
 calcul du bulletin (moteur) est livré, sur le périmètre ci-dessus ; ni bulletin clarifié, ni
-DSN, ni DPAE.
+DPAE. La DSN mensuelle P27V01 est générée en **essai** seulement : format et contrôles
+déterministes du cahier vérifiés, correspondance des cotisations non validée.
 
 ## Écarts connus
 - Règles NV utilisées par tout bulletin : `Arrondis`, Agirc-Arrco (taux non relus),
@@ -63,4 +64,12 @@ DSN, ni DPAE.
   retenues d'absence, lignes d'heures supplémentaires, cotisations « au titre des heures »,
   prorata d'exonération d'impôt des heures (centime le plus proche, demi-centime s'éloignant de
   zéro, même convention que `Arrondis.montant_au_taux`).
+- DSN : la table `crates/paie-dsn/donnees/correspondance-P27V01.toml` est `non_validee`
+  (revue juridique à faire) ; questions ouvertes (codes 146 et 148, total arrondi à
+  l'euro, rémunérations 028/029, type de taux PAS, rémunérations 002/003/010). Un envoi réel est
+  refusé.
+- DSN : le validateur natif n'évalue pas 108 contrôles du cahier (tables externes, historique,
+  paragraphes éditoriaux, blocs S21.G00.62/66 et S89 absents du catalogue) ; il le dit dans son
+  rapport. Écarts avec DSN-Val sur les fixtures : `S21.G00.40.001/SIG-14` (datation, non
+  automatisable) et `S21.G00.78.003/SIG-17` (exige le bloc 62), tous deux non bloquants.
 - Archivage légal non couvert par l'hébergeur (voir ADR-0005).
