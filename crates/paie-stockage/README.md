@@ -72,12 +72,13 @@ superutilisateur ou `BYPASSRLS`** (`RoleNonConforme`).
     privilèges sur paramètres (`GRANT SET` / `ALTER SYSTEM`). Ces derniers sont décisifs :
     `SET session_replication_role` couperait tous les déclencheurs d'intégrité ;
   - propriété : le rôle ne possède aucun objet ;
-  - paramètres par défaut (`pg_db_role_setting`) qui s'appliquent à ses sessions : aucun,
-    qu'il soit posé sur le rôle (`ALTER ROLE … SET`, permis au rôle sur lui-même), sur la
-    base ou pour tous les rôles ;
-  - grands objets, qui échappent à la RLS : aucune fonction serveur de grand objet
-    (`lo_*`, `loread`, `lowrite`) exécutable, aucun grand objet dans la base,
-    `lo_compat_privileges` désactivé ;
+  - paramètres par défaut (`pg_db_role_setting`) qui s'appliquent à ses sessions, qu'ils
+    soient posés sur le rôle (`ALTER ROLE … SET`, permis au rôle sur lui-même), sur la base
+    ou pour tous les rôles : seuls `statement_timeout`, `idle_in_transaction_session_timeout`
+    et `lock_timeout` sont admis (ADR-0016) ;
+  - grands objets, qui échappent à la RLS : aucun grand objet dans la base,
+    `lo_compat_privileges` désactivé. L'exécution des fonctions `lo_*` n'est pas vérifiée
+    (ADR-0016) ;
   - catalogue : ensemble exact des tables, RLS forcée, ensemble exact des politiques, de leurs
     rôles (jamais `PUBLIC`) et de la condition d'effacement, déclencheurs de garantie actifs.
 
@@ -90,9 +91,11 @@ superutilisateur ou `BYPASSRLS`** (`RoleNonConforme`).
   un état simulé, en plus des attaques réelles posées dans le conteneur de test.
 - **Aucune exception.** La vérification est stricte et générique : aucun profil d'hébergeur,
   aucun écart toléré. Un déploiement conforme demande donc : rôles `NOINHERIT`, `TEMPORARY` et
-  `CREATE` retirés à `PUBLIC` sur toutes les bases, `EXECUTE` retiré à `PUBLIC` sur les
-  fonctions serveur de grand objet de `pg_catalog`, aucun `CREATE` sur `public` ni sur le schéma
-  de libre-paie pour les rôles vérifiés, aucun privilège ni paramètre par défaut qui les vise.
+  `CREATE` retirés à `PUBLIC` sur toutes les bases, aucun `CREATE` sur `public` ni sur le
+  schéma de libre-paie pour les rôles vérifiés, aucun privilège qui les vise, aucun paramètre
+  par défaut hors des trois délais admis, aucun grand objet, `lo_compat_privileges` désactivé.
+  Rien de cela n'exige un superutilisateur : un administrateur de PostgreSQL géré suffit
+  (ADR-0016).
   Une plateforme qui accorde d'office l'un de ces droits, sans qu'on puisse le retirer, ne
   convient pas.
 - **Limite** : un rôle peut toujours changer son propre mot de passe (`ALTER ROLE … PASSWORD`) ;
@@ -118,13 +121,16 @@ superutilisateur ou `BYPASSRLS`** (`RoleNonConforme`).
   refuse (`ContexteRefuse`) un contexte non autorisé avant toute requête.
 - **Pool** : `Stockage::connecter` refuse une connexion neuve qui porte déjà un `lp.*` (par
   exemple `options=-c lp.…` dans l'URL, que `RESET` ne retire pas). À chaque emprunt, il remet
-  la session à zéro : `CLOSE ALL` (un curseur `WITH HOLD` garde, après la validation, les lignes
-  lues sous le contexte qui l'a ouvert), `UNLISTEN *`, `pg_advisory_unlock_all()`, `RESET ALL`,
-  `DISCARD TEMP` et `DISCARD SEQUENCES`. C'est `DISCARD ALL` sans `DEALLOCATE ALL` ni
-  `DISCARD PLANS` : les requêtes préparées, qui ne portent aucune donnée, sont gardées. Il
-  vérifie ensuite qu'aucun `lp.*` ne subsiste et jette la connexion sinon. Un contexte, un
-  curseur ou un objet temporaire laissé par erreur dans la session ne survit donc pas au retour
-  dans le pool.
+  la session à zéro : `ROLLBACK` (une transaction ouverte en SQL brut et rendue au pool est
+  annulée, au lieu d'être validée par l'emprunteur suivant), `CLOSE ALL` (un curseur
+  `WITH HOLD` garde, après la validation, les lignes lues sous le contexte qui l'a ouvert),
+  `UNLISTEN *`, `pg_advisory_unlock_all()`, `RESET ALL`, `SET SESSION AUTHORIZATION DEFAULT`,
+  `RESET ROLE` (`RESET ALL` ne remet pas le rôle courant), `DISCARD TEMP` et
+  `DISCARD SEQUENCES`. C'est `DISCARD ALL` précédé de `ROLLBACK` et suivi de `RESET ROLE`, sans
+  `DEALLOCATE ALL` ni `DISCARD PLANS` : les requêtes préparées, qui ne portent aucune donnée,
+  sont gardées. Il vérifie ensuite qu'aucun `lp.*` ne subsiste et jette la connexion sinon. Une
+  transaction, un contexte, un rôle, un curseur ou un objet temporaire laissé par erreur dans
+  la session ne survit donc pas au retour dans le pool.
 - Clés étrangères composites `(dossier_id, id)` : une ligne ne peut pas référencer une ligne
   d'un autre dossier.
 
@@ -132,8 +138,10 @@ superutilisateur ou `BYPASSRLS`** (`RoleNonConforme`).
 - **KEK** : 256 bits, lue dans le fichier `LIBRE_PAIE_KEK_FILE` monté par Terraform
   (`/run/secrets/libre-paie/kek`). Format : 64 chiffres hexadécimaux, au plus un saut de
   ligne final. Le chemin doit mener, liens suivis, à un fichier ordinaire. Seuls les modes
-  `0400` et `0600` sont admis. Le chemin n'est résolu qu'une fois : type et mode sont lus sur
-  le descripteur ouvert, qui est celui qu'on lit ensuite, et la lecture s'arrête à 66 octets.
+  `0400` et `0600` sont admis. Le chemin n'est résolu qu'une fois, par une ouverture non
+  bloquante (`O_NONBLOCK`) : un FIFO est refusé au lieu de bloquer le démarrage. Type et mode
+  sont lus sur le descripteur ouvert, qui est celui qu'on lit ensuite, et la lecture s'arrête
+  à 66 octets.
 - **Aucune colonne chiffrée n'est modifiable** par `lp_execution` (`UPDATE` accordé seulement
   sur `etablissement_id` et `matricule` de `salarie`). Les données associées lient un chiffré à
   son dossier, sa table, sa colonne et sa ligne, mais pas à une version : remettre un ancien
@@ -218,9 +226,10 @@ sauvegardes et des WAL. L'ADR-0005 et la documentation RGPD doivent le dire.
   - chiffrement : `sec_crypto_chiffre_deplace_refuse`,
     `sec_crypto_aad_registre_liee_a_la_sequence`, `sec_kek_fichier_droits` (0400 et 0600
     acceptés ; 0440, 0644, 0604, 0700 et 4600 refusés ; fichier absent ; répertoire),
-    `sec_kek_fichier_lecture_bornee_et_descripteur`, `sec_kek_lecture_bornee` ;
+    `sec_kek_fichier_lecture_bornee_et_descripteur`, `sec_kek_lecture_bornee`,
+    `sec_kek_fifo_refuse_sans_blocage` (un FIFO sans écrivain est refusé sans bloquer) ;
   - liste blanche sur états simulés : `sec_liste_blanche_etat_conforme`,
-    `sec_liste_blanche_attaques_simulees`, `sec_liste_blanche_catalogue_de_paie` ;
+    `sec_liste_blanche_parametres_defaut_admis`, `sec_liste_blanche_attaques_simulees`, `sec_liste_blanche_catalogue_de_paie` ;
   - chiffrement : `format_et_nonce_frais`, `erreurs_typees_du_dechiffrement` (chaque octet
     altéré, chaque troncature), `erreurs_typees_de_l_enveloppe`,
     `domaines_des_donnees_associees_disjoints`, `erreur_kek_format_typee` ;
@@ -240,7 +249,8 @@ sauvegardes et des WAL. L'ADR-0005 et la documentation RGPD doivent le dire.
   - `sec_utilisateur_desactive`, `sec_membre_cabinet_revoque`, `sec_mandat_revoque` ;
   - `sec_role_execution`, `sec_role_execution_liste_blanche`, `sec_rls_toutes_tables`,
     `sec_execution_ne_contourne_pas_rls`, `sec_pool_contexte`, `sec_pool_objets_temporaires`,
-    `tenant_pool_curseur_with_hold`, `tenant_grands_objets_fermes`,
+    `tenant_pool_curseur_with_hold`, `sec_pool_role_residuel`, `sec_pool_transaction_ouverte`,
+    `sec_grand_objet_present_refuse`, `sec_lo_compat_privileges_refuse`,
     `sec_parametres_par_defaut_du_role`, `sec_chiffres_non_modifiables`,
     `sec_role_attaques_reelles`, `sec_migrations_refusent_un_schema_usurpe`,
     `sec_migrations_refusent_un_role_qui_contourne_la_rls`,
