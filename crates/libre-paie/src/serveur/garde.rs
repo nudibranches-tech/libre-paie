@@ -8,6 +8,8 @@
 //!   rebinding DNS.
 //! - **Requêtes non sûres** (`POST`…) : refusées (403) si `Sec-Fetch-Site` n'est pas
 //!   `same-origin`, si `Origin` ne désigne pas l'hôte servi, ou si aucun des deux n'est présent.
+//!   En mode OIDC, seule l'origine `https://` est admise (cookies `Secure`, URL publique en
+//!   https) ; `http://` ne l'est qu'en démonstration locale.
 //!   Le jeton CSRF de la session est vérifié ensuite, par la couche d'authentification.
 
 use std::net::SocketAddr;
@@ -23,6 +25,8 @@ use axum::response::{IntoResponse, Response};
 pub(crate) struct Garde {
     /// Valeurs exactes admises pour l'en-tête `Host` (`hôte:port`).
     pub(crate) hotes: Vec<String>,
+    /// N'admettre que l'origine `https://` (mode OIDC).
+    pub(crate) https_seul: bool,
 }
 
 /// Vérifie qu'on peut écouter sur `adresse` : une boucle locale, ou n'importe quelle adresse si
@@ -39,8 +43,8 @@ pub(crate) fn verifier_exposition(adresse: SocketAddr, oidc_valide: bool) -> Res
 
 impl Garde {
     /// Garde-fous d'un serveur qui écoute sur `adresse`, avec les hôtes supplémentaires `hotes`
-    /// (`hôte[:port]`, par exemple l'hôte de l'URL publique).
-    pub(crate) fn pour(adresse: SocketAddr, hotes: &[String]) -> Self {
+    /// (`hôte[:port]`, par exemple l'hôte de l'URL publique). `https_seul` : mode OIDC.
+    pub(crate) fn pour(adresse: SocketAddr, hotes: &[String], https_seul: bool) -> Self {
         let port = adresse.port();
         let mut liste = vec![adresse.to_string()];
         if adresse.ip().is_loopback() {
@@ -51,7 +55,10 @@ impl Garde {
         liste.extend(hotes.iter().cloned());
         liste.sort();
         liste.dedup();
-        Self { hotes: liste }
+        Self {
+            hotes: liste,
+            https_seul,
+        }
     }
 
     /// L'en-tête `Host` est-il dans la liste blanche ?
@@ -64,8 +71,9 @@ impl Garde {
     }
 }
 
-/// Une requête non sûre vient-elle de la même origine que l'hôte servi ?
-pub(crate) fn meme_origine(entetes: &HeaderMap, hote: &str) -> bool {
+/// Une requête non sûre vient-elle de la même origine que l'hôte servi ? `https_seul` : seule
+/// l'origine `https://` est admise.
+pub(crate) fn meme_origine(entetes: &HeaderMap, hote: &str, https_seul: bool) -> bool {
     let site = entetes
         .get("sec-fetch-site")
         .map(|v| v.to_str().unwrap_or("invalide"));
@@ -79,8 +87,8 @@ pub(crate) fn meme_origine(entetes: &HeaderMap, hote: &str) -> bool {
     }
     match origine {
         Some(o) => {
-            o.eq_ignore_ascii_case(&format!("http://{hote}"))
-                || o.eq_ignore_ascii_case(&format!("https://{hote}"))
+            o.eq_ignore_ascii_case(&format!("https://{hote}"))
+                || (!https_seul && o.eq_ignore_ascii_case(&format!("http://{hote}")))
         }
         None => site == Some("same-origin"),
     }
@@ -99,7 +107,7 @@ pub(crate) async fn garder(
         )
             .into_response();
     };
-    if !requete.method().is_safe() && !meme_origine(requete.headers(), &hote) {
+    if !requete.method().is_safe() && !meme_origine(requete.headers(), &hote, garde.https_seul) {
         return (
             StatusCode::FORBIDDEN,
             "Requête refusée : elle ne vient pas d'une page de ce serveur.",

@@ -50,7 +50,7 @@ const HOTE: &str = "127.0.0.1:8080";
 const CSRF: &str = "csrf-demo-test";
 
 fn garde_locale() -> Garde {
-    Garde::pour(HOTE.parse().unwrap(), &[])
+    Garde::pour(HOTE.parse().unwrap(), &[], false)
 }
 
 /// Démonstration locale : le gestionnaire fictif, habilité sur `cabinet`.

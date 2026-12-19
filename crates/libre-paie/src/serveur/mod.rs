@@ -605,7 +605,7 @@ pub(crate) fn lancer(l: Lancement) -> Result<(), String> {
         .map_err(|e| format!("démarrage du runtime : {e}"))?;
     runtime.block_on(async move {
         let (auth, hotes) = preparer(&l).await?;
-        let garde = garde::Garde::pour(l.adresse, &hotes);
+        let garde = garde::Garde::pour(l.adresse, &hotes, matches!(auth.mode, auth::Mode::Oidc(_)));
         let depot =
             memoire::DepotMemoire::avec(vec![demo::cabinet_demo().map_err(|e| e.to_string())?]);
         let calculateur = Calculateur::nouveau(

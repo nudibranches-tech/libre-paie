@@ -132,7 +132,7 @@ async fn banc() -> Banc {
             calculateur: calculateur(),
         },
         auth,
-        Garde::pour("127.0.0.1:8080".parse().unwrap(), &[HOTE.to_owned()]),
+        Garde::pour("127.0.0.1:8080".parse().unwrap(), &[HOTE.to_owned()], true),
     );
     Banc {
         r,
@@ -1179,5 +1179,43 @@ async fn retour_non_ascii_ramene_a_la_racine() {
             .get(header::LOCATION)
             .map(|v| v.to_str().unwrap()),
         Some("/")
+    );
+}
+
+/// M2 : en mode OIDC, une requête non sûre d'origine `http://` est refusée.
+#[tokio::test]
+async fn origine_http_refusee_en_mode_oidc() {
+    let b = banc().await;
+    let id = session(&b, "s-gest").await;
+    let csrf = csrf_de(&get(&b.r, "/", &id).await.corps);
+    let corps = format!("_csrf={csrf}");
+    let rep = envoyer(
+        &b.r,
+        Method::POST,
+        "/auth/deconnexion",
+        &[(COOKIE_SESSION, &id)],
+        Some(&corps),
+        &[("origin", &format!("http://{HOTE}"))],
+    )
+    .await;
+    assert_eq!(rep.statut, StatusCode::FORBIDDEN);
+    assert_eq!(
+        get(&b.r, "/", &id).await.statut,
+        StatusCode::OK,
+        "session intacte"
+    );
+    let rep = envoyer(
+        &b.r,
+        Method::POST,
+        "/auth/deconnexion",
+        &[(COOKIE_SESSION, &id)],
+        Some(&corps),
+        &[],
+    )
+    .await;
+    assert_eq!(
+        rep.statut,
+        StatusCode::SEE_OTHER,
+        "contrôle positif : https"
     );
 }
