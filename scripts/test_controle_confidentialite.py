@@ -2,6 +2,7 @@
 """Tests du contrôle de confidentialité, sur un dépôt git jetable et une liste de motifs fictive."""
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -20,6 +21,63 @@ def git(d: Path, *a: str) -> None:
 def lancer(d: Path, *a: str, env: dict[str, str] | None = None) -> int:
     return subprocess.run([sys.executable, "-I", "-B", str(SCRIPT), "--racine", str(d), *a],
                           capture_output=True, env=env or ENV).returncode
+
+
+HOOK = Path(__file__).resolve().parent / "hooks" / "pre-push"
+ZERO = "0" * 40
+
+
+def sortie(d: Path, *a: str) -> str:
+    return subprocess.run(["git", "-C", str(d), *a], check=True, capture_output=True, text=True, env=ENV).stdout.strip()
+
+
+def lancer_hook(d: Path, motifs: Path, entree: str) -> int:
+    return subprocess.run(["bash", str(d / "scripts" / "hooks" / "pre-push")], cwd=d, input=entree, text=True,
+                          capture_output=True, env={**ENV, "LP_MOTIFS_CONFIDENTIALITE": str(motifs)}).returncode
+
+
+def test_hook(t: Path, motifs: Path, echecs: list[str]) -> None:
+    """Fusionner `main` (déjà public) dans une branche poussée ne doit pas faire refuser le push."""
+    distant = t / "distant.git"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(distant)], check=True, env=ENV)
+    w = t / "travail"
+    subprocess.run(["git", "clone", "-q", str(distant), str(w)], check=True, capture_output=True, env=ENV)
+    git(w, "checkout", "-q", "-b", "main")
+    (w / "scripts" / "hooks").mkdir(parents=True)
+    shutil.copy(SCRIPT, w / "scripts" / "controle_confidentialite.py")
+    shutil.copy(HOOK, w / "scripts" / "hooks" / "pre-push")
+    (w / "a.txt").write_text("rien\n", encoding="utf-8")
+    git(w, "add", "-A")
+    git(w, "commit", "-qm", "base")
+    git(w, "push", "-q", "origin", "main")
+    git(w, "checkout", "-q", "-b", "branche")
+    (w / "b.txt").write_text("branche\n", encoding="utf-8")
+    git(w, "add", "-A")
+    git(w, "commit", "-qm", "travail propre")
+    git(w, "push", "-q", "origin", "branche")
+    autre = t / "autre"
+    subprocess.run(["git", "clone", "-q", str(distant), str(autre)], check=True, capture_output=True, env=ENV)
+    (autre / "c.txt").write_text("main\n", encoding="utf-8")
+    git(autre, "add", "-A")
+    git(autre, "commit", "-qm", "fusion publique mot-interdit")
+    git(autre, "push", "-q", "origin", "main")
+    git(w, "fetch", "-q", "origin")
+    git(w, "merge", "-q", "--no-edit", "origin/main")
+    ancien = sortie(w, "rev-parse", "origin/branche")
+    local = sortie(w, "rev-parse", "HEAD")
+    entree = f"refs/heads/branche {local} refs/heads/branche {ancien}\n"
+    if lancer_hook(w, motifs, entree) != 0:
+        echecs.append("hook : la fusion d'un commit déjà public de main est refusée à tort")
+    (w / "d.txt").write_text("nouveau\n", encoding="utf-8")
+    git(w, "add", "-A")
+    git(w, "commit", "-qm", "commit local avec mot-interdit")
+    local = sortie(w, "rev-parse", "HEAD")
+    if lancer_hook(w, motifs, f"refs/heads/branche {local} refs/heads/branche {ancien}\n") == 0:
+        echecs.append("hook : un commit local non poussé contenant un motif n'est pas refusé")
+    if lancer_hook(w, motifs, f"refs/heads/neuve {local} refs/heads/neuve {ZERO}\n") == 0:
+        echecs.append("hook : une nouvelle branche avec un commit local à motif n'est pas refusée")
+    if lancer_hook(w, t / "absente.txt", f"refs/heads/branche {local} refs/heads/branche {ancien}\n") == 0:
+        echecs.append("hook : sans liste de motifs, le push doit être refusé")
 
 
 def main() -> int:
@@ -58,6 +116,7 @@ def main() -> int:
         git(d, "commit", "-qm", "nom")
         if lancer(d, "--motifs", str(motifs), "--arbre", "HEAD") != 1:
             echecs.append("un motif dans un nom de fichier n'est pas refusé")
+        test_hook(Path(t), motifs, echecs)
     for e in echecs:
         print(f"ÉCHEC : {e}", file=sys.stderr)
     if echecs:
