@@ -89,6 +89,9 @@ déterministes du cahier vérifiés, correspondance des cotisations non validée
   terme imprécis, dont l'usage au barème n'est pas tranché (question « DSN, identifiant du taux PAS
   (S21.G00.50.008) hors du taux transmis par la DGFiP »). Échec fermé en attendant : au barème, un
   contrat court ou toute nature de contrat autre que le CDI de droit privé (01) refuse la DSN.
+- DSN : **aucun CDD ne peut être déclaré**. Le générateur n'émet pas la date de fin prévisionnelle
+  (`S21.G00.40.010`), donc le contrôle `S21.G00.40.010/CCH-12` refuse toute DSN qui contient un CDD
+  (échec fermé ; issue « DSN : déclarer les CDD (date de fin prévisionnelle S21.G00.40.010) »).
 - DSN : formation professionnelle, taxe d'apprentissage et prévoyance ne sont pas calculées par le
   moteur, donc pas déclarées ; préalable à tout envoi réel.
 - DSN : heures rémunérées (`S21.G00.53.002`), quotités du contrat et ancienneté (`S21.G00.86`)
