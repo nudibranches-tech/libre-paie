@@ -7,7 +7,7 @@ use paie_referentiel::{Annulation, Cle, Entree, Referentiel, Valeur, Validation}
 use paie_types::{DossierId, EtablissementId};
 use snafu::{OptionExt, ResultExt, ensure};
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
-use sqlx::{Executor, PgPool, Postgres, Transaction};
+use sqlx::{PgPool, Postgres, Transaction};
 use time::OffsetDateTime;
 use uuid::Uuid;
 use zeroize::Zeroizing;
@@ -98,13 +98,20 @@ pub(crate) fn options_schema(options: PgConnectOptions, schema: &NomSchema) -> P
     options.options([("search_path", schema.search_path())])
 }
 
-/// Paramètres de session remis à zéro à chaque emprunt de connexion.
-const REMISE_A_ZERO: &str = "RESET ALL";
-
-/// Objets temporaires de la session supprimés à chaque emprunt de connexion. Le rôle conforme
-/// n'a pas `TEMPORARY` ; si une base le lui accorde quand même, rien ne survit d'un emprunt à
-/// l'autre. `DISCARD ALL` jetterait aussi les requêtes préparées du pool.
-const OBJETS_TEMPORAIRES: &str = "DISCARD TEMP";
+/// Remise à zéro de la session à chaque emprunt de connexion : tout ce qu'une session peut
+/// garder d'une transaction à l'autre est jeté.
+/// - `CLOSE ALL` : un curseur `WITH HOLD` garde, après la validation, les lignes lues dans le
+///   contexte qui l'a ouvert ; le relire sous un autre contexte les rendrait.
+/// - `UNLISTEN *` et `pg_advisory_unlock_all()` : abonnements et verrous consultatifs de
+///   session.
+/// - `RESET ALL` : paramètres de session, dont un `lp.*` posé sans `LOCAL` et le rôle courant.
+/// - `DISCARD TEMP` et `DISCARD SEQUENCES` : objets temporaires (le rôle conforme n'a pas
+///   `TEMPORARY`, mais une base peut le lui accorder) et valeurs de séquence en cache.
+///
+/// C'est `DISCARD ALL` sans `DEALLOCATE ALL` ni `DISCARD PLANS` : les requêtes préparées du
+/// pool sont gardées. Elles ne portent aucune donnée, et la RLS s'applique à chaque exécution.
+const REMISE_A_ZERO: &str = "CLOSE ALL; UNLISTEN *; SELECT pg_catalog.pg_advisory_unlock_all(); \
+     RESET ALL; DISCARD TEMP; DISCARD SEQUENCES";
 
 /// Vérifie qu'une connexion rendue au pool ne porte plus aucun contexte de tenant.
 const CONTEXTE_RESIDUEL: &str = "SELECT coalesce(current_setting('lp.utilisateur_id', true), '') = '' \
@@ -115,8 +122,9 @@ impl Stockage {
     /// - à l'ouverture d'une connexion, elle est refusée si elle porte déjà un
     ///   `lp.utilisateur_id` ou un `lp.dossier_id` (par exemple `options=-c lp.…` dans l'URL,
     ///   que `RESET` ne retire pas) ;
-    /// - à chaque emprunt, `RESET ALL` et `DISCARD TEMP`, puis la connexion est jetée s'il lui
-    ///   reste un `lp.*`.
+    /// - à chaque emprunt, la session est remise à zéro (curseurs, abonnements, verrous
+    ///   consultatifs, paramètres, objets temporaires : voir `REMISE_A_ZERO`), puis la
+    ///   connexion est jetée s'il lui reste un `lp.*`.
     #[must_use]
     pub fn options_pool(connexions_max: u32) -> PgPoolOptions {
         PgPoolOptions::new()
@@ -138,8 +146,7 @@ impl Stockage {
             })
             .before_acquire(|conn, _| {
                 Box::pin(async move {
-                    conn.execute(REMISE_A_ZERO).await?;
-                    conn.execute(OBJETS_TEMPORAIRES).await?;
+                    sqlx::raw_sql(REMISE_A_ZERO).execute(&mut *conn).await?;
                     let propre: bool = sqlx::query_scalar(CONTEXTE_RESIDUEL)
                         .fetch_one(&mut *conn)
                         .await?;
@@ -149,9 +156,9 @@ impl Stockage {
     }
 
     /// Ouvre le pool `lp_execution`. Le contexte de tenant n'est posé que par transaction
-    /// (`set_config(..., true)`) ; en défense en profondeur, chaque emprunt de connexion fait
-    /// un `RESET ALL` et un `DISCARD TEMP`, puis vérifie qu'aucun `lp.*` ne subsiste, et jette
-    /// la connexion sinon.
+    /// (`set_config(..., true)`) ; en défense en profondeur, chaque emprunt de connexion remet
+    /// la session à zéro (voir [`Self::options_pool`]), puis vérifie qu'aucun `lp.*` ne
+    /// subsiste, et jette la connexion sinon.
     /// Vérifiez le rôle au démarrage avec [`crate::verifier_role_execution`].
     ///
     /// # Errors
