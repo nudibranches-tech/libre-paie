@@ -12,7 +12,7 @@ validateur natif. Spécification : `specs/001-dsn-mensuelle/`. Dépôt : `docs/d
 ```rust
 let norme = Norme::p27v01()?;                       // catalogue embarqué, vérifié
 let table = Correspondance::p27v01(&norme)?;        // lignes du bulletin → codes DSN
-let dsn = generer(&norme, &table, &entree, &scelles)?; // &[BulletinScelle] seulement ; pur
+let dsn = generer(&norme, &table, &referentiel, &entree, &scelles)?; // &[BulletinScelle] seulement ; pur
 let rapport = valider(&norme, &octets);             // anomalies + contrôles non évalués
 ```
 
@@ -48,7 +48,8 @@ let rapport = valider(&norme, &octets);             // anomalies + contrôles no
   déséquilibrées refusées, proptest « aucun déséquilibre ne sort » (tout terme de montant retiré),
   invariants relus sur le fichier produit.
 - Compléments maladie et allocations familiales (CTP 635 et 430, codes 907 et 102) par
-  ventilation sourcée ; taux en S21.G00.81.007 ; S21.G00.23.005 réservé aux réductions ; blocs
+  ventilation, taux lus dans `referentiel/` à la date du fait générateur (somme = taux du
+  bulletin, sinon refus) ; taux en S21.G00.81.007 ; S21.G00.23.005 réservé aux réductions ; blocs
   20, 22 et 23 arrondis à l'euro (L. 130-1 CSS) ; pas de bloc 20 Urssaf en virement.
 - Échec fermé testé : bulletin d'un autre mois, ligne inconnue, convention différente, effectifs
   ou établissements mêlés, même paie deux fois, taux AT différents, sceau invalide, NIR mal formé,
@@ -66,6 +67,10 @@ let rapport = valider(&norme, &octets);             // anomalies + contrôles no
   004), primes (S21.G00.52), fin de contrat (S21.G00.62, absent du catalogue), prévoyance
   (S21.G00.15/70, non calculée par le moteur), plusieurs contrats ou versements par salarié,
   régularisations, DSN « néant », DSN événementielles.
+- Non déclarés, faute d'être calculés par le moteur : formation professionnelle, taxe
+  d'apprentissage, prévoyance. Préalable à tout envoi réel.
+- Entrées libres, non recoupées avec la paie scellée : heures rémunérées (`S21.G00.53.002`),
+  quotités du contrat, ancienneté (`S21.G00.86`).
 - Contrôles non évalués : tables de référence externes (CRE, communes, PCS-ESE, IDCC, organismes),
   historique (CID), paragraphes éditoriaux (datation), blocs absents du catalogue (62, 66, S89),
   date du jour (30.006/CCH-12).

@@ -1,5 +1,6 @@
 # Résultats attendus pour les fixtures DSN synthétiques (aucune donnée réelle).
-# Source des attendus : DSN-Val 2027.1.0.6 exécuté en local le 2026-12-18 (oracle non redistribuable, voir docs/dsn/depot.md).
+# Source des attendus : DSN-Val 2027.1.0.6 exécuté en local le 2026-12-18, relancé le 2026-12-19 après le déplacement du bloc S21.G00.53
+# sous la rémunération 002 et le lieu de naissance en toutes lettres : mêmes anomalies (oracle non redistribuable, voir docs/dsn/depot.md).
 # `anomalies` liste les codes de contrôle du cahier CT2027.1.3 levés par DSN-Val ; « bloquant » = rejet de l'envoi.
 # Le validateur natif doit lever au moins les contrôles bloquants listés (il peut en lever d'autres, à examiner un par un).
 

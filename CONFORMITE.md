@@ -68,6 +68,22 @@ déterministes du cahier vérifiés, correspondance des cotisations non validée
   (revue juridique à faire) ; questions ouvertes (codes 146 et 148, total arrondi à
   l'euro, rémunérations 028/029, type de taux PAS, rémunérations 002/003/010). Un envoi réel est
   refusé.
+- DSN, deux points **ambigus** laissés en l'état, non validés, en attente des questions juridiques
+  ouvertes : montant d'assiette (`S21.G00.81.003`) écrit sous les cotisations Agirc-Arrco 131 et 132
+  (question « DSN, montant d'assiette des cotisations Agirc-Arrco 131 et 132 ») ; CSG non
+  déductible déclarée sous 072 avec la CSG déductible, CRDS seule sous 079 (question « DSN, codes
+  072 et 079 pour la CSG non déductible et la CRDS »).
+- DSN : taux de ventilation (part sous le CTP 100, complément sous les CTP 635 et 430) lus dans
+  `referentiel/securite-sociale/`, `non_validee` (repris des sources Urssaf citées, non relus sur
+  la source primaire).
+- DSN : rémunération 002 émise pour tout contrat (requise en mensuelle), au montant du brut, y
+  compris pour un salarié non assujetti à l'assurance chômage : montant à confirmer dans ce cas.
+- DSN : formation professionnelle, taxe d'apprentissage et prévoyance ne sont pas calculées par le
+  moteur, donc pas déclarées ; préalable à tout envoi réel.
+- DSN : heures rémunérées (`S21.G00.53.002`), quotités du contrat et ancienneté (`S21.G00.86`)
+  sont des entrées libres du générateur, non recoupées avec la paie scellée.
+- DSN : le contrôle natif `S21.G00.53.001/CCH-11` lève une activité sans unité hors d'une
+  rémunération 002 ; DSN-Val ne lève rien dans ce cas (lecture plus stricte, assumée).
 - DSN : le validateur natif n'évalue pas 108 contrôles du cahier (tables externes, historique,
   paragraphes éditoriaux, blocs S21.G00.62/66 et S89 absents du catalogue) ; il le dit dans son
   rapport. Écarts avec DSN-Val sur les fixtures : `S21.G00.40.001/SIG-14` (datation, non
