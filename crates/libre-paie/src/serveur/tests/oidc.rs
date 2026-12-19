@@ -1349,3 +1349,129 @@ async fn cause_d_echec_du_fournisseur_journalisee() {
         (MotifEchec::RefusFournisseur, Some("access_denied"))
     );
 }
+
+/// M7 : les points annoncés doivent être sur l'hôte de l'émetteur.
+#[tokio::test]
+async fn decouverte_refusee_hors_de_l_hote_de_l_emetteur() {
+    type Retouche = fn(&mut serde_json::Value);
+    let refus: [(&str, Retouche); 4] = [
+        ("point de jeton", |d| {
+            d["token_endpoint"] = json!("https://autre.test/token")
+        }),
+        ("JWKS", |d| {
+            d["jwks_uri"] = json!("https://autre.test/certs")
+        }),
+        ("autorisation", |d| {
+            d["authorization_endpoint"] = json!("https://autre.test/auth")
+        }),
+        ("port différent", |d| {
+            d["token_endpoint"] =
+                json!("https://idp.test:8443/emetteur/protocol/openid-connect/token")
+        }),
+    ];
+    for (nom, r) in refus {
+        let idp = IdpSimule::nouveau(T0);
+        idp.retoucher_decouverte(r);
+        assert!(
+            Fournisseur::initialiser(config(), idp.clone(), T0)
+                .await
+                .is_err(),
+            "{nom}"
+        );
+    }
+    // Contrôle positif : un hôte admis explicitement par la configuration.
+    let idp = IdpSimule::nouveau(T0);
+    idp.retoucher_decouverte(|d| d["end_session_endpoint"] = json!("https://autre.test/logout"));
+    assert!(
+        Fournisseur::initialiser(config(), idp.clone(), T0)
+            .await
+            .is_err()
+    );
+    let mut c = config();
+    c.hotes_admis.insert("autre.test:443".to_owned());
+    assert!(Fournisseur::initialiser(c, idp.clone(), T0).await.is_ok());
+}
+
+/// M7 : la méthode d'authentification du client est choisie parmi celles que le fournisseur
+/// annonce ; aucune méthode compatible : refus au démarrage.
+#[tokio::test]
+async fn methode_d_authentification_du_client_annoncee() {
+    use crate::serveur::auth::fournisseur::MethodeClient;
+    type Retouche = fn(&mut serde_json::Value);
+    let cas: [(&str, Retouche, bool, Option<MethodeClient>); 7] = [
+        ("liste absente", |_| {}, true, Some(MethodeClient::Basic)),
+        (
+            "basic seul",
+            |d| d["token_endpoint_auth_methods_supported"] = json!(["client_secret_basic"]),
+            true,
+            Some(MethodeClient::Basic),
+        ),
+        (
+            "post seul",
+            |d| d["token_endpoint_auth_methods_supported"] = json!(["client_secret_post"]),
+            true,
+            Some(MethodeClient::Post),
+        ),
+        (
+            "clé privée seule",
+            |d| d["token_endpoint_auth_methods_supported"] = json!(["private_key_jwt"]),
+            true,
+            None,
+        ),
+        (
+            "client public sans none",
+            |d| d["token_endpoint_auth_methods_supported"] = json!(["client_secret_basic"]),
+            false,
+            None,
+        ),
+        (
+            "client public avec none",
+            |d| d["token_endpoint_auth_methods_supported"] = json!(["none"]),
+            false,
+            Some(MethodeClient::Aucune),
+        ),
+        (
+            "client public, liste absente",
+            |_| {},
+            false,
+            Some(MethodeClient::Aucune),
+        ),
+    ];
+    for (nom, r, secret, attendu) in cas {
+        let idp = IdpSimule::nouveau(T0);
+        idp.retoucher_decouverte(r);
+        let mut c = config();
+        if !secret {
+            c.client_secret = None;
+        }
+        let f = Fournisseur::initialiser(c, idp.clone(), T0).await;
+        assert_eq!(f.ok().map(|f| f.methode()), attendu, "{nom}");
+    }
+}
+
+/// M7 : l'échange s'authentifie avec la méthode retenue, et elle seule.
+#[tokio::test]
+async fn echange_avec_la_methode_retenue() {
+    let b = banc().await;
+    assert!(!session(&b, "s-gest").await.is_empty());
+    assert_eq!(b.idp.methode_vue(), Some("client_secret_basic"));
+    b.idp.retoucher_decouverte(|d| {
+        d["token_endpoint_auth_methods_supported"] = json!(["client_secret_post"])
+    });
+    let f = Fournisseur::initialiser(config(), b.idp.clone(), T0)
+        .await
+        .unwrap();
+    let (url, _) = demarrer(&b).await;
+    let (code, _) = b.idp.authentifier(&url, "s-gest", Some("mfa"));
+    let q: std::collections::HashMap<String, String> = url::Url::parse(&url)
+        .unwrap()
+        .query_pairs()
+        .into_owned()
+        .collect();
+    let refus = f
+        .echanger(&code, "verificateur-faux", &q["nonce"], T0)
+        .await
+        .unwrap_err();
+    assert_eq!(b.idp.methode_vue(), Some("client_secret_post"));
+    assert_eq!(refus.cause(), "invalid_grant", "vérificateur PKCE faux");
+}

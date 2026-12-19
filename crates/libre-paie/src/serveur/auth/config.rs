@@ -4,7 +4,9 @@
 //! `OIDC_CLIENT_SECRET` pour un client confidentiel), des portées (`OIDC_SCOPES`), l'URL publique
 //! de l'application (`LIBRE_PAIE_URL_PUBLIQUE`, base de la redirection) et la politique MFA
 //! (`LIBRE_PAIE_MFA_ACR`, `LIBRE_PAIE_MFA_AMR`). Le secret du client n'est jamais écrit dans le
-//! dépôt : la plateforme d'hébergement le fournit au processus.
+//! dépôt : la plateforme d'hébergement le fournit au processus. Les points annoncés par la
+//! découverte doivent être sur l'hôte de l'émetteur ; `OIDC_HOTES_ADMIS` en ajoute d'autres,
+//! explicitement (fournisseur qui sert son point de jeton ou ses clés depuis un autre hôte).
 //!
 //! Échec fermé : une configuration partielle est une erreur, jamais un mode dégradé.
 
@@ -28,12 +30,15 @@ pub(crate) const VAR_URL_PUBLIQUE: &str = "LIBRE_PAIE_URL_PUBLIQUE";
 pub(crate) const VAR_MFA_ACR: &str = "LIBRE_PAIE_MFA_ACR";
 /// Variable : valeurs `amr` qui prouvent une authentification multifacteur (liste, virgules).
 pub(crate) const VAR_MFA_AMR: &str = "LIBRE_PAIE_MFA_AMR";
+/// Variable : hôtes (`hôte[:port]`, virgules) admis pour les points du fournisseur, en plus de
+/// l'hôte de l'émetteur.
+pub(crate) const VAR_HOTES_ADMIS: &str = "OIDC_HOTES_ADMIS";
 
 /// Chemin de retour du fournisseur (URL de redirection à enregistrer pour le client).
 pub(crate) const CHEMIN_RETOUR: &str = "/auth/retour";
 
 /// Erreur de configuration.
-#[derive(Debug, Snafu)]
+#[derive(Debug, Clone, Snafu)]
 #[snafu(visibility(pub(crate)))]
 pub(crate) enum ErreurConfig {
     /// Une variable obligatoire manque alors que l'OIDC est partiellement configuré.
@@ -53,13 +58,27 @@ pub(crate) enum ErreurConfig {
 }
 
 /// Secret du client : jamais affiché (`Debug` masqué).
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq)]
 pub(crate) struct SecretClient(String);
 
 impl SecretClient {
     /// Valeur, pour la requête au point de jeton seulement.
     pub(crate) fn exposer(&self) -> &str {
         &self.0
+    }
+
+    /// Valeur de l'en-tête `Authorization` de `client_secret_basic` pour `client_id` : les deux
+    /// valeurs encodées en `application/x-www-form-urlencoded`, puis en base64 (RFC 6749,
+    /// § 2.3.1). Masquée elle aussi.
+    pub(crate) fn entete_basic(&self, client_id: &str) -> SecretClient {
+        use base64::Engine;
+        let encoder =
+            |v: &str| url::form_urlencoded::byte_serialize(v.as_bytes()).collect::<String>();
+        let paire = format!("{}:{}", encoder(client_id), encoder(&self.0));
+        SecretClient(format!(
+            "Basic {}",
+            base64::engine::general_purpose::STANDARD.encode(paire)
+        ))
     }
 }
 
@@ -100,6 +119,8 @@ pub(crate) struct ConfigOidc {
     pub(crate) url_publique: Url,
     /// Politique MFA.
     pub(crate) mfa: PolitiqueMfa,
+    /// Hôtes (`hôte:port`) admis pour les points du fournisseur, en plus de celui de l'émetteur.
+    pub(crate) hotes_admis: BTreeSet<String>,
 }
 
 impl ConfigOidc {
@@ -130,6 +151,32 @@ fn liste(valeur: Option<String>) -> BTreeSet<String> {
         .map(str::trim)
         .filter(|v| !v.is_empty())
         .map(str::to_owned)
+        .collect()
+}
+
+/// `hôte:port` d'une URL https (port 443 par défaut), en minuscules.
+pub(crate) fn hote_port(u: &Url) -> Option<String> {
+    Some(format!(
+        "{}:{}",
+        u.host_str()?.to_ascii_lowercase(),
+        u.port_or_known_default()?
+    ))
+}
+
+fn hotes_admis(valeur: Option<String>) -> Result<BTreeSet<String>, ErreurConfig> {
+    let invalide = ErreurConfig::Invalide {
+        variable: VAR_HOTES_ADMIS,
+        raison: "liste d'hôtes `hôte[:port]` attendue, sans schéma ni chemin",
+    };
+    liste(valeur)
+        .into_iter()
+        .map(|h| {
+            if h.contains(['/', '@', '?', '#']) {
+                return Err(invalide.clone());
+            }
+            let u = Url::parse(&format!("https://{h}/")).map_err(|_| invalide.clone())?;
+            hote_port(&u).ok_or_else(|| invalide.clone())
+        })
         .collect()
 }
 
@@ -221,6 +268,7 @@ pub(crate) fn lire_config(
         portees,
         url_publique,
         mfa,
+        hotes_admis: hotes_admis(lire(VAR_HOTES_ADMIS))?,
     }))
 }
 
@@ -288,6 +336,10 @@ mod tests {
             (VAR_CLIENT_ID, "client\u{7}"),
             (VAR_PORTEES, "email profile"),
             (VAR_MFA_ACR, " , "),
+            (VAR_HOTES_ADMIS, "https://cles.example"),
+            (VAR_HOTES_ADMIS, "cles.example/chemin"),
+            (VAR_HOTES_ADMIS, "u@cles.example"),
+            (VAR_HOTES_ADMIS, "cles.example:port"),
         ] {
             let mut v: Vec<_> = COMPLET.iter().copied().filter(|(k, _)| *k != var).collect();
             v.push((var, val));
@@ -308,5 +360,40 @@ mod tests {
             v.push((VAR_CLIENT_ID, &id));
             assert_eq!(lire_config(&env(&v)).is_ok(), ok, "{n}");
         }
+    }
+
+    #[test]
+    fn hotes_admis_normalises() {
+        let mut v: Vec<_> = COMPLET.to_vec();
+        v.push((VAR_HOTES_ADMIS, "Cles.Example, jeton.example:8443"));
+        let c = lire_config(&env(&v)).unwrap().unwrap();
+        assert_eq!(
+            c.hotes_admis.iter().map(String::as_str).collect::<Vec<_>>(),
+            ["cles.example:443", "jeton.example:8443"]
+        );
+        assert!(
+            lire_config(&env(COMPLET))
+                .unwrap()
+                .unwrap()
+                .hotes_admis
+                .is_empty()
+        );
+    }
+
+    /// Vecteur : RFC 6749, § 2.3.1 (encodage des deux valeurs avant base64).
+    #[test]
+    fn entete_basic_encode_les_valeurs() {
+        let s = SecretClient("s3cr:t é".to_owned());
+        assert_eq!(
+            s.entete_basic("client 1").exposer(),
+            format!(
+                "Basic {}",
+                base64::Engine::encode(
+                    &base64::engine::general_purpose::STANDARD,
+                    "client+1:s3cr%3At+%C3%A9"
+                )
+            )
+        );
+        assert!(!format!("{:?}", s.entete_basic("c")).contains("Basic"));
     }
 }

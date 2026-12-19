@@ -115,8 +115,9 @@ sequenceDiagram
 |---|---|
 | `OIDC_ISSUER_URL` | émetteur (https), comparé exactement à `iss` et au document de découverte |
 | `OIDC_CLIENT_ID` | client (audience attendue) |
-| `OIDC_CLIENT_SECRET` | secret d'un client confidentiel (absent : client public) ; jamais affiché |
+| `OIDC_CLIENT_SECRET` | secret d'un client confidentiel (absent : client public) ; jamais affiché. Envoyé en `client_secret_basic` si le fournisseur l'annonce (ou n'annonce rien), sinon en `client_secret_post` ; aucune méthode compatible avec `token_endpoint_auth_methods_supported` : refus au démarrage |
 | `OIDC_SCOPES` | portées, `openid` obligatoire |
+| `OIDC_HOTES_ADMIS` | facultatif : hôtes (`hôte[:port]`, virgules) admis pour les points du fournisseur en plus de l'hôte de l'émetteur ; sans elle, un point annoncé sur un autre hôte arrête le démarrage |
 | `LIBRE_PAIE_URL_PUBLIQUE` | origine publique (https) ; redirection : `<origine>/auth/retour` |
 | `LIBRE_PAIE_MFA_ACR`, `LIBRE_PAIE_MFA_AMR` | valeurs qui prouvent un second facteur ; au moins une |
 | `LIBRE_PAIE_ANNUAIRE_FILE` (ou `--annuaire`) | annuaire TOML des utilisateurs |

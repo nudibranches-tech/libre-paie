@@ -19,6 +19,8 @@ use hyper_util::rt::TokioExecutor;
 use snafu::Snafu;
 use url::Url;
 
+use super::config::SecretClient;
+
 /// Future en boîte, `Send` : rend les traits de ce module utilisables en objets (`dyn`), sans
 /// `async_trait`.
 pub(crate) type Futur<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -37,8 +39,11 @@ pub(crate) enum RequeteHttp {
     Formulaire {
         /// Destination.
         url: Url,
-        /// Champs (le secret du client y figure : ce type n'est jamais journalisé).
+        /// Champs (le secret du client y figure en `client_secret_post` : ce type n'est jamais
+        /// journalisé).
         champs: Vec<(String, String)>,
+        /// En-tête `Authorization` (`client_secret_basic`), masqué.
+        autorisation: Option<SecretClient>,
     },
 }
 
@@ -104,17 +109,24 @@ impl TransportHttps {
                     .body(Full::new(Bytes::new()));
                 (url, r)
             }
-            RequeteHttp::Formulaire { url, champs } => {
+            RequeteHttp::Formulaire {
+                url,
+                champs,
+                autorisation,
+            } => {
                 let corps = url::form_urlencoded::Serializer::new(String::new())
                     .extend_pairs(champs.iter())
                     .finish();
-                let r = hyper::Request::post(url.as_str())
+                let mut r = hyper::Request::post(url.as_str())
                     .header(
                         hyper::header::CONTENT_TYPE,
                         "application/x-www-form-urlencoded",
                     )
-                    .header(hyper::header::ACCEPT, "application/json")
-                    .body(Full::new(Bytes::from(corps)));
+                    .header(hyper::header::ACCEPT, "application/json");
+                if let Some(a) = &autorisation {
+                    r = r.header(hyper::header::AUTHORIZATION, a.exposer());
+                }
+                let r = r.body(Full::new(Bytes::from(corps)));
                 (url, r)
             }
         };

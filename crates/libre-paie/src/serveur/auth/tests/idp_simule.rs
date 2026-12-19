@@ -74,6 +74,7 @@ struct Etat {
     appels_jwks: usize,
     joignable: bool,
     suivant: u64,
+    methode_vue: Option<&'static str>,
 }
 
 /// Le fournisseur simulé.
@@ -135,6 +136,7 @@ impl IdpSimule {
                 appels_jwks: 0,
                 joignable: true,
                 suivant: 0,
+                methode_vue: None,
             }),
             ec,
             ec_publique,
@@ -171,6 +173,11 @@ impl IdpSimule {
     /// Rend le fournisseur injoignable (ou de nouveau joignable).
     pub(crate) fn joignable(&self, oui: bool) {
         self.etat.lock().unwrap().joignable = oui;
+    }
+
+    /// Méthode d'authentification du client vue au dernier appel du point de jeton.
+    pub(crate) fn methode_vue(&self) -> Option<&'static str> {
+        self.etat.lock().unwrap().methode_vue
     }
 
     /// Nombre de lectures du JWKS.
@@ -251,13 +258,28 @@ impl IdpSimule {
         encode(&h, revendications, &cle).unwrap()
     }
 
-    fn jeton(&self, champs: &HashMap<String, String>) -> ReponseHttp {
+    /// Point de jeton : le client s'authentifie par `client_secret_basic` (en-tête) ou
+    /// `client_secret_post` (corps), jamais les deux (RFC 6749, § 2.3.1).
+    fn jeton(&self, champs: &HashMap<String, String>, basic: Option<&str>) -> ReponseHttp {
         let mut e = self.etat.lock().unwrap();
-        if champs.get("grant_type").map(String::as_str) != Some("authorization_code")
-            || champs.get("client_id").map(String::as_str) != Some(CLIENT)
-            || champs.get("client_secret").map(String::as_str) != Some(SECRET)
-        {
-            return erreur(401, "invalid_client");
+        let attendu = format!(
+            "Basic {}",
+            base64::engine::general_purpose::STANDARD.encode(format!("{CLIENT}:{SECRET}"))
+        );
+        let methode = match basic {
+            Some(b) if b == attendu && !champs.contains_key("client_secret") => {
+                "client_secret_basic"
+            }
+            None if champs.get("client_id").map(String::as_str) == Some(CLIENT)
+                && champs.get("client_secret").map(String::as_str) == Some(SECRET) =>
+            {
+                "client_secret_post"
+            }
+            _ => return erreur(401, "invalid_client"),
+        };
+        e.methode_vue = Some(methode);
+        if champs.get("grant_type").map(String::as_str) != Some("authorization_code") {
+            return erreur(400, "unsupported_grant_type");
         }
         let Some(a) = champs.get("code").and_then(|c| e.codes.remove(c)) else {
             return erreur(400, "invalid_grant");
@@ -321,11 +343,15 @@ impl Transport for IdpSimule {
                     self.etat.lock().unwrap().appels_jwks += 1;
                     json_200(&self.jwks())
                 }
-                RequeteHttp::Formulaire { url, champs }
-                    if url.as_str() == format!("{EMETTEUR}/protocol/openid-connect/token") =>
-                {
-                    self.jeton(&champs.into_iter().collect())
-                }
+                RequeteHttp::Formulaire {
+                    url,
+                    champs,
+                    autorisation,
+                } if url.as_str() == format!("{EMETTEUR}/protocol/openid-connect/token") => self
+                    .jeton(
+                        &champs.into_iter().collect(),
+                        autorisation.as_ref().map(|a| a.exposer()),
+                    ),
                 _ => erreur(404, "not_found"),
             })
         })

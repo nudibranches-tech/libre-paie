@@ -10,7 +10,7 @@ use serde::Deserialize;
 use snafu::Snafu;
 use url::Url;
 
-use super::config::ConfigOidc;
+use super::config::{ConfigOidc, VAR_HOTES_ADMIS, hote_port};
 use super::jeton::{self, Attendus, Identite, Jwks, RefusJeton};
 use super::transport::{RequeteHttp, Transport};
 
@@ -106,6 +106,64 @@ pub(crate) struct Metadonnees {
     /// Méthodes PKCE annoncées.
     #[serde(default)]
     pub(crate) code_challenge_methods_supported: Option<Vec<String>>,
+    /// Méthodes d'authentification du client au point de jeton (absent : `client_secret_basic`,
+    /// OpenID Connect Discovery 1.0, § 3).
+    #[serde(default)]
+    pub(crate) token_endpoint_auth_methods_supported: Option<Vec<String>>,
+}
+
+/// Authentification du client au point de jeton, choisie au démarrage parmi les méthodes
+/// annoncées.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum MethodeClient {
+    /// `client_secret_basic` : en-tête `Authorization` (préférée, RFC 6749, § 2.3.1).
+    Basic,
+    /// `client_secret_post` : `client_id` et `client_secret` dans le corps.
+    Post,
+    /// `none` : client public (PKCE seul).
+    Aucune,
+}
+
+/// Choisit la méthode : un client confidentiel prend `client_secret_basic` si elle est annoncée
+/// (ou si la liste est absente), sinon `client_secret_post` ; un client public exige `none`
+/// quand la liste est donnée. Aucune méthode compatible : refus au démarrage.
+fn choisir_methode(
+    secret: bool,
+    annoncees: Option<&[String]>,
+) -> Result<MethodeClient, ErreurFournisseur> {
+    let annoncee = |m: &str| annoncees.is_none_or(|l| l.iter().any(|x| x == m));
+    match secret {
+        true if annoncee("client_secret_basic") => Ok(MethodeClient::Basic),
+        true if annoncees.is_some_and(|l| l.iter().any(|x| x == "client_secret_post")) => {
+            Ok(MethodeClient::Post)
+        }
+        false if annoncee("none") => Ok(MethodeClient::Aucune),
+        _ => Err(ErreurFournisseur::Reponse {
+            cause: "decouverte",
+            raison: "aucune méthode d'authentification du client compatible avec token_endpoint_auth_methods_supported".to_owned(),
+        }),
+    }
+}
+
+/// Le point `u` est-il sur l'hôte de l'émetteur, ou sur un hôte admis par la configuration ?
+fn hote_admis(u: &Url, config: &ConfigOidc, quoi: &str) -> Result<(), ErreurFournisseur> {
+    let emetteur = Url::parse(&config.emetteur).ok();
+    let hote = hote_port(u);
+    let admis = hote.is_some()
+        && (hote == emetteur.as_ref().and_then(hote_port)
+            || hote
+                .as_ref()
+                .is_some_and(|h| config.hotes_admis.contains(h)));
+    if admis {
+        Ok(())
+    } else {
+        Err(ErreurFournisseur::Reponse {
+            cause: "decouverte",
+            raison: format!(
+                "{quoi} hors de l'hôte de l'émetteur (ajoutez son hôte à {VAR_HOTES_ADMIS} s'il est légitime)"
+            ),
+        })
+    }
 }
 
 #[derive(Debug)]
@@ -119,6 +177,7 @@ struct Cache {
 pub(crate) struct Fournisseur {
     config: ConfigOidc,
     meta: Metadonnees,
+    methode: MethodeClient,
     transport: Arc<dyn Transport>,
     cache: RwLock<Cache>,
 }
@@ -191,6 +250,20 @@ impl Fournisseur {
         if let Some(u) = &meta.end_session_endpoint {
             https(u, "end_session_endpoint")?;
         }
+        hote_admis(
+            &meta.authorization_endpoint,
+            &config,
+            "authorization_endpoint",
+        )?;
+        hote_admis(&meta.token_endpoint, &config, "token_endpoint")?;
+        hote_admis(&meta.jwks_uri, &config, "jwks_uri")?;
+        if let Some(u) = &meta.end_session_endpoint {
+            hote_admis(u, &config, "end_session_endpoint")?;
+        }
+        let methode = choisir_methode(
+            config.client_secret.is_some(),
+            meta.token_endpoint_auth_methods_supported.as_deref(),
+        )?;
         if let Some(m) = &meta.code_challenge_methods_supported
             && !m.iter().any(|x| x == "S256")
         {
@@ -203,6 +276,7 @@ impl Fournisseur {
         Ok(Self {
             config,
             meta,
+            methode,
             transport,
             cache: RwLock::new(Cache {
                 jwks,
@@ -217,6 +291,12 @@ impl Fournisseur {
             cause: "jwks_illisible",
             raison: r.to_owned(),
         })
+    }
+
+    /// Méthode d'authentification du client retenue au démarrage.
+    #[cfg(test)]
+    pub(crate) fn methode(&self) -> MethodeClient {
+        self.methode
     }
 
     /// Configuration.
@@ -293,16 +373,24 @@ impl Fournisseur {
             ("code".to_owned(), code.to_owned()),
             ("redirect_uri".to_owned(), self.config.url_retour()),
             ("code_verifier".to_owned(), verificateur.to_owned()),
-            ("client_id".to_owned(), self.config.client_id.clone()),
         ];
-        if let Some(s) = &self.config.client_secret {
-            champs.push(("client_secret".to_owned(), s.exposer().to_owned()));
+        let mut autorisation = None;
+        match (self.methode, &self.config.client_secret) {
+            (MethodeClient::Basic, Some(s)) => {
+                autorisation = Some(s.entete_basic(&self.config.client_id));
+            }
+            (MethodeClient::Post, Some(s)) => {
+                champs.push(("client_id".to_owned(), self.config.client_id.clone()));
+                champs.push(("client_secret".to_owned(), s.exposer().to_owned()));
+            }
+            _ => champs.push(("client_id".to_owned(), self.config.client_id.clone())),
         }
         let corps = lire_json(
             self.transport.as_ref(),
             RequeteHttp::Formulaire {
                 url: self.meta.token_endpoint.clone(),
                 champs,
+                autorisation,
             },
             "point de jeton",
         )
