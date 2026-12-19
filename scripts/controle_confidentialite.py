@@ -16,7 +16,8 @@ Ce qui est lu :
   sans `--arbre`, les fichiers suivis de l'arbre de travail (`git ls-files`) ;
 - `--messages PLAGE` : les messages, auteurs et committers des commits de PLAGE
   (arguments de `git rev-list` séparés par des espaces, par exemple `origin/main..HEAD`
-  ou `<sha> --not --remotes`).
+  ou `<sha> --not <sha publié par la cible> ...`, comme le fait le hook `pre-push`,
+  qui n'exclut que les commits annoncés par `git ls-remote` du dépôt cible).
 
 Codes de sortie : 0 rien trouvé, 1 motif trouvé, 2 liste absente ou dépôt illisible.
 """

@@ -44,8 +44,9 @@ Rien n'est conforme : les règles `AcquisitionConges`, `ReportMaladie`, `Indemni
 
 ## Périmètre visé
 Convention collective Syntec (IDCC 1486) d'abord ; paie, bulletin, DSN, DPAE, congés. Sont livrés, sur le périmètre ci-dessus : le
-calcul du bulletin (moteur), le bulletin clarifié (HTML et PDF), le calcul des congés et le serveur
-avec authentification OIDC ; pas de DPAE. La DSN mensuelle P27V01 est générée en **essai** seulement : format et contrôles
+calcul du bulletin (moteur), le bulletin clarifié (HTML et PDF) et le serveur avec authentification
+OIDC. Le calcul des congés (`paie-conges`) est implémenté, non branché : aucune crate ne l'appelle.
+Pas de DPAE. La DSN mensuelle P27V01 est générée en **essai** seulement : format et contrôles
 déterministes du cahier vérifiés, correspondance des cotisations non validée.
 
 ## Écarts connus
@@ -65,8 +66,10 @@ déterministes du cahier vérifiés, correspondance des cotisations non validée
   prorata d'exonération d'impôt des heures (centime le plus proche, demi-centime s'éloignant de
   zéro, même convention que `Arrondis.montant_au_taux`).
 - DSN : la table `crates/paie-dsn/donnees/correspondance-P27V01.toml` est `non_validee`
-  (revue juridique à faire) ; questions ouvertes (codes 146 et 148, total arrondi à
-  l'euro, rémunérations 028/029, type de taux PAS, rémunérations 002/003/010). Un envoi réel est
+  (revue juridique à faire) ; questions ouvertes (issues « DSN, codes de cotisation individuelle 146 et 148 »,
+  « DSN, rémunérations 028 et 029 pour une absence non rémunérée » et « DSN, montants des
+  rémunérations 003 et 010 », puis les questions sur le total arrondi, le type de taux PAS et la
+  rémunération 002 citées plus bas). Un envoi réel est
   refusé.
 - DSN, deux points **ambigus** laissés en l'état, non validés, en attente des questions juridiques
   ouvertes : montant d'assiette (`S21.G00.81.003`) écrit sous les cotisations Agirc-Arrco 131 et 132

@@ -16,6 +16,7 @@
 ## Implémenté mais jamais exécuté
 - L'authentification OIDC n'a **jamais** été exécutée contre un vrai fournisseur d'identité : seul un fournisseur simulé en processus l'exerce. La preuve de la MFA dépend d'un fournisseur qui émet un `acr` ou `amr` distinctif (issue « Preuve de la MFA dans l'ID token du fournisseur d'identité »).
 - Le stockage PostgreSQL n'a **jamais** été exécuté contre une base PostgreSQL gérée : ses tests tournent sur un conteneur jetable où le harnais prépare tout en superutilisateur. Sans moteur de conteneurs, `just ci` saute ces tests et le dit ; `just test-pg` échoue alors. Le déploiement a besoin d'une préparation par un mainteneur (issue « Préparer la base PostgreSQL gérée pour la liste blanche du rôle d'exécution »).
+- `paie-conges` est **branché sur aucune autre crate** : ni le serveur ni la ligne de commande ne l'appellent ; ses règles ne sont exercées que par ses propres tests.
 - `paie-stockage` n'est **branché sur aucune autre crate** : le serveur lit un dépôt en mémoire (sessions et annuaire en mémoire ou en fichier, un seul réplica). L'étanchéité par RLS est prouvée dans la crate de stockage seulement.
 
 ## Ce qui n'est pas fait
