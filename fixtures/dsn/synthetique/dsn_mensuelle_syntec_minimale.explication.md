@@ -278,15 +278,15 @@ La clé du NIR ne se déclare pas en DSN (13 chiffres seulement).
 | 195 | `S21.G00.51.010` | `C2023-0002` | Numéro du contrat : doit exister parmi les contrats du salarié (CCH-11). |
 | 196 | `S21.G00.51.011` | `001` | Type de rémunération : `001` brute non plafonnée, `002` assiette chômage, `010` salaire de base, `003` salaire rétabli ; les quatre sont exigés (CCH-11). |
 | 197 | `S21.G00.51.013` | `2600.00` | Montant : arbitraire. |
+| 198 | `S21.G00.51.001` | `01012027` | Début de période de paie. |
+| 199 | `S21.G00.51.002` | `31012027` | Fin de période de paie. |
+| 200 | `S21.G00.51.010` | `C2023-0002` | Numéro du contrat : doit exister parmi les contrats du salarié (CCH-11). |
+| 201 | `S21.G00.51.011` | `002` | Type de rémunération : `001` brute non plafonnée, `002` assiette chômage, `010` salaire de base, `003` salaire rétabli ; les quatre sont exigés (CCH-11). |
+| 202 | `S21.G00.51.013` | `2600.00` | Montant : arbitraire. |
 | | **S21.G00.53** | | |
-| 198 | `S21.G00.53.001` | `01` | Activité `01` = travail rémunéré (ETAM, unité heure). |
-| 199 | `S21.G00.53.002` | `151.67` | Mesure d'activité en heures. |
+| 203 | `S21.G00.53.001` | `01` | Activité `01` = travail rémunéré (ETAM, unité heure), rattachée à la rémunération de type `002` (définition du bloc S21.G00.53 ; S21.G00.53.001/CCH-11). |
+| 204 | `S21.G00.53.002` | `151.67` | Mesure d'activité en heures. |
 | | **S21.G00.51** | | |
-| 200 | `S21.G00.51.001` | `01012027` | Début de période de paie. |
-| 201 | `S21.G00.51.002` | `31012027` | Fin de période de paie. |
-| 202 | `S21.G00.51.010` | `C2023-0002` | Numéro du contrat : doit exister parmi les contrats du salarié (CCH-11). |
-| 203 | `S21.G00.51.011` | `002` | Type de rémunération : `001` brute non plafonnée, `002` assiette chômage, `010` salaire de base, `003` salaire rétabli ; les quatre sont exigés (CCH-11). |
-| 204 | `S21.G00.51.013` | `2600.00` | Montant : arbitraire. |
 | 205 | `S21.G00.51.001` | `01012027` | Début de période de paie. |
 | 206 | `S21.G00.51.002` | `31012027` | Fin de période de paie. |
 | 207 | `S21.G00.51.010` | `C2023-0002` | Numéro du contrat : doit exister parmi les contrats du salarié (CCH-11). |

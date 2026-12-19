@@ -199,6 +199,10 @@ pub struct Entree {
     /// Condition.
     #[serde(default)]
     pub condition: Option<Condition>,
+    /// Rémunération (S21.G00.51) qui porte le bloc activité (S21.G00.53) d'un contrat en heures :
+    /// exactement une rémunération de la table, aucune autre entrée.
+    #[serde(default)]
+    pub porte_activite: bool,
     /// Statut.
     pub statut: Statut,
     /// Confiance.
@@ -867,6 +871,23 @@ impl Correspondance {
         for e in &c.remunerations {
             verifier(e, "S21.G00.51.011")?;
         }
+        ensure!(
+            c.remunerations.iter().filter(|e| e.porte_activite).count() == 1
+                && c.remunerations
+                    .iter()
+                    .filter(|e| e.porte_activite)
+                    .all(|e| e.condition.is_none())
+                && c.nets
+                    .iter()
+                    .chain(&c.bases)
+                    .chain(&c.composants)
+                    .chain(&c.individuelles)
+                    .chain(&c.agregees)
+                    .all(|e| !e.porte_activite),
+            TableSnafu {
+                motif: "exactement une rémunération sans condition porte l'activité".to_owned()
+            }
+        );
         for e in &c.nets {
             verifier(e, "S21.G00.58.003")?;
         }

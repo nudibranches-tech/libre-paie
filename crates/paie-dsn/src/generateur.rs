@@ -795,33 +795,56 @@ impl Generation<'_> {
             },
         };
 
-        // Rémunérations (S21.G00.51) et activité (S21.G00.53).
+        // Rémunérations (S21.G00.51) et activité (S21.G00.53). L'activité d'un contrat en heures
+        // va sous la rémunération que la table désigne (`porte_activite`), choisie par son entrée
+        // et jamais par son rang.
+        let activite = if temps == "heures" {
+            let mesure = s.heures_remunerees.clone().ok_or_else(|| {
+                refus("heures rémunérées absentes (contrat en heures)".to_owned())
+            })?;
+            Some(Activite {
+                type_activite: "01".to_owned(),
+                mesure,
+            })
+        } else {
+            if s.heures_remunerees.is_some() {
+                return Err(refus(
+                    "heures rémunérées fournies pour un contrat qui n'est pas en heures".to_owned(),
+                ));
+            }
+            None
+        };
+        let mut activite_placee = activite.is_none();
         let mut remunerations = Vec::new();
         for e in &self.table.remunerations {
             if !applicable(e, p)? {
                 continue;
             }
             noter_statut(&mut self.avertissements, e.statut, "rémunération", &e.code);
+            let activites = match (&activite, e.porte_activite) {
+                (Some(a), true) => {
+                    activite_placee = true;
+                    vec![a.clone()]
+                }
+                _ => Vec::new(),
+            };
             remunerations.push(Remuneration {
                 debut,
                 fin,
                 contrat: c.numero.clone(),
                 type_remuneration: e.code.clone(),
                 montant: self.table.evaluer(b, &e.montant)?,
-                activites: Vec::new(),
+                activites,
             });
         }
-        let mut remunerations = UnOuPlus::depuis(remunerations)
+        if !activite_placee {
+            return Err(refus(
+                "aucune rémunération déclarée ne peut porter l'activité (contrat en heures)"
+                    .to_owned(),
+            ));
+        }
+        let remunerations = UnOuPlus::depuis(remunerations)
             .ok_or_else(|| refus("aucune rémunération déclarable".to_owned()))?;
-        if temps == "heures" {
-            let mesure = s.heures_remunerees.clone().ok_or_else(|| {
-                refus("heures rémunérées absentes (contrat en heures)".to_owned())
-            })?;
-            remunerations.premier.activites.push(Activite {
-                type_activite: "01".to_owned(),
-                mesure,
-            });
-        }
 
         // Éléments nets (S21.G00.58).
         let mut elements_nets = Vec::new();

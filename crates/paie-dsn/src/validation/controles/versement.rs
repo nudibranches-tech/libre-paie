@@ -910,14 +910,14 @@ fn pepa_versement_origine(ctx: &Contexte<'_>) -> Vec<usize> {
         .collect()
 }
 
-/// Une activité d'unité autre que 40 n'accompagne qu'une rémunération de type 002.
+/// Une activité d'unité autre que 40 n'accompagne qu'une rémunération de type 002. Une unité
+/// absente n'est pas l'unité 40 : l'activité sans unité relève aussi du type 002 (définition du
+/// bloc S21.G00.53). Lecture plus stricte que DSN-Val, qui ne lève rien sans unité.
 fn activite_unite_hors_40(ctx: &Contexte<'_>) -> Vec<usize> {
     activites(ctx)
         .into_iter()
-        .filter(|(_, r, a)| {
-            a.valeur("003").is_some_and(|u| u != "40") && r.valeur("011") != Some("002")
-        })
-        .map(|(_, _, a)| ligne_de(a, "003"))
+        .filter(|(_, r, a)| a.valeur("003") != Some("40") && r.valeur("011") != Some("002"))
+        .map(|(_, _, a)| ligne_de(a, "001"))
         .collect()
 }
 

@@ -315,6 +315,16 @@ negatif = [
 ]
 
 [[cas]]
+controle = "S21.G00.53.001/CCH-11"
+note = "activité sans unité de mesure : rémunération de type 002 seulement (une unité absente n'est pas l'unité 40)"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 2, lignes = ["S21.G00.53.001,'01'", "S21.G00.53.002,'151.67'"] },
+]
+negatif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 1, lignes = ["S21.G00.53.001,'01'", "S21.G00.53.002,'151.67'"] },
+]
+
+[[cas]]
 controle = "S21.G00.53.001/CCH-12"
 note = "unité 40 : rémunération de type 001 seulement"
 positif = [

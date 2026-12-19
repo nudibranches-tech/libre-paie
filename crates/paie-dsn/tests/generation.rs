@@ -267,6 +267,86 @@ fn dsn_generation_bulletin_incoherent_refuse() {
     ));
 }
 
+/// Types des rémunérations (S21.G00.51.011) qui portent un bloc activité (S21.G00.53), dans
+/// l'ordre du fichier.
+fn parents_des_activites(octets: &[u8]) -> Vec<String> {
+    let mut type_remuneration = String::new();
+    let mut parents = Vec::new();
+    for l in paie_dsn::physique::lire(octets).unwrap() {
+        if l.rubrique == "S21.G00.51.011" {
+            type_remuneration.clone_from(&l.valeur);
+        }
+        if l.rubrique == "S21.G00.53.001" {
+            parents.push(type_remuneration.clone());
+        }
+    }
+    parents
+}
+
+/// L'activité d'un contrat en heures se rattache à la rémunération de type 002 (cahier
+/// CT2027.1.3, consulté le 2026-12-19 : définition du bloc S21.G00.53 et S21.G00.53.001/CCH-11 ;
+/// seule l'unité 40 va sous le type 001). Attendu lu dans le cahier, pas dans le code.
+#[test]
+fn dsn_generation_activite_sous_la_remuneration_002() {
+    let r = referentiel();
+    let norme = Norme::p27v01().unwrap();
+    let table = Correspondance::p27v01(&norme).unwrap();
+    for nom in [
+        "02-etam-35h-au-smic",
+        "03-entree-en-cours-de-mois",
+        "04-temps-partiel",
+        "07-conges-dixieme",
+        "08-conges-maintien",
+    ] {
+        let paies = [commun::paie_du_cas(&r, nom)];
+        let dsn = generer(&norme, &table, &entree(&paies), &paies).unwrap();
+        assert_eq!(parents_des_activites(dsn.octets()), ["002"], "{nom}");
+    }
+    // Forfait jours : aucune activité déclarée.
+    let paies = [commun::paie_du_cas(
+        &r,
+        "01-cadre-forfait-jours-au-dessus-du-plafond",
+    )];
+    let dsn = generer(&norme, &table, &entree(&paies), &paies).unwrap();
+    assert!(parents_des_activites(dsn.octets()).is_empty());
+    // La table doit désigner exactement une rémunération porteuse de l'activité.
+    assert!(table_mutee(&norme, "porte_activite = true\n", "").is_err());
+    // Contrat en heures sans heures rémunérées : refus.
+    let paies = [commun::paie_du_cas(&r, "02-etam-35h-au-smic")];
+    let mut e = entree(&paies);
+    e.salaries[0].heures_remunerees = None;
+    assert!(matches!(
+        generer(&norme, &table, &e, &paies),
+        Err(ErreurGeneration::NonDeclarable { .. })
+    ));
+}
+
+/// La rémunération 002 est requise en DSN mensuelle pour tout contrat (S21.G00.51.011/CCH-11,
+/// cahier CT2027.1.3 consulté le 2026-12-19), assujetti ou non à l'assurance chômage.
+#[test]
+fn dsn_generation_remuneration_002_sans_assurance_chomage() {
+    let r = referentiel();
+    let norme = Norme::p27v01().unwrap();
+    let table = Correspondance::p27v01(&norme).unwrap();
+    for nom in [
+        "01-cadre-forfait-jours-au-dessus-du-plafond",
+        "02-etam-35h-au-smic",
+    ] {
+        let paies = [commun::paie_du_cas_modifiee(&r, nom, |x| {
+            x.contrat.assujetti_assurance_chomage = false;
+        })];
+        let dsn = generer(&norme, &table, &entree(&paies), &paies)
+            .unwrap_or_else(|err| panic!("{nom} : {err}"));
+        let types: Vec<String> = paie_dsn::physique::lire(dsn.octets())
+            .unwrap()
+            .into_iter()
+            .filter(|l| l.rubrique == "S21.G00.51.011")
+            .map(|l| l.valeur)
+            .collect();
+        assert!(types.iter().any(|t| t == "002"), "{nom} : {types:?}");
+    }
+}
+
 /// Deux dossiers générés en parallèle ne partagent rien : chaque fichier est identique à sa
 /// génération seule. Contrôle positif : les deux fichiers diffèrent bien (SIREN différent).
 #[test]

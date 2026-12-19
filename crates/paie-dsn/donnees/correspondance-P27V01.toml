@@ -251,11 +251,11 @@ note = "rémunération brute non plafonnée"
 [[remuneration]]
 type = "002"
 montant = ["brut"]
-condition = "assujetti_assurance_chomage"
+porte_activite = true
 statut = "non_validee"
 confiance = "infere"
 sources = ["S1"]
-note = "salaire brut servant au calcul des droits d'assurance chômage : le brut, non plafonné (à confirmer)"
+note = "salaire brut servant au calcul des droits d'assurance chômage : le brut, non plafonné (à confirmer, y compris pour un salarié non assujetti). Requise en mensuelle pour tout contrat (S21.G00.51.011/CCH-11), donc émise sans condition. Porte le bloc activité S21.G00.53 (définition du bloc 53 ; S21.G00.53.001/CCH-11)"
 
 [[remuneration]]
 type = "003"
