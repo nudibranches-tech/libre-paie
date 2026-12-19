@@ -22,6 +22,13 @@ test:
 deny:
     cargo deny check
 
+# Tests PostgreSQL de paie-stockage (`tenant_*`, `sec_*`) contre un conteneur PostgreSQL jetable,
+# connectés avec les rôles réels. Exige un moteur de conteneurs (docker, ou podman avec
+# LP_TEST_PG_MOTEUR=podman) ; sans lui, la recette ÉCHOUE. Hors de `ci` : la CI la lance dans une
+# étape à part, hors du bac à sable sans réseau.
+test-pg *ARGS:
+    scripts/test-pg.sh {{ARGS}}
+
 # Aucun taux, plafond, seuil ou barème en dur dans crates/*/src hors tests.
 # Teste d'abord le contrôle lui-même (fixture positive refusée, négative acceptée).
 taux-en-dur:
