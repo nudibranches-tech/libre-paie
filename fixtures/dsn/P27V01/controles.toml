@@ -1,0 +1,4162 @@
+# Contrôles du cahier DSN P27V01 applicables au périmètre libre-paie : identifiants et classement uniquement, texte du cahier non recopié
+# Référence : cahier technique NEODeS CT2027.1.3 du 06/11/2026, §4 « Contrôles » ; tableur datatypes révision 20261203 (sha256 c3a25368ecfec05295c64501d15d7797c0f8b8f8d324bfd390be124e12d5ab2a)
+# Capturé le 2026-12-18. Fichier généré par outils/extraire_controles.py ; le classement est une première passe par mots-clés (classement_relu = false).
+#
+# type : CSL syntaxe, CCH cohérence (bloquant), CRE référentiel externe (bloquant), CME existence SIREN/SIRET dans SIRENE (bloquant),
+#        CID inter-déclarations (bloquant), CST contrôle de structure/transport, SIG signalement (NON bloquant, mais à implémenter : cahier §4.4.6).
+# classement :
+#   deterministe     : décidable à partir du seul fichier DSN, sans table ni historique : implémentable dans le validateur natif.
+#   table_externe    : exige une table de référence publiée (communes, PCS-ESE, IDCC, OC…) ou le répertoire SIRENE : implémentable avec une fixture de table datée, sinon non.
+#   historique       : exige les déclarations ou retours antérieurs (CID, CRM, DSN annulée) : hors validateur de fichier.
+#   non_automatisable: renvoie à un paragraphe éditorial ou à une règle non formalisée : à lire et trancher à la main.
+# priorite : p1 = s'applique au socle DSN mensuelle Syntec ; p2 = cas hors socle (autres natures de déclaration, régimes spéciaux).
+
+[[controle]]
+id = "S10.G00.00.007/CCH-11"
+rubrique = "S10.G00.00.007"
+bloc = "S10.G00.00"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S10.G00.00.008/CCH-11"
+rubrique = "S10.G00.00.008"
+bloc = "S10.G00.00"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S10.G00.01.001/CSL-11"
+rubrique = "S10.G00.01.001"
+bloc = "S10.G00.01"
+type = "CSL"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S10.G00.01.002/CCH-11"
+rubrique = "S10.G00.01.002"
+bloc = "S10.G00.01"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S10.G00.01.002/CRE-11"
+rubrique = "S10.G00.01.002"
+bloc = "S10.G00.01"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S10.G00.01.005/CCH-12"
+rubrique = "S10.G00.01.005"
+bloc = "S10.G00.01"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S10.G00.01.005/CRE-11"
+rubrique = "S10.G00.01.005"
+bloc = "S10.G00.01"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S10.G00.01.006/CCH-11"
+rubrique = "S10.G00.01.006"
+bloc = "S10.G00.01"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S10.G00.01.007/CRE-11"
+rubrique = "S10.G00.01.007"
+bloc = "S10.G00.01"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S20.G00.05.001/CCH-11"
+rubrique = "S20.G00.05.001"
+bloc = "S20.G00.05"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S20.G00.05.001/CCH-12"
+rubrique = "S20.G00.05.001"
+bloc = "S20.G00.05"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S20.G00.05.001/CCH-13"
+rubrique = "S20.G00.05.001"
+bloc = "S20.G00.05"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S20.G00.05.001/CST-11"
+rubrique = "S20.G00.05.001"
+bloc = "S20.G00.05"
+type = "CST"
+bloquant = true
+classement = "non_automatisable"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S20.G00.05.002/CCH-11"
+rubrique = "S20.G00.05.002"
+bloc = "S20.G00.05"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S20.G00.05.002/CCH-13"
+rubrique = "S20.G00.05.002"
+bloc = "S20.G00.05"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S20.G00.05.002/CCH-14"
+rubrique = "S20.G00.05.002"
+bloc = "S20.G00.05"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S20.G00.05.002/CCH-15"
+rubrique = "S20.G00.05.002"
+bloc = "S20.G00.05"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S20.G00.05.002/CCH-16"
+rubrique = "S20.G00.05.002"
+bloc = "S20.G00.05"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S20.G00.05.003/CCH-11"
+rubrique = "S20.G00.05.003"
+bloc = "S20.G00.05"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S20.G00.05.006/CCH-12"
+rubrique = "S20.G00.05.006"
+bloc = "S20.G00.05"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S20.G00.05.006/CID-11"
+rubrique = "S20.G00.05.006"
+bloc = "S20.G00.05"
+type = "CID"
+bloquant = true
+classement = "historique"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S20.G00.05.008/CCH-11"
+rubrique = "S20.G00.05.008"
+bloc = "S20.G00.05"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S20.G00.05.008/CCH-12"
+rubrique = "S20.G00.05.008"
+bloc = "S20.G00.05"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S20.G00.05.009/CCH-11"
+rubrique = "S20.G00.05.009"
+bloc = "S20.G00.05"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S20.G00.05.010/SIG-11"
+rubrique = "S20.G00.05.010"
+bloc = "S20.G00.05"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S20.G00.05.011/CCH-11"
+rubrique = "S20.G00.05.011"
+bloc = "S20.G00.05"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S20.G00.05.011/CCH-12"
+rubrique = "S20.G00.05.011"
+bloc = "S20.G00.05"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S20.G00.05.011/CCH-13"
+rubrique = "S20.G00.05.011"
+bloc = "S20.G00.05"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S20.G00.05.011/CCH-14"
+rubrique = "S20.G00.05.011"
+bloc = "S20.G00.05"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S20.G00.05.012/CCH-11"
+rubrique = "S20.G00.05.012"
+bloc = "S20.G00.05"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S20.G00.05.012/CSL-12"
+rubrique = "S20.G00.05.012"
+bloc = "S20.G00.05"
+type = "CSL"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.06.001/CME-11"
+rubrique = "S21.G00.06.001"
+bloc = "S21.G00.06"
+type = "CME"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.06.001/CSL-11"
+rubrique = "S21.G00.06.001"
+bloc = "S21.G00.06"
+type = "CSL"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.06.002/CSL-11"
+rubrique = "S21.G00.06.002"
+bloc = "S21.G00.06"
+type = "CSL"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.06.005/CCH-11"
+rubrique = "S21.G00.06.005"
+bloc = "S21.G00.06"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.06.005/CRE-11"
+rubrique = "S21.G00.06.005"
+bloc = "S21.G00.06"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.06.006/CCH-11"
+rubrique = "S21.G00.06.006"
+bloc = "S21.G00.06"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.06.010/CRE-11"
+rubrique = "S21.G00.06.010"
+bloc = "S21.G00.06"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.06.012/SIG-11"
+rubrique = "S21.G00.06.012"
+bloc = "S21.G00.06"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.06.015/CRE-11"
+rubrique = "S21.G00.06.015"
+bloc = "S21.G00.06"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.11.001/CME-11"
+rubrique = "S21.G00.11.001"
+bloc = "S21.G00.11"
+type = "CME"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.11.001/CSL-12"
+rubrique = "S21.G00.11.001"
+bloc = "S21.G00.11"
+type = "CSL"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.11.004/CCH-11"
+rubrique = "S21.G00.11.004"
+bloc = "S21.G00.11"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.11.004/CRE-11"
+rubrique = "S21.G00.11.004"
+bloc = "S21.G00.11"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.11.005/CCH-11"
+rubrique = "S21.G00.11.005"
+bloc = "S21.G00.11"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.11.015/CRE-11"
+rubrique = "S21.G00.11.015"
+bloc = "S21.G00.11"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.11.017/CCH-11"
+rubrique = "S21.G00.11.017"
+bloc = "S21.G00.11"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.11.019/SIG-11"
+rubrique = "S21.G00.11.019"
+bloc = "S21.G00.11"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.11.022/CRE-11"
+rubrique = "S21.G00.11.022"
+bloc = "S21.G00.11"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.11.023/CRE-11"
+rubrique = "S21.G00.11.023"
+bloc = "S21.G00.11"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.11.024/CCH-11"
+rubrique = "S21.G00.11.024"
+bloc = "S21.G00.11"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.15.001/CCH-11"
+rubrique = "S21.G00.15.001"
+bloc = "S21.G00.15"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.15.001/CCH-13"
+rubrique = "S21.G00.15.001"
+bloc = "S21.G00.15"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.15.001/CCH-14"
+rubrique = "S21.G00.15.001"
+bloc = "S21.G00.15"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.15.002/CRE-11"
+rubrique = "S21.G00.15.002"
+bloc = "S21.G00.15"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.15.003/CCH-11"
+rubrique = "S21.G00.15.003"
+bloc = "S21.G00.15"
+type = "CCH"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.15.003/CCH-12"
+rubrique = "S21.G00.15.003"
+bloc = "S21.G00.15"
+type = "CCH"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.15.003/CCH-13"
+rubrique = "S21.G00.15.003"
+bloc = "S21.G00.15"
+type = "CCH"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.15.003/CCH-14"
+rubrique = "S21.G00.15.003"
+bloc = "S21.G00.15"
+type = "CCH"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.15.005/CCH-11"
+rubrique = "S21.G00.15.005"
+bloc = "S21.G00.15"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.001/CCH-12"
+rubrique = "S21.G00.20.001"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.001/CCH-13"
+rubrique = "S21.G00.20.001"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.001/CRE-11"
+rubrique = "S21.G00.20.001"
+bloc = "S21.G00.20"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.002/CCH-11"
+rubrique = "S21.G00.20.002"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.002/CCH-12"
+rubrique = "S21.G00.20.002"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.003/CCH-12"
+rubrique = "S21.G00.20.003"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.004/CCH-12"
+rubrique = "S21.G00.20.004"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.004/CCH-13"
+rubrique = "S21.G00.20.004"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.004/CSL-11"
+rubrique = "S21.G00.20.004"
+bloc = "S21.G00.20"
+type = "CSL"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.004/CSL-13"
+rubrique = "S21.G00.20.004"
+bloc = "S21.G00.20"
+type = "CSL"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.005/CCH-12"
+rubrique = "S21.G00.20.005"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.005/CCH-13"
+rubrique = "S21.G00.20.005"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.006/CCH-11"
+rubrique = "S21.G00.20.006"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.006/CCH-12"
+rubrique = "S21.G00.20.006"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.007/CCH-11"
+rubrique = "S21.G00.20.007"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.007/CCH-12"
+rubrique = "S21.G00.20.007"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.007/CCH-13"
+rubrique = "S21.G00.20.007"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.008/CCH-11"
+rubrique = "S21.G00.20.008"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.008/CCH-12"
+rubrique = "S21.G00.20.008"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.008/CCH-13"
+rubrique = "S21.G00.20.008"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.008/CCH-14"
+rubrique = "S21.G00.20.008"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.008/CCH-15"
+rubrique = "S21.G00.20.008"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.010/CCH-12"
+rubrique = "S21.G00.20.010"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.010/CCH-14"
+rubrique = "S21.G00.20.010"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.010/SIG-13"
+rubrique = "S21.G00.20.010"
+bloc = "S21.G00.20"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.010/SIG-14"
+rubrique = "S21.G00.20.010"
+bloc = "S21.G00.20"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.012/CCH-11"
+rubrique = "S21.G00.20.012"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.012/CCH-12"
+rubrique = "S21.G00.20.012"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.012/CCH-13"
+rubrique = "S21.G00.20.012"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.012/CCH-14"
+rubrique = "S21.G00.20.012"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.013/CCH-11"
+rubrique = "S21.G00.20.013"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.20.014/CCH-11"
+rubrique = "S21.G00.20.014"
+bloc = "S21.G00.20"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.22.001/CRE-11"
+rubrique = "S21.G00.22.001"
+bloc = "S21.G00.22"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.22.002/CCH-13"
+rubrique = "S21.G00.22.002"
+bloc = "S21.G00.22"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.22.003/CCH-11"
+rubrique = "S21.G00.22.003"
+bloc = "S21.G00.22"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.22.004/CCH-11"
+rubrique = "S21.G00.22.004"
+bloc = "S21.G00.22"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.22.004/CCH-12"
+rubrique = "S21.G00.22.004"
+bloc = "S21.G00.22"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.22.005/CCH-11"
+rubrique = "S21.G00.22.005"
+bloc = "S21.G00.22"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.22.006/CCH-11"
+rubrique = "S21.G00.22.006"
+bloc = "S21.G00.22"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.23.006/CCH-11"
+rubrique = "S21.G00.23.006"
+bloc = "S21.G00.23"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.23.006/CRE-11"
+rubrique = "S21.G00.23.006"
+bloc = "S21.G00.23"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.23.007/CCH-11"
+rubrique = "S21.G00.23.007"
+bloc = "S21.G00.23"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.30.001/CCH-11"
+rubrique = "S21.G00.30.001"
+bloc = "S21.G00.30"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.30.001/CCH-13"
+rubrique = "S21.G00.30.001"
+bloc = "S21.G00.30"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.30.001/CCH-14"
+rubrique = "S21.G00.30.001"
+bloc = "S21.G00.30"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.30.001/CCH-15"
+rubrique = "S21.G00.30.001"
+bloc = "S21.G00.30"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.30.001/CCH-16"
+rubrique = "S21.G00.30.001"
+bloc = "S21.G00.30"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.30.006/CCH-11"
+rubrique = "S21.G00.30.006"
+bloc = "S21.G00.30"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.30.006/CCH-12"
+rubrique = "S21.G00.30.006"
+bloc = "S21.G00.30"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.30.006/CSL-11"
+rubrique = "S21.G00.30.006"
+bloc = "S21.G00.30"
+type = "CSL"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.30.007/CCH-11"
+rubrique = "S21.G00.30.007"
+bloc = "S21.G00.30"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.30.007/CSL-11"
+rubrique = "S21.G00.30.007"
+bloc = "S21.G00.30"
+type = "CSL"
+bloquant = true
+classement = "non_automatisable"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.30.009/CCH-12"
+rubrique = "S21.G00.30.009"
+bloc = "S21.G00.30"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.30.009/CRE-11"
+rubrique = "S21.G00.30.009"
+bloc = "S21.G00.30"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.30.010/CCH-11"
+rubrique = "S21.G00.30.010"
+bloc = "S21.G00.30"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.30.011/CRE-11"
+rubrique = "S21.G00.30.011"
+bloc = "S21.G00.30"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.30.014/CCH-11"
+rubrique = "S21.G00.30.014"
+bloc = "S21.G00.30"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.30.015/CRE-11"
+rubrique = "S21.G00.30.015"
+bloc = "S21.G00.30"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.30.018/CSL-11"
+rubrique = "S21.G00.30.018"
+bloc = "S21.G00.30"
+type = "CSL"
+bloquant = true
+classement = "non_automatisable"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.30.020/CCH-12"
+rubrique = "S21.G00.30.020"
+bloc = "S21.G00.30"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.30.020/CCH-13"
+rubrique = "S21.G00.30.020"
+bloc = "S21.G00.30"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.30.020/CCH-15"
+rubrique = "S21.G00.30.020"
+bloc = "S21.G00.30"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.30.020/CCH-14"
+rubrique = "S21.G00.30.020"
+bloc = "S21.G00.30"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.30.020/CSL-11"
+rubrique = "S21.G00.30.020"
+bloc = "S21.G00.30"
+type = "CSL"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.30.020/CSL-12"
+rubrique = "S21.G00.30.020"
+bloc = "S21.G00.30"
+type = "CSL"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.30.025/CCH-11"
+rubrique = "S21.G00.30.025"
+bloc = "S21.G00.30"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.30.029/CCH-11"
+rubrique = "S21.G00.30.029"
+bloc = "S21.G00.30"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.001/CCH-13"
+rubrique = "S21.G00.40.001"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.001/CCH-15"
+rubrique = "S21.G00.40.001"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.001/SIG-14"
+rubrique = "S21.G00.40.001"
+bloc = "S21.G00.40"
+type = "SIG"
+bloquant = false
+classement = "non_automatisable"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.003/CCH-11"
+rubrique = "S21.G00.40.003"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.003/CCH-16"
+rubrique = "S21.G00.40.003"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.003/CCH-17"
+rubrique = "S21.G00.40.003"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.003/SIG-12"
+rubrique = "S21.G00.40.003"
+bloc = "S21.G00.40"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.003/SIG-15"
+rubrique = "S21.G00.40.003"
+bloc = "S21.G00.40"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.004/CCH-11"
+rubrique = "S21.G00.40.004"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.004/CCH-12"
+rubrique = "S21.G00.40.004"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.004/CCH-13"
+rubrique = "S21.G00.40.004"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.004/CCH-14"
+rubrique = "S21.G00.40.004"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.004/CCH-15"
+rubrique = "S21.G00.40.004"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "table_externe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.004/CRE-11"
+rubrique = "S21.G00.40.004"
+bloc = "S21.G00.40"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.004/SIG-16"
+rubrique = "S21.G00.40.004"
+bloc = "S21.G00.40"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.005/CCH-19"
+rubrique = "S21.G00.40.005"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.005/CCH-21"
+rubrique = "S21.G00.40.005"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "table_externe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.005/CRE-11"
+rubrique = "S21.G00.40.005"
+bloc = "S21.G00.40"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.006/CSL-11"
+rubrique = "S21.G00.40.006"
+bloc = "S21.G00.40"
+type = "CSL"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.007/CCH-11"
+rubrique = "S21.G00.40.007"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.008/CCH-11"
+rubrique = "S21.G00.40.008"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.008/CCH-12"
+rubrique = "S21.G00.40.008"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.008/CCH-13"
+rubrique = "S21.G00.40.008"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.008/CCH-14"
+rubrique = "S21.G00.40.008"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.008/CCH-15"
+rubrique = "S21.G00.40.008"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.008/CCH-16"
+rubrique = "S21.G00.40.008"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.008/CCH-17"
+rubrique = "S21.G00.40.008"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.008/CCH-18"
+rubrique = "S21.G00.40.008"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.009/CCH-12"
+rubrique = "S21.G00.40.009"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.009/CCH-13"
+rubrique = "S21.G00.40.009"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.009/CCH-15"
+rubrique = "S21.G00.40.009"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.009/CSL-11"
+rubrique = "S21.G00.40.009"
+bloc = "S21.G00.40"
+type = "CSL"
+bloquant = true
+classement = "non_automatisable"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.010/CCH-11"
+rubrique = "S21.G00.40.010"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.010/CCH-12"
+rubrique = "S21.G00.40.010"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.011/CCH-11"
+rubrique = "S21.G00.40.011"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.011/CCH-12"
+rubrique = "S21.G00.40.011"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.011/CCH-13"
+rubrique = "S21.G00.40.011"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.011/CCH-15"
+rubrique = "S21.G00.40.011"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.011/CCH-16"
+rubrique = "S21.G00.40.011"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.011/SIG-14"
+rubrique = "S21.G00.40.011"
+bloc = "S21.G00.40"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.012/CCH-11"
+rubrique = "S21.G00.40.012"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.014/CCH-11"
+rubrique = "S21.G00.40.014"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.014/CCH-12"
+rubrique = "S21.G00.40.014"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.017/CRE-11"
+rubrique = "S21.G00.40.017"
+bloc = "S21.G00.40"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.018/CCH-14"
+rubrique = "S21.G00.40.018"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.019/CCH-11"
+rubrique = "S21.G00.40.019"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.019/CCH-12"
+rubrique = "S21.G00.40.019"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.020/CCH-12"
+rubrique = "S21.G00.40.020"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.020/CCH-13"
+rubrique = "S21.G00.40.020"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.020/CCH-14"
+rubrique = "S21.G00.40.020"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.020/CCH-15"
+rubrique = "S21.G00.40.020"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.020/CCH-16"
+rubrique = "S21.G00.40.020"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.020/CCH-17"
+rubrique = "S21.G00.40.020"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.021/CCH-12"
+rubrique = "S21.G00.40.021"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.021/CCH-13"
+rubrique = "S21.G00.40.021"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.021/SIG-11"
+rubrique = "S21.G00.40.021"
+bloc = "S21.G00.40"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.022/CCH-11"
+rubrique = "S21.G00.40.022"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.022/CRE-11"
+rubrique = "S21.G00.40.022"
+bloc = "S21.G00.40"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.026/CCH-11"
+rubrique = "S21.G00.40.026"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.027/CCH-11"
+rubrique = "S21.G00.40.027"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.027/CCH-12"
+rubrique = "S21.G00.40.027"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.029/CCH-11"
+rubrique = "S21.G00.40.029"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.029/SIG-12"
+rubrique = "S21.G00.40.029"
+bloc = "S21.G00.40"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.030/CCH-11"
+rubrique = "S21.G00.40.030"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.030/SIG-12"
+rubrique = "S21.G00.40.030"
+bloc = "S21.G00.40"
+type = "SIG"
+bloquant = false
+classement = "non_automatisable"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.031/CCH-11"
+rubrique = "S21.G00.40.031"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.031/SIG-13"
+rubrique = "S21.G00.40.031"
+bloc = "S21.G00.40"
+type = "SIG"
+bloquant = false
+classement = "non_automatisable"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.032/CCH-11"
+rubrique = "S21.G00.40.032"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.033/CCH-11"
+rubrique = "S21.G00.40.033"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.033/CCH-12"
+rubrique = "S21.G00.40.033"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.039/CCH-11"
+rubrique = "S21.G00.40.039"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.040/CCH-11"
+rubrique = "S21.G00.40.040"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.040/CCH-12"
+rubrique = "S21.G00.40.040"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.040/CCH-15"
+rubrique = "S21.G00.40.040"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.040/CRE-11"
+rubrique = "S21.G00.40.040"
+bloc = "S21.G00.40"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.041/CCH-11"
+rubrique = "S21.G00.40.041"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.042/CCH-11"
+rubrique = "S21.G00.40.042"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.043/SIG-11"
+rubrique = "S21.G00.40.043"
+bloc = "S21.G00.40"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.046/CCH-11"
+rubrique = "S21.G00.40.046"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.046/CCH-12"
+rubrique = "S21.G00.40.046"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.046/CCH-13"
+rubrique = "S21.G00.40.046"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.050/CCH-11"
+rubrique = "S21.G00.40.050"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.052/CCH-11"
+rubrique = "S21.G00.40.052"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.052/CRE-11"
+rubrique = "S21.G00.40.052"
+bloc = "S21.G00.40"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.053/CCH-11"
+rubrique = "S21.G00.40.053"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.054/CCH-11"
+rubrique = "S21.G00.40.054"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.057/CCH-11"
+rubrique = "S21.G00.40.057"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.057/CCH-12"
+rubrique = "S21.G00.40.057"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.058/CCH-11"
+rubrique = "S21.G00.40.058"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.059/CCH-11"
+rubrique = "S21.G00.40.059"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.060/CCH-11"
+rubrique = "S21.G00.40.060"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.060/CCH-12"
+rubrique = "S21.G00.40.060"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.061/CCH-11"
+rubrique = "S21.G00.40.061"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.061/CCH-12"
+rubrique = "S21.G00.40.061"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.062/CCH-11"
+rubrique = "S21.G00.40.062"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.063/CCH-11"
+rubrique = "S21.G00.40.063"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.063/CCH-12"
+rubrique = "S21.G00.40.063"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.064/CCH-11"
+rubrique = "S21.G00.40.064"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.064/CCH-12"
+rubrique = "S21.G00.40.064"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.065/CCH-11"
+rubrique = "S21.G00.40.065"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.065/CCH-12"
+rubrique = "S21.G00.40.065"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.066/CCH-11"
+rubrique = "S21.G00.40.066"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.069/CCH-11"
+rubrique = "S21.G00.40.069"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.071/CCH-11"
+rubrique = "S21.G00.40.071"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.074/CCH-11"
+rubrique = "S21.G00.40.074"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.075/CCH-11"
+rubrique = "S21.G00.40.075"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.076/CCH-11"
+rubrique = "S21.G00.40.076"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.078/CCH-11"
+rubrique = "S21.G00.40.078"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.078/CCH-12"
+rubrique = "S21.G00.40.078"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.079/CCH-11"
+rubrique = "S21.G00.40.079"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.080/CCH-11"
+rubrique = "S21.G00.40.080"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.080/CCH-12"
+rubrique = "S21.G00.40.080"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.081/CCH-11"
+rubrique = "S21.G00.40.081"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.082/CCH-11"
+rubrique = "S21.G00.40.082"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.40.082/CCH-12"
+rubrique = "S21.G00.40.082"
+bloc = "S21.G00.40"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.50.001/CCH-13"
+rubrique = "S21.G00.50.001"
+bloc = "S21.G00.50"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.50.001/CCH-14"
+rubrique = "S21.G00.50.001"
+bloc = "S21.G00.50"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.50.001/CCH-15"
+rubrique = "S21.G00.50.001"
+bloc = "S21.G00.50"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.50.001/CCH-16"
+rubrique = "S21.G00.50.001"
+bloc = "S21.G00.50"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.50.003/CCH-11"
+rubrique = "S21.G00.50.003"
+bloc = "S21.G00.50"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.50.003/CCH-12"
+rubrique = "S21.G00.50.003"
+bloc = "S21.G00.50"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.50.007/CCH-11"
+rubrique = "S21.G00.50.007"
+bloc = "S21.G00.50"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.50.008/CCH-11"
+rubrique = "S21.G00.50.008"
+bloc = "S21.G00.50"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.50.009/CCH-11"
+rubrique = "S21.G00.50.009"
+bloc = "S21.G00.50"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.51.001/CCH-11"
+rubrique = "S21.G00.51.001"
+bloc = "S21.G00.51"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.51.002/CCH-11"
+rubrique = "S21.G00.51.002"
+bloc = "S21.G00.51"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.51.002/CCH-13"
+rubrique = "S21.G00.51.002"
+bloc = "S21.G00.51"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.51.002/SIG-14"
+rubrique = "S21.G00.51.002"
+bloc = "S21.G00.51"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.51.010/CCH-11"
+rubrique = "S21.G00.51.010"
+bloc = "S21.G00.51"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.51.010/CCH-12"
+rubrique = "S21.G00.51.010"
+bloc = "S21.G00.51"
+type = "CCH"
+bloquant = true
+classement = "historique"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.51.010/CSL-11"
+rubrique = "S21.G00.51.010"
+bloc = "S21.G00.51"
+type = "CSL"
+bloquant = true
+classement = "non_automatisable"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.51.011/CCH-11"
+rubrique = "S21.G00.51.011"
+bloc = "S21.G00.51"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.51.011/CCH-12"
+rubrique = "S21.G00.51.011"
+bloc = "S21.G00.51"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.51.011/CCH-13"
+rubrique = "S21.G00.51.011"
+bloc = "S21.G00.51"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.51.011/CCH-15"
+rubrique = "S21.G00.51.011"
+bloc = "S21.G00.51"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.51.011/CCH-16"
+rubrique = "S21.G00.51.011"
+bloc = "S21.G00.51"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.51.012/CCH-12"
+rubrique = "S21.G00.51.012"
+bloc = "S21.G00.51"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.51.012/SIG-11"
+rubrique = "S21.G00.51.012"
+bloc = "S21.G00.51"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.51.012/SIG-13"
+rubrique = "S21.G00.51.012"
+bloc = "S21.G00.51"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.51.013/SIG-11"
+rubrique = "S21.G00.51.013"
+bloc = "S21.G00.51"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.51.014/CCH-11"
+rubrique = "S21.G00.51.014"
+bloc = "S21.G00.51"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.52.001/CCH-11"
+rubrique = "S21.G00.52.001"
+bloc = "S21.G00.52"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.52.001/CCH-20"
+rubrique = "S21.G00.52.001"
+bloc = "S21.G00.52"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.52.001/CCH-21"
+rubrique = "S21.G00.52.001"
+bloc = "S21.G00.52"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.52.001/CCH-22"
+rubrique = "S21.G00.52.001"
+bloc = "S21.G00.52"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.52.001/CCH-23"
+rubrique = "S21.G00.52.001"
+bloc = "S21.G00.52"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.52.001/CCH-24"
+rubrique = "S21.G00.52.001"
+bloc = "S21.G00.52"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.52.001/CCH-27"
+rubrique = "S21.G00.52.001"
+bloc = "S21.G00.52"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.52.001/CCH-29"
+rubrique = "S21.G00.52.001"
+bloc = "S21.G00.52"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.52.001/CCH-31"
+rubrique = "S21.G00.52.001"
+bloc = "S21.G00.52"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.52.001/CCH-32"
+rubrique = "S21.G00.52.001"
+bloc = "S21.G00.52"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.52.001/CCH-33"
+rubrique = "S21.G00.52.001"
+bloc = "S21.G00.52"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.52.001/CCH-34"
+rubrique = "S21.G00.52.001"
+bloc = "S21.G00.52"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.52.003/CCH-12"
+rubrique = "S21.G00.52.003"
+bloc = "S21.G00.52"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.52.004/CCH-11"
+rubrique = "S21.G00.52.004"
+bloc = "S21.G00.52"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.52.004/CCH-13"
+rubrique = "S21.G00.52.004"
+bloc = "S21.G00.52"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.52.004/CCH-14"
+rubrique = "S21.G00.52.004"
+bloc = "S21.G00.52"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.52.006/CCH-11"
+rubrique = "S21.G00.52.006"
+bloc = "S21.G00.52"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.52.006/CCH-12"
+rubrique = "S21.G00.52.006"
+bloc = "S21.G00.52"
+type = "CCH"
+bloquant = true
+classement = "historique"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.52.006/CSL-11"
+rubrique = "S21.G00.52.006"
+bloc = "S21.G00.52"
+type = "CSL"
+bloquant = true
+classement = "non_automatisable"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.52.007/CCH-13"
+rubrique = "S21.G00.52.007"
+bloc = "S21.G00.52"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.52.007/SIG-11"
+rubrique = "S21.G00.52.007"
+bloc = "S21.G00.52"
+type = "SIG"
+bloquant = false
+classement = "non_automatisable"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.52.007/SIG-12"
+rubrique = "S21.G00.52.007"
+bloc = "S21.G00.52"
+type = "SIG"
+bloquant = false
+classement = "non_automatisable"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.53.001/CCH-11"
+rubrique = "S21.G00.53.001"
+bloc = "S21.G00.53"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.53.001/CCH-12"
+rubrique = "S21.G00.53.001"
+bloc = "S21.G00.53"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.53.002/CCH-11"
+rubrique = "S21.G00.53.002"
+bloc = "S21.G00.53"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.53.002/CCH-12"
+rubrique = "S21.G00.53.002"
+bloc = "S21.G00.53"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.53.003/CCH-12"
+rubrique = "S21.G00.53.003"
+bloc = "S21.G00.53"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.53.003/CCH-13"
+rubrique = "S21.G00.53.003"
+bloc = "S21.G00.53"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.53.003/CCH-14"
+rubrique = "S21.G00.53.003"
+bloc = "S21.G00.53"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.53.003/CCH-15"
+rubrique = "S21.G00.53.003"
+bloc = "S21.G00.53"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.53.003/CCH-16"
+rubrique = "S21.G00.53.003"
+bloc = "S21.G00.53"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.53.003/SIG-11"
+rubrique = "S21.G00.53.003"
+bloc = "S21.G00.53"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.53.003/SIG-13"
+rubrique = "S21.G00.53.003"
+bloc = "S21.G00.53"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.54.004/CCH-11"
+rubrique = "S21.G00.54.004"
+bloc = "S21.G00.54"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.54.004/SIG-12"
+rubrique = "S21.G00.54.004"
+bloc = "S21.G00.54"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.54.005/CCH-11"
+rubrique = "S21.G00.54.005"
+bloc = "S21.G00.54"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.54.005/CCH-12"
+rubrique = "S21.G00.54.005"
+bloc = "S21.G00.54"
+type = "CCH"
+bloquant = true
+classement = "historique"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.54.005/CSL-14"
+rubrique = "S21.G00.54.005"
+bloc = "S21.G00.54"
+type = "CSL"
+bloquant = true
+classement = "non_automatisable"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.55.003/CCH-11"
+rubrique = "S21.G00.55.003"
+bloc = "S21.G00.55"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.55.004/CCH-11"
+rubrique = "S21.G00.55.004"
+bloc = "S21.G00.55"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.55.005/CCH-11"
+rubrique = "S21.G00.55.005"
+bloc = "S21.G00.55"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.58.002/CCH-11"
+rubrique = "S21.G00.58.002"
+bloc = "S21.G00.58"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.58.002/CCH-12"
+rubrique = "S21.G00.58.002"
+bloc = "S21.G00.58"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.58.002/CCH-13"
+rubrique = "S21.G00.58.002"
+bloc = "S21.G00.58"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.58.002/CCH-14"
+rubrique = "S21.G00.58.002"
+bloc = "S21.G00.58"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.60.001/CCH-12"
+rubrique = "S21.G00.60.001"
+bloc = "S21.G00.60"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.60.001/CCH-14"
+rubrique = "S21.G00.60.001"
+bloc = "S21.G00.60"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.60.001/SIG-13"
+rubrique = "S21.G00.60.001"
+bloc = "S21.G00.60"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.60.002/CCH-12"
+rubrique = "S21.G00.60.002"
+bloc = "S21.G00.60"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.60.002/CCH-13"
+rubrique = "S21.G00.60.002"
+bloc = "S21.G00.60"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.60.002/CCH-16"
+rubrique = "S21.G00.60.002"
+bloc = "S21.G00.60"
+type = "CCH"
+bloquant = true
+classement = "non_automatisable"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.60.002/CCH-17"
+rubrique = "S21.G00.60.002"
+bloc = "S21.G00.60"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.60.002/CCH-18"
+rubrique = "S21.G00.60.002"
+bloc = "S21.G00.60"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.60.002/SIG-14"
+rubrique = "S21.G00.60.002"
+bloc = "S21.G00.60"
+type = "SIG"
+bloquant = false
+classement = "non_automatisable"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.60.005/CCH-11"
+rubrique = "S21.G00.60.005"
+bloc = "S21.G00.60"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.60.005/SIG-12"
+rubrique = "S21.G00.60.005"
+bloc = "S21.G00.60"
+type = "SIG"
+bloquant = false
+classement = "non_automatisable"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.60.006/CCH-11"
+rubrique = "S21.G00.60.006"
+bloc = "S21.G00.60"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.60.006/CCH-12"
+rubrique = "S21.G00.60.006"
+bloc = "S21.G00.60"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.60.007/CCH-11"
+rubrique = "S21.G00.60.007"
+bloc = "S21.G00.60"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.60.008/CCH-11"
+rubrique = "S21.G00.60.008"
+bloc = "S21.G00.60"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.60.010/CCH-11"
+rubrique = "S21.G00.60.010"
+bloc = "S21.G00.60"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.60.010/SIG-12"
+rubrique = "S21.G00.60.010"
+bloc = "S21.G00.60"
+type = "SIG"
+bloquant = false
+classement = "non_automatisable"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.60.010/SIG-13"
+rubrique = "S21.G00.60.010"
+bloc = "S21.G00.60"
+type = "SIG"
+bloquant = false
+classement = "non_automatisable"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.60.011/CCH-12"
+rubrique = "S21.G00.60.011"
+bloc = "S21.G00.60"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.60.012/CCH-11"
+rubrique = "S21.G00.60.012"
+bloc = "S21.G00.60"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.60.012/SIG-13"
+rubrique = "S21.G00.60.012"
+bloc = "S21.G00.60"
+type = "SIG"
+bloquant = false
+classement = "non_automatisable"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.60.012/SIG-14"
+rubrique = "S21.G00.60.012"
+bloc = "S21.G00.60"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.65.001/CCH-12"
+rubrique = "S21.G00.65.001"
+bloc = "S21.G00.65"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.65.001/SIG-11"
+rubrique = "S21.G00.65.001"
+bloc = "S21.G00.65"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.65.002/CCH-11"
+rubrique = "S21.G00.65.002"
+bloc = "S21.G00.65"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.65.002/CCH-13"
+rubrique = "S21.G00.65.002"
+bloc = "S21.G00.65"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.65.002/SIG-12"
+rubrique = "S21.G00.65.002"
+bloc = "S21.G00.65"
+type = "SIG"
+bloquant = false
+classement = "non_automatisable"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.65.003/CCH-11"
+rubrique = "S21.G00.65.003"
+bloc = "S21.G00.65"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.65.004/CCH-11"
+rubrique = "S21.G00.65.004"
+bloc = "S21.G00.65"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.65.004/CRE-11"
+rubrique = "S21.G00.65.004"
+bloc = "S21.G00.65"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.70.012/CCH-11"
+rubrique = "S21.G00.70.012"
+bloc = "S21.G00.70"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.70.013/CCH-11"
+rubrique = "S21.G00.70.013"
+bloc = "S21.G00.70"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.70.013/CCH-12"
+rubrique = "S21.G00.70.013"
+bloc = "S21.G00.70"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.70.014/SIG-11"
+rubrique = "S21.G00.70.014"
+bloc = "S21.G00.70"
+type = "SIG"
+bloquant = false
+classement = "non_automatisable"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.70.015/CCH-11"
+rubrique = "S21.G00.70.015"
+bloc = "S21.G00.70"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.70.015/SIG-12"
+rubrique = "S21.G00.70.015"
+bloc = "S21.G00.70"
+type = "SIG"
+bloquant = false
+classement = "non_automatisable"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.70.016/CCH-11"
+rubrique = "S21.G00.70.016"
+bloc = "S21.G00.70"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.71.002/CCH-12"
+rubrique = "S21.G00.71.002"
+bloc = "S21.G00.71"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.71.002/CCH-13"
+rubrique = "S21.G00.71.002"
+bloc = "S21.G00.71"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.71.002/SIG-11"
+rubrique = "S21.G00.71.002"
+bloc = "S21.G00.71"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.71.002/SIG-14"
+rubrique = "S21.G00.71.002"
+bloc = "S21.G00.71"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.78.001/CCH-11"
+rubrique = "S21.G00.78.001"
+bloc = "S21.G00.78"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.78.001/CCH-13"
+rubrique = "S21.G00.78.001"
+bloc = "S21.G00.78"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.78.001/CCH-14"
+rubrique = "S21.G00.78.001"
+bloc = "S21.G00.78"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.78.001/CCH-24"
+rubrique = "S21.G00.78.001"
+bloc = "S21.G00.78"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.78.001/CCH-25"
+rubrique = "S21.G00.78.001"
+bloc = "S21.G00.78"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.78.001/CCH-26"
+rubrique = "S21.G00.78.001"
+bloc = "S21.G00.78"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.78.001/SIG-18"
+rubrique = "S21.G00.78.001"
+bloc = "S21.G00.78"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.78.001/SIG-19"
+rubrique = "S21.G00.78.001"
+bloc = "S21.G00.78"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.78.001/SIG-23"
+rubrique = "S21.G00.78.001"
+bloc = "S21.G00.78"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.78.003/CCH-12"
+rubrique = "S21.G00.78.003"
+bloc = "S21.G00.78"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.78.003/CCH-15"
+rubrique = "S21.G00.78.003"
+bloc = "S21.G00.78"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.78.003/CCH-16"
+rubrique = "S21.G00.78.003"
+bloc = "S21.G00.78"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.78.003/SIG-11"
+rubrique = "S21.G00.78.003"
+bloc = "S21.G00.78"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.78.003/SIG-17"
+rubrique = "S21.G00.78.003"
+bloc = "S21.G00.78"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.78.004/CCH-11"
+rubrique = "S21.G00.78.004"
+bloc = "S21.G00.78"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.78.005/CCH-11"
+rubrique = "S21.G00.78.005"
+bloc = "S21.G00.78"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.78.005/CCH-12"
+rubrique = "S21.G00.78.005"
+bloc = "S21.G00.78"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.78.007/CCH-11"
+rubrique = "S21.G00.78.007"
+bloc = "S21.G00.78"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.79.001/CCH-11"
+rubrique = "S21.G00.79.001"
+bloc = "S21.G00.79"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.79.001/CCH-12"
+rubrique = "S21.G00.79.001"
+bloc = "S21.G00.79"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.79.001/CCH-13"
+rubrique = "S21.G00.79.001"
+bloc = "S21.G00.79"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.79.001/CCH-14"
+rubrique = "S21.G00.79.001"
+bloc = "S21.G00.79"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.79.001/CCH-16"
+rubrique = "S21.G00.79.001"
+bloc = "S21.G00.79"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.79.001/CCH-17"
+rubrique = "S21.G00.79.001"
+bloc = "S21.G00.79"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.79.001/SIG-18"
+rubrique = "S21.G00.79.001"
+bloc = "S21.G00.79"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.79.001/SIG-19"
+rubrique = "S21.G00.79.001"
+bloc = "S21.G00.79"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.79.005/CCH-11"
+rubrique = "S21.G00.79.005"
+bloc = "S21.G00.79"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.81.001/CCH-11"
+rubrique = "S21.G00.81.001"
+bloc = "S21.G00.81"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.81.001/CCH-13"
+rubrique = "S21.G00.81.001"
+bloc = "S21.G00.81"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.81.001/CCH-15"
+rubrique = "S21.G00.81.001"
+bloc = "S21.G00.81"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.81.001/CCH-16"
+rubrique = "S21.G00.81.001"
+bloc = "S21.G00.81"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.81.001/CCH-17"
+rubrique = "S21.G00.81.001"
+bloc = "S21.G00.81"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.81.001/SIG-18"
+rubrique = "S21.G00.81.001"
+bloc = "S21.G00.81"
+type = "SIG"
+bloquant = false
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.81.002/CCH-11"
+rubrique = "S21.G00.81.002"
+bloc = "S21.G00.81"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.81.002/CRE-11"
+rubrique = "S21.G00.81.002"
+bloc = "S21.G00.81"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.81.003/CCH-11"
+rubrique = "S21.G00.81.003"
+bloc = "S21.G00.81"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.81.003/CCH-12"
+rubrique = "S21.G00.81.003"
+bloc = "S21.G00.81"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.81.004/CCH-11"
+rubrique = "S21.G00.81.004"
+bloc = "S21.G00.81"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.81.004/CCH-12"
+rubrique = "S21.G00.81.004"
+bloc = "S21.G00.81"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.81.004/CCH-13"
+rubrique = "S21.G00.81.004"
+bloc = "S21.G00.81"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.81.005/CCH-11"
+rubrique = "S21.G00.81.005"
+bloc = "S21.G00.81"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.81.005/CRE-11"
+rubrique = "S21.G00.81.005"
+bloc = "S21.G00.81"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.81.006/CCH-11"
+rubrique = "S21.G00.81.006"
+bloc = "S21.G00.81"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.85.001/CCH-11"
+rubrique = "S21.G00.85.001"
+bloc = "S21.G00.85"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.85.001/CCH-12"
+rubrique = "S21.G00.85.001"
+bloc = "S21.G00.85"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.85.001/CCH-13"
+rubrique = "S21.G00.85.001"
+bloc = "S21.G00.85"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.85.001/CME-11"
+rubrique = "S21.G00.85.001"
+bloc = "S21.G00.85"
+type = "CME"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.85.002/CRE-11"
+rubrique = "S21.G00.85.002"
+bloc = "S21.G00.85"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.85.004/CCH-12"
+rubrique = "S21.G00.85.004"
+bloc = "S21.G00.85"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.85.004/CRE-11"
+rubrique = "S21.G00.85.004"
+bloc = "S21.G00.85"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.85.005/CCH-11"
+rubrique = "S21.G00.85.005"
+bloc = "S21.G00.85"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.85.006/CRE-11"
+rubrique = "S21.G00.85.006"
+bloc = "S21.G00.85"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.85.011/CCH-11"
+rubrique = "S21.G00.85.011"
+bloc = "S21.G00.85"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.85.011/CRE-11"
+rubrique = "S21.G00.85.011"
+bloc = "S21.G00.85"
+type = "CRE"
+bloquant = true
+classement = "table_externe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.86.001/CCH-12"
+rubrique = "S21.G00.86.001"
+bloc = "S21.G00.86"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.86.001/CCH-13"
+rubrique = "S21.G00.86.001"
+bloc = "S21.G00.86"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.86.001/CCH-14"
+rubrique = "S21.G00.86.001"
+bloc = "S21.G00.86"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p2"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.86.003/CCH-11"
+rubrique = "S21.G00.86.003"
+bloc = "S21.G00.86"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.86.003/CCH-12"
+rubrique = "S21.G00.86.003"
+bloc = "S21.G00.86"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.86.005/CCH-11"
+rubrique = "S21.G00.86.005"
+bloc = "S21.G00.86"
+type = "CCH"
+bloquant = true
+classement = "deterministe"
+priorite = "p1"
+classement_relu = false
+
+[[controle]]
+id = "S21.G00.86.005/CSL-11"
+rubrique = "S21.G00.86.005"
+bloc = "S21.G00.86"
+type = "CSL"
+bloquant = true
+classement = "non_automatisable"
+priorite = "p1"
+classement_relu = false

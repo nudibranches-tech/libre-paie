@@ -1,0 +1,22 @@
+identifiant = "conges-semaine-jours-ouvrables"
+libelle = "Congés payés : jours d'une semaine ouvrable (lundi au samedi), base du plancher de l'équivalence jours ouvrés / jours ouvrables"
+type = "entier"
+unite = "jours"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "conges-semaine-jours-ouvrables-0001"
+cle = {}
+effet_debut = 2016-08-10
+publie_le = 2016-08-09
+saisi_le = 2026-12-19T16:00:00Z
+saisi_par = "agent:i76-conges"
+valeur = "6"
+[valeur.source]
+reference = "C. trav. L. 3141-3 (30 jours ouvrables par période de référence, soit cinq semaines de six jours ouvrables ; définition de l'article de jours ouvrables non capturée dans fixtures/sources)"
+url = "https://www.legifrance.gouv.fr/codes/texte_lc/LEGITEXT000006072050"
+consulte_le = 2026-12-19
+
+# referentiel/conges/conges-semaine-jours-ouvrables.toml : non relu, statut non_validee.

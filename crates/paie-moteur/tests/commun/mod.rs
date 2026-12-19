@@ -1,0 +1,163 @@
+//! Outils communs aux tests du moteur : référentiel des bulletins de référence, surcharges.
+#![allow(
+    dead_code,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unwrap_used,
+    clippy::indexing_slicing
+)]
+
+use std::path::{Path, PathBuf};
+
+use paie_moteur::{EntreesBulletin, ErreurCalcul, besoins, calculer, resoudre_instantane};
+use paie_referentiel::time::{Date, Month, OffsetDateTime};
+use paie_referentiel::{
+    Cle, Contenu, Entree, ErreurSurcharges, Portee, Referentiel, Source, Surcharges, Valeur,
+    instant_exact, rationnel,
+};
+
+/// Racine du dépôt.
+pub(crate) fn racine() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+fn fichiers(dir: &Path, base: &Path, out: &mut Vec<(String, Vec<u8>)>) {
+    let mut entrees: Vec<_> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .collect();
+    entrees.sort();
+    for p in entrees {
+        if p.is_dir() {
+            fichiers(&p, base, out);
+        } else if p.extension().is_some_and(|x| x == "toml") {
+            let rel = p
+                .strip_prefix(base)
+                .unwrap()
+                .to_string_lossy()
+                .replace('\\', "/");
+            out.push((rel, std::fs::read(&p).unwrap()));
+        }
+    }
+}
+
+/// `referentiel/` complété par `tests/golden/referentiel-complement/` (voir son README) : un
+/// fichier qui existe déjà reçoit seulement les entrées `[[valeur]]` du complément.
+pub(crate) fn referentiel_golden() -> Referentiel {
+    let r = racine();
+    let mut base = Vec::new();
+    fichiers(&r.join("referentiel"), &r.join("referentiel"), &mut base);
+    let mut complement = Vec::new();
+    let dir = r.join("tests/golden/referentiel-complement");
+    fichiers(&dir, &dir, &mut complement);
+    for (rel, octets) in complement {
+        let texte = String::from_utf8(octets).unwrap();
+        if let Some((_, existant)) = base.iter_mut().find(|(r, _)| *r == rel) {
+            let debut = texte
+                .find("[[valeur]]")
+                .expect("complément sans [[valeur]]");
+            existant.extend_from_slice(b"\n");
+            existant.extend_from_slice(&texte.as_bytes()[debut..]);
+        } else {
+            base.push((rel, texte.into_bytes()));
+        }
+    }
+    Referentiel::depuis_fichiers(&base).unwrap_or_else(|e| panic!("référentiel des tests : {e}"))
+}
+
+/// Surcharge d'établissement : le taux AT/MP notifié de l'établissement fictif.
+#[derive(Debug, Clone)]
+pub(crate) struct SurchargeAtMp(pub(crate) String);
+
+impl Surcharges for SurchargeAtMp {
+    fn entrees(&self, identifiant: &str, portee: Portee) -> Result<Vec<Entree>, ErreurSurcharges> {
+        if identifiant != "at-mp-taux" || portee != Portee::Etablissement {
+            return Ok(Vec::new());
+        }
+        let date = |a, m, j| Date::from_calendar_date(a, m, j).unwrap();
+        Ok(vec![Entree::Valeur(Valeur {
+            id: "etablissement-fictif-at-mp-0001".to_owned(),
+            cle: Cle::default(),
+            effet_debut: date(2020, Month::January, 1),
+            effet_fin: None,
+            publie_le: date(2020, Month::January, 1),
+            saisi_le: instant_exact("2020-01-01T00:00:00Z").unwrap(),
+            saisi_par: "test:etablissement-fictif".to_owned(),
+            contenu: Contenu::Decimal(rationnel(&self.0).expect("taux AT/MP illisible")),
+            source: Source {
+                reference: "Notification fictive du taux AT/MP (établissement de test)".to_owned(),
+                url: "https://exemple.invalid/".to_owned(),
+                consulte_le: date(2026, Month::December, 19),
+            },
+            validations: Vec::new(),
+        })])
+    }
+}
+
+/// Résout puis calcule.
+pub(crate) fn calcule(
+    referentiel: &Referentiel,
+    entrees: &EntreesBulletin,
+    connu_a: OffsetDateTime,
+    at_mp: &str,
+) -> Result<paie_moteur::Bulletin, ErreurCalcul> {
+    let inst = resoudre_instantane(
+        referentiel,
+        &besoins(entrees),
+        entrees.date_fait_generateur,
+        connu_a,
+        &SurchargeAtMp(at_mp.to_owned()),
+    )?;
+    calculer(entrees, &inst)
+}
+
+/// Un cas de `tests/golden/cas/`.
+#[derive(Clone)]
+pub(crate) struct Cas {
+    pub(crate) nom: String,
+    pub(crate) entrees: EntreesBulletin,
+    pub(crate) connu_a: OffsetDateTime,
+    pub(crate) at_mp: String,
+    pub(crate) attendu: toml::Table,
+}
+
+pub(crate) fn lire_cas(nom: &str) -> Cas {
+    let chemin = racine()
+        .join("tests/golden/cas")
+        .join(format!("{nom}.toml"));
+    let texte = std::fs::read_to_string(&chemin).unwrap_or_else(|e| panic!("{chemin:?} : {e}"));
+    let mut t: toml::Table = toml::from_str(&texte).unwrap_or_else(|e| panic!("{nom} : {e}"));
+    let cas = t
+        .remove("cas")
+        .and_then(|v| v.as_table().cloned())
+        .expect("[cas]");
+    let entree = t.remove("entree").expect("[entree]");
+    let entrees: EntreesBulletin = entree
+        .try_into()
+        .unwrap_or_else(|e| panic!("{nom} : entrée : {e}"));
+    let attendu = t
+        .remove("attendu")
+        .and_then(|v| v.as_table().cloned())
+        .expect("[attendu]");
+    Cas {
+        nom: nom.to_owned(),
+        entrees,
+        connu_a: instant_exact(cas["connu_a"].as_str().unwrap()).unwrap(),
+        at_mp: cas["at_mp_taux"].as_str().unwrap().to_owned(),
+        attendu,
+    }
+}
+
+/// Liste des cas présents.
+pub(crate) fn noms_des_cas() -> Vec<String> {
+    let mut v: Vec<String> = std::fs::read_dir(racine().join("tests/golden/cas"))
+        .unwrap()
+        .filter_map(|e| {
+            let p = e.unwrap().path();
+            (p.extension()? == "toml")
+                .then(|| p.file_stem().unwrap().to_string_lossy().into_owned())
+        })
+        .collect();
+    v.sort();
+    v
+}

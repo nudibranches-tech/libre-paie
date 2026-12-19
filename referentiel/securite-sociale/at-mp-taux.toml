@@ -1,0 +1,8 @@
+# Principe : taux notifié par la Carsat, par établissement et par code risque (Urssaf.fr, Taux de cotisations : « Taux notifié par la Carsat »).
+identifiant = "at-mp-taux"
+libelle = "Taux de cotisation accidents du travail et maladies professionnelles : propre à chaque établissement (notifié par la Carsat selon l'effectif et le code risque). Aucune valeur par défaut légale : la valeur vit en base, dans le dossier de l'établissement, et son absence fait échouer le calcul"
+type = "decimal"
+unite = "taux"
+portee = "etablissement"
+surchargeable_par = ["tenant", "etablissement"]
+dimensions = []

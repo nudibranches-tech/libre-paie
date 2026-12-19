@@ -1,0 +1,176 @@
+[entete]
+texte = """# DSN mensuelle synthétique minimale : explication ligne à ligne
+
+> **FICTIF : AUCUNE DONNÉE RÉELLE.** L'entreprise, son SIREN/SIRET, les deux salariés, leurs NIR, adresses, dates et montants sont inventés.
+> Le fichier `dsn_mensuelle_syntec_minimale.dsn` est un envoi **d'essai** (`S10.G00.00.005 = 01`). Un fichier DSN n'admet aucune ligne de commentaire :
+> le marquage « fictif » est donc porté par les valeurs (raison sociale, noms, version du logiciel `0.0.0-FICT`) et par ce document.
+> **Ne jamais déposer ce fichier sur net-entreprises.fr, même en test** : l'environnement de test exige des SIRET et NIR réels.
+
+## Ce que le fichier est, et n'est pas
+
+- **Structurellement valide** : validé le 2026-12-18 par DSN-Val 2027.1.0.6 (outil officiel du GIP-MDS, exécuté en local, non redistribuable) : **0 anomalie** (après changement de SIREN et de NIR).
+  La sortie complète de DSN-Val n'est pas versionnée (licence) ; elle se rejoue localement (`docs/dsn/depot.md`, §« DSN-Val comme oracle »).
+- **Pas un bulletin** : les montants (salaires, bases, cotisations, PAS, net) sont **arbitraires** et ne sont pas calculés selon le droit. Les totaux agrégés des blocs
+  `S21.G00.20`, `S21.G00.22`, `S21.G00.23` ne sont **pas** cohérents avec les cotisations individuelles. Ce fichier ne prouve **aucune règle de paie** (principe 1 de `CLAUDE.md`) ;
+  il sert à tester le **format** : génération, analyse et contrôles de structure et de cohérence.
+- **Syntec (IDCC 1486)** : le code convention est déclaré, mais aucun minimum conventionnel ni aucune règle Syntec n'est testé ici.
+
+## Identifiants fictifs mais structurellement valides
+
+| Élément | Valeur | Propriété vérifiée |
+|---|---|---|
+| SIREN | `999999980` | clé de Luhn correcte (CSL-11 de `S10.G00.01.001`) ; **absent de l'annuaire public** (voir preuve) |
+| SIRET de l'établissement | `99999998000017` (NIC `00017`) | clé de Luhn correcte sur les 14 chiffres (CCH-11 de `S10.G00.01.002`) ; absent de l'annuaire public |
+| NIR salariée (cadre) | `1900375999001` + clé `64` (soit `190037599900164`) | clé = 97 − (NIR13 mod 97) ; sexe 1, né en 1990, mois 03 ; département `75`, commune `999`, ordre `001` |
+| NIR salarié (ETAM) | `2921175999002` + clé `43` (soit `292117599900243`) | idem ; sexe 2, né en 1992, mois 11 ; département `75`, commune `999`, ordre `002` |
+
+**Preuve d'absence dans l'annuaire des entreprises** (API publique `recherche-entreprises.api.gouv.fr`, consultée le 2026-12-18) :
+`GET /search?q=999999980` → `total_results: 0` ; `GET /search?q=99999998000017` → `total_results: 0`.
+(L'ancien SIREN `999999998`, retenu à tort en première version, **existe** dans cet annuaire, rattaché à une personne physique : il a été abandonné ; `999999972` existe aussi.)
+Une absence à une date donnée ne garantit pas qu'un tel SIREN ne sera jamais attribué : les fixtures ne sont jamais déposées.
+
+**NIR structurellement valides mais impossibles** : le NIR respecte la forme du cahier (CSL de `S21.G00.30.001`, CCH-11, 13, 16) et sa clé est exacte, mais la **commune `999` du département `75` n'existe pas** (voir la preuve ci-dessous). Aucun NIR réel ne peut donc coïncider. Le cahier ne contrôle pas l'existence de la commune : le fichier passe DSN-Val.
+
+**Preuve que le code commune `75999` n'a jamais existé** : Code officiel géographique de l'INSEE, millésime au 1er janvier 2026, page https://www.insee.fr/fr/information/8740222, archive `https://www.insee.fr/fr/statistiques/fichier/8740222/cog_ensemble_2026_csv.zip` (sha256 `5c037e2977c9d476cfe2e7b7f923bbe09a87cbe448c59e492a71ef6a917aa53f`), consultée le 2026-12-19. Le fichier `v_commune_depuis_1943.csv` (communes et arrondissements de **1943 à aujourd'hui**) contient pour le département `75` exactement 101 codes : `75001` à `75081` (80 communes de l'ancien département de la Seine, par exemple `75001` Alfortville et `75081` Vitry-sur-Seine, valables du 1943-01-01 au 1968-01-01), `75056` (Paris) et `75101` à `75120` (arrondissements de Paris). `75999` n'y figure pas, ni dans aucun autre fichier de l'archive (`grep 75999` : 0 occurrence). Le COG ne couvre que les communes ; un code `999` pour les naissances à l'étranger (département `99`) est une autre convention du NIR, sans rapport avec le département `75`.
+Le département `96`, lui, n'existe plus après 1968 : le cahier l'établit (CCH-11 de `S21.G00.30.001`, qui interdit `96` pour une naissance en 1968 ou après, et CCH-11 de `S21.G00.30.014` pour le code département déclaré). Un NIR en `96` pour une naissance en 1990 est donc **rejeté par le cahier**, ce qui ne permet pas d'en faire une fixture valide : il sert de fixture invalide `invalide_departement_inexistant.dsn`. Les naissances antérieures à 1968 avec `96` (version précédente) étaient plausibles : abandonné.
+La clé du NIR ne se déclare pas en DSN (13 chiffres seulement).
+
+## Les deux salariés
+
+- **Cadre au forfait jours** (Alice EXEMPLE, née en 1990, 36 ans en janvier 2027) : statut conventionnel `04` (autres cadres), catégorie retraite complémentaire `01` (cadre), PCS-ESE `388a`,
+  unité de mesure de la quotité `20` (forfait jour), quotité `18.17` (jours par mois, plafonnée à 31 par CCH-12 de `S21.G00.40.011`).
+- **ETAM** (Bastien MODELE, né en 1992, 35 ans en janvier 2027) : statut `05` (profession intermédiaire), catégorie `04` (non cadre), PCS-ESE `478a`, unité `10` (heure), quotité `151.67`,
+  avec un bloc `S21.G00.53` (activité) exigé par CCH-15 de `S21.G00.40.011` quand l'unité est l'heure.
+
+## Choix à relire (marqués « à confirmer »)
+
+- Cadre au forfait jours : la quotité mensuelle `18.17` est acceptée par DSN-Val, mais la règle de déclaration du forfait jours (quotité, maintien d'assiette `S21.G00.40.085`, proratisation `S21.G00.40.084`) n'est **pas** tranchée : `non_validee`, à relire sur le cahier (§ `S21.G00.40.011`–`013`, `084`, `085`) avant tout usage de production.
+- Code risque AT/MP `723ZAB` et taux `1.00` : valeurs présentes dans la table des codes risque, choisies pour passer le contrôle CRE. Elles ne disent rien du vrai classement d'une entreprise Syntec.
+- Organisme de prévoyance `P0002` et destinataire Urssaf `78861779300013` (Urssaf Île-de-France) : identifiants d'organismes publics présents dans les tables de référence P27V01, sans lien avec une adhésion réelle.
+
+## Le fichier, ligne par ligne
+"""
+
+[commentaire]
+"S10.G00.00.001" = "Nom du logiciel émetteur."
+"S10.G00.00.002" = "Nom de l'éditeur (Nudibranches Technologies, abrégé à 20 caractères)."
+"S10.G00.00.003" = "Version du logiciel, limitée à 10 caractères ; `FICT` signale le caractère fictif."
+"S10.G00.00.005" = "`01` = fichier d'essai (jamais `02` pour une fixture)."
+"S10.G00.00.006" = "Version de la norme : `P27V01`."
+"S10.G00.00.007" = "Point de dépôt `01` = net-entreprises."
+"S10.G00.00.008" = "Type d'envoi `01` = envoi normal."
+"S10.G00.01.001" = "SIREN fictif de l'émetteur (clé de Luhn correcte)."
+"S10.G00.01.002" = "NIC fictif de l'émetteur (SIRET complet valide)."
+"S10.G00.01.003" = "Raison sociale, marquée « FICTIVE »."
+"S10.G00.01.004" = "Adresse de l'émetteur : exigée avec le code postal (CCH-12)."
+"S10.G00.01.005" = "Code postal."
+"S10.G00.01.006" = "Localité (obligatoire dès que le code postal est présent)."
+"S10.G00.02.002" = "Contact fictif chez l'émetteur."
+"S10.G00.02.004" = "Adresse mél sur le domaine réservé `.invalid`."
+"S10.G00.02.005" = "Téléphone fictif."
+"S20.G00.05.001" = "Nature `01` = DSN mensuelle."
+"S20.G00.05.002" = "Type `01` = déclaration normale."
+"S20.G00.05.003" = "Fraction `11` : pas de fractionnement."
+"S20.G00.05.004" = "Numéro d'ordre `0`."
+"S20.G00.05.005" = "Mois principal déclaré : janvier 2027 (le 1er du mois)."
+"S20.G00.05.007" = "Date de constitution du fichier (fictive : 3 février 2027)."
+"S20.G00.05.008" = "Champ `01` = déclaration totale."
+"S20.G00.05.010" = "Devise `01` = euro."
+"S21.G00.06.001" = "SIREN de l'entreprise (fictif)."
+"S21.G00.06.002" = "NIC du siège."
+"S21.G00.06.004" = "Adresse de l'entreprise (CCH : adresse complète exigée)."
+"S21.G00.06.005" = "Code postal."
+"S21.G00.06.006" = "Localité."
+"S21.G00.06.015" = "IDCC `1486` : convention collective Syntec (table IDCC)."
+"S21.G00.11.001" = "NIC de l'établissement (SIRET = SIREN + NIC)."
+"S21.G00.11.003" = "Adresse de l'établissement."
+"S21.G00.11.004" = "Code postal."
+"S21.G00.11.005" = "Localité."
+"S21.G00.11.022" = "IDCC principal de l'établissement : `1486` (Syntec)."
+"S21.G00.15.001" = "Référence fictive du contrat de prévoyance (bloc d'adhésion, cité par `S21.G00.70.013`)."
+"S21.G00.15.002" = "Code d'un organisme de prévoyance présent dans la table de référence ; sans lien avec une adhésion réelle."
+"S21.G00.15.004" = "Personnel couvert `01`."
+"S21.G00.15.005" = "Identifiant technique d'adhésion `1`, référencé par les affiliations."
+"S21.G00.20.001" = "SIRET de l'Urssaf destinataire (table des organismes)."
+"S21.G00.20.005" = "Montant du versement : **arbitraire**, non cohérent avec les cotisations."
+"S21.G00.20.006" = "Début de période de rattachement."
+"S21.G00.20.007" = "Fin de période de rattachement."
+"S21.G00.20.010" = "Mode de paiement `02` = virement (le prélèvement SEPA exigerait IBAN et BIC : CCH-12)."
+"S21.G00.22.001" = "Bordereau de cotisation due : SIRET de l'Urssaf."
+"S21.G00.22.003" = "Début de période de rattachement."
+"S21.G00.22.004" = "Fin de période de rattachement."
+"S21.G00.22.005" = "Total de cotisations : arbitraire."
+"S21.G00.23.001" = "Code de cotisation agrégée (CTP) : valeur de test."
+"S21.G00.23.002" = "Qualifiant d'assiette `920` = autre assiette."
+"S21.G00.23.004" = "Assiette agrégée : arbitraire."
+"S21.G00.23.005" = "Cotisation agrégée : arbitraire."
+"S21.G00.30.001" = "NIR fictif sur 13 chiffres (voir le tableau d'identifiants)."
+"S21.G00.30.002" = "Nom de famille fictif."
+"S21.G00.30.004" = "Prénom fictif."
+"S21.G00.30.006" = "Date de naissance : l'année et le mois doivent concorder avec le NIR (CCH-11 de `S21.G00.30.006`)."
+"S21.G00.30.008" = "Adresse fictive (obligatoire avec le code postal)."
+"S21.G00.30.009" = "Code postal."
+"S21.G00.30.010" = "Localité."
+"S21.G00.30.013" = "Codification UE `01` = France."
+"S21.G00.30.014" = "Département de naissance `75` ; sans `99`, `S21.G00.30.007` est exigé (CCH-11). Le `96` est refusé pour une naissance en 1990 (voir `invalide_departement_inexistant.dsn`)."
+"S21.G00.30.015" = "Code pays de naissance (ISO 3166-1 alpha-2) : `FR`."
+"S21.G00.30.007" = "Code commune de naissance (table des communes) : `75056`, sans lien avec la commune `999` du NIR."
+"S21.G00.40.001" = "Date de début du contrat."
+"S21.G00.40.002" = "Statut conventionnel : `04` autres cadres (cadre), `05` profession intermédiaire (ETAM)."
+"S21.G00.40.003" = "Catégorie retraite complémentaire : `01` cadre, `04` non cadre (CCH-11/16/17 de `S21.G00.40.003`)."
+"S21.G00.40.004" = "PCS-ESE : `388a` ingénieurs et cadres d'étude en informatique ; `478a` techniciens d'étude en informatique."
+"S21.G00.40.006" = "Libellé de l'emploi (pas de caractère répété plus de deux fois : CSL-11)."
+"S21.G00.40.007" = "Nature du contrat `01` = CDI de droit privé."
+"S21.G00.40.008" = "Dispositif de politique publique `99` = sans dispositif."
+"S21.G00.40.009" = "Numéro de contrat : repris tel quel dans `S21.G00.51.010`, `S21.G00.86.005`."
+"S21.G00.40.011" = "Unité de mesure de la quotité : `20` forfait jour (cadre), `10` heure (ETAM)."
+"S21.G00.40.012" = "Quotité de référence de l'entreprise pour la catégorie. En forfait jour, plafonnée à 31 (CCH-12). **À confirmer** (voir plus haut)."
+"S21.G00.40.013" = "Quotité du contrat (identique à la référence : temps plein)."
+"S21.G00.40.014" = "Modalité `10` = temps plein."
+"S21.G00.40.016" = "Complément de base `99` = non applicable (hors Alsace-Moselle)."
+"S21.G00.40.017" = "Convention collective applicable : `1486`."
+"S21.G00.40.018" = "Régime de base maladie `200` = régime général."
+"S21.G00.40.019" = "Lieu de travail : SIRET complet de l'établissement (sinon un bloc `S21.G00.85` est exigé)."
+"S21.G00.40.020" = "Régime de base vieillesse `200` = régime général."
+"S21.G00.40.024" = "Travailleur à l'étranger `99` = non concerné."
+"S21.G00.40.026" = "Statut d'emploi `99` = non concerné."
+"S21.G00.40.036" = "Emplois multiples `01` = emploi unique."
+"S21.G00.40.037" = "Employeurs multiples `01` = employeur unique."
+"S21.G00.40.039" = "Régime AT/MP `200` = régime général."
+"S21.G00.40.040" = "Code risque AT/MP (table des codes risque) : valeur de test, voir « choix à relire »."
+"S21.G00.40.043" = "Taux AT/MP : exigé si le code risque n'est pas `999ZZ` (SIG-11). Valeur de test."
+"S21.G00.50.001" = "Date de versement : 31 janvier 2027."
+"S21.G00.50.002" = "Rémunération nette fiscale : arbitraire."
+"S21.G00.50.004" = "Montant net versé : arbitraire."
+"S21.G00.50.006" = "Taux de prélèvement à la source : arbitraire."
+"S21.G00.50.007" = "Type de taux `17` = barème mathématique métropole."
+"S21.G00.50.009" = "Montant du PAS : arbitraire."
+"S21.G00.50.013" = "Montant soumis au PAS."
+"S21.G00.51.001" = "Début de période de paie."
+"S21.G00.51.002" = "Fin de période de paie."
+"S21.G00.51.010" = "Numéro du contrat : doit exister parmi les contrats du salarié (CCH-11)."
+"S21.G00.51.011" = "Type de rémunération : `001` brute non plafonnée, `002` assiette chômage, `010` salaire de base, `003` salaire rétabli ; les quatre sont exigés (CCH-11)."
+"S21.G00.51.013" = "Montant : arbitraire."
+"S21.G00.53.001" = "Activité `01` = travail rémunéré (ETAM, unité heure)."
+"S21.G00.53.002" = "Mesure d'activité en heures."
+"S21.G00.58.003" = "Élément calculé en net `03` = montant net social (obligatoire pour un versement du mois principal : CCH-14 de `S21.G00.50.001`)."
+"S21.G00.58.004" = "Montant net social : arbitraire."
+"S21.G00.70.012" = "Identifiant technique d'affiliation à la prévoyance."
+"S21.G00.70.013" = "Renvoie à l'adhésion `S21.G00.15.005`."
+"S21.G00.71.002" = "Régime de retraite complémentaire `RUAA` (unifié Agirc-Arrco)."
+"S21.G00.78.001" = "Code de base assujettie : `02` plafonnée, `03` déplafonnée, `04` CSG, `31` prévoyance."
+"S21.G00.78.002" = "Début de période de rattachement."
+"S21.G00.78.003" = "Fin de période de rattachement."
+"S21.G00.78.004" = "Montant de la base : arbitraire ; `0.00` obligatoire pour la base `31` (CCH-11), le détail passe par `S21.G00.79`."
+"S21.G00.78.005" = "Identifiant d'affiliation prévoyance de la base `31` (CCH-12)."
+"S21.G00.79.001" = "Composant de base `10` = salaire brut prévoyance."
+"S21.G00.79.004" = "Montant du composant : arbitraire."
+"S21.G00.81.001" = "Code de cotisation individuelle : `076` vieillesse ; `059` prévoyance."
+"S21.G00.81.003" = "Assiette de la cotisation (interdite pour le code `059`, CCH-12)."
+"S21.G00.81.004" = "Montant de cotisation : arbitraire."
+"S21.G00.86.001" = "Ancienneté `07` = dans l'entreprise (exigée pour un CDI : CCH-12 et CCH-14)."
+"S21.G00.86.002" = "Unité `02` = mois."
+"S21.G00.86.003" = "Valeur de l'ancienneté en mois : arbitraire, pas calculée à partir de la date d'entrée."
+"S21.G00.86.005" = "Numéro du contrat concerné."
+"S90.G00.90.001" = "Nombre total de rubriques du fichier, ligne S90 comprise (CST-11) : égal au nombre de lignes."
+"S90.G00.90.002" = "Nombre de déclarations (S20) de l'envoi : `1`."

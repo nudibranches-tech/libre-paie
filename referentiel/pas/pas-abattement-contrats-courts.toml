@@ -1,0 +1,20 @@
+identifiant = "pas-abattement-contrats-courts"
+libelle = "Abattement mensuel de la base de prélèvement pour les contrats courts (CDD de 2 mois au plus, sans taux transmis) : la moitié du SMIC net imposable (1 531,12 € / 2)"
+type = "decimal"
+unite = "euro_par_mois"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "pas-abattement-contrats-courts-0001"
+cle = {}
+effet_debut = 2026-06-01
+publie_le = 2026-07-06
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "766"
+[valeur.source]
+reference = "BOFiP, BOI-BAREME-000037, IV : abattement de 766 € à compter du 01/06/2026 (1 531,12 / 2)"
+url = "https://bofip.impots.gouv.fr/bofip/11255-PGP.html"
+consulte_le = 2026-12-18

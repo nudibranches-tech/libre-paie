@@ -1,0 +1,20 @@
+identifiant = "modalite-3-seuil-position-2-3"
+libelle = "Syntec modalité 3, IC position 2.3 : rémunération minimale en coefficient du minimum conventionnel (122 % = 1,22)"
+type = "decimal"
+unite = "coefficient"
+portee = "conventionnel"
+surchargeable_par = ["tenant"]
+dimensions = ["idcc"]
+
+[[valeur]]
+id = "modalite-3-seuil-position-2-3-0001"
+cle = { idcc = "1486" }
+effet_debut = 2026-01-01
+publie_le = 2026-06-25
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "1.22"
+[valeur.source]
+reference = "PayFit, Syntec : durée du travail (modalités 1, 2 et 3), source secondaire citant la CCN et l'avenant n° 2 du 13/12/2022 ; consulté le 18/12/2026"
+url = "https://payfit.com/fr/ccn/bureaux-etudes-techniques/duree-du-travail/"
+consulte_le = 2026-12-18

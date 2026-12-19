@@ -1,0 +1,16 @@
+[package]
+name = "catala-exemple-paie"
+version = "0.1.0"
+description = "Exemple : module de paie Catala compilé en Rust par le backend"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+catala-runtime = { version = "0.1.0", path = "../../runtime" }
+catala-stdlib = { version = "0.1.0", path = "../../stdlib" }
+
+[lints.rust]
+unsafe_code = "forbid"

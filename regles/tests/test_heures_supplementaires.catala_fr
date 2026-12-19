@@ -1,0 +1,197 @@
+# Tests : heures supplémentaires (module `Heures_supplementaires`)
+
+> Usage de Heures_supplementaires
+
+Taux de test : vieillesse salariale plafonnée 6,90 %, déplafonnée 0,40 %,
+retraite complémentaire T1 3,15 %, CEG T1 0,86 % ; T2 8,64 % et 1,08 %
+(recherche préalable, sources secondaires). Taux maximal de la réduction :
+11,31 % (D. 241-21, LEGIARTI000038056813). Déduction patronale : 1,50 € par
+heure (D. 241-24 I, LEGIARTI000051434562). Plafond annuel d'exonération
+d'impôt : 7 500 € (CGI 81 quater, LEGIARTI000046195916).
+
+## Réduction salariale
+
+Taux horaire 20 €. Lot A : 10 heures majorées de 25 % : 20 × 10 × 1,25
+= 250,00. Lot B : 3 heures majorées de 50 % : 20 × 3 × 1,5 = 90,00.
+Rémunération éligible : **340,00 €**. Sauf pour le cadre, la rémunération du mois (2 840 €, fictive) est sous le plafond : le taux est la somme des taux.
+
+- Non-cadre : taux 6,90 + 0,40 + 3,15 + 0,86 = 11,31 % ; réduction
+  340 × 11,31 % = 38,454 → **38,45 €**.
+- Cadre à 5 000 € (plafond 4 075 €) : taux moyen du BOSS (HS § 370, cité par
+  la revue des règles). Cotisations salariales de vieillesse du mois, ligne
+  par ligne : vieillesse plafonnée 4 075 × 6,90 % = 281,175 → 281,18 ;
+  déplafonnée 5 000 × 0,40 % = 20,00 ; retraite T1 4 075 × 3,15 % = 128,362 5
+  → 128,36 ; CEG T1 4 075 × 0,86 % = 35,045 → 35,05 ; retraite T2 925 × 8,64 %
+  = 79,92 ; CEG T2 925 × 1,08 % = 9,99 ; CET 5 000 × 0,14 % = 7,00 ; total
+  **561,50 €**. Taux moyen 561,50 / 5 000 = 11,23 % (< 11,31 %). Réduction
+  340 × 11,23 % = 38,182 → **38,18 €**. (Contrôle par les taux, comme la
+  revue : (4 075 × 11,45 % + 925 × 10,26 %) / 5 000 = 11,229 85 % ; 340 ×
+  11,229 85 % = 38,181 5 → 38,18.)
+- Majoration payée à 60 % alors que l'accord prévoit 50 % : 2 heures à 20 € ;
+  éligible 20 × 2 × 1,5 = **60,00 €** (et non 64,00).
+- Apprenti exonéré : aucune cotisation due au titre des heures : **0 €**.
+- Cotisations de vieillesse légales dues sur tout le mois limitées à
+  20,00 € : réduction **20,00 €**.
+
+```catala
+#[test]
+déclaration champ d'application TestReductionSalariale:
+  interne lot contenu Heures_supplementaires.LotHeures
+    dépend de heures contenu décimal, maj contenu décimal, limite contenu décimal
+  résultat non_cadre contenu Heures_supplementaires.ReductionSalariale
+  résultat cadre contenu Heures_supplementaires.ReductionSalariale
+  résultat majoration_au_dela contenu Heures_supplementaires.ReductionSalariale
+  résultat apprenti contenu Heures_supplementaires.ReductionSalariale
+  résultat limite_vieillesse contenu Heures_supplementaires.ReductionSalariale
+
+champ d'application TestReductionSalariale:
+  définition lot de heures, maj, limite égal à
+    Heures_supplementaires.LotHeures {
+      -- heures: heures -- taux_horaire: 20 €
+      -- majoration_appliquee: maj -- majoration_limite: limite }
+  définition non_cadre égal à
+    résultat de Heures_supplementaires.ReductionSalariale avec {
+      -- lots: [lot de 10,0, 25 %, 25 %; lot de 3,0, 50 %, 50 %]
+      -- vieillesse_plafonnee_salarie: 6,90 %
+      -- vieillesse_deplafonnee_salarie: 0,40 %
+      -- aa_t1_salarie: 3,15 %
+      -- aa_ceg_t1_salarie: 0,86 %
+      -- hs_reduction_salariale_taux_max: 11,31 %
+      -- remuneration_totale: 2 840 €
+      -- plafond_periode: 4 075 €
+      -- cotisations_vieillesse_salariales_totales: 321,20 €
+      -- cotisations_dues_au_titre_des_heures: 38,45 €
+      -- cotisations_vieillesse_legales_dues: 207,32 €
+    }
+  définition cadre égal à
+    résultat de Heures_supplementaires.ReductionSalariale avec {
+      -- lots: [lot de 10,0, 25 %, 25 %; lot de 3,0, 50 %, 50 %]
+      -- vieillesse_plafonnee_salarie: 6,90 %
+      -- vieillesse_deplafonnee_salarie: 0,40 %
+      -- aa_t1_salarie: 3,15 %
+      -- aa_ceg_t1_salarie: 0,86 %
+      -- hs_reduction_salariale_taux_max: 11,31 %
+      -- remuneration_totale: 5 000 €
+      -- plafond_periode: 4 075 €
+      -- cotisations_vieillesse_salariales_totales: 561,50 €
+      -- cotisations_dues_au_titre_des_heures: 71,50 €
+      -- cotisations_vieillesse_legales_dues: 400 €
+    }
+  définition majoration_au_dela égal à
+    résultat de Heures_supplementaires.ReductionSalariale avec {
+      -- lots: [lot de 2,0, 60 %, 50 %]
+      -- vieillesse_plafonnee_salarie: 6,90 %
+      -- vieillesse_deplafonnee_salarie: 0,40 %
+      -- aa_t1_salarie: 3,15 %
+      -- aa_ceg_t1_salarie: 0,86 %
+      -- hs_reduction_salariale_taux_max: 11,31 %
+      -- remuneration_totale: 2 840 €
+      -- plafond_periode: 4 075 €
+      -- cotisations_vieillesse_salariales_totales: 321,20 €
+      -- cotisations_dues_au_titre_des_heures: 100 €
+      -- cotisations_vieillesse_legales_dues: 100 €
+    }
+  définition apprenti égal à
+    résultat de Heures_supplementaires.ReductionSalariale avec {
+      -- lots: [lot de 10,0, 25 %, 25 %]
+      -- vieillesse_plafonnee_salarie: 6,90 %
+      -- vieillesse_deplafonnee_salarie: 0,40 %
+      -- aa_t1_salarie: 3,15 %
+      -- aa_ceg_t1_salarie: 0,86 %
+      -- hs_reduction_salariale_taux_max: 11,31 %
+      -- remuneration_totale: 2 840 €
+      -- plafond_periode: 4 075 €
+      -- cotisations_vieillesse_salariales_totales: 321,20 €
+      -- cotisations_dues_au_titre_des_heures: 0 €
+      -- cotisations_vieillesse_legales_dues: 0 €
+    }
+  définition limite_vieillesse égal à
+    résultat de Heures_supplementaires.ReductionSalariale avec {
+      -- lots: [lot de 10,0, 25 %, 25 %; lot de 3,0, 50 %, 50 %]
+      -- vieillesse_plafonnee_salarie: 6,90 %
+      -- vieillesse_deplafonnee_salarie: 0,40 %
+      -- aa_t1_salarie: 3,15 %
+      -- aa_ceg_t1_salarie: 0,86 %
+      -- hs_reduction_salariale_taux_max: 11,31 %
+      -- remuneration_totale: 2 840 €
+      -- plafond_periode: 4 075 €
+      -- cotisations_vieillesse_salariales_totales: 321,20 €
+      -- cotisations_dues_au_titre_des_heures: 38,45 €
+      -- cotisations_vieillesse_legales_dues: 20 €
+    }
+  assertion non_cadre.remuneration_eligible = 340,00 €
+  assertion non_cadre.reduction = 38,45 €
+  assertion cadre.reduction = 38,18 €
+  assertion majoration_au_dela.remuneration_eligible = 60,00 €
+  assertion apprenti.reduction = 0 €
+  assertion limite_vieillesse.reduction = 20,00 €
+```
+
+## Déduction patronale
+
+13 heures à 1,50 € : **19,50 €**. Si les sommes dues à l'Urssaf ne sont que
+de 10 € : **10,00 €**. Salarié non éligible : **0 €**.
+
+```catala
+#[test]
+déclaration champ d'application TestDeductionPatronale:
+  résultat normal contenu Heures_supplementaires.DeductionPatronale
+  résultat plafonnee contenu Heures_supplementaires.DeductionPatronale
+  résultat non_eligible contenu Heures_supplementaires.DeductionPatronale
+
+champ d'application TestDeductionPatronale:
+  définition normal égal à
+    résultat de Heures_supplementaires.DeductionPatronale avec {
+      -- eligible: vrai -- heures: 13,0 -- hs_deduction_forfaitaire_patronale: 1,50 €
+      -- sommes_dues_urssaf: 1 000 € }
+  définition plafonnee égal à
+    résultat de Heures_supplementaires.DeductionPatronale avec {
+      -- eligible: vrai -- heures: 13,0 -- hs_deduction_forfaitaire_patronale: 1,50 €
+      -- sommes_dues_urssaf: 10 € }
+  définition non_eligible égal à
+    résultat de Heures_supplementaires.DeductionPatronale avec {
+      -- eligible: faux -- heures: 13,0 -- hs_deduction_forfaitaire_patronale: 1,50 €
+      -- sommes_dues_urssaf: 1 000 € }
+  assertion normal.deduction = 19,50 €
+  assertion plafonnee.deduction = 10,00 €
+  assertion non_eligible.deduction = 0 €
+```
+
+## Exonération d'impôt
+
+Rémunération éligible 340,00 ; cotisations déductibles au titre des heures
+38,45, entièrement annulées par la réduction de 38,45 ; CSG déductible au
+titre des heures : 340 × 98,25 % = 334,05 ; × 6,8 % = 22,715 4 → 22,72.
+Net imposable des heures : 340 − 0 − 22,72 = **317,28 €**.
+
+- Aucun cumul antérieur : exonéré **317,28 €**.
+- 7 300 € déjà exonérés dans l'année : reste 200 € : exonéré **200,00 €**.
+- 7 600 € déjà exonérés : **0 €**.
+
+```catala
+#[test]
+déclaration champ d'application TestExonerationImpot:
+  interne exo contenu Heures_supplementaires.ExonerationImpot
+    dépend de cumul contenu argent
+  résultat sans_cumul contenu Heures_supplementaires.ExonerationImpot
+  résultat cumul_proche contenu Heures_supplementaires.ExonerationImpot
+  résultat cumul_depasse contenu Heures_supplementaires.ExonerationImpot
+
+champ d'application TestExonerationImpot:
+  définition exo de cumul égal à
+    résultat de Heures_supplementaires.ExonerationImpot avec {
+      -- remuneration_eligible: 340 €
+      -- cotisations_salariales_deductibles_au_titre_des_heures: 38,45 €
+      -- reduction_salariale: 38,45 €
+      -- csg_deductible_au_titre_des_heures: 22,72 €
+      -- hs_exoneration_ir_plafond: 7 500 €
+      -- cumul_exonere_anterieur: cumul
+    }
+  définition sans_cumul égal à exo de 0 €
+  définition cumul_proche égal à exo de 7 300 €
+  définition cumul_depasse égal à exo de 7 600 €
+  assertion sans_cumul.remuneration_nette_imposable_des_heures = 317,28 €
+  assertion sans_cumul.montant_exonere = 317,28 €
+  assertion cumul_proche.montant_exonere = 200,00 €
+  assertion cumul_depasse.montant_exonere = 0 €
+```

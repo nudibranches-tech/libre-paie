@@ -1,0 +1,29 @@
+[package]
+name = "paie-bulletin"
+description = "Production du bulletin de paie à partir du résultat du moteur."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+maud = "0.28.0"
+pdf-writer = "0.16.0"
+paie-types = { path = "../paie-types" }
+paie-referentiel = { path = "../paie-referentiel" }
+paie-moteur = { path = "../paie-moteur" }
+snafu = { workspace = true }
+num-bigint = "0.4"
+num-rational = { version = "0.4", default-features = false, features = ["std", "num-bigint-std"] }
+num-traits = "0.2"
+
+[dev-dependencies]
+serde_json = { workspace = true }
+toml = "1"
+sha2 = "0.10"

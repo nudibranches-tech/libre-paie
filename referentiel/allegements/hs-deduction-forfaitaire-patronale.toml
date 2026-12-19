@@ -1,0 +1,49 @@
+identifiant = "hs-deduction-forfaitaire-patronale"
+libelle = "Déduction forfaitaire patronale par heure supplémentaire : 1,50 € si moins de 20 salariés, 0,50 € à partir de 20 salariés (étendue aux 250 salariés et plus pour les heures de 2026)"
+type = "decimal"
+unite = "euro_par_heure"
+portee = "national"
+surchargeable_par = []
+dimensions = ["categorie_effectif"]
+
+[[valeur]]
+id = "hs-deduction-forfaitaire-patronale-0001"
+cle = { categorie_effectif = "moins_de_20" }
+effet_debut = 2026-01-01
+publie_le = 2026-12-18
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "1.5"
+[valeur.source]
+reference = "BOSS, Exonérations sur les heures supplémentaires : 1,5 € par heure pour moins de 20 salariés"
+url = "https://www.boss.gouv.fr/portail/accueil/exonerations/exonerations-heures-supplementai.html"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "hs-deduction-forfaitaire-patronale-0002"
+cle = { categorie_effectif = "20_et_plus" }
+effet_debut = 2026-01-01
+publie_le = 2026-12-18
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.5"
+[valeur.source]
+reference = "BOSS, Exonérations sur les heures supplémentaires : 0,5 € par heure à partir de 20 salariés (jusqu'au 31/12/2025, limité aux entreprises de moins de 250)"
+url = "https://www.boss.gouv.fr/portail/accueil/exonerations/exonerations-heures-supplementai.html"
+consulte_le = 2026-12-18
+
+# Source : https://www.boss.gouv.fr/portail/accueil/exonerations/exonerations-heures-supplementai.html
+[[validation]]
+valeur_id = "hs-deduction-forfaitaire-patronale-0001"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://www.boss.gouv.fr/portail/accueil/exonerations/exonerations-heures-supplementai.html
+[[validation]]
+valeur_id = "hs-deduction-forfaitaire-patronale-0002"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"

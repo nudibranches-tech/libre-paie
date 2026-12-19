@@ -1,0 +1,22 @@
+[package]
+name = "paie-types"
+description = "Types de base gelés du domaine : montants, identifiants de tenant, période de paie."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+snafu.workspace = true
+uuid = { version = "1", default-features = false, features = ["serde"] }
+
+[dev-dependencies]
+proptest.workspace = true
+serde_json.workspace = true

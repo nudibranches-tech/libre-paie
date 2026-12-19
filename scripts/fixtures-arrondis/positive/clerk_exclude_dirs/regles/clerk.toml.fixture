@@ -1,0 +1,3 @@
+[project]
+name = "x"
+exclude_dirs = ["_prive"]

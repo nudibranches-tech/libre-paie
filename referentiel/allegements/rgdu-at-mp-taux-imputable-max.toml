@@ -1,0 +1,28 @@
+identifiant = "rgdu-at-mp-taux-imputable-max"
+libelle = "RGDU, part du taux AT/MP prise en compte dans le champ de la réduction (0,49 %)"
+type = "decimal"
+unite = "taux"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "rgdu-at-mp-taux-imputable-max-0001"
+cle = {}
+effet_debut = 2026-01-01
+publie_le = 2026-11-30
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.0049"
+[valeur.source]
+reference = "BOSS, Table des paramètres, données générales (fichier CSV du 30/11/2026), code COT_AT_SS_METROP"
+url = "https://www.boss.gouv.fr/portail/accueil/table-des-parametres.html"
+consulte_le = 2026-12-18
+
+# Source : https://www.boss.gouv.fr/portail/files/Table%20des%20param%c3%a8tres/2026-11-30%20Table%20des%20param%c3%a8tres%20fichier%20CSV.csv — codes COT_AT_SS_METROP et COT_AV_RC_METROP, 2026
+[[validation]]
+valeur_id = "rgdu-at-mp-taux-imputable-max-0001"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"

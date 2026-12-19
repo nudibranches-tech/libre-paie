@@ -1,0 +1,28 @@
+identifiant = "rgdu-heures-annuelles-reference"
+libelle = "RGDU, nombre d'heures annuelles du SMIC de référence (SMIC annuel = SMIC horaire × 1820)"
+type = "entier"
+unite = "heures"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "rgdu-heures-annuelles-reference-0001"
+cle = {}
+effet_debut = 2026-01-01
+publie_le = 2026-12-18
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "1820"
+[valeur.source]
+reference = "BOSS, Allègements généraux, réduction générale dégressive unique (art. L. 241-13 et D. 241-7 CSS) : « salaire minimum horaire × 1820 »"
+url = "https://www.boss.gouv.fr/portail/accueil/exonerations/allegements-generaux.html"
+consulte_le = 2026-12-18
+
+# Source : https://www.boss.gouv.fr/portail/accueil/exonerations/allegements-generaux.html — valeurs 2026
+[[validation]]
+valeur_id = "rgdu-heures-annuelles-reference-0001"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"

@@ -1,0 +1,3 @@
+[project]
+name = "x"
+catala_exe = "/usr/local/bin/catala"

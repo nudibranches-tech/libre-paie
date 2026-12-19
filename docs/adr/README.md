@@ -1,0 +1,16 @@
+# Décisions d'architecture (ADR)
+
+| N° | Titre | Statut |
+|---|---|---|
+| [0001](ADR-0001-licence.md) | Licence AGPL-3.0 et licence commerciale, avec une CLA | Remplacée par [ADR-0013](ADR-0013-licence-busl.md) |
+| [0002](ADR-0002-langue.md) | Tout le projet en français | Acceptée |
+| [0003](ADR-0003-regles-catala.md) | Règles en Catala, compilées par notre backend Catala → Rust | Acceptée |
+| [0004](ADR-0004-perimetre-janvier-2027.md) | Périmètre et calendrier de janvier 2027 | Proposée : attend les informations sur le client pilote |
+| [0005](ADR-0005-architecture.md) | Monolithe modulaire : un binaire, PostgreSQL, RLS | Acceptée |
+| [0006](ADR-0006-ia-locale.md) | IA locale, jamais dans le calcul | Acceptée |
+| [0007](ADR-0007-referentiel-bitemporel.md) | Paramètres réglementaires bitemporels et sourcés | Acceptée |
+| [0008](ADR-0008-montant-et-types-geles.md) | `Montant` en centimes entiers et types de base gelés | Acceptée |
+| [0009](ADR-0009-format-referentiel.md) | Format du référentiel de paramètres (contrat gelé, révision 2) | Acceptée |
+| [0011](ADR-0011-fonctions-ia-internes.md) | Fonctions IA internes : port `LlmBackend`, propositions, barrière mécanique | Proposée ; modèles, propositions et ordre de livraison tranchés |
+| [0012](ADR-0012-serveur-mcp.md) | Serveur MCP de libre-paie | Reportée |
+| [0013](ADR-0013-licence-busl.md) | Licence BUSL 1.1, bascule en AGPL-3.0, CLA | Acceptée |

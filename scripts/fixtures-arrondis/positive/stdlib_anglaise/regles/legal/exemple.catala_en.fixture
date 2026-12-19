@@ -1,0 +1,15 @@
+> Module Exemple
+
+Fixture: Money_en rounding function outside Arrondis.
+
+```catala-metadata
+declaration scope Calcul:
+  input amount content money
+  output result content money
+```
+
+```catala
+scope Calcul:
+  definition result equals
+    Money.truncate of amount
+```

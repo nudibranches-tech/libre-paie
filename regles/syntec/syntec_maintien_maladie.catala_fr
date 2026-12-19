@@ -1,0 +1,562 @@
+> Module Syntec_maintien_maladie
+
+> Usage de Arrondis
+
+> Usage de Syntec_modalites
+
+# Maintien de salaire en cas de maladie ou d'accident : loi et Syntec
+
+Ce module calcule, pour une période de paie, l'indemnité complémentaire due
+par l'employeur pendant un arrêt de travail, selon :
+
+- la **loi** (L. 1226-1 et D. 1226-1 à D. 1226-5 du code du travail) ;
+- la **convention Syntec** (article 9.2) ;
+- le **contrat**, s'il prévoit mieux.
+
+La hiérarchie est écrite avec les exceptions de Catala : la convention est une
+exception à la loi, applicable quand elle est plus favorable ; le contrat est
+une exception à la convention, applicable quand il est plus favorable.
+
+Sources : base LEGI de la DILA (données ouvertes, Licence Ouverte 2.0 ; voir
+`fixtures/sources/regles/`), à jour au 18/12/2026, et KALI
+(`@socialgouv/kali-data` 3.540.0), lus le 18/12/2026, non relus sur
+Légifrance.
+
+Les durées et les taux sont des entrées. Ils sont **absents du référentiel**
+à ce jour (à créer : domaine `syntec` pour l'article 9.2, domaine `divers`
+pour D. 1226-1 et D. 1226-2).
+
+Les décomptes de jours se font **par période de paie** : le moteur fournit le
+nombre de jours d'arrêt de la période et les jours déjà indemnisés dans les
+douze mois. Il appelle ce champ d'application deux fois si l'ancienneté
+change pendant la période (article 9.2, dernier alinéa).
+
+## Déclarations
+
+```catala-metadata
+déclaration énumération OrigineArret:
+  -- AccidentDuTravailOuMaladieProfessionnelle
+  -- AccidentDeTrajet
+  -- MaladieOuAccidentNonProfessionnel
+
+déclaration énumération SourceIndemnite:
+  -- AucuneIndemnite
+  -- Loi
+  -- Convention
+  -- Contrat
+
+## Nombre de jours de l'intervalle [debut, fin[ qui tombent dans
+## [debut_tranche, fin_tranche[.
+déclaration chevauchement contenu entier
+  dépend de
+    debut contenu entier,
+    fin contenu entier,
+    debut_tranche contenu entier,
+    fin_tranche contenu entier
+  égal à
+    Entier.max de 0, ((Entier.min de fin, fin_tranche) - (Entier.max de debut, debut_tranche))
+
+déclaration structure ParametresLoi:
+  # D. 1226-1 : 30 jours à chaque taux ; D. 1226-2 : + 10 jours par période
+  # entière de 5 ans au-delà de l'année requise, 90 jours au plus
+  # divers/maintien-legal-jours-par-taux-base
+  donnée jours_par_taux_de_base contenu entier
+  # divers/maintien-legal-jours-ajoutes-par-periode
+  donnée jours_ajoutes_par_periode contenu entier
+  # divers/maintien-legal-annees-par-periode
+  donnée annees_par_periode contenu entier
+  # divers/maintien-legal-anciennete-requise-annees
+  donnée annees_anciennete_requises contenu entier
+  # divers/maintien-legal-jours-par-taux-max
+  donnée jours_par_taux_maximum contenu entier
+  # D. 1226-3 : délai de 7 jours hors AT/MP
+  # divers/maintien-legal-carence-jours
+  donnée jours_de_carence contenu entier
+  # D. 1226-1 : 90 % puis deux tiers
+  # divers/maintien-legal-taux-premiere-periode
+  donnée taux_premiere_periode contenu décimal
+  # divers/maintien-legal-taux-seconde-periode
+  donnée taux_seconde_periode contenu décimal
+
+déclaration structure ParametresSyntec:
+  # syntec/maintien-anciennete-requise-annees
+  donnée annees_anciennete_requises contenu entier
+  # syntec/maintien-palier-etam-annees
+  donnée annees_palier_etam contenu entier
+  # syntec/maintien-etam-jours-plein-avant-palier
+  donnée etam_jours_plein_avant_palier contenu entier
+  # syntec/maintien-etam-jours-reduit-avant-palier
+  donnée etam_jours_reduit_avant_palier contenu entier
+  # syntec/maintien-etam-jours-plein-apres-palier
+  donnée etam_jours_plein_apres_palier contenu entier
+  # syntec/maintien-etam-jours-reduit-apres-palier
+  donnée etam_jours_reduit_apres_palier contenu entier
+  # syntec/maintien-ic-jours-plein
+  donnée ic_jours_plein contenu entier
+  # syntec/maintien-ic-jours-reduit
+  donnée ic_jours_reduit contenu entier
+  # syntec/maintien-taux-plein
+  donnée taux_plein contenu décimal
+  # syntec/maintien-taux-reduit
+  donnée taux_reduit contenu décimal
+
+déclaration champ d'application MaintienSalaire:
+  entrée categorie contenu Syntec_modalites.Categorie
+  entrée origine contenu OrigineArret
+  entrée annees_anciennete contenu entier
+  # Justification sous 48 h, prise en charge par la sécurité sociale, soins
+  # en France ou dans l'EEE, hors exclusions (L. 1226-1)
+  entrée conditions_legales_remplies contenu booléen
+  entrée convention_syntec_applicable contenu booléen
+  entrée parametres_loi contenu ParametresLoi
+  entrée parametres_syntec contenu ParametresSyntec
+  # Jours d'arrêt de la période de paie
+  entrée jours_arret_periode contenu entier
+  # Jours du même arrêt avant cette période (pour le délai de carence)
+  entrée jours_meme_arret_anterieurs contenu entier
+  # Jours déjà indemnisés dans les douze mois, au titre de la loi et de la
+  # convention (D. 1226-4 ; article 9.2 : « sur une période de 12 mois
+  # consécutifs »)
+  entrée jours_indemnises_douze_mois_loi contenu entier
+  entrée jours_indemnises_douze_mois_convention contenu entier
+  # D. 1226-1 : rémunération brute journalière que le salarié aurait perçue
+  # s'il avait continué à travailler (primes comprises)
+  entrée salaire_journalier_reference_loi contenu argent
+  # Article 9.2 : salaire brut journalier, « non compris les primes et
+  # gratifications »
+  entrée salaire_journalier_reference_convention contenu argent
+  # IJSS brutes et prestations de prévoyance afférentes aux seuls jours
+  # indemnisés par la loi (après carence, dans la limite des durées)
+  entrée ijss_brutes_jours_indemnises_loi contenu argent
+  entrée prevoyance_employeur_jours_indemnises_loi contenu argent
+  # Les mêmes, afférentes aux seuls jours indemnisés par la convention
+  entrée ijss_brutes_jours_indemnises_convention contenu argent
+  entrée prevoyance_jours_indemnises_convention contenu argent
+  # Plafond « net à net » de l'article 9.2 : complément brut maximal tel que
+  # le salarié ne perçoive pas plus que son net d'activité. Calculé hors de
+  # Catala ; obligatoire (échec fermé).
+  entrée plafond_net_convention contenu argent
+  entrée complement_contractuel contenu optionnel de argent
+  entrée subrogation contenu booléen
+  entrée ijss_nettes_periode contenu argent
+
+  interne eligible_loi contenu booléen
+  interne eligible_convention contenu booléen
+  interne periodes_entieres contenu entier
+  interne jours_loi_par_taux contenu entier
+  interne jours_conv_plein_droit contenu entier
+  interne jours_conv_reduit_droit contenu entier
+  interne carence contenu entier
+  interne debut_conv contenu entier
+  interne debut_loi contenu entier
+  interne jours_indemnisables_loi contenu entier
+  interne indemnite_loi contenu argent
+  interne indemnite_convention contenu argent
+
+  résultat jours_carence_loi contenu entier
+  résultat jours_loi_premier_taux contenu entier
+  résultat jours_loi_second_taux contenu entier
+  résultat jours_convention_taux_plein contenu entier
+  résultat jours_convention_taux_reduit contenu entier
+  résultat garantie_loi contenu argent
+  résultat garantie_convention contenu argent
+  résultat indemnite_complementaire contenu argent
+  résultat source contenu SourceIndemnite
+  résultat ijss_versees_par_l_employeur contenu argent
+```
+
+## La loi
+
+### Code du travail, article L1226-1 | LEGIARTI000054331868
+
+Tout salarié ayant une année d'ancienneté dans l'entreprise bénéficie, en cas
+d'absence au travail justifiée par l'incapacité résultant de maladie ou
+d'accident constaté par certificat médical et contre-visite s'il y a lieu,
+d'une indemnité complémentaire à l'allocation journalière prévue à l'article
+L. 321-1 du code de la sécurité sociale, à condition :
+1° D'avoir justifié dans les quarante-huit heures de cette incapacité, sauf si
+le salarié fait partie des personnes mentionnées à l'article L. 169-1 du même
+code ;
+2° D'être pris en charge par la sécurité sociale ;
+3° D'être soigné sur le territoire français ou dans l'un des autres Etats
+membres de la Communauté européenne ou dans l'un des autres Etats partie à
+l'accord sur l'Espace économique européen.
+Ces dispositions ne s'appliquent pas aux salariés travaillant à domicile, aux
+salariés saisonniers, aux salariés intermittents et aux salariés temporaires.
+[...]
+
+```catala
+champ d'application MaintienSalaire:
+  définition eligible_loi égal à
+    conditions_legales_remplies
+    et annees_anciennete >= parametres_loi.annees_anciennete_requises
+```
+
+### Code du travail, article D1226-1 | LEGIARTI000018537770
+
+L'indemnité complémentaire prévue à l'article L. 1226-1 est calculée selon les
+modalités suivantes : 1° Pendant les trente premiers jours, 90 % de la
+rémunération brute que le salarié aurait perçue s'il avait continué à
+travailler ; 2° Pendant les trente jours suivants, deux tiers de cette même
+rémunération.
+
+### Code du travail, article D1226-2 | LEGIARTI000019225871
+
+Les durées d'indemnisation sont augmentées de dix jours par période entière de
+cinq ans d'ancienneté en plus de la durée d'une année requise à l'article
+L. 1226-1, sans que chacune d'elle puisse dépasser quatre-vingt-dix jours.
+
+### Code du travail, article D1226-3 | LEGIARTI000019225874
+
+Lors de chaque arrêt de travail, les durées d'indemnisation courent à compter
+du premier jour d'absence si celle-ci est consécutive à un accident du travail
+ou à une maladie professionnelle, à l'exclusion des accidents de trajet.
+Toutefois, dans tous les autres cas, le délai d'indemnisation court au-delà de
+sept jours d'absence.
+
+### Code du travail, article D1226-4 | LEGIARTI000018537764
+
+Pour le calcul des indemnités dues au titre d'une période de paie, il est tenu
+compte des indemnités déjà perçues par l'intéressé durant les douze mois
+antérieurs, de telle sorte que si plusieurs absences pour maladie ou accident
+ont été indemnisées au cours de ces douze mois, la durée totale
+d'indemnisation ne dépasse pas celle applicable en application des articles
+D. 1226-1 et D. 1226-2.
+
+### Code du travail, article D1226-5 | LEGIARTI000018537762
+
+Sont déduites de l'indemnité complémentaire les allocations que le salarié
+perçoit de la sécurité sociale et des régimes complémentaires de prévoyance,
+mais en ne retenant dans ce dernier cas que la part des prestations résultant
+des versements de l'employeur.
+
+Les jours d'une période sont rangés à la suite des jours déjà indemnisés dans
+les douze mois : les premiers jours de droit sont au premier taux, les
+suivants au second taux.
+
+Les allocations déduites (D. 1226-5) sont celles qui se rapportent aux jours
+**indemnisés** par l'employeur : ni les indemnités journalières des jours de
+carence (D. 1226-3), ni celles des jours au-delà des durées de D. 1226-1 et
+D. 1226-2. Le moteur les fournit déjà restreintes à ces jours. La base
+journalière est « la rémunération brute que le salarié aurait perçue s'il
+avait continué à travailler » : primes comprises, à la différence de la base
+conventionnelle.
+
+```catala
+champ d'application MaintienSalaire:
+  définition periodes_entieres égal à
+    Entier.max de
+      0,
+      (entier de
+        (Décimal.arrondi_par_défaut de
+          ((annees_anciennete - parametres_loi.annees_anciennete_requises)
+            / parametres_loi.annees_par_periode)))
+
+  définition jours_loi_par_taux égal à
+    Entier.min de
+      parametres_loi.jours_par_taux_maximum,
+      (parametres_loi.jours_par_taux_de_base
+        + parametres_loi.jours_ajoutes_par_periode * periodes_entieres)
+
+  étiquette carence_hors_at_mp
+  définition carence égal à parametres_loi.jours_de_carence
+
+  exception carence_hors_at_mp
+  définition carence
+  sous condition origine = OrigineArret.AccidentDuTravailOuMaladieProfessionnelle
+  conséquence égal à 0
+
+  définition jours_carence_loi égal à
+    chevauchement de
+      jours_meme_arret_anterieurs,
+      (jours_meme_arret_anterieurs + jours_arret_periode),
+      0,
+      carence
+
+  définition jours_indemnisables_loi égal à jours_arret_periode - jours_carence_loi
+
+  définition debut_loi égal à jours_indemnises_douze_mois_loi
+
+  définition jours_loi_premier_taux égal à
+    si eligible_loi alors
+      chevauchement de
+        debut_loi, (debut_loi + jours_indemnisables_loi), 0, jours_loi_par_taux
+    sinon 0
+
+  définition jours_loi_second_taux égal à
+    si eligible_loi alors
+      chevauchement de
+        debut_loi, (debut_loi + jours_indemnisables_loi),
+        jours_loi_par_taux, (jours_loi_par_taux + jours_loi_par_taux)
+    sinon 0
+
+  définition garantie_loi égal à
+    Arrondis.arrondi_centime_plus_proche de
+      ((décimal de salaire_journalier_reference_loi)
+        * ((décimal de jours_loi_premier_taux) * parametres_loi.taux_premiere_periode
+           + (décimal de jours_loi_second_taux) * parametres_loi.taux_seconde_periode))
+
+  définition indemnite_loi égal à
+    si eligible_loi alors
+      Argent.max de
+        Arrondis.zero_euro,
+        (garantie_loi - ijss_brutes_jours_indemnises_loi
+          - prevoyance_employeur_jours_indemnises_loi)
+    sinon Arrondis.zero_euro
+```
+
+Le nombre de **périodes entières** de cinq ans au-delà de la première année
+est `(ancienneté − 1) / 5` arrondi à l'entier inférieur (jamais négatif).
+
+## La convention Syntec
+
+### Convention collective, article 9.2 | KALIARTI000047513889
+
+En cas de maladie ou d'accident, professionnel ou non, constaté par
+certificat médical, l'employeur verse au salarié, dans les conditions décrites
+au paragraphe 1 ci-dessous, les allocations maladie nécessaires pour
+compléter :
+– les indemnités journalières de sécurité sociale ;
+– les allocations versées, le cas échéant par un régime de prévoyance.
+L'employeur appliquera sur ces indemnités ou prestations les contributions
+sociales et impositions de toute nature applicables.
+En tout état de cause, l'employeur complète les sommes versées au salarié
+malade ou accidenté jusqu'à concurrence de ce que celui-ci aurait perçu, net
+de toute cotisation, en cas de travail à temps plein ou à temps partiel, non
+compris les primes et gratifications.
+
+1. Conditions et durée d'indemnisation de l'incapacité temporaire de travail
+
+Dans le cas de l'incapacité par suite d'accident du travail ou de maladie
+professionnelle, le droit au versement d'une allocation maladie par
+l'employeur est acquis dès le premier jour de présence dans l'entreprise.
+Dans les autres cas de maladie ou d'accident, ce droit est acquis après un an
+d'ancienneté.
+
+L'allocation maladie permettant le maintien du salaire est due dès le premier
+jour d'absence pour maladie ou accident dûment constaté par certificat
+médical.
+
+Le droit au versement de l'allocation maladie versée par l'employeur en
+complément des indemnités journalières de Sécurité sociale est garanti pour
+toute absence pour maladie ou accident d'origine professionnelle ou non,
+d'une durée consécutive ou non de 90 jours au maximum, sur une période de
+12 mois consécutifs.
+
+Au-delà de 90 jours consécutifs d'absence (s) pour maladie ou accident, le
+relais des garanties sera assuré aux conditions prévues par l'accord de
+branche du 27 mars 1997 modifié relatif à la prévoyance.
+
+2. Calcul du montant de l'allocation maladie
+
+Le versement de l'allocation maladie ne peut en aucun cas conduire le salarié
+à recevoir un montant supérieur à la rémunération nette qui aurait été perçue
+s'il avait travaillé.
+
+ETAM
+– ayant plus d'un an d'ancienneté et moins de 5 ans d'ancienneté : 30 jours à
+100 % du salaire brut et les 60 jours suivants : 80 % du salaire brut ;
+– ayant plus de 5 ans d'ancienneté : 60 jours à 100 % du salaire brut et les
+30 jours suivants : 80 % du salaire brut.
+
+Ingénieurs et cadres
+– ayant plus d'un an d'ancienneté : 90 jours à 100 % du salaire brut.
+
+Si l'ancienneté fixée par l'un des alinéas précédents est atteinte par le
+salarié au cours de sa maladie, il reçoit, à partir du moment où cette
+ancienneté est atteinte, l'allocation ou la fraction d'allocation fixée par la
+nouvelle ancienneté pour chacun des jours de maladie restant à courir.
+
+(1) L'article 9.2 est étendu sous réserve du respect des articles L. 1226-1
+et D. 1226-1 et D. 1226-2 du code du travail, relatifs au maintien de salaire
+dont le montant et la durée sont conditionnés à l'ancienneté.
+(Arrêté du 5 avril 2023-art. 1)
+
+Lectures retenues, **non validées** (questions ouvertes) :
+
+1. Un ETAM qui a **exactement** 5 ans d'ancienneté n'a ni « moins de 5 ans »
+   ni « plus de 5 ans ». On lui applique le palier le plus favorable (60 jours
+   à 100 %).
+2. Pour un arrêt d'origine professionnelle, le salarié de moins d'un an
+   d'ancienneté a droit à l'allocation ; le texte ne fixe ses durées que pour
+   « plus d'un an ». On lui applique les durées de la première tranche de sa
+   catégorie.
+3. L'accident de trajet n'est ni un accident du travail ni une maladie
+   professionnelle au sens de D. 1226-3 ; il relève ici des « autres cas »
+   (un an d'ancienneté).
+4. Les jours à 100 % puis à 80 % se décomptent sur l'ensemble des arrêts des
+   douze mois consécutifs, comme les 90 jours.
+5. Le plafond « net de toute cotisation » demande un calcul net à net qui
+   n'est **pas formalisé** : il est fourni en entrée (`plafond_net_convention`),
+   et cette entrée est **obligatoire** : sans elle, le moteur ne calcule pas.
+   La garantie elle-même est exprimée **en brut** (100 % puis 80 % du salaire
+   brut hors primes et gratifications), sans carence.
+6. La comparaison avec la loi se fait **par période de paie** (montant le
+   plus favorable des deux sur la période).
+
+```catala
+champ d'application MaintienSalaire:
+  étiquette conv_hors_at_mp
+  définition eligible_convention égal à
+    convention_syntec_applicable
+    et annees_anciennete >= parametres_syntec.annees_anciennete_requises
+
+  exception conv_hors_at_mp
+  définition eligible_convention
+  sous condition origine = OrigineArret.AccidentDuTravailOuMaladieProfessionnelle
+  conséquence égal à convention_syntec_applicable
+
+  étiquette tranche_par_defaut
+  définition jours_conv_plein_droit égal à
+    parametres_syntec.etam_jours_plein_avant_palier
+  étiquette tranche_par_defaut
+  définition jours_conv_reduit_droit égal à
+    parametres_syntec.etam_jours_reduit_avant_palier
+
+  exception tranche_par_defaut
+  définition jours_conv_plein_droit
+  sous condition
+    categorie = Syntec_modalites.Categorie.Etam
+    et annees_anciennete >= parametres_syntec.annees_palier_etam
+  conséquence égal à parametres_syntec.etam_jours_plein_apres_palier
+
+  exception tranche_par_defaut
+  définition jours_conv_reduit_droit
+  sous condition
+    categorie = Syntec_modalites.Categorie.Etam
+    et annees_anciennete >= parametres_syntec.annees_palier_etam
+  conséquence égal à parametres_syntec.etam_jours_reduit_apres_palier
+
+  exception tranche_par_defaut
+  définition jours_conv_plein_droit
+  sous condition categorie = Syntec_modalites.Categorie.IngenieurCadre
+  conséquence égal à parametres_syntec.ic_jours_plein
+
+  exception tranche_par_defaut
+  définition jours_conv_reduit_droit
+  sous condition categorie = Syntec_modalites.Categorie.IngenieurCadre
+  conséquence égal à parametres_syntec.ic_jours_reduit
+```
+
+Les jours de droit sont un cas par défaut (ETAM de moins de cinq ans) et
+deux exceptions dont les conditions s'excluent (ETAM d'au moins cinq ans ;
+ingénieur ou cadre).
+
+```catala
+champ d'application MaintienSalaire:
+  définition debut_conv égal à jours_indemnises_douze_mois_convention
+
+  définition jours_convention_taux_plein égal à
+    si eligible_convention alors
+      chevauchement de
+        debut_conv, (debut_conv + jours_arret_periode), 0, jours_conv_plein_droit
+    sinon 0
+
+  définition jours_convention_taux_reduit égal à
+    si eligible_convention alors
+      chevauchement de
+        debut_conv, (debut_conv + jours_arret_periode),
+        jours_conv_plein_droit, (jours_conv_plein_droit + jours_conv_reduit_droit)
+    sinon 0
+
+  définition garantie_convention égal à
+    Arrondis.arrondi_centime_plus_proche de
+      ((décimal de salaire_journalier_reference_convention)
+        * ((décimal de jours_convention_taux_plein) * parametres_syntec.taux_plein
+           + (décimal de jours_convention_taux_reduit) * parametres_syntec.taux_reduit))
+
+```
+
+Les allocations déduites de la garantie conventionnelle (« les allocations
+maladie nécessaires pour compléter les indemnités journalières [...] et les
+allocations versées [...] par un régime de prévoyance ») sont celles des
+**jours indemnisés par la convention** : les indemnités journalières des jours
+au-delà des 90 jours ne réduisent pas le complément.
+
+```catala
+champ d'application MaintienSalaire:
+  définition indemnite_convention égal à
+    soit complement égal à
+      Argent.max de
+        Arrondis.zero_euro,
+        (garantie_convention - ijss_brutes_jours_indemnises_convention
+          - prevoyance_jours_indemnises_convention)
+    dans
+    Argent.min de complement, plafond_net_convention
+```
+
+## Hiérarchie et résultat
+
+```catala
+champ d'application MaintienSalaire:
+  étiquette niveau_loi
+  définition indemnite_complementaire égal à indemnite_loi
+
+  étiquette niveau_convention
+  exception niveau_loi
+  définition indemnite_complementaire
+  sous condition eligible_convention et indemnite_convention > indemnite_loi
+  conséquence égal à indemnite_convention
+
+  exception niveau_convention
+  définition indemnite_complementaire
+  sous condition
+    selon complement_contractuel sous forme
+    -- Présent contenu montant :
+      montant > Argent.max de indemnite_loi, indemnite_convention
+    -- Absent : faux
+  conséquence égal à
+    selon complement_contractuel sous forme
+    -- Présent contenu montant : montant
+    -- Absent : indemnite_loi
+
+  étiquette source_loi
+  définition source égal à
+    si indemnite_loi > Arrondis.zero_euro alors SourceIndemnite.Loi
+    sinon SourceIndemnite.AucuneIndemnite
+
+  étiquette source_convention
+  exception source_loi
+  définition source
+  sous condition eligible_convention et indemnite_convention > indemnite_loi
+  conséquence égal à SourceIndemnite.Convention
+
+  exception source_convention
+  définition source
+  sous condition
+    selon complement_contractuel sous forme
+    -- Présent contenu montant :
+      montant > Argent.max de indemnite_loi, indemnite_convention
+    -- Absent : faux
+  conséquence égal à SourceIndemnite.Contrat
+```
+
+### Code de la sécurité sociale, article R323-11 | LEGIARTI000043356691
+
+[...] Toutefois, lorsque le salaire est maintenu en totalité, l'employeur est
+subrogé de plein droit à l'assuré, quelles que soient les clauses du contrat,
+dans les droits de celui-ci aux indemnités journalières qui lui sont dues.
+
+Lorsque, en vertu d'un contrat individuel ou collectif de travail, le salaire
+est maintenu en totalité ou en partie sous déduction des indemnités
+journalières, l'employeur qui paie tout ou partie du salaire pendant la
+période de maladie sans opérer cette déduction est subrogé de plein droit à
+l'assuré dans ses droits aux indemnités journalières pour la période
+considérée, à condition que le salaire maintenu au cours de cette période
+soit au moins égal au montant des indemnités dues pour la même période. [...]
+
+Avec la subrogation, l'employeur perçoit les indemnités journalières et les
+reverse au salarié sur le bulletin (montant net, non soumis à cotisations).
+L'existence de la subrogation est une entrée : elle résulte du maintien
+intégral, ou de l'accord de l'employeur et du salarié.
+
+```catala
+champ d'application MaintienSalaire:
+  étiquette sans_subrogation
+  définition ijss_versees_par_l_employeur égal à Arrondis.zero_euro
+
+  exception sans_subrogation
+  définition ijss_versees_par_l_employeur
+  sous condition subrogation
+  conséquence égal à ijss_nettes_periode
+```

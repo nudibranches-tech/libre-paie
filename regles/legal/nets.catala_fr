@@ -1,0 +1,191 @@
+> Module Nets
+
+> Usage de Arrondis
+
+# Net social, net imposable et net à payer
+
+Ce module enchaîne les nets du bulletin à partir des montants déjà calculés
+(cotisations, CSG/CRDS, réductions, prélèvement à la source). Il ne contient
+ni taux ni plafond.
+
+Source des textes : base LEGI de la DILA (données ouvertes, Licence Ouverte 2.0 ; voir
+`fixtures/sources/regles/`), à jour au 18/12/2026, non relue sur Légifrance.
+
+## Déclarations
+
+```catala-metadata
+déclaration champ d'application Nets:
+  entrée remuneration_brute contenu argent
+  # Cotisations salariales hors CSG et CRDS, avant la réduction sur les
+  # heures supplémentaires
+  entrée cotisations_salariales contenu argent
+  # Part de ces cotisations qui n'est ni instituée ni rendue obligatoire par
+  # un texte, ni affectée à une garantie collective (L. 911-1 CSS)
+  entrée cotisations_salariales_facultatives contenu argent
+  # Part de ces cotisations qui n'est pas déductible du revenu imposable
+  entrée cotisations_salariales_non_deductibles contenu argent
+  entrée reduction_salariale_heures_supplementaires contenu argent
+  entrée csg_deductible contenu argent
+  entrée csg_non_deductible contenu argent
+  entrée crds contenu argent
+  # Sommes brutes dues à l'occasion du travail qui ne sont pas dans la
+  # rémunération brute (parts patronales de prévoyance, santé, retraite
+  # supplémentaire collectives)
+  entrée sommes_brutes_hors_remuneration contenu argent
+  # Part patronale des garanties frais de santé (CGI art. 83, 1° quater)
+  entrée part_patronale_frais_de_sante contenu argent
+  # Rémunération des heures supplémentaires exonérée d'impôt (CGI 81 quater)
+  entrée heures_supplementaires_exonerees_impot contenu argent
+  # Salaire d'apprenti exonéré d'impôt (CGI 81 bis), calculé ailleurs
+  entrée salaire_apprenti_exonere_impot contenu argent
+  entrée prelevement_a_la_source contenu argent
+  entrée versements_non_soumis contenu argent
+  entrée autres_retenues contenu argent
+
+  interne cotisations_salariales_dues contenu argent
+  résultat total_retenues_sociales contenu argent
+  résultat net_a_payer_avant_impot contenu argent
+  résultat montant_net_social contenu argent
+  résultat net_imposable contenu argent
+  résultat net_a_payer contenu argent
+```
+
+## Cotisations effectivement dues par le salarié
+
+### Code de la sécurité sociale, article L241-17 | LEGIARTI000037947458
+
+II.- [...] La réduction est imputée sur le montant des cotisations salariales
+d'origine légale mentionnées à l'article L. 241-3 dues pour chaque salarié
+concerné au titre de l'ensemble de sa rémunération [...] et ne peut dépasser
+ce montant.
+
+Le plafonnement de la réduction est fait dans le module
+`Heures_supplementaires` ; ici, on la retranche des cotisations.
+
+```catala
+champ d'application Nets:
+  définition cotisations_salariales_dues égal à
+    cotisations_salariales - reduction_salariale_heures_supplementaires
+
+  définition total_retenues_sociales égal à
+    cotisations_salariales_dues + csg_deductible + csg_non_deductible + crds
+
+  définition net_a_payer_avant_impot égal à
+    remuneration_brute - total_retenues_sociales
+
+  assertion reduction_salariale_heures_supplementaires >= Arrondis.zero_euro
+  assertion cotisations_salariales_facultatives <= cotisations_salariales
+```
+
+## Montant net social
+
+### Code du travail, article R3243-1 | LEGIARTI000048841718
+
+Le bulletin de paie prévu à l'article L. 3243-2 comporte : [...]
+9° bis Le montant des revenus professionnels versés par l'employeur, tel qu'il
+est défini au II de l'article R. 844-1 du code de la sécurité sociale ; [...]
+
+### Code de la sécurité sociale, article R844-1 | LEGIARTI000055199086
+
+II.-Les revenus professionnels mentionnés au I [...] sont pris en compte pour
+un montant égal à la différence entre :
+
+1° D'une part, les montants, pour leur valeur brute, correspondant aux
+sommes, ainsi qu'aux avantages et accessoires, le cas échéant en nature, qui y
+sont associés, dus en contrepartie ou à l'occasion d'un travail, d'une
+activité ou de l'exercice d'un mandat ou d'une fonction élective, ainsi qu'aux
+sommes destinées à compenser la perte de revenu d'activité, quelle qu'en soit
+la dénomination et les modalités de versement, à l'exception de la
+contribution des employeurs aux chèques-vacances prévue à l'article L. 411-1
+du code du tourisme et au financement des activités et prestations prévues à
+l'article L. 7233-4 du code du travail ;
+
+2° D'autre part, le montant des cotisations et contributions sociales à la
+charge du bénéficiaire des revenus mentionnés au I instituées ou rendues
+obligatoires par des dispositions législatives ou réglementaires, ainsi que
+les montants correspondant au financement par le salarié des garanties
+collectives mentionnées à l'article L. 911-1.
+
+**Non validé** : le classement des parts patronales de protection sociale
+complémentaire parmi les « sommes dues à l'occasion du travail » (1°) suit la
+fiche du BOSS « Montant net social », non lue ici.
+
+```catala
+champ d'application Nets:
+  définition montant_net_social égal à
+    (remuneration_brute + sommes_brutes_hors_remuneration)
+    - (cotisations_salariales_dues - cotisations_salariales_facultatives)
+    - csg_deductible - csg_non_deductible - crds
+```
+
+## Net imposable
+
+### Code général des impôts, article 83 | LEGIARTI000054373766
+
+Le montant net du revenu imposable est déterminé en déduisant du montant brut
+des sommes payées et des avantages en argent ou en nature accordés :
+
+1° Les cotisations de sécurité sociale, y compris : [...]
+b) Les cotisations versées aux régimes de retraite complémentaire mentionnés
+au chapitre Ier du titre II du livre IX du code de la sécurité sociale ; [...]
+
+1° quater Les cotisations ou primes versées aux régimes de prévoyance
+complémentaire obligatoires et collectifs [...]. Les cotisations à la charge
+de l'employeur correspondant à des garanties portant sur le remboursement ou
+l'indemnisation de frais occasionnés par une maladie, une maternité ou un
+accident sont ajoutées à la rémunération prise en compte pour la
+détermination des bases d'imposition.
+
+### Code général des impôts, article 154 quinquies | LEGIARTI000054336634
+
+I. – [...] la contribution prévue à l'article L. 136-1 du code de la sécurité
+sociale au titre des revenus d'activité [...] est, à hauteur de 6,8 points
+[...] admise en déduction du montant brut des sommes payées [...].
+
+### Code général des impôts, article 81 quater | LEGIARTI000046195916
+
+I.- Sont exonérés de l'impôt sur le revenu les rémunérations, les majorations
+et les éléments de rémunérations mentionnés aux I et III de l'article L. 241-17
+du code de la sécurité sociale, dans les conditions et limites fixées au même
+article L. 241-17 et dans une limite annuelle égale à 7 500 €.
+
+### Code général des impôts, article 81 bis | LEGIARTI000029236245
+
+Les salaires versés aux apprentis [...] sont exonérés de l'impôt sur le revenu
+dans la limite du montant annuel du salaire minimum de croissance. [...]
+
+Le calcul de la part exonérée de l'apprenti (cumul annuel) n'est **pas
+formalisé** ici : c'est une entrée.
+
+```catala
+champ d'application Nets:
+  définition net_imposable égal à
+    remuneration_brute
+    - (cotisations_salariales_dues - cotisations_salariales_non_deductibles)
+    - csg_deductible
+    + part_patronale_frais_de_sante
+    - heures_supplementaires_exonerees_impot
+    - salaire_apprenti_exonere_impot
+```
+
+## Net à payer
+
+### Code du travail, article R3243-1 | LEGIARTI000048841718
+
+10° Le montant de la somme effectivement reçue par le salarié ; [...]
+
+Net à payer = net avant impôt − prélèvement à la source + versements non
+soumis (frais, indemnités journalières subrogées) − autres retenues
+(acomptes, avances, saisies).
+
+Le prélèvement à la source ne peut pas rendre le net négatif : le moteur doit
+refuser un tel bulletin (échec fermé), d'où l'assertion.
+
+```catala
+champ d'application Nets:
+  définition net_a_payer égal à
+    net_a_payer_avant_impot - prelevement_a_la_source
+    + versements_non_soumis - autres_retenues
+
+  assertion net_a_payer >= Arrondis.zero_euro
+```

@@ -1,0 +1,634 @@
+> Module Rgdu
+
+> Usage de Arrondis
+
+# Réduction générale dégressive unique (RGDU)
+
+Ce module calcule la réduction générale des cotisations patronales de
+l'article L. 241-13 du code de la sécurité sociale, dans sa rédaction
+applicable aux périodes d'emploi de 2027 :
+
+1. le SMIC de référence du mois (D. 241-7 IV, D. 241-8), y compris la
+   dérogation des branches dont le minimum est inférieur au SMIC (III bis) ;
+2. le coefficient (D. 241-7 II et III) ;
+3. le montant du mois, par anticipation ou en régularisation progressive
+   (D. 241-8, D. 241-9) ;
+4. la ventilation entre l'Urssaf et la retraite complémentaire (D. 241-7 VI).
+
+Tmin, Tdelta, P, le SMIC horaire de référence, le nombre d'heures annuelles
+(1 820) et le seuil de sortie (trois SMIC) sont des entrées, nommées comme
+les identifiants du référentiel (`allegements/rgdu-*`). Les constantes de
+**structure** de la formule de D. 241-7 II (le facteur ½, le facteur 3 et le
+« − 1 ») sont écrites `décimal de 1`, `décimal de 2`, `décimal de 3` : elles
+définissent la forme de la formule (la base vaut 1 au SMIC et 0 à trois
+SMIC), pas un barème. Si le décret change ces constantes, la formule change
+et ce fichier doit être réécrit. Le facteur 3 de la formule et le seuil de
+sortie (I) sont deux dispositions distinctes ; le second est un paramètre.
+
+Source des textes : base LEGI de la DILA (données ouvertes, Licence Ouverte
+2.0 ; voir `fixtures/sources/regles/`), à jour au 18/12/2026 (D. 241-7 dans
+sa rédaction issue du décret n° 2026-1037 du 6 novembre 2026), non relue sur
+Légifrance.
+
+## Puissance non entière
+
+Catala n'a pas d'opérateur de puissance. La formule demande
+`x ^ P` avec P = 1,75. On l'écrit `x ^ P = x ^ n × Π x ^ (1/2^k)` où `n` est la
+partie entière de P et où les `k` sont les bits de sa partie fractionnaire.
+Chaque `x ^ (1/2^k)` est une racine carrée itérée, calculée par la méthode de
+Newton avec un arrondi à 30 décimales à chaque pas.
+
+`Liste.séquence` n'est utilisée qu'à travers un filtre explicite des bornes :
+avec Catala 1.3.2 (interpréteur et backend OCaml), la borne de fin est
+exclue (`séquence de 1, 1` donne la liste vide), alors que la documentation
+de la bibliothèque standard et la branche de développement de Catala
+l'incluent. Le filtre rend le résultat indépendant de cette divergence. Pour
+les itérations de Newton et l'extraction des bits, le nombre exact de tours
+n'importe pas : le calcul a convergé bien avant.
+
+Cette écriture est **exacte** à 10⁻²⁵ près pour un P dyadique (P × 2³² entier,
+ce qui est le cas de 1,75). Pour un autre P, l'assertion échoue : le moteur
+refuse de calculer plutôt que d'approcher. Le coefficient étant arrondi à
+quatre décimales, l'erreur de calcul ne peut changer le résultat que si la
+valeur exacte tombe à moins de 10⁻²⁵ d'une demi-unité du quatrième chiffre.
+
+```catala-metadata
+déclaration structure EtatPuissance:
+  donnée reste contenu décimal
+  donnée produit contenu décimal
+  donnée racine contenu décimal
+
+déclaration precision_calcul contenu entier égal à 30
+
+déclaration racine_carree contenu décimal
+  dépend de x contenu décimal
+  égal à
+    soit depart égal à Décimal.max de x, (décimal de 1) dans
+    combine tout iteration parmi Liste.séquence de 1, 64
+    dans y initialement depart
+    avec
+      Décimal.arrondi_à_la_décimale de ((y + (x / y)) / (décimal de 2)), precision_calcul
+
+déclaration puissance contenu décimal
+  dépend de
+    x contenu décimal,
+    p contenu décimal
+  égal à
+    soit partie_entiere égal à Décimal.arrondi_par_défaut de p dans
+    soit n égal à entier de partie_entiere dans
+    soit puissance_entiere égal à
+      combine tout i parmi
+        (liste de k parmi (Liste.séquence de 0, (n + 1)) tel que k >= 1 et k <= n)
+      dans acc initialement décimal de 1
+      avec acc * x
+    dans
+    soit fin égal à
+      combine tout bit parmi Liste.séquence de 1, 32
+      dans etat initialement EtatPuissance {
+        -- reste: p - partie_entiere
+        -- produit: décimal de 1
+        -- racine: x
+      }
+      avec
+        si etat.reste = décimal de 0 alors etat sinon
+        soit racine égal à racine_carree de etat.racine dans
+        soit double égal à etat.reste * (décimal de 2) dans
+        si double >= décimal de 1 alors
+          EtatPuissance {
+            -- reste: double - (décimal de 1)
+            -- produit:
+                 Décimal.arrondi_à_la_décimale de
+                   (etat.produit * racine), precision_calcul
+            -- racine: racine
+          }
+        sinon
+          EtatPuissance {
+            -- reste: double
+            -- produit: etat.produit
+            -- racine: racine
+          }
+    dans
+    assertion (fin.reste = décimal de 0) dans
+    puissance_entiere * fin.produit
+```
+
+## Déclarations
+
+```catala-metadata
+déclaration énumération ModeRegularisation:
+  -- Progressive
+  -- Annuelle
+
+déclaration champ d'application SmicReferenceMois:
+  # allegements/rgdu-smic-reference-horaire
+  entrée rgdu_smic_reference_horaire contenu argent
+  # Minimum horaire de la branche fixé par l'arrêté du III bis de L. 241-13,
+  # présent seulement si l'entreprise remplit les conditions du II bis de
+  # D. 241-7 (allegements/rgdu-minimum-branche-horaire)
+  entrée minimum_branche_horaire contenu optionnel de argent
+  # allegements/rgdu-heures-annuelles-reference (1 820 heures)
+  entrée rgdu_heures_annuelles_reference contenu décimal
+  entrée heures_contractuelles_mensuelles contenu décimal
+  entrée forfait_jours contenu booléen
+  entrée jours_forfait_annuel contenu décimal
+  # 218 jours (D. 241-7 IV) : absent du référentiel
+  # allegements/rgdu-forfait-jours-reference
+  entrée jours_forfait_reference contenu décimal
+  entrée heures_supplementaires_et_complementaires contenu décimal
+  # Rémunération soumise affectée par l'absence ou l'entrée/sortie : montant
+  # dû, et montant qui aurait été dû en cas de présence tout le mois
+  entrée remuneration_affectee_due contenu argent
+  entrée remuneration_affectee_si_present contenu argent
+
+  interne smic_horaire_retenu contenu argent
+  interne heures_mensuelles_reference contenu décimal
+  interne rapport_duree contenu décimal
+  interne rapport_presence contenu décimal
+  résultat smic_mois contenu argent
+
+## Tdelta réduit (D. 241-7 III, dernier alinéa) : défini une seule fois, utilisé
+## par CoefficientRgdu et par TauxRgdu.
+déclaration tdelta_retenu_selon_taux_effectifs contenu décimal
+  dépend de
+    tmin contenu décimal,
+    tdelta contenu décimal,
+    somme_taux_effectifs contenu décimal
+  égal à
+    si tmin + tdelta > somme_taux_effectifs
+    alors Décimal.max de (décimal de 0), (somme_taux_effectifs - tmin)
+    sinon tdelta
+
+déclaration champ d'application CoefficientRgdu:
+  # allegements/rgdu-tmin
+  entrée rgdu_tmin contenu décimal
+  # allegements/rgdu-tdelta (selon la catégorie d'effectif)
+  entrée rgdu_tdelta contenu décimal
+  # allegements/rgdu-p
+  entrée rgdu_p contenu décimal
+  # allegements/rgdu-seuil-sortie-multiple-smic
+  entrée rgdu_seuil_sortie_multiple_smic contenu décimal
+  # Somme des taux des cotisations et contributions du périmètre effectivement
+  # à la charge de l'employeur (D. 241-7 III dernier alinéa)
+  entrée somme_taux_effectifs contenu décimal
+  entrée smic_reference contenu argent
+  entrée remuneration contenu argent
+
+  interne tdelta_retenu contenu décimal
+  interne valeur_maximale contenu décimal
+  interne base contenu décimal
+  résultat coefficient contenu décimal
+
+déclaration champ d'application RgduMois:
+  entrée eligible contenu booléen
+  entrée mode contenu ModeRegularisation
+  # Vrai pour le dernier mois de l'année civile ou du contrat
+  entrée dernier_mois contenu booléen
+  # allegements/rgdu-tmin
+  entrée rgdu_tmin contenu décimal
+  # allegements/rgdu-tdelta
+  entrée rgdu_tdelta contenu décimal
+  # allegements/rgdu-p
+  entrée rgdu_p contenu décimal
+  # allegements/rgdu-seuil-sortie-multiple-smic
+  entrée rgdu_seuil_sortie_multiple_smic contenu décimal
+  entrée somme_taux_effectifs contenu décimal
+  entrée remuneration_mois contenu argent
+  entrée smic_mois contenu argent
+  entrée cumul_remuneration_anterieure contenu argent
+  entrée cumul_smic_anterieur contenu argent
+  entrée cumul_reduction_anterieure contenu argent
+
+  interne coefficient_mois contenu CoefficientRgdu
+  interne coefficient_cumule contenu CoefficientRgdu
+  résultat coefficient contenu décimal
+  résultat reduction_cumulee contenu argent
+  résultat reduction_mois contenu argent
+
+déclaration champ d'application TauxRgdu:
+  # securite-sociale/maladie-employeur
+  entrée maladie_employeur contenu décimal
+  # securite-sociale/vieillesse-plafonnee-employeur
+  entrée vieillesse_plafonnee_employeur contenu décimal
+  # securite-sociale/vieillesse-deplafonnee-employeur
+  entrée vieillesse_deplafonnee_employeur contenu décimal
+  # securite-sociale/allocations-familiales-employeur
+  entrée allocations_familiales_employeur contenu décimal
+  # securite-sociale/fnal-employeur
+  entrée fnal_employeur contenu décimal
+  # securite-sociale/csa-employeur
+  entrée csa_employeur contenu décimal
+  # chomage/chomage-employeur
+  entrée chomage_employeur contenu décimal
+  # Taux notifié à l'établissement
+  # securite-sociale/at-mp-taux
+  entrée at_mp_taux contenu décimal
+  # Part du taux AT/MP imputable (arrêté de L. 241-5)
+  # allegements/rgdu-at-mp-taux-imputable-max
+  entrée rgdu_at_mp_taux_imputable_max contenu décimal
+  # Part des cotisations de retraite complémentaire du périmètre
+  # allegements/rgdu-part-retraite-complementaire-imputable
+  entrée rgdu_part_retraite_complementaire_imputable contenu décimal
+  # allegements/rgdu-tmin
+  entrée rgdu_tmin contenu décimal
+  # allegements/rgdu-tdelta
+  entrée rgdu_tdelta contenu décimal
+  résultat somme_taux_effectifs contenu décimal
+  résultat somme_taux_urssaf contenu décimal
+  résultat valeur_maximale_coefficient contenu décimal
+
+déclaration champ d'application VentilationRgdu:
+  entrée reduction contenu argent
+  entrée valeur_maximale_coefficient contenu décimal
+  # Somme des taux des cotisations et contributions du périmètre déclarées à
+  # l'Urssaf (D. 241-7 VI A, premier tiret)
+  entrée somme_taux_urssaf contenu décimal
+  résultat part_urssaf contenu argent
+  résultat part_retraite_complementaire contenu argent
+```
+
+## Code de la sécurité sociale, article L241-13 | LEGIARTI000053280526
+
+III.-Le montant de la réduction est calculé chaque année civile, pour chaque
+salarié et pour chaque contrat de travail, selon des modalités fixées par
+décret. Il est égal au produit des revenus d'activité de l'année mentionnés au
+I et d'un coefficient.
+
+Ce coefficient est déterminé par application d'une formule fixée par décret.
+Il est fonction du rapport entre les revenus d'activité de l'année [...] et le
+salaire minimum de croissance calculé pour un an sur la base de la durée
+légale du travail augmentée, le cas échéant, du nombre d'heures
+complémentaires ou supplémentaires, sans prise en compte des majorations
+auxquelles elles donnent lieu. Pour les salariés qui ne sont pas employés à
+temps plein ou qui ne sont pas employés sur toute l'année, le salaire minimum
+de croissance pris en compte est celui qui correspond à la durée de travail
+prévue au contrat au titre de la période pendant laquelle ils sont présents
+dans l'entreprise.
+
+III bis.-Par dérogation au III du présent article, le coefficient mentionné au
+même III est calculé en fonction du salaire minimum national professionnel des
+salariés sans qualification applicable à l'entreprise, au sens du 4° du II de
+l'article L. 2261-22 du code du travail, dans la limite du montant du salaire
+minimum de croissance applicable. [...]
+
+Le présent III bis n'est pas applicable aux entreprises pour lesquelles le
+montant de la réduction est inférieur en cas de non-application de cette
+dérogation.
+
+## Code de la sécurité sociale, article D241-7 | LEGIARTI000055077174
+
+### Le SMIC de référence
+
+IV. - Sous réserve des dispositions prévues aux alinéas suivants, la valeur
+annuelle du salaire minimum à retenir dans la formule prévue au II est égale à
+1 820 fois le montant horaire du salaire minimum ou à la somme de douze
+fractions identiques correspondant à sa valeur multipliée par les 52/12 de la
+durée légale hebdomadaire. Le cas échéant, elle est majorée du produit du
+nombre d'heures supplémentaires mentionnées aux 1° à 3° du I de l'article
+L. 241-17 du code de la sécurité sociale et complémentaires [...] rémunérées au
+cours de l'année par le montant horaire du salaire minimum.
+
+Pour les salariés dont la rémunération contractuelle est fixée sur une base
+inférieure à la durée légale [...], le montant du salaire minimum annuel ainsi
+déterminé est corrigé à proportion de la durée de travail, hors heures
+supplémentaires [...] et complémentaires [...], inscrite à leur contrat de
+travail au titre de la période où ils sont présents dans l'entreprise et
+rapportée à celle correspondant à la durée légale du travail.
+
+Pour les salariés dont la durée de travail est fixée en jours conformément au
+3° du I de l'article L. 3121-64 du code du travail, dans le cas où ce nombre
+est inférieur à 218, le montant du salaire minimum annuel ainsi déterminé est
+corrigé du rapport entre le nombre de jours travaillés et la durée légale du
+travail de 218 jours. [...]
+
+Pour les salariés entrant dans le champ d'application de l'article L. 3242-1
+du code du travail qui ne sont pas présents toute l'année ou dont le contrat de
+travail est suspendu sans paiement de la rémunération ou avec paiement partiel
+de celle-ci par l'employeur, [...] la fraction du montant du salaire minimum à
+retenir pour le mois où a lieu l'absence est corrigée selon le rapport entre
+les revenus d'activité, tels qu'ils sont pris en compte pour la détermination
+de l'assiette des cotisations définie à l'article L. 242-1, dus et ceux qui
+auraient été dus si le salarié avait été présent tout le mois, hors éléments
+de rémunération qui ne sont pas affectés par l'absence. L'affectation par
+l'absence au sens du présent alinéa s'entend d'une proratisation strictement
+proportionnelle au temps d'absence.
+
+La fraction mensuelle est le douzième de la valeur annuelle : SMIC horaire
+× 1 820 / 12 heures (les deux formulations du texte donnent le même nombre,
+35 × 52 / 12 = 151,666… heures). Elle est corrigée de la durée du contrat et
+de la présence, puis majorée des heures supplémentaires et complémentaires
+payées au SMIC horaire. On n'utilise **pas** la durée mensuelle arrondie à
+151,67 heures du référentiel (`smic/duree-legale-mensuelle`) : le texte dit
+« douze fractions identiques ». Avec un SMIC de 12,02 €, le SMIC mensuel de
+référence vaut donc 1 823,03 € et non 1 823,07 €. **À confirmer** par la revue
+juridique (la pratique de certains logiciels retient 151,67 heures). La
+revue juridique des règles a confirmé cette lecture (BOSS « Allègements
+généraux », § 630 : 151,67 h n'est admis qu'à titre de tolérance, non
+formalisée ici).
+
+### La dérogation des branches (II bis)
+
+II bis. - Dans les entreprises relevant d'une ou de plusieurs branches [...]
+figurant sur la liste fixée par l'arrêté mentionné au IV de l'article
+D. 241-6, et pour lesquelles aucun accord d'entreprise ni aucune décision
+unilatérale de l'employeur n'a prévu [...] que les salaires minimaux soient
+supérieurs au salaire minimum de croissance en vigueur au 1er janvier de
+l'année civile précédente, le salaire minimum calculé pour un an mentionné au
+II est égal au montant du salaire minimum mentionné au III bis de l'article
+L. 241-13 tel que fixé par l'arrêté prévu à cet article, pour une durée de
+travail égale à la durée légale. [...]
+
+Les conditions d'application (branche listée, absence d'accord ou de
+recommandation patronale) sont appréciées hors de Catala : l'entrée
+`minimum_branche_horaire` n'est présente que si elles sont remplies. Le
+minimum retenu ne peut dépasser le SMIC (L. 241-13 III bis : « dans la limite
+du montant du salaire minimum de croissance applicable »). Comme ce minimum
+est inférieur au SMIC, la réduction obtenue est plus faible, et la clause de
+non-application du III bis (réduction inférieure sans la dérogation) ne joue
+jamais. **Non validé** : l'arrêté de janvier 2027 n'est pas publié.
+
+**Syntec en 2027 : question ouverte.** Le minimum ETAM 1.1 (1 815 €, accord du
+26/06/2024, aucun accord salarial postérieur dans KALI) est resté sous le SMIC
+toute l'année 2026 : Syntec devrait figurer sur la liste de l'arrêté. Le
+numérateur serait alors 21 780 / 1 820 = 11,967 03… €/h pour les dossiers sans
+accord, décision unilatérale ni recommandation patronale au-dessus du SMIC.
+Trois points restent ouverts : le seuil de sortie sous dérogation,
+la précision de l'entrée (`argent`, donc 11,97 €) et l'arrondi mensuel du
+SMIC de référence.
+
+```catala
+champ d'application SmicReferenceMois:
+  étiquette smic_droit_commun
+  définition smic_horaire_retenu égal à rgdu_smic_reference_horaire
+
+  exception smic_droit_commun
+  définition smic_horaire_retenu
+  sous condition minimum_branche_horaire sous forme Présent
+  conséquence égal à
+    selon minimum_branche_horaire sous forme
+    -- Présent contenu valeur_branche :
+      Argent.min de valeur_branche, rgdu_smic_reference_horaire
+    -- Absent : rgdu_smic_reference_horaire
+
+  définition heures_mensuelles_reference égal à
+    rgdu_heures_annuelles_reference / (décimal de 12)
+
+  étiquette duree_heures
+  définition rapport_duree égal à
+    Décimal.min de
+      (décimal de 1),
+      (heures_contractuelles_mensuelles / heures_mensuelles_reference)
+
+  exception duree_heures
+  définition rapport_duree
+  sous condition forfait_jours
+  conséquence égal à
+    Décimal.min de (décimal de 1), (jours_forfait_annuel / jours_forfait_reference)
+
+  définition rapport_presence égal à
+    si remuneration_affectee_si_present = Arrondis.zero_euro alors décimal de 1
+    sinon remuneration_affectee_due / remuneration_affectee_si_present
+
+  définition smic_mois égal à
+    Arrondis.montant_au_taux de
+      smic_horaire_retenu,
+      ((heures_mensuelles_reference * rapport_duree * rapport_presence)
+        + heures_supplementaires_et_complementaires)
+
+  assertion remuneration_affectee_due <= remuneration_affectee_si_present
+```
+
+### Le coefficient
+
+II. - Le coefficient prévu au deuxième alinéa du III de l'article L. 241-13
+est déterminé par application de la formule suivante :
+
+Coefficient = Tmin + (Tdelta × [(1/2) × (3 × salaire minimum calculé pour un
+an / rémunération annuelle brute - 1)] P)
+
+Où :
+- la valeur maximale du coefficient est égale à la somme des valeurs Tmin et
+  Tdelta ; [...]
+- la valeur P est fixée à 1,75.
+
+Le résultat obtenu par application de cette formule est arrondi à quatre
+décimales, au dix millième le plus proche. Il est pris en compte pour les
+valeurs maximales mentionnées au III s'il est supérieur à celles-ci.
+
+I. - Le montant prévu au dernier alinéa du II de l'article L. 241-13 est fixé
+à trois fois le montant du salaire minimum de croissance applicable au 1er
+janvier 2026.
+
+III. - [...] Lorsque la somme des taux des cotisations et contributions
+effectivement à la charge de l'employeur est inférieure à la somme des
+valeurs Tmin et Tdelta, la valeur Tdelta est réduite jusqu'à ce que ces deux
+sommes soient égales. [...]
+
+La réduction ne s'applique qu'aux revenus inférieurs à trois SMIC (L. 241-13
+II, dernier alinéa, et D. 241-7 I). On compare la rémunération à trois fois
+le SMIC **de référence** de la même période (proratisé selon le IV), ce qui
+est aussi le point où la formule s'annule. **Question ouverte** : le I vise
+« trois fois le SMIC applicable au 1er janvier 2026 » sans parler de
+proratisation ; la lecture retenue est celle qui rend la formule cohérente.
+
+```catala
+champ d'application CoefficientRgdu:
+  définition tdelta_retenu égal à
+    tdelta_retenu_selon_taux_effectifs de rgdu_tmin, rgdu_tdelta, somme_taux_effectifs
+
+  définition valeur_maximale égal à rgdu_tmin + tdelta_retenu
+
+  définition base égal à
+    ((décimal de 1) / (décimal de 2))
+      * (((décimal de 3) * (smic_reference / remuneration)) - (décimal de 1))
+
+  étiquette coefficient_formule
+  définition coefficient égal à
+    Décimal.min de
+      valeur_maximale,
+      (Arrondis.arrondi_dix_millieme_plus_proche de
+        (rgdu_tmin + (tdelta_retenu * (puissance de base, rgdu_p))))
+
+  exception coefficient_formule
+  définition coefficient
+  sous condition
+    remuneration <= Arrondis.zero_euro
+    ou (décimal de remuneration)
+       >= (décimal de smic_reference) * rgdu_seuil_sortie_multiple_smic
+  conséquence égal à décimal de 0
+```
+
+## Code de la sécurité sociale, article D241-8 | LEGIARTI000054252229
+
+Le montant de la réduction prévue à l'article L. 241-13 appliquée par
+anticipation aux cotisations dues au titre des rémunérations versées au cours
+d'un mois civil est égal au produit de la rémunération mensuelle par le
+coefficient mentionné au II de l'article D. 241-7 calculé selon les modalités
+prévues au même article, à l'exception du montant du salaire minimum à retenir
+et de la rémunération qui sont pris en compte pour un mois.
+
+## Code de la sécurité sociale, article D241-9 | LEGIARTI000026406988
+
+Les cotisations dues au titre du dernier mois ou du dernier trimestre de
+l'année tiennent compte, le cas échéant, de la régularisation du différentiel
+entre la somme des montants de la réduction mentionnée à l'article L. 241-13
+appliquée par anticipation pour les mois précédents de l'année et le montant
+de cette réduction calculée pour l'année. En cas de cessation du contrat de
+travail en cours d'année, la régularisation s'opère sur les cotisations dues
+au titre du dernier mois ou trimestre d'emploi.
+
+Une régularisation progressive des cotisations peut être opérée en cours
+d'année, d'un versement à l'autre, en faisant masse, à chaque échéance, des
+éléments nécessaires au calcul de la réduction sur la période écoulée depuis
+le premier jour de l'année ou à dater de l'embauche si elle est postérieure.
+
+Deux modes, au choix de l'employeur :
+
+- **annuel** : chaque mois, la réduction est calculée sur le mois seul
+  (D. 241-8) ; le dernier mois (décembre ou fin du contrat), elle est
+  recalculée sur l'année et l'écart est imputé ;
+- **progressif** : chaque mois, la réduction est calculée sur les cumuls de
+  l'année, et le montant du mois est la différence avec ce qui a déjà été
+  imputé.
+
+Le montant du mois peut être négatif : c'est une régularisation au profit des
+organismes.
+
+```catala
+champ d'application RgduMois:
+  définition coefficient_mois égal à
+    résultat de CoefficientRgdu avec {
+      -- rgdu_tmin: rgdu_tmin
+      -- rgdu_tdelta: rgdu_tdelta
+      -- rgdu_p: rgdu_p
+      -- rgdu_seuil_sortie_multiple_smic: rgdu_seuil_sortie_multiple_smic
+      -- somme_taux_effectifs: somme_taux_effectifs
+      -- smic_reference: smic_mois
+      -- remuneration: remuneration_mois
+    }
+
+  définition coefficient_cumule égal à
+    résultat de CoefficientRgdu avec {
+      -- rgdu_tmin: rgdu_tmin
+      -- rgdu_tdelta: rgdu_tdelta
+      -- rgdu_p: rgdu_p
+      -- rgdu_seuil_sortie_multiple_smic: rgdu_seuil_sortie_multiple_smic
+      -- somme_taux_effectifs: somme_taux_effectifs
+      -- smic_reference: cumul_smic_anterieur + smic_mois
+      -- remuneration: cumul_remuneration_anterieure + remuneration_mois
+    }
+
+  étiquette reduction_droit_commun
+  définition coefficient égal à
+    selon mode sous forme
+    -- Progressive : coefficient_cumule.coefficient
+    -- Annuelle :
+      si dernier_mois alors coefficient_cumule.coefficient
+      sinon coefficient_mois.coefficient
+
+  définition reduction_cumulee égal à
+    selon mode sous forme
+    -- Progressive :
+      Arrondis.montant_au_taux de
+        (cumul_remuneration_anterieure + remuneration_mois), coefficient
+    -- Annuelle :
+      si dernier_mois
+      alors
+        Arrondis.montant_au_taux de
+          (cumul_remuneration_anterieure + remuneration_mois), coefficient
+      sinon
+        cumul_reduction_anterieure
+        + (Arrondis.montant_au_taux de remuneration_mois, coefficient)
+
+  étiquette montant_droit_commun
+  définition reduction_mois égal à
+    reduction_cumulee - cumul_reduction_anterieure
+```
+
+Les salariés hors du champ du II de L. 241-13 (par exemple un mandataire sans
+contrat de travail, dont l'employeur ne cotise pas à l'assurance chômage pour
+lui) n'y ont pas droit : l'éligibilité est une entrée.
+
+```catala
+champ d'application RgduMois:
+  exception montant_droit_commun
+  définition reduction_mois
+  sous condition non eligible
+  conséquence égal à Arrondis.zero_euro
+```
+
+## Taux du périmètre de la réduction
+
+### Code de la sécurité sociale, article L241-13 | LEGIARTI000053280526
+
+I.-Font l'objet d'une réduction dégressive les cotisations à la charge de
+l'employeur dues au titre des assurances sociales et des allocations
+familiales, les cotisations dues au titre des accidents du travail et des
+maladies professionnelles, à hauteur du taux fixé par l'arrêté mentionné à la
+seconde phrase du deuxième alinéa de l'article L. 241-5, les contributions
+mentionnées à l'article L. 813-4 du code de la construction et de
+l'habitation, les cotisations à la charge de l'employeur dues au titre des
+régimes de retraite complémentaire légalement obligatoires [...], la
+contribution prévue à l'article L. 137-40 du présent code et les
+contributions à la charge de l'employeur dues au titre de l'assurance chômage
+[...].
+
+La somme des taux effectivement à la charge de l'employeur (D. 241-7 III,
+dernier alinéa) additionne ces taux. Le taux AT/MP ne compte que dans la
+limite fixée par l'arrêté (`rgdu-at-mp-taux-imputable-max`), et la retraite
+complémentaire que pour la part du périmètre
+(`rgdu-part-retraite-complementaire-imputable`). La somme des taux déclarés à
+l'Urssaf (D. 241-7 VI A) est la même somme, sans la part de retraite
+complémentaire. La valeur maximale du coefficient (D. 241-7 II) est
+Tmin + Tdelta, avec le Tdelta **réduit** du III, dernier alinéa, quand la
+somme des taux effectifs est inférieure à Tmin + Tdelta (par exemple un taux
+AT/MP sous 0,49 %) : c'est la même valeur que celle du coefficient, et c'est
+elle qui sert de dénominateur à l'imputation (VI A). Sans cette réduction, la
+part de retraite complémentaire dépasserait les cotisations dues. Ces sommes sont exactes : aucun arrondi. **Non validé** : un
+employeur dont la répartition Agirc-Arrco diffère de la répartition de droit
+commun aurait une part de retraite complémentaire différente.
+
+```catala
+champ d'application TauxRgdu:
+  définition somme_taux_effectifs égal à
+    maladie_employeur + vieillesse_plafonnee_employeur
+    + vieillesse_deplafonnee_employeur + allocations_familiales_employeur
+    + fnal_employeur + csa_employeur + chomage_employeur
+    + (Décimal.min de at_mp_taux, rgdu_at_mp_taux_imputable_max)
+    + rgdu_part_retraite_complementaire_imputable
+
+  définition somme_taux_urssaf égal à
+    somme_taux_effectifs - rgdu_part_retraite_complementaire_imputable
+
+  définition valeur_maximale_coefficient égal à
+    rgdu_tmin
+    + (tdelta_retenu_selon_taux_effectifs de rgdu_tmin, rgdu_tdelta, somme_taux_effectifs)
+```
+
+## Code de la sécurité sociale, article D241-7 VI : imputation
+
+VI. - A.- Le montant de la réduction prévue à l'article L. 241-13 est imputé
+par l'employeur sur les cotisations et contributions mentionnées au I de cet
+article, de la manière suivante :
+
+- sur les cotisations et contributions déclarées aux organismes de
+  recouvrement mentionnés aux articles L. 213-1 et L. 752-4, en appliquant un
+  coefficient égal au rapport entre la somme des taux de ces cotisations et
+  contributions, le cas échéant dans les limites résultant des dispositions du
+  troisième alinéa du III, et la valeur maximale du coefficient mentionnée aux
+  premier et deuxième alinéas du III. [...]
+- sur les cotisations déclarées aux institutions mentionnées à l'article
+  L. 922-4 pour la part complémentaire.
+
+La part Urssaf est arrondie au centime ; la part de retraite complémentaire
+est le complément, pour que la somme des deux égale la réduction au centime.
+
+```catala
+champ d'application VentilationRgdu:
+  définition part_urssaf égal à
+    Arrondis.montant_au_taux de
+      reduction, (somme_taux_urssaf / valeur_maximale_coefficient)
+
+  définition part_retraite_complementaire égal à reduction - part_urssaf
+
+  assertion somme_taux_urssaf <= valeur_maximale_coefficient
+```

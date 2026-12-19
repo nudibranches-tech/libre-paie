@@ -1,0 +1,21 @@
+identifiant = "apec-limite-pass"
+libelle = "Cotisation APEC : limite de l'assiette, en nombre de plafonds de la sécurité sociale"
+type = "entier"
+unite = "nombre"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "golden-apec-limite-pass"
+cle = {}
+effet_debut = 2026-01-01
+publie_le = 2025-11-20
+saisi_le = 2026-12-19T10:00:00Z
+saisi_par = "agent:i56-golden"
+valeur = "4"
+[valeur.source]
+reference = "HYPOTHÈSE DE TEST reprise de la revue des paramètres d'entrée et étendue à 2026 : assiette APEC limitée à 4 plafonds"
+url = "https://www.agirc-arrco.fr/storage/chiffrAA_2026_VF.pdf"
+consulte_le = 2026-12-19
+

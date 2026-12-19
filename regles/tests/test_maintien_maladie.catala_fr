@@ -1,0 +1,242 @@
+# Tests : maintien de salaire maladie (module `Syntec_maintien_maladie`)
+
+> Usage de Syntec_maintien_maladie
+
+> Usage de Syntec_modalites
+
+Paramètres de test, lus dans les textes (LEGI et KALI, 18/12/2026) :
+
+- loi : 30 jours à 90 %, puis 30 jours aux deux tiers (D. 1226-1) ; + 10 jours
+  par période entière de 5 ans au-delà d'un an, 90 jours au plus (D. 1226-2) ;
+  carence de 7 jours hors AT/MP (D. 1226-3) ; un an d'ancienneté (L. 1226-1) ;
+- Syntec (article 9.2) : un an d'ancienneté hors AT/MP ; ETAM 30 j à 100 %
+  puis 60 j à 80 %, et à partir de 5 ans 60 j à 100 % puis 30 j à 80 % ;
+  IC 90 j à 100 %.
+
+Bases journalières fictives : 100 € pour la loi (D. 1226-1 : rémunération
+brute, primes comprises) et 100 € pour la convention (article 9.2 : hors
+primes et gratifications), sauf le cas N. IJSS brutes fictives : 30 € par
+jour indemnisé par la sécurité sociale, qui les verse **à partir du quatrième
+jour** de l'arrêt (CSS R. 323-1 1°, LEGIARTI000054856818) ; pas de délai pour
+l'AT/MP (cas F, IJSS fictives de 40 €). Plafond net à net fictif de 10 000 €
+(non contraignant), sauf le cas I.
+
+Les IJSS déduites sont **celles des jours indemnisés** par chaque régime
+(D. 1226-5 et article 9.2 ; correction NC1 de la revue des règles) :
+
+- loi : jours après la carence de 7 jours (D. 1226-3) et dans les durées
+  (D. 1226-1, D. 1226-2) ;
+- convention : jours 1 à 90 (article 9.2), mais la sécurité sociale ne verse
+  rien pour les jours 1 à 3.
+
+| Cas | Calcul à la main | Attendu |
+|---|---|---|
+| A. ETAM 3 ans, maladie, jours 1 à 31 | conv. : jours 1-30 à 100 % + jour 31 à 80 % = 3 000 + 80 = 3 080 ; IJSS des jours 4-31 : 28 × 30 = 840 ; complément 2 240. Loi : jours 8-31 indemnisés (24 j) à 90 % = 2 160 ; IJSS des jours 8-31 : 24 × 30 = 720 ; complément **1 440** | **2 240,00 €**, convention |
+| B. Même arrêt, jours 32 à 60 | conv. : 29 j à 80 % = 2 320 ; IJSS 29 × 30 = 870 ; complément 1 450. Loi : droits 25 à 53 : 6 j à 90 % + 23 j à 2/3 = 540 + 1 533,33 = 2 073,33 ; IJSS 870 ; complément 1 203,33 | **1 450,00 €**, convention |
+| C. ETAM 6 ans, 50 j déjà indemnisés dans les 12 mois, 50 nouveaux jours | jours 51 à 100 : 10 j à 100 %, 30 j à 80 %, rien au-delà de 90 | 10 et 30 jours |
+| D. ETAM 5 ans tout juste, 31 jours | palier le plus favorable : 31 j à 100 % | 31 jours |
+| E. IC de moins d'un an, maladie | ni loi ni convention | **0 €**, aucune |
+| F. IC de moins d'un an, AT, 10 jours ; IJSS 10 × 40 = 400 | conv. dès le 1er jour : 1 000 − 400 | **600,00 €**, convention |
+| G. ETAM 25 ans, 90 j conventionnels déjà pris, 83 j légaux déjà pris, 30 jours ; IJSS des 30 j : 900 | loi : 30 + 10 × 4 = 70 j par taux ; droits 84 à 113 : tous aux 2/3 = 2 000 ; complément 1 100 ; conv. : 0 jour, aucune IJSS déduite | **1 100,00 €**, loi |
+| H. Cas A, contrat garantissant 2 500 € | 2 500 > 2 240 | **2 500 €**, contrat |
+| I. Cas A, plafond net à net de 1 000 € | conv. ramenée à 1 000 < loi 1 440 | **1 440,00 €**, loi |
+| J. Cas A avec subrogation, IJSS nettes 800 € | reversées sur le bulletin | **800 €** (0 € sans subrogation) |
+| K. IC 2 ans, maladie, 30 jours | conv. : 30 × 100 = 3 000 ; IJSS des jours 4-30 : 27 × 30 = 810 ; complément 2 190. Loi : jours 8-30 (23 j) à 90 % = 2 070 ; IJSS 23 × 30 = 690 ; complément 1 380 | **2 190,00 €**, convention |
+| L. IC 6 ans, 100 jours | 90 j à 100 %, 0 j à 80 % | 90 et 0 jours |
+| M. ETAM 3 ans, convention non applicable, 10 jours | loi : jours 8-10 (3 j) à 90 % = 270 ; IJSS des jours 8-10 : 3 × 30 = 90 ; complément 180 (cas de la revue) | **180,00 €**, loi |
+| N. Cas A avec base conventionnelle 90 € (hors primes) et base légale 100 € | conv. : 30 × 90 + 1 × 90 × 80 % = 2 700 + 72 = 2 772 ; − 840 = 1 932 ; loi 1 440 | **1 932,00 €**, convention |
+
+```catala
+#[test]
+déclaration champ d'application TestMaintien:
+  interne parametres_loi contenu Syntec_maintien_maladie.ParametresLoi
+  interne parametres_syntec contenu Syntec_maintien_maladie.ParametresSyntec
+  interne maintien contenu Syntec_maintien_maladie.MaintienSalaire
+    dépend de
+      categorie contenu Syntec_modalites.Categorie,
+      origine contenu Syntec_maintien_maladie.OrigineArret,
+      anciennete contenu entier,
+      jours contenu entier,
+      meme_arret contenu entier,
+      deja_loi contenu entier,
+      deja_conv contenu entier,
+      base_conv contenu argent,
+      ijss_loi contenu argent,
+      ijss_conv contenu argent,
+      plafond_net contenu argent,
+      contrat contenu optionnel de argent,
+      subrogation contenu booléen,
+      syntec contenu booléen
+  résultat a contenu Syntec_maintien_maladie.MaintienSalaire
+  résultat b contenu Syntec_maintien_maladie.MaintienSalaire
+  résultat c contenu Syntec_maintien_maladie.MaintienSalaire
+  résultat d contenu Syntec_maintien_maladie.MaintienSalaire
+  résultat e contenu Syntec_maintien_maladie.MaintienSalaire
+  résultat f contenu Syntec_maintien_maladie.MaintienSalaire
+  résultat g contenu Syntec_maintien_maladie.MaintienSalaire
+  résultat h contenu Syntec_maintien_maladie.MaintienSalaire
+  résultat i contenu Syntec_maintien_maladie.MaintienSalaire
+  résultat j contenu Syntec_maintien_maladie.MaintienSalaire
+  résultat k contenu Syntec_maintien_maladie.MaintienSalaire
+  résultat l contenu Syntec_maintien_maladie.MaintienSalaire
+  résultat m contenu Syntec_maintien_maladie.MaintienSalaire
+  résultat n contenu Syntec_maintien_maladie.MaintienSalaire
+
+champ d'application TestMaintien:
+  définition parametres_loi égal à Syntec_maintien_maladie.ParametresLoi {
+    -- jours_par_taux_de_base: 30
+    -- jours_ajoutes_par_periode: 10
+    -- annees_par_periode: 5
+    -- annees_anciennete_requises: 1
+    -- jours_par_taux_maximum: 90
+    -- jours_de_carence: 7
+    -- taux_premiere_periode: 90 %
+    -- taux_seconde_periode: 2,0 / 3,0
+  }
+  définition parametres_syntec égal à Syntec_maintien_maladie.ParametresSyntec {
+    -- annees_anciennete_requises: 1
+    -- annees_palier_etam: 5
+    -- etam_jours_plein_avant_palier: 30
+    -- etam_jours_reduit_avant_palier: 60
+    -- etam_jours_plein_apres_palier: 60
+    -- etam_jours_reduit_apres_palier: 30
+    -- ic_jours_plein: 90
+    -- ic_jours_reduit: 0
+    -- taux_plein: 100 %
+    -- taux_reduit: 80 %
+  }
+  définition maintien de categorie, origine, anciennete, jours, meme_arret, deja_loi, deja_conv, base_conv, ijss_loi, ijss_conv, plafond_net, contrat, subrogation, syntec égal à
+    résultat de Syntec_maintien_maladie.MaintienSalaire avec {
+      -- categorie: categorie
+      -- origine: origine
+      -- annees_anciennete: anciennete
+      -- conditions_legales_remplies: vrai
+      -- convention_syntec_applicable: syntec
+      -- parametres_loi: parametres_loi
+      -- parametres_syntec: parametres_syntec
+      -- jours_arret_periode: jours
+      -- jours_meme_arret_anterieurs: meme_arret
+      -- jours_indemnises_douze_mois_loi: deja_loi
+      -- jours_indemnises_douze_mois_convention: deja_conv
+      -- salaire_journalier_reference_loi: 100 €
+      -- salaire_journalier_reference_convention: base_conv
+      -- ijss_brutes_jours_indemnises_loi: ijss_loi
+      -- prevoyance_employeur_jours_indemnises_loi: 0 €
+      -- ijss_brutes_jours_indemnises_convention: ijss_conv
+      -- prevoyance_jours_indemnises_convention: 0 €
+      -- plafond_net_convention: plafond_net
+      -- complement_contractuel: contrat
+      -- subrogation: subrogation
+      -- ijss_nettes_periode: 800 €
+    }
+
+  définition a égal à maintien de Syntec_modalites.Categorie.Etam,
+    Syntec_maintien_maladie.OrigineArret.MaladieOuAccidentNonProfessionnel,
+    3, 31, 0, 0, 0, 100 €, 720 €, 840 €, 10 000 €, Absent, faux, vrai
+  définition b égal à maintien de Syntec_modalites.Categorie.Etam,
+    Syntec_maintien_maladie.OrigineArret.MaladieOuAccidentNonProfessionnel,
+    3, 29, 31, 24, 31, 100 €, 870 €, 870 €, 10 000 €, Absent, faux, vrai
+  définition c égal à maintien de Syntec_modalites.Categorie.Etam,
+    Syntec_maintien_maladie.OrigineArret.MaladieOuAccidentNonProfessionnel,
+    6, 50, 0, 0, 50, 100 €, 0 €, 0 €, 10 000 €, Absent, faux, vrai
+  définition d égal à maintien de Syntec_modalites.Categorie.Etam,
+    Syntec_maintien_maladie.OrigineArret.MaladieOuAccidentNonProfessionnel,
+    5, 31, 0, 0, 0, 100 €, 0 €, 0 €, 10 000 €, Absent, faux, vrai
+  définition e égal à maintien de Syntec_modalites.Categorie.IngenieurCadre,
+    Syntec_maintien_maladie.OrigineArret.MaladieOuAccidentNonProfessionnel,
+    0, 10, 0, 0, 0, 100 €, 0 €, 0 €, 10 000 €, Absent, faux, vrai
+  définition f égal à maintien de Syntec_modalites.Categorie.IngenieurCadre,
+    Syntec_maintien_maladie.OrigineArret.AccidentDuTravailOuMaladieProfessionnelle,
+    0, 10, 0, 0, 0, 100 €, 0 €, 400 €, 10 000 €, Absent, faux, vrai
+  définition g égal à maintien de Syntec_modalites.Categorie.Etam,
+    Syntec_maintien_maladie.OrigineArret.MaladieOuAccidentNonProfessionnel,
+    25, 30, 90, 83, 90, 100 €, 900 €, 0 €, 10 000 €, Absent, faux, vrai
+  définition h égal à maintien de Syntec_modalites.Categorie.Etam,
+    Syntec_maintien_maladie.OrigineArret.MaladieOuAccidentNonProfessionnel,
+    3, 31, 0, 0, 0, 100 €, 720 €, 840 €, 10 000 €, Présent contenu 2 500 €, faux, vrai
+  définition i égal à maintien de Syntec_modalites.Categorie.Etam,
+    Syntec_maintien_maladie.OrigineArret.MaladieOuAccidentNonProfessionnel,
+    3, 31, 0, 0, 0, 100 €, 720 €, 840 €, 1 000 €, Absent, faux, vrai
+  définition j égal à maintien de Syntec_modalites.Categorie.Etam,
+    Syntec_maintien_maladie.OrigineArret.MaladieOuAccidentNonProfessionnel,
+    3, 31, 0, 0, 0, 100 €, 720 €, 840 €, 10 000 €, Absent, vrai, vrai
+  définition k égal à maintien de Syntec_modalites.Categorie.IngenieurCadre,
+    Syntec_maintien_maladie.OrigineArret.MaladieOuAccidentNonProfessionnel,
+    2, 30, 0, 0, 0, 100 €, 690 €, 810 €, 10 000 €, Absent, faux, vrai
+  définition l égal à maintien de Syntec_modalites.Categorie.IngenieurCadre,
+    Syntec_maintien_maladie.OrigineArret.MaladieOuAccidentNonProfessionnel,
+    6, 100, 0, 0, 0, 100 €, 0 €, 0 €, 10 000 €, Absent, faux, vrai
+  définition m égal à maintien de Syntec_modalites.Categorie.Etam,
+    Syntec_maintien_maladie.OrigineArret.MaladieOuAccidentNonProfessionnel,
+    3, 10, 0, 0, 0, 100 €, 90 €, 0 €, 10 000 €, Absent, faux, faux
+  définition n égal à maintien de Syntec_modalites.Categorie.Etam,
+    Syntec_maintien_maladie.OrigineArret.MaladieOuAccidentNonProfessionnel,
+    3, 31, 0, 0, 0, 90 €, 720 €, 840 €, 10 000 €, Absent, faux, vrai
+
+  assertion a.jours_convention_taux_plein = 30
+  assertion a.jours_convention_taux_reduit = 1
+  assertion a.garantie_convention = 3 080,00 €
+  assertion a.jours_carence_loi = 7
+  assertion a.jours_loi_premier_taux = 24
+  assertion a.garantie_loi = 2 160,00 €
+  assertion a.indemnite_complementaire = 2 240,00 €
+  assertion a.garantie_convention = 3 080,00 €
+  assertion a.source = Syntec_maintien_maladie.SourceIndemnite.Convention
+  assertion a.ijss_versees_par_l_employeur = 0 €
+
+  assertion b.jours_convention_taux_plein = 0
+  assertion b.jours_convention_taux_reduit = 29
+  assertion b.jours_carence_loi = 0
+  assertion b.jours_loi_premier_taux = 6
+  assertion b.jours_loi_second_taux = 23
+  assertion b.garantie_loi = 2 073,33 €
+  assertion b.indemnite_complementaire = 1 450,00 €
+  assertion b.source = Syntec_maintien_maladie.SourceIndemnite.Convention
+
+  assertion c.jours_convention_taux_plein = 10
+  assertion c.jours_convention_taux_reduit = 30
+
+  assertion d.jours_convention_taux_plein = 31
+
+  assertion e.indemnite_complementaire = 0 €
+  assertion e.source = Syntec_maintien_maladie.SourceIndemnite.AucuneIndemnite
+
+  assertion f.jours_carence_loi = 0
+  assertion f.jours_loi_premier_taux = 0
+  assertion f.indemnite_complementaire = 600,00 €
+  assertion f.source = Syntec_maintien_maladie.SourceIndemnite.Convention
+
+  assertion g.jours_convention_taux_plein = 0
+  assertion g.jours_convention_taux_reduit = 0
+  assertion g.jours_loi_premier_taux = 0
+  assertion g.jours_loi_second_taux = 30
+  assertion g.garantie_loi = 2 000,00 €
+  assertion g.indemnite_complementaire = 1 100,00 €
+  assertion g.source = Syntec_maintien_maladie.SourceIndemnite.Loi
+
+  assertion h.indemnite_complementaire = 2 500 €
+  assertion h.source = Syntec_maintien_maladie.SourceIndemnite.Contrat
+
+  assertion i.indemnite_complementaire = 1 440,00 €
+  assertion i.source = Syntec_maintien_maladie.SourceIndemnite.Loi
+
+  assertion j.ijss_versees_par_l_employeur = 800 €
+
+  assertion k.indemnite_complementaire = 2 190,00 €
+  assertion k.jours_loi_premier_taux = 23
+
+  assertion l.jours_convention_taux_plein = 90
+  assertion l.jours_convention_taux_reduit = 0
+
+  assertion a.jours_loi_second_taux = 0
+  assertion m.jours_carence_loi = 7
+  assertion m.jours_loi_premier_taux = 3
+  assertion m.garantie_loi = 270,00 €
+  assertion m.indemnite_complementaire = 180,00 €
+  assertion m.source = Syntec_maintien_maladie.SourceIndemnite.Loi
+
+  assertion n.garantie_convention = 2 772,00 €
+  assertion n.garantie_loi = 2 160,00 €
+  assertion n.indemnite_complementaire = 1 932,00 €
+  assertion n.source = Syntec_maintien_maladie.SourceIndemnite.Convention
+```

@@ -1,0 +1,12 @@
+> Module Arrondis
+
+Fixture : un module nommé Arrondis hors de legal/arrondis.catala_fr n'est pas exempté.
+
+```catala-metadata
+déclaration montant_au_taux contenu argent
+  dépend de
+    assiette contenu argent,
+    taux contenu décimal
+  égal à
+    assiette * taux
+```

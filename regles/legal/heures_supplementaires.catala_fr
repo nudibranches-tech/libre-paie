@@ -1,0 +1,242 @@
+> Module Heures_supplementaires
+
+> Usage de Arrondis
+
+# Heures supplémentaires : réduction salariale, déduction patronale, exonération d'impôt
+
+Trois dispositifs portent sur la rémunération des heures supplémentaires et
+complémentaires :
+
+- la **réduction de cotisations salariales** (L. 241-17 et D. 241-21 CSS) ;
+- la **déduction forfaitaire de cotisations patronales** (L. 241-18 et
+  L. 241-18-1 CSS, D. 241-24 CSS pour les montants) ;
+- l'**exonération d'impôt sur le revenu** (article 81 quater du CGI).
+
+Les heures sont fournies par lots de même taux horaire et de même majoration.
+Les décomptes (quelles heures sont supplémentaires, quel taux de majoration
+s'applique) relèvent du temps de travail et sont faits hors de ce module.
+
+Source des textes : base LEGI de la DILA (données ouvertes, Licence Ouverte 2.0 ; voir
+`fixtures/sources/regles/`), à jour au 18/12/2026, non relue sur Légifrance.
+
+## Déclarations
+
+```catala-metadata
+déclaration structure LotHeures:
+  donnée heures contenu décimal
+  donnée taux_horaire contenu argent
+  donnée majoration_appliquee contenu décimal
+  # Taux de majoration de la convention ou de l'accord, à défaut 25 % ou 50 %
+  # (L. 241-17 IV 1°)
+  donnée majoration_limite contenu décimal
+
+déclaration champ d'application ReductionSalariale:
+  entrée lots contenu liste de LotHeures
+  # Taux des cotisations salariales d'assurance vieillesse d'origine légale
+  # et conventionnelle rendue obligatoire par la loi, sous le plafond
+  # securite-sociale/vieillesse-plafonnee-salarie
+  entrée vieillesse_plafonnee_salarie contenu décimal
+  # securite-sociale/vieillesse-deplafonnee-salarie
+  entrée vieillesse_deplafonnee_salarie contenu décimal
+  # retraite/aa-t1-salarie
+  entrée aa_t1_salarie contenu décimal
+  # retraite/aa-ceg-t1-salarie
+  entrée aa_ceg_t1_salarie contenu décimal
+  # Rémunération du mois et plafond de la période
+  entrée remuneration_totale contenu argent
+  entrée plafond_periode contenu argent
+  # Cotisations salariales de vieillesse de toute la rémunération du mois :
+  # vieillesse de base, retraite complémentaire T1 et T2, CEG, CET ; APEC
+  # exclue (BOSS HS § 370)
+  entrée cotisations_vieillesse_salariales_totales contenu argent
+  # allegements/hs-reduction-salariale-taux-max
+  entrée hs_reduction_salariale_taux_max contenu décimal
+  # Cotisations d'origine légale et conventionnelle dues au titre des heures
+  entrée cotisations_dues_au_titre_des_heures contenu argent
+  # Cotisations salariales de L. 241-3 dues sur l'ensemble de la rémunération
+  entrée cotisations_vieillesse_legales_dues contenu argent
+
+  interne somme_taux_vieillesse_salariaux contenu décimal
+  interne taux_reduction contenu décimal
+  résultat remuneration_eligible contenu argent
+  résultat reduction contenu argent
+
+déclaration champ d'application DeductionPatronale:
+  entrée eligible contenu booléen
+  entrée heures contenu décimal
+  # allegements/hs-deduction-forfaitaire-patronale, selon l'effectif
+  entrée hs_deduction_forfaitaire_patronale contenu argent
+  # Sommes dues à l'Urssaf pour le salarié au titre de l'ensemble de sa
+  # rémunération (L. 241-18 III, L. 241-18-1 III)
+  entrée sommes_dues_urssaf contenu argent
+  résultat deduction contenu argent
+
+déclaration champ d'application ExonerationImpot:
+  entrée remuneration_eligible contenu argent
+  entrée cotisations_salariales_deductibles_au_titre_des_heures contenu argent
+  entrée reduction_salariale contenu argent
+  entrée csg_deductible_au_titre_des_heures contenu argent
+  # allegements/hs-exoneration-ir-plafond
+  entrée hs_exoneration_ir_plafond contenu argent
+  entrée cumul_exonere_anterieur contenu argent
+  résultat remuneration_nette_imposable_des_heures contenu argent
+  résultat montant_exonere contenu argent
+```
+
+## Code de la sécurité sociale, article L241-17 | LEGIARTI000037947458
+
+I.-Ouvrent droit à une réduction des cotisations salariales d'origine légale
+mentionnées à l'article L. 241-3 :
+
+1° Les rémunérations versées aux salariés au titre des heures supplémentaires
+de travail définies aux articles L. 3121-28 à L. 3121-39 du code du travail
+[...] ; [...]
+5° Les rémunérations versées aux salariés à temps partiel au titre des heures
+complémentaires de travail [...] ; [...]
+
+II.-Le montant de la réduction, prévue au I, de cotisations salariales
+d'origine légale mentionnées à l'article L. 241-3 du présent code est égal au
+produit d'un taux fixé par décret et des rémunérations mentionnées au même I,
+dans la limite des cotisations d'origine légale et conventionnelle dont le
+salarié est redevable au titre des heures concernées. La réduction est
+imputée sur le montant des cotisations salariales d'origine légale
+mentionnées à l'article L. 241-3 dues pour chaque salarié concerné au titre
+de l'ensemble de sa rémunération définie à l'article L. 242-1 pour les
+périodes au titre desquelles elle est attribuée et ne peut dépasser ce
+montant.
+
+IV.-La réduction prévue au I s'applique :
+1° Aux rémunérations mentionnées au même I et, en ce qui concerne la
+majoration salariale correspondante, dans la limite :
+a) Des taux prévus par la convention ou l'accord collectif applicable
+mentionné au I de l'article L. 3121-33 du code du travail s'agissant des
+heures supplémentaires et à l'article L. 3123-21 ou au dernier alinéa de
+l'article L. 3123-22 du même code s'agissant des heures complémentaires ;
+b) A défaut d'une telle convention ou d'un tel accord :
+-pour les heures supplémentaires, des taux de 25 % ou de 50 % prévus, selon
+les cas, à l'article L. 3121-36 du même code ;
+-pour les heures complémentaires, des taux de 10 % ou de 25 % prévus, selon
+les cas, au dernier alinéa de l'article L. 3123-22 ou à l'article L. 3123-29
+du même code ; [...]
+
+## Code de la sécurité sociale, article D241-21 | LEGIARTI000038056813
+
+Le taux de la réduction de cotisations salariales prévue à l'article
+L. 241-17 est égal à la somme des taux de chacune des cotisations d'assurance
+vieillesse d'origine légale et conventionnelle rendue obligatoire par la loi
+effectivement à la charge du salarié, dans la limite de 11,31 %.
+
+Quand la rémunération dépasse le plafond de la sécurité sociale, les taux
+ne s'appliquent pas tous à la même assiette. Le BOSS (« Heures
+supplémentaires », § 350 à 370, cité par la revue juridique des règles,
+non lu ici) retient alors un **taux moyen** : les cotisations salariales
+d'assurance vieillesse (de base et complémentaire, CET comprise, APEC
+exclue) de toute la rémunération, rapportées à cette rémunération, dans la
+limite de 11,31 %. Sous le plafond, c'est la somme des taux.
+
+La rémunération éligible de chaque lot est arrondie au centime ; la réduction
+est arrondie au centime. Le taux moyen n'est pas arrondi.
+
+```catala
+champ d'application ReductionSalariale:
+  définition remuneration_eligible égal à
+    Argent.somme de (
+      transforme chaque lot parmi lots en
+        Arrondis.montant_au_taux de
+          lot.taux_horaire,
+          (lot.heures *
+            ((décimal de 1)
+              + Décimal.min de lot.majoration_appliquee, lot.majoration_limite)))
+
+  définition somme_taux_vieillesse_salariaux égal à
+    vieillesse_plafonnee_salarie + vieillesse_deplafonnee_salarie
+    + aa_t1_salarie + aa_ceg_t1_salarie
+
+  étiquette sous_le_plafond
+  définition taux_reduction égal à
+    Décimal.min de somme_taux_vieillesse_salariaux, hs_reduction_salariale_taux_max
+
+  exception sous_le_plafond
+  définition taux_reduction
+  sous condition remuneration_totale > plafond_periode
+  conséquence égal à
+    Décimal.min de
+      ((décimal de cotisations_vieillesse_salariales_totales)
+        / (décimal de remuneration_totale)),
+      hs_reduction_salariale_taux_max
+
+  définition reduction égal à
+    Argent.min de
+      (Arrondis.montant_au_taux de remuneration_eligible, taux_reduction),
+      (Argent.min de
+        cotisations_dues_au_titre_des_heures,
+        cotisations_vieillesse_legales_dues)
+```
+
+## Code de la sécurité sociale, articles L241-18 | LEGIARTI000038610232 et L241-18-1 | LEGIARTI000053278678
+
+L241-18 I.-Dans les entreprises employant moins de vingt salariés, toute heure
+supplémentaire effectuée par les salariés mentionnés au II de l'article
+L. 241-13 ouvre droit à une déduction forfaitaire des cotisations patronales à
+hauteur d'un montant fixé par décret. La réduction s'applique au titre des
+heures mentionnées aux 1° à 3° du I de l'article L. 241-17.
+
+L241-18-1 I. - Dans les entreprises dont l'effectif comprend au moins vingt
+salariés, toute heure supplémentaire effectuée à compter du 1er octobre 2022
+par les salariés mentionnés au II de l'article L. 241-13 du code de la
+sécurité sociale ouvre droit à une déduction forfaitaire des cotisations
+patronales, à hauteur d'un montant fixé par décret. [...]
+
+III. - Les déductions [...] sont imputées sur les sommes dues par les
+employeurs aux organismes de recouvrement mentionnés à l'article L. 213-1 du
+code de la sécurité sociale [...] pour chaque salarié concerné au titre de
+l'ensemble de sa rémunération versée au moment du paiement de cette durée de
+travail supplémentaire et ne peuvent dépasser ce montant.
+
+Les montants par heure (D. 241-24 : 1,50 € et 0,50 €) sont des entrées
+choisies selon l'effectif. L'éligibilité (salarié du II de L. 241-13, heures
+supplémentaires et non complémentaires, respect de la durée du travail, de
+minimis) est une entrée. Le rachat de jours de repos des forfaits jours (II)
+n'est **pas formalisé**.
+
+```catala
+champ d'application DeductionPatronale:
+  étiquette deduction_droit_commun
+  définition deduction égal à Arrondis.zero_euro
+
+  exception deduction_droit_commun
+  définition deduction
+  sous condition eligible
+  conséquence égal à
+    Argent.min de
+      (Arrondis.montant_au_taux de hs_deduction_forfaitaire_patronale, heures),
+      sommes_dues_urssaf
+```
+
+## Code général des impôts, article 81 quater | LEGIARTI000046195916
+
+I.- Sont exonérés de l'impôt sur le revenu les rémunérations, les majorations
+et les éléments de rémunérations mentionnés aux I et III de l'article
+L. 241-17 du code de la sécurité sociale, dans les conditions et limites
+fixées au même article L. 241-17 et dans une limite annuelle égale à 7 500 €.
+
+**Non validé** : la limite annuelle est appliquée ici au montant **net
+imposable** des heures (rémunération éligible, moins les cotisations
+salariales déductibles qui s'y rapportent après réduction, moins la CSG
+déductible qui s'y rapporte). C'est la lecture de la recherche préalable
+(« 7 500 € nets ») ; le BOFiP qui la fonde n'a pas été lu.
+
+```catala
+champ d'application ExonerationImpot:
+  définition remuneration_nette_imposable_des_heures égal à
+    Argent.max de Arrondis.zero_euro,
+      (remuneration_eligible
+        - (cotisations_salariales_deductibles_au_titre_des_heures
+            - reduction_salariale)
+        - csg_deductible_au_titre_des_heures)
+
+  définition montant_exonere égal à
+    Argent.min de
+      remuneration_nette_imposable_des_heures,
+      (Argent.max de Arrondis.zero_euro, (hs_exoneration_ir_plafond - cumul_exonere_anterieur))
+```

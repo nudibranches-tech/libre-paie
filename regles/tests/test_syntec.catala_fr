@@ -1,0 +1,331 @@
+# Tests : Syntec (minimum hiérarchique, modalités, prime de vacances)
+
+> Usage de Syntec_minima
+
+> Usage de Syntec_modalites
+
+> Usage de Syntec_prime_vacances
+
+Minima : annexe de l'accord du 26 juin 2024 (KALIARTI000050228718, lue dans
+KALI le 18/12/2026) : ETAM 1.1 = 1 815 €, 2.3 = 2 045 €, 3.1 = 2 185 € ;
+IC 1.1 = 2 135 €, 1.2 = 2 240 €, 2.1 (coef. 115) = 2 530 €, 2.2 = 2 850 €,
+2.3 = 3 275 €, 3.1 = 3 650 €. PASS 2027 : 48 900 € (référentiel
+`securite-sociale/pass`). Seuils des modalités : 115 %, 120 %, 122 %,
+1 PASS, 2 PASS (articles 3, 4.1 et 4.4 de l'accord du 22 juin 1999). Plancher
+mensuel : 95 % et 92 % (article 7.1). SMIC mensuel de test : 12,51 × 151,67
+= 1 897,391 7 → 1 897,39 € (valeur au 01/12/2026, recherche préalable).
+
+## Minimum hiérarchique (article 7.1)
+
+| Cas | Calcul | Attendu |
+|---|---|---|
+| ETAM 2.3, temps plein, année entière, 24 600 € | minimum annuel 2 045 × 12 = 24 540 | respecté ; plancher 2 045 × 95 % = **1 942,75 €** |
+| Même salarié, mois à 1 900 € sans 13e mois | 1 900 < 1 942,75 | plancher **non respecté** |
+| Même salarié, mois à 1 900 € avec 13e mois | plancher 2 045 × 92 % = **1 881,40 €** | respecté |
+| IC 1.1 à 80 %, année entière | 2 135 × 0,8 × 12 | **20 496,00 €** |
+| IC 2.2 parti après 6 mois, 16 800 € perçus | 2 850 × 6 = 17 100 | complément **300,00 €** |
+| ETAM 2.3, décembre, 24 300 € perçus sur l'année (NC7) | minimum annuel 2 045 × 12 = 24 540 (7.1 : « en aucun cas » sous le minimum) ; 24 540 − 24 300 | complément **240,00 €** |
+| Même salarié, novembre | pas de régularisation avant la fin de l'année | **0 €** |
+
+```catala
+#[test]
+déclaration champ d'application TestMinimumHierarchique:
+  interne cas_minimum contenu Syntec_minima.MinimumHierarchique
+    dépend de
+      mini contenu argent,
+      rapport contenu décimal,
+      annuel contenu argent,
+      nb_mois contenu décimal,
+      mensuel contenu argent,
+      treizieme contenu booléen,
+      depart contenu booléen,
+      decembre contenu booléen
+  résultat etam_annee contenu Syntec_minima.MinimumHierarchique
+  résultat etam_sans_treizieme contenu Syntec_minima.MinimumHierarchique
+  résultat etam_avec_treizieme contenu Syntec_minima.MinimumHierarchique
+  résultat ic_temps_partiel contenu Syntec_minima.MinimumHierarchique
+  résultat ic_depart contenu Syntec_minima.MinimumHierarchique
+  résultat etam_decembre contenu Syntec_minima.MinimumHierarchique
+  résultat etam_novembre contenu Syntec_minima.MinimumHierarchique
+
+champ d'application TestMinimumHierarchique:
+  définition cas_minimum de mini, rapport, annuel, nb_mois, mensuel, treizieme, depart, decembre égal à
+    résultat de Syntec_minima.MinimumHierarchique avec {
+      -- minimum_conventionnel: mini
+      -- heures_contractuelles_mensuelles: 151,67 * rapport
+      -- horaire_collectif_mensuel: Absent
+      -- duree_legale_mensuelle: 151,67
+      -- remuneration_annuelle_retenue: annuel
+      -- mois_de_presence: nb_mois
+      -- remuneration_mensuelle_retenue: mensuel
+      -- treizieme_mois: treizieme
+      -- plancher_mensuel_fraction: 95 %
+      -- plancher_mensuel_fraction_avec_treizieme_mois: 92 %
+      -- depart_en_cours_d_annee: depart
+      -- dernier_mois_de_l_annee: decembre
+    }
+  définition etam_annee égal à
+    cas_minimum de 2 045 €, 1,0, 24 600 €, 12,0, 2 050 €, faux, faux, faux
+  définition etam_sans_treizieme égal à
+    cas_minimum de 2 045 €, 1,0, 24 600 €, 12,0, 1 900 €, faux, faux, faux
+  définition etam_avec_treizieme égal à
+    cas_minimum de 2 045 €, 1,0, 24 600 €, 12,0, 1 900 €, vrai, faux, faux
+  définition ic_temps_partiel égal à
+    cas_minimum de 2 135 €, 0,8, 20 496 €, 12,0, 1 708 €, faux, faux, faux
+  définition ic_depart égal à
+    cas_minimum de 2 850 €, 1,0, 16 800 €, 6,0, 2 800 €, faux, vrai, faux
+
+  définition etam_decembre égal à
+    cas_minimum de 2 045 €, 1,0, 24 300 €, 12,0, 2 050 €, faux, faux, vrai
+  définition etam_novembre égal à
+    cas_minimum de 2 045 €, 1,0, 24 300 €, 12,0, 2 050 €, faux, faux, faux
+
+  assertion etam_decembre.complement_a_verser = 240,00 €
+  assertion etam_novembre.complement_a_verser = 0 €
+  assertion etam_annee.minimum_annuel_du = 24 540 €
+  assertion etam_annee.respect_minimum_annuel
+  assertion etam_annee.plancher_mensuel = 1 942,75 €
+  assertion etam_annee.respect_plancher_mensuel
+  assertion etam_annee.complement_a_verser = 0 €
+  assertion non etam_sans_treizieme.respect_plancher_mensuel
+  assertion etam_avec_treizieme.plancher_mensuel = 1 881,40 €
+  assertion etam_avec_treizieme.respect_plancher_mensuel
+  assertion ic_temps_partiel.minimum_annuel_du = 20 496,00 €
+  assertion ic_temps_partiel.respect_minimum_annuel
+  assertion ic_depart.minimum_annuel_du = 17 100 €
+  assertion non ic_depart.respect_minimum_annuel
+  assertion ic_depart.complement_a_verser = 300,00 €
+```
+
+## Hiérarchie loi, convention, contrat
+
+| Cas | Attendu |
+|---|---|
+| ETAM 1.1 (1 815 €), SMIC 1 897,39 €, pas de salaire contractuel | **1 897,39 €**, source : loi |
+| ETAM 2.3 (2 045 €) | **2 045 €**, source : convention |
+| ETAM 2.3, contrat à 2 100 € | **2 100 €**, source : contrat |
+| ETAM 2.3, contrat à 2 000 € (moins favorable) | **2 045 €**, source : convention |
+
+```catala
+#[test]
+déclaration champ d'application TestGarantieMinimale:
+  interne garantie contenu Syntec_minima.GarantieMinimale
+    dépend de mini contenu argent, contrat contenu optionnel de argent
+  résultat loi contenu Syntec_minima.GarantieMinimale
+  résultat convention contenu Syntec_minima.GarantieMinimale
+  résultat contrat contenu Syntec_minima.GarantieMinimale
+  résultat contrat_inferieur contenu Syntec_minima.GarantieMinimale
+
+champ d'application TestGarantieMinimale:
+  définition garantie de mini, contrat égal à
+    résultat de Syntec_minima.GarantieMinimale avec {
+      -- smic_horaire: 12,51 €
+      -- duree_legale_mensuelle: 151,67
+      -- minimum_conventionnel: mini
+      -- heures_contractuelles_mensuelles: 151,67
+      -- horaire_collectif_mensuel: Absent
+      -- salaire_contractuel: contrat
+    }
+  définition loi égal à garantie de 1 815 €, Absent
+  définition convention égal à garantie de 2 045 €, Absent
+  définition contrat égal à garantie de 2 045 €, Présent contenu 2 100 €
+  définition contrat_inferieur égal à garantie de 2 045 €, Présent contenu 2 000 €
+  assertion loi.garantie = 1 897,39 €
+  assertion loi.source = Syntec_minima.SourceGarantie.Loi
+  assertion convention.garantie = 2 045 €
+  assertion convention.source = Syntec_minima.SourceGarantie.Convention
+  assertion contrat.garantie = 2 100 €
+  assertion contrat.source = Syntec_minima.SourceGarantie.Contrat
+  assertion contrat_inferieur.garantie = 2 045 €
+  assertion contrat_inferieur.source = Syntec_minima.SourceGarantie.Convention
+```
+
+## Modalités 2 et 3
+
+| Cas | Calcul | Attendu |
+|---|---|---|
+| M2, IC 2.1 coef. 115, 45 000 € | seuil max(2 530 × 12 × 115 % = 34 914 ; 48 900) = **48 900 €** | non éligible |
+| M2, même salarié à 50 000 € | | éligible |
+| M2, ETAM 3.1 avec accord d'entreprise, 31 000 € | 2 185 × 12 × 115 % = **30 153 €** | éligible |
+| M2, ETAM 3.1 sans accord | | non éligible (hors champ) |
+| M3, IC 2.3, 47 900 € | 3 275 × 12 × 122 % = **47 946 €** | non éligible |
+| M3, IC 2.3, 47 946 € | | éligible |
+| M3, IC 3.1, 52 560 € | 3 650 × 12 × 120 % = **52 560 €** | éligible |
+| M3, IC 2.2, 60 000 € | position < 2.3 et 60 000 ≤ 2 × 48 900 | hors champ |
+| M3, IC 2.2, 100 000 € | > 97 800 : dans le champ ; seuil 2 850 × 12 × 120 % = 41 040 | éligible |
+| M3, IC 1.2 mandataire social, 30 000 € | dans le champ ; seuil 2 240 × 12 × 120 % = 32 256 | non éligible |
+| M3, IC 3.1, forfait de 109 jours | rapport 109 / 218 = 0,5 ; 52 560 × 0,5 = **26 280 €** | seuil |
+
+```catala
+#[test]
+déclaration champ d'application TestModalites:
+  interne modalites contenu Syntec_modalites.EligibiliteModalites
+    dépend de
+      categorie contenu Syntec_modalites.Categorie,
+      position contenu Syntec_modalites.Position,
+      mandataire contenu booléen,
+      accord contenu booléen,
+      remuneration contenu argent,
+      mini contenu argent,
+      forfait contenu décimal
+  résultat m2_ic_bas contenu Syntec_modalites.EligibiliteModalites
+  résultat m2_ic_haut contenu Syntec_modalites.EligibiliteModalites
+  résultat m2_etam_accord contenu Syntec_modalites.EligibiliteModalites
+  résultat m2_etam_sans_accord contenu Syntec_modalites.EligibiliteModalites
+  résultat m3_ic23_bas contenu Syntec_modalites.EligibiliteModalites
+  résultat m3_ic23_seuil contenu Syntec_modalites.EligibiliteModalites
+  résultat m3_ic31 contenu Syntec_modalites.EligibiliteModalites
+  résultat m3_ic22 contenu Syntec_modalites.EligibiliteModalites
+  résultat m3_ic22_deux_pass contenu Syntec_modalites.EligibiliteModalites
+  résultat m3_mandataire contenu Syntec_modalites.EligibiliteModalites
+  résultat m3_forfait_reduit contenu Syntec_modalites.EligibiliteModalites
+
+champ d'application TestModalites:
+  définition modalites de categorie, position, mandataire, accord, remuneration, mini, forfait égal à
+    résultat de Syntec_modalites.EligibiliteModalites avec {
+      -- categorie: categorie
+      -- position: position
+      -- mandataire_social: mandataire
+      -- accord_entreprise_modalite_2: accord
+      -- remuneration_annuelle: remuneration
+      -- minimum_conventionnel: mini
+      -- pass: 48 900 €
+      -- modalite_2_seuil_pass: 1,0
+      -- modalite_2_seuil_minimum_pourcentage: 1,15
+      -- modalite_3_seuil_pass_multiple: 2,0
+      -- modalite_3_seuil_position_3_1_et_plus: 1,20
+      -- modalite_3_seuil_position_2_3: 1,22
+      -- jours_forfait_entreprise: forfait
+      -- modalite_3_jours_annuels: 218,0
+    }
+  définition m2_ic_bas égal à
+    modalites de Syntec_modalites.Categorie.IngenieurCadre, Syntec_modalites.Position.P2_1, faux, faux, 45 000 €, 2 530 €, 218,0
+  définition m2_ic_haut égal à
+    modalites de Syntec_modalites.Categorie.IngenieurCadre, Syntec_modalites.Position.P2_1, faux, faux, 50 000 €, 2 530 €, 218,0
+  définition m2_etam_accord égal à
+    modalites de Syntec_modalites.Categorie.Etam, Syntec_modalites.Position.P3_1, faux, vrai, 31 000 €, 2 185 €, 218,0
+  définition m2_etam_sans_accord égal à
+    modalites de Syntec_modalites.Categorie.Etam, Syntec_modalites.Position.P3_1, faux, faux, 31 000 €, 2 185 €, 218,0
+  définition m3_ic23_bas égal à
+    modalites de Syntec_modalites.Categorie.IngenieurCadre, Syntec_modalites.Position.P2_3, faux, faux, 47 900 €, 3 275 €, 218,0
+  définition m3_ic23_seuil égal à
+    modalites de Syntec_modalites.Categorie.IngenieurCadre, Syntec_modalites.Position.P2_3, faux, faux, 47 946 €, 3 275 €, 218,0
+  définition m3_ic31 égal à
+    modalites de Syntec_modalites.Categorie.IngenieurCadre, Syntec_modalites.Position.P3_1, faux, faux, 52 560 €, 3 650 €, 218,0
+  définition m3_ic22 égal à
+    modalites de Syntec_modalites.Categorie.IngenieurCadre, Syntec_modalites.Position.P2_2, faux, faux, 60 000 €, 2 850 €, 218,0
+  définition m3_ic22_deux_pass égal à
+    modalites de Syntec_modalites.Categorie.IngenieurCadre, Syntec_modalites.Position.P2_2, faux, faux, 100 000 €, 2 850 €, 218,0
+  définition m3_mandataire égal à
+    modalites de Syntec_modalites.Categorie.IngenieurCadre, Syntec_modalites.Position.P1_2, vrai, faux, 30 000 €, 2 240 €, 218,0
+  définition m3_forfait_reduit égal à
+    modalites de Syntec_modalites.Categorie.IngenieurCadre, Syntec_modalites.Position.P3_1, faux, faux, 30 000 €, 3 650 €, 109,0
+
+  assertion m2_ic_bas.seuil_modalite_2 = 48 900 €
+  assertion non m2_ic_bas.eligible_modalite_2
+  assertion m2_ic_haut.eligible_modalite_2
+  assertion m2_etam_accord.seuil_modalite_2 = 30 153 €
+  assertion m2_etam_accord.eligible_modalite_2
+  assertion non m2_etam_sans_accord.eligible_modalite_2
+  assertion m3_ic23_bas.seuil_modalite_3 = 47 946 €
+  assertion non m3_ic23_bas.eligible_modalite_3
+  assertion m3_ic23_seuil.eligible_modalite_3
+  assertion m3_ic31.seuil_modalite_3 = 52 560 €
+  assertion m3_ic31.eligible_modalite_3
+  assertion non m3_ic22.champ_modalite_3
+  assertion non m3_ic22.eligible_modalite_3
+  assertion m3_ic22_deux_pass.champ_modalite_3
+  assertion m3_ic22_deux_pass.seuil_modalite_3 = 41 040 €
+  assertion m3_ic22_deux_pass.eligible_modalite_3
+  assertion m3_mandataire.champ_modalite_3
+  assertion m3_mandataire.seuil_modalite_3 = 32 256 €
+  assertion non m3_mandataire.eligible_modalite_3
+  assertion m3_forfait_reduit.seuil_modalite_3 = 26 280 €
+```
+
+## Prime de vacances (article 7.3)
+
+Masse des indemnités de congés payés : 50 000 € ; taux minimum 10 %
+(référentiel `syntec/prime-vacances-taux-minimum`). Montant global minimum :
+**5 000 €**.
+
+| Cas | Attendu |
+|---|---|
+| Aucune prime | 5 000 € à verser |
+| Prime de 6 000 € versée à tous, en partie en juillet | vaut prime de vacances : 0 € |
+| 13e mois de 8 000 € | ne peut s'y substituer : 5 000 € |
+| Prime de 4 000 € à tous, en juillet | inférieure à 10 % : 5 000 € |
+| Prime de 6 000 € à tous, versée en décembre seulement | 5 000 € |
+
+```catala
+#[test]
+déclaration champ d'application TestPrimeVacances:
+  interne prime_vacances contenu Syntec_prime_vacances.PrimeVacances
+    dépend de primes contenu liste de Syntec_prime_vacances.PrimeVersee
+  interne prime contenu Syntec_prime_vacances.PrimeVersee
+    dépend de nature contenu Syntec_prime_vacances.NaturePrime, montant contenu argent, ete contenu booléen
+  résultat aucune contenu Syntec_prime_vacances.PrimeVacances
+  résultat prime_suffisante contenu Syntec_prime_vacances.PrimeVacances
+  résultat treizieme contenu Syntec_prime_vacances.PrimeVacances
+  résultat prime_insuffisante contenu Syntec_prime_vacances.PrimeVacances
+  résultat prime_hors_periode contenu Syntec_prime_vacances.PrimeVacances
+
+champ d'application TestPrimeVacances:
+  définition prime de nature, montant, ete égal à
+    Syntec_prime_vacances.PrimeVersee {
+      -- nature: nature
+      -- montant: montant
+      -- versee_a_tous_les_salaries: vrai
+      -- partie_versee_entre_mai_et_octobre: ete
+    }
+  définition prime_vacances de primes égal à
+    résultat de Syntec_prime_vacances.PrimeVacances avec {
+      -- masse_indemnites_conges_payes: 50 000 €
+      -- prime_vacances_taux_minimum: 10 %
+      -- primes_versees: primes
+    }
+  définition aucune égal à prime_vacances de []
+  définition prime_suffisante égal à
+    prime_vacances de [prime de Syntec_prime_vacances.NaturePrime.AutrePrime, 6 000 €, vrai]
+  définition treizieme égal à
+    prime_vacances de [prime de Syntec_prime_vacances.NaturePrime.TreiziemeMois, 8 000 €, vrai]
+  définition prime_insuffisante égal à
+    prime_vacances de [prime de Syntec_prime_vacances.NaturePrime.AutrePrime, 4 000 €, vrai]
+  définition prime_hors_periode égal à
+    prime_vacances de [prime de Syntec_prime_vacances.NaturePrime.AutrePrime, 6 000 €, faux]
+
+  assertion aucune.montant_global_minimum = 5 000 €
+  assertion aucune.montant_a_verser = 5 000 €
+  assertion prime_suffisante.primes_valent_prime_de_vacances
+  assertion prime_suffisante.montant_a_verser = 0 €
+  assertion treizieme.montant_primes_imputables = 0 €
+  assertion treizieme.montant_a_verser = 5 000 €
+  assertion prime_insuffisante.montant_a_verser = 5 000 €
+  assertion prime_hors_periode.montant_a_verser = 5 000 €
+```
+
+## Garantie minimale à temps partiel
+
+SMIC 12,51 €, 151,67 h, contrat de 121,336 h (80 % de 151,67) : rapport
+121,336 / 151,67 = 0,8 ; 12,51 × 151,67 × 0,8 =
+1 517,913 4 → **1 517,91 €** ; minimum ETAM 2.3 2 045 × 0,8 = **1 636,00 €**,
+plus élevé : la convention s'applique.
+
+```catala
+#[test]
+déclaration champ d'application TestGarantieTempsPartiel:
+  résultat r contenu Syntec_minima.GarantieMinimale
+
+champ d'application TestGarantieTempsPartiel:
+  définition r égal à
+    résultat de Syntec_minima.GarantieMinimale avec {
+      -- smic_horaire: 12,51 €
+      -- duree_legale_mensuelle: 151,67
+      -- minimum_conventionnel: 2 045 €
+      -- heures_contractuelles_mensuelles: 121,336
+      -- horaire_collectif_mensuel: Absent
+      -- salaire_contractuel: Absent
+    }
+  assertion r.garantie = 1 636,00 €
+  assertion r.source = Syntec_minima.SourceGarantie.Convention
+```

@@ -1,0 +1,27 @@
+# Licence et attribution des sources capturées
+
+Les fichiers de ce dossier reproduisent des **extraits** de bases de données
+publiques, réutilisés sous la **Licence Ouverte / Open Licence 2.0** (Etalab),
+qui autorise la réutilisation, y compris commerciale, sous réserve de
+mentionner la paternité de l'information et la date de sa dernière mise à jour.
+
+## Attribution
+
+| Fichier | Attribution |
+|---|---|
+| `legi-articles.txt` | **Source : Direction de l'information légale et administrative (DILA), base LEGI, Licence Ouverte 2.0.** Archive `Freemium_legi_global_20261108-140000.tar.gz` et mises à jour quotidiennes `LEGI_20261108-210452` à `LEGI_20261218-213518`, téléchargées le 19/12/2026 sur https://echanges.dila.gouv.fr/OPENDATA/LEGI/. Dernière mise à jour des données : 18/12/2026. |
+| `kali-syntec-articles.txt` | **Source : Direction de l'information légale et administrative (DILA), base KALI, Licence Ouverte 2.0.** Données reprises par le paquet npm `@socialgouv/kali-data` 3.540.0 (licence Apache-2.0, ministère du Travail), publié le 15/12/2026, fichier `data/KALICONT000005635173.json`, téléchargé le 18/12/2026 sur https://unpkg.com/@socialgouv/kali-data. |
+
+## Modifications apportées
+
+Les extraits ont été sélectionnés (seuls les articles cités par `regles/`)
+et mis en texte brut (balises HTML retirées, une ligne par alinéa, cellules de
+tableau séparées par « | »). Le contenu juridique n'est pas modifié. Les
+outils de sélection et de mise en texte sont dans `outils/`, avec la liste
+des identifiants (`outils/legi-ids.txt`).
+
+## Ce qui n'est pas réutilisé
+
+Aucun contenu de `codes.droit.org` (dont les conditions interdisent la
+réutilisation commerciale), de Légifrance (site), de net-entreprises ni
+d'éditeur privé n'est versé dans ce dossier.

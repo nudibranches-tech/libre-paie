@@ -1,0 +1,8 @@
+```catala
+champ d'application Cotisation:
+  définition taux égal à taux_referentiel # 6,9 % en commentaire
+
+champ d'application TestCotisation:
+  définition plafond égal à 3 864 €
+  définition taux égal à 6,9 %
+```

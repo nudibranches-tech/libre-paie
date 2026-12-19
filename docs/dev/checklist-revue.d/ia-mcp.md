@@ -1,0 +1,14 @@
+# IA et MCP : la barrière se vérifie, elle ne se promet pas
+
+- Une PR qui touche `paie-ia`, `paie-propositions` ou `paie-mcp` lance `just barriere-ia`. Le relecteur vérifie qu'aucun type de sortie de modèle ne porte un type numérique, et qu'aucune valeur de proposition ne vient de la chaîne rendue par le modèle : elle est lue par le code dans le document source (ADR-0011, barrières B1 à B7). Un champ `String` nu dans un type de sortie de modèle est un défaut.
+- Un texte produit par un modèle ne contient aucune expression de quantité ni de date (liste blanche : seul le code en insère). Sont refusés : chiffre de toute écriture Unicode, nombre en lettres, « un » ou « une » suivi d'une unité, ordinal, nom de mois ou de jour même seul, fraction, collectif, pourcentage en lettres, unité. Les valeurs y entrent par les jetons de la ligne expliquée, rendus avec leur libellé. Un salarié ne lit ce texte qu'après validation par un humain, texte par texte, jamais en masse.
+- Une validation humaine ne se crée qu'à un seul endroit (fonction dédiée, rôle dédié, contrainte en base). Le travailleur IA tourne sous `lp_ia`, sans droit sur les paramètres, les surcharges ni le registre.
+- Une ligne de santé n'entre pas dans un prompt. Chaque requête porte le `cache_salt` de son dossier. Les empreintes des journaux sont des HMAC à clé par dossier, et `tache_ia` est purgée à la fin de chaque tâche.
+- Une proposition d'origine IA ne porte que des quantités et des dates : jamais un montant (prime, salaire), un paramètre, un taux, une majoration, un bulletin ou une déclaration.
+- Le seul backend d'IA est la passerelle d'IA de la plateforme d'hébergement. Un modèle n'est admis que sous licence approuvée par l'OSI, relevée sur sa fiche avec la date : une licence « communautaire » (Llama) ne l'est pas.
+- Le serveur MCP est reporté (ADR-0012). S'il est rouvert : un outil MCP est en lecture ou en proposition. Il ne calcule pas, n'émet pas, ne dépose pas, ne modifie aucun paramètre, ne valide rien, n'exporte pas en masse, ne classe ni ne compare des salariés (ADR-0012).
+- Les descriptions d'outils et les prompts sont des constantes : aucune donnée de tenant n'y entre. Tout texte libre renvoyé à un client IA est nettoyé et isolé dans un champ `texte_non_fiable`.
+- Aucun NIR, aucun IBAN dans une réponse MCP, un prompt, une cassette ou un journal. Une rubrique sans classification de sensibilité est masquée.
+- Toute nouvelle fonction IA et tout nouvel outil apportent leur fiche de classification AI Act : évalue-t-elle une personne, profile-t-elle, déduit-elle une donnée sensible ? Un « oui » arrête la PR.
+- Changer un gabarit, un schéma ou le modèle épinglé réenregistre les cassettes et rejoue l'évaluation dans la même PR. Un seuil d'évaluation ne baisse pas sans ADR.
+- Une dépendance refusée par `cargo deny` ne s'obtient pas par une exception : relevé du 2026-12-19, le SDK MCP officiel `rmcp` dépend d'`async-trait`.

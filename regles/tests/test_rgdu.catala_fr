@@ -1,0 +1,448 @@
+# Tests : RGDU (module `Rgdu`)
+
+> Usage de Rgdu
+
+Valeurs de test, lues dans D. 241-7 (LEGIARTI000055077174, LEGI consolidé au
+18/12/2026, données ouvertes de la DILA) : Tmin = 0,0200 ; Tdelta = 0,3781 (FNAL à
+0,1 %) ou 0,3821 (FNAL à 0,5 %) ; P = 1,75. SMIC horaire de référence :
+12,02 € (« montant applicable au 1er janvier 2026 », D. 241-7 II ; valeur
+citée par la recherche préalable, décret n° 2026-509, source secondaire).
+Heures annuelles de référence : 1 820 (D. 241-7 IV ; référentiel
+`allegements/rgdu-heures-annuelles-reference`). Seuil de sortie : 3 SMIC
+(D. 241-7 I ; `allegements/rgdu-seuil-sortie-multiple-smic`).
+
+SMIC mensuel de référence : 12,02 × 1 820 / 12 = 21 876,40 / 12
+= 1 823,033 3… → **1 823,03 €**.
+
+## Puissance et racine carrée
+
+- √2 = 1,414 213 562 373 095 0… → arrondi à 12 décimales **1,414 213 562 373**.
+- 0,25 ^ 1,75 = 2 ^ (−3,5) = 1 / (8 √2) = 0,088 388 347 648 318 4…
+  → **0,088 388 347 648** à 12 décimales.
+- 0,1 ^ 1,75 = 10 ^ (−1,75) = 0,017 782 794 100 389 2…
+  → **0,017 782 794 100** à 12 décimales.
+
+```catala
+#[test]
+déclaration champ d'application TestPuissance:
+  résultat racine_de_deux contenu décimal
+  résultat quart contenu décimal
+  résultat dixieme contenu décimal
+
+champ d'application TestPuissance:
+  définition racine_de_deux égal à
+    Décimal.arrondi_à_la_décimale de (Rgdu.racine_carree de 2,0), 12
+  définition quart égal à
+    Décimal.arrondi_à_la_décimale de (Rgdu.puissance de 0,25, 1,75), 12
+  définition dixieme égal à
+    Décimal.arrondi_à_la_décimale de (Rgdu.puissance de 0,1, 1,75), 12
+  assertion racine_de_deux = 1,414213562373
+  assertion quart = 0,088388347648
+  assertion dixieme = 0,017782794100
+```
+
+## Coefficient (D. 241-7 II et III)
+
+Avec S le SMIC de référence et R la rémunération, base = ½ × (3 S / R − 1).
+
+| Cas | Base | Base ^ 1,75 | Coefficient (calcul à la main) |
+|---|---|---|---|
+| R = S (SMIC) | 1 | 1 | 0,02 + 0,3781 = **0,3981** |
+| R = S / 2 (sous le SMIC) | 2,5 | > 1 | plafonné à **0,3981** |
+| R = 1,5 S | 0,5 | 2^(−1,75) = 0,297 301 78 | 0,02 + 0,112 409 8 = 0,132 409 8 → **0,1324** |
+| R = 2 S | 0,25 | 0,088 388 35 | 0,02 + 0,033 419 63 = 0,053 419 6 → **0,0534** |
+| R = 2,99 S | 0,001 672 2 | 1,38 × 10⁻⁵ | 0,020 005 2 → **0,0200** |
+| R = 3 S | 0 | — | **0** (falaise : seuil de trois SMIC) |
+| R = S, FNAL 0,5 % | 1 | 1 | 0,02 + 0,3821 = **0,4021** |
+| R = S, taux effectifs 35 % | 1 | 1 | Tdelta ramené à 0,33 : **0,3500** |
+
+```catala
+#[test]
+déclaration champ d'application TestCoefficient:
+  résultat au_smic contenu Rgdu.CoefficientRgdu
+  résultat sous_le_smic contenu Rgdu.CoefficientRgdu
+  résultat a_1_5_smic contenu Rgdu.CoefficientRgdu
+  résultat a_2_smic contenu Rgdu.CoefficientRgdu
+  résultat a_2_99_smic contenu Rgdu.CoefficientRgdu
+  résultat a_3_smic contenu Rgdu.CoefficientRgdu
+  résultat au_smic_50_et_plus contenu Rgdu.CoefficientRgdu
+  résultat taux_effectifs_reduits contenu Rgdu.CoefficientRgdu
+
+champ d'application TestCoefficient:
+  définition au_smic égal à
+    résultat de Rgdu.CoefficientRgdu avec {
+      -- rgdu_tmin: 0,0200 -- rgdu_tdelta: 0,3781 -- rgdu_p: 1,75
+      -- rgdu_seuil_sortie_multiple_smic: 3,0
+      -- somme_taux_effectifs: 0,3981
+      -- smic_reference: 1 823,03 € -- remuneration: 1 823,03 €
+    }
+  définition sous_le_smic égal à
+    résultat de Rgdu.CoefficientRgdu avec {
+      -- rgdu_tmin: 0,0200 -- rgdu_tdelta: 0,3781 -- rgdu_p: 1,75
+      -- rgdu_seuil_sortie_multiple_smic: 3,0
+      -- somme_taux_effectifs: 0,3981
+      -- smic_reference: 2 000 € -- remuneration: 1 000 €
+    }
+  définition a_1_5_smic égal à
+    résultat de Rgdu.CoefficientRgdu avec {
+      -- rgdu_tmin: 0,0200 -- rgdu_tdelta: 0,3781 -- rgdu_p: 1,75
+      -- rgdu_seuil_sortie_multiple_smic: 3,0
+      -- somme_taux_effectifs: 0,3981
+      -- smic_reference: 2 000 € -- remuneration: 3 000 €
+    }
+  définition a_2_smic égal à
+    résultat de Rgdu.CoefficientRgdu avec {
+      -- rgdu_tmin: 0,0200 -- rgdu_tdelta: 0,3781 -- rgdu_p: 1,75
+      -- rgdu_seuil_sortie_multiple_smic: 3,0
+      -- somme_taux_effectifs: 0,3981
+      -- smic_reference: 1 823,03 € -- remuneration: 3 646,06 €
+    }
+  définition a_2_99_smic égal à
+    résultat de Rgdu.CoefficientRgdu avec {
+      -- rgdu_tmin: 0,0200 -- rgdu_tdelta: 0,3781 -- rgdu_p: 1,75
+      -- rgdu_seuil_sortie_multiple_smic: 3,0
+      -- somme_taux_effectifs: 0,3981
+      -- smic_reference: 2 000 € -- remuneration: 5 980 €
+    }
+  définition a_3_smic égal à
+    résultat de Rgdu.CoefficientRgdu avec {
+      -- rgdu_tmin: 0,0200 -- rgdu_tdelta: 0,3781 -- rgdu_p: 1,75
+      -- rgdu_seuil_sortie_multiple_smic: 3,0
+      -- somme_taux_effectifs: 0,3981
+      -- smic_reference: 1 823,03 € -- remuneration: 5 469,09 €
+    }
+  définition au_smic_50_et_plus égal à
+    résultat de Rgdu.CoefficientRgdu avec {
+      -- rgdu_tmin: 0,0200 -- rgdu_tdelta: 0,3821 -- rgdu_p: 1,75
+      -- rgdu_seuil_sortie_multiple_smic: 3,0
+      -- somme_taux_effectifs: 0,4021
+      -- smic_reference: 1 823,03 € -- remuneration: 1 823,03 €
+    }
+  définition taux_effectifs_reduits égal à
+    résultat de Rgdu.CoefficientRgdu avec {
+      -- rgdu_tmin: 0,0200 -- rgdu_tdelta: 0,3781 -- rgdu_p: 1,75
+      -- rgdu_seuil_sortie_multiple_smic: 3,0
+      -- somme_taux_effectifs: 0,35
+      -- smic_reference: 1 823,03 € -- remuneration: 1 823,03 €
+    }
+  assertion au_smic.coefficient = 0,3981
+  assertion sous_le_smic.coefficient = 0,3981
+  assertion a_1_5_smic.coefficient = 0,1324
+  assertion a_2_smic.coefficient = 0,0534
+  assertion a_2_99_smic.coefficient = 0,0200
+  assertion a_3_smic.coefficient = 0,0
+  assertion au_smic_50_et_plus.coefficient = 0,4021
+  assertion taux_effectifs_reduits.coefficient = 0,3500
+```
+
+## SMIC de référence du mois (D. 241-7 IV)
+
+Heures mensuelles de référence : 1 820 / 12 = 151,666 6… Un contrat à
+151,67 h donne un rapport supérieur à 1, ramené à 1.
+
+- Temps plein : **1 823,03 €**.
+- Temps plein et 10 heures supplémentaires : 12,02 × (151,666 6… + 10)
+  = 1 823,033 3 + 120,20 = 1 943,233 3… → **1 943,23 €**.
+- Temps partiel 104 h : 12,02 × 104 = **1 250,08 €**.
+- Temps partiel 104 h, entrée en cours de mois (1 000 € dus sur 2 000 €) :
+  12,02 × 52 = **625,04 €**.
+- Forfait de 200 jours : 12,02 × (1 820 / 12) × 200 / 218
+  = 12,02 × 139,143 73… = 1 672,507 6… → **1 672,51 €**.
+- Branche listée, minimum fictif de 11,97 €/h : 11,97 × 1 820 / 12
+  = 21 785,40 / 12 = **1 815,45 €**. Minimum fictif de 12,50 €/h, supérieur au
+  SMIC : plafonné au SMIC, **1 823,03 €**.
+
+```catala
+#[test]
+déclaration champ d'application TestSmicReference:
+  interne smic_test contenu Rgdu.SmicReferenceMois
+    dépend de
+      heures contenu décimal,
+      heures_sup contenu décimal,
+      forfait contenu booléen,
+      jours contenu décimal,
+      due contenu argent,
+      si_present contenu argent,
+      branche contenu optionnel de argent
+  résultat temps_plein contenu argent
+  résultat heures_sup contenu argent
+  résultat temps_partiel contenu argent
+  résultat entree contenu argent
+  résultat forfait contenu argent
+  résultat branche_basse contenu argent
+  résultat branche_haute contenu argent
+
+champ d'application TestSmicReference:
+  définition smic_test de heures, heures_sup, forfait, jours, due, si_present, branche égal à
+    résultat de Rgdu.SmicReferenceMois avec {
+      -- rgdu_smic_reference_horaire: 12,02 €
+      -- minimum_branche_horaire: branche
+      -- rgdu_heures_annuelles_reference: 1820,0
+      -- heures_contractuelles_mensuelles: heures
+      -- forfait_jours: forfait
+      -- jours_forfait_annuel: jours
+      -- jours_forfait_reference: 218,0
+      -- heures_supplementaires_et_complementaires: heures_sup
+      -- remuneration_affectee_due: due
+      -- remuneration_affectee_si_present: si_present
+    }
+  définition temps_plein égal à
+    (smic_test de 151,67, 0,0, faux, 0,0, 2 000 €, 2 000 €, Absent).smic_mois
+  définition heures_sup égal à
+    (smic_test de 151,67, 10,0, faux, 0,0, 2 000 €, 2 000 €, Absent).smic_mois
+  définition temps_partiel égal à
+    (smic_test de 104,0, 0,0, faux, 0,0, 2 000 €, 2 000 €, Absent).smic_mois
+  définition entree égal à
+    (smic_test de 104,0, 0,0, faux, 0,0, 1 000 €, 2 000 €, Absent).smic_mois
+  définition forfait égal à
+    (smic_test de 151,67, 0,0, vrai, 200,0, 2 000 €, 2 000 €, Absent).smic_mois
+  définition branche_basse égal à
+    (smic_test de 151,67, 0,0, faux, 0,0, 2 000 €, 2 000 €,
+      Présent contenu 11,97 €).smic_mois
+  définition branche_haute égal à
+    (smic_test de 151,67, 0,0, faux, 0,0, 2 000 €, 2 000 €,
+      Présent contenu 12,50 €).smic_mois
+  assertion temps_plein = 1 823,03 €
+  assertion heures_sup = 1 943,23 €
+  assertion temps_partiel = 1 250,08 €
+  assertion entree = 625,04 €
+  assertion forfait = 1 672,51 €
+  assertion branche_basse = 1 815,45 €
+  assertion branche_haute = 1 823,03 €
+```
+
+## Montant du mois et régularisation (D. 241-8, D. 241-9)
+
+**Salarié au SMIC** (janvier, aucun cumul) : 1 823,03 × 0,3981
+= 725,748 243 → **725,75 €** (RGDU maximale).
+
+**Salarié à 3 SMIC** (5 469,09 €) : **0 €** (RGDU nulle).
+
+**Régularisation progressive.** Janvier à 2 SMIC (3 646,06 €) : coefficient
+0,0534, réduction 3 646,06 × 0,0534 = 194,699 604 → 194,70 €. Février à
+3 SMIC (5 469,09 €) :
+
+- cumul des rémunérations 9 115,15 ; cumul des SMIC 3 646,06 ; rapport 2,5 ;
+- base ½ × (3 / 2,5 − 1) = 0,1 ; 0,1 ^ 1,75 = 0,017 782 794 ;
+- coefficient 0,02 + 0,3781 × 0,017 782 794 = 0,026 723 7 → 0,0267 ;
+- réduction cumulée 9 115,15 × 0,0267 = 243,374 505 → 243,37 € ;
+- **réduction de février : 243,37 − 194,70 = 48,67 €**.
+
+**Mode annuel.** Février, sans être le dernier mois : calcul sur le mois seul,
+à 3 SMIC, donc **0 €**. Si février est le dernier mois du contrat, la
+régularisation donne le même montant que le mode progressif : **48,67 €**.
+
+**Inéligible** (mandataire sans contrat) au SMIC : **0 €**.
+
+```catala
+#[test]
+déclaration champ d'application TestRgduMois:
+  interne rgdu_test contenu Rgdu.RgduMois
+    dépend de
+      mode contenu Rgdu.ModeRegularisation,
+      dernier contenu booléen,
+      eligible contenu booléen,
+      remuneration contenu argent,
+      cumul_remuneration contenu argent,
+      cumul_smic contenu argent,
+      cumul_reduction contenu argent
+  résultat au_smic contenu argent
+  résultat a_3_smic contenu argent
+  résultat janvier_2_smic contenu argent
+  résultat fevrier_progressif contenu argent
+  résultat fevrier_annuel contenu argent
+  résultat fevrier_annuel_dernier_mois contenu argent
+  résultat ineligible contenu argent
+
+champ d'application TestRgduMois:
+  définition rgdu_test de mode, dernier, eligible, remuneration, cumul_remuneration, cumul_smic, cumul_reduction égal à
+    résultat de Rgdu.RgduMois avec {
+      -- eligible: eligible
+      -- mode: mode
+      -- dernier_mois: dernier
+      -- rgdu_tmin: 0,0200
+      -- rgdu_tdelta: 0,3781
+      -- rgdu_p: 1,75
+      -- rgdu_seuil_sortie_multiple_smic: 3,0
+      -- somme_taux_effectifs: 0,3981
+      -- remuneration_mois: remuneration
+      -- smic_mois: 1 823,03 €
+      -- cumul_remuneration_anterieure: cumul_remuneration
+      -- cumul_smic_anterieur: cumul_smic
+      -- cumul_reduction_anterieure: cumul_reduction
+    }
+  définition au_smic égal à
+    (rgdu_test de Rgdu.ModeRegularisation.Progressive, faux, vrai,
+      1 823,03 €, 0 €, 0 €, 0 €).reduction_mois
+  définition a_3_smic égal à
+    (rgdu_test de Rgdu.ModeRegularisation.Progressive, faux, vrai,
+      5 469,09 €, 0 €, 0 €, 0 €).reduction_mois
+  définition janvier_2_smic égal à
+    (rgdu_test de Rgdu.ModeRegularisation.Progressive, faux, vrai,
+      3 646,06 €, 0 €, 0 €, 0 €).reduction_mois
+  définition fevrier_progressif égal à
+    (rgdu_test de Rgdu.ModeRegularisation.Progressive, faux, vrai,
+      5 469,09 €, 3 646,06 €, 1 823,03 €, 194,70 €).reduction_mois
+  définition fevrier_annuel égal à
+    (rgdu_test de Rgdu.ModeRegularisation.Annuelle, faux, vrai,
+      5 469,09 €, 3 646,06 €, 1 823,03 €, 194,70 €).reduction_mois
+  définition fevrier_annuel_dernier_mois égal à
+    (rgdu_test de Rgdu.ModeRegularisation.Annuelle, vrai, vrai,
+      5 469,09 €, 3 646,06 €, 1 823,03 €, 194,70 €).reduction_mois
+  définition ineligible égal à
+    (rgdu_test de Rgdu.ModeRegularisation.Progressive, faux, faux,
+      1 823,03 €, 0 €, 0 €, 0 €).reduction_mois
+  assertion au_smic = 725,75 €
+  assertion a_3_smic = 0 €
+  assertion janvier_2_smic = 194,70 €
+  assertion fevrier_progressif = 48,67 €
+  assertion fevrier_annuel = 0 €
+  assertion fevrier_annuel_dernier_mois = 48,67 €
+  assertion ineligible = 0 €
+```
+
+## Ventilation (D. 241-7 VI A)
+
+Réduction 725,75 € ; valeur maximale 0,3981 ; taux déclarés à l'Urssaf
+0,3981 − 0,0601 (retraite complémentaire) = 0,3380.
+Part Urssaf : 725,75 × 0,3380 / 0,3981 = 2 453 035 / 3 981 = 616,185 6…
+→ **616,19 €**. Part retraite complémentaire : 725,75 − 616,19 = **109,56 €**
+(contrôle : 725,75 × 0,0601 / 0,3981 = 109,564 3… ≈ 109,56).
+
+```catala
+#[test]
+déclaration champ d'application TestVentilation:
+  résultat r contenu Rgdu.VentilationRgdu
+
+champ d'application TestVentilation:
+  définition r égal à
+    résultat de Rgdu.VentilationRgdu avec {
+      -- reduction: 725,75 €
+      -- valeur_maximale_coefficient: 0,3981
+      -- somme_taux_urssaf: 0,3380
+    }
+  assertion r.part_urssaf = 616,19 €
+  assertion r.part_retraite_complementaire = 109,56 €
+```
+
+## Taux du périmètre (L. 241-13 I ; D. 241-7 III et VI)
+
+Taux 2027 du référentiel : maladie 13 %, vieillesse plafonnée 8,55 %,
+déplafonnée 2,11 %, allocations familiales 5,25 %, FNAL 0,10 % (moins de
+50 salariés), CSA 0,30 %, chômage 4,00 %, AT/MP imputable au plus 0,49 %,
+retraite complémentaire imputable 6,01 % ; Tmin 0,02 et Tdelta 0,3781.
+
+- AT/MP notifié à 0,90 % (au-dessus de 0,49 %) : 13 + 8,55 + 2,11 + 5,25 +
+  0,10 + 0,30 + 4,00 + 0,49 + 6,01 = **39,81 %**, égal à Tmin + Tdelta
+  (invariant de la recherche préalable). Part Urssaf : 39,81 −
+  6,01 = **33,80 %**. Valeur maximale : 0,02 + 0,3781 = **0,3981**.
+- AT/MP notifié à 0,30 % : 39,81 − 0,49 + 0,30 = **39,62 %** ; Urssaf
+  **33,61 %**. La somme est inférieure à Tmin + Tdelta : Tdelta est réduit à
+  0,3962 − 0,02 = 0,3762 (D. 241-7 III, dernier alinéa) et la valeur maximale
+  vaut **0,3962**.
+
+```catala
+#[test]
+déclaration champ d'application TestTauxRgdu:
+  interne taux contenu Rgdu.TauxRgdu dépend de at contenu décimal
+  résultat at_eleve contenu Rgdu.TauxRgdu
+  résultat at_faible contenu Rgdu.TauxRgdu
+
+champ d'application TestTauxRgdu:
+  définition taux de at égal à
+    résultat de Rgdu.TauxRgdu avec {
+      -- maladie_employeur: 13 %
+      -- vieillesse_plafonnee_employeur: 8,55 %
+      -- vieillesse_deplafonnee_employeur: 2,11 %
+      -- allocations_familiales_employeur: 5,25 %
+      -- fnal_employeur: 0,10 %
+      -- csa_employeur: 0,30 %
+      -- chomage_employeur: 4 %
+      -- at_mp_taux: at
+      -- rgdu_at_mp_taux_imputable_max: 0,49 %
+      -- rgdu_part_retraite_complementaire_imputable: 6,01 %
+      -- rgdu_tmin: 0,02
+      -- rgdu_tdelta: 0,3781
+    }
+  définition at_eleve égal à taux de 0,90 %
+  définition at_faible égal à taux de 0,30 %
+  assertion at_eleve.somme_taux_effectifs = 39,81 %
+  assertion at_eleve.somme_taux_urssaf = 33,80 %
+  assertion at_eleve.valeur_maximale_coefficient = 0,3981
+  assertion at_faible.somme_taux_effectifs = 39,62 %
+  assertion at_faible.somme_taux_urssaf = 33,61 %
+  assertion at_faible.valeur_maximale_coefficient = 0,3962
+```
+
+## Imputation quand le taux AT/MP est inférieur à 0,49 % (cas de la revue 4 des paramètres d'entrée)
+
+D. 241-7 III, dernier alinéa : la somme des taux effectifs (39,62 % avec un
+taux AT/MP de 0,30 %) étant inférieure à Tmin + Tdelta (39,81 %), Tdelta est
+réduit à 0,3762. Salarié au SMIC (1 823,03 €), moins de 50 salariés :
+
+- coefficient : min(0,3962 ; 0,02 + 0,3762 × 1) = **0,3962** ;
+- réduction : 1 823,03 × 0,3962 = 722,284 486 → **722,28 €** ;
+- imputation (D. 241-7 VI A), dénominateur = valeur maximale réduite 0,3962 :
+  Urssaf 722,28 × 0,3361 / 0,3962 = 2 427 583,08 / 3 962 = 612,716 6… →
+  **612,72 €** ; retraite complémentaire 722,28 − 612,72 = **109,56 €**, égal
+  aux cotisations dues 1 823,03 × 6,01 % = 109,564 1… → 109,56 €. (Avec le
+  dénominateur non réduit 0,3981, on obtiendrait 609,79 € et 112,49 €, soit
+  2,93 € de trop sur la retraite complémentaire.)
+- contrôle au-dessus du seuil (AT/MP 0,90 %) : valeur maximale 0,3981,
+  réduction 725,75 €, Urssaf 616,19 €, retraite complémentaire 109,56 €
+  (comme `TestVentilation`).
+
+```catala
+#[test]
+déclaration champ d'application TestImputationAtFaible:
+  interne taux contenu Rgdu.TauxRgdu dépend de at contenu décimal
+  interne coefficient contenu Rgdu.CoefficientRgdu dépend de t contenu Rgdu.TauxRgdu
+  interne ventilation contenu Rgdu.VentilationRgdu
+    dépend de t contenu Rgdu.TauxRgdu, reduction contenu argent
+  résultat coefficient_faible contenu décimal
+  résultat reduction_faible contenu argent
+  résultat ventilation_faible contenu Rgdu.VentilationRgdu
+  résultat coefficient_eleve contenu décimal
+  résultat ventilation_eleve contenu Rgdu.VentilationRgdu
+
+champ d'application TestImputationAtFaible:
+  définition taux de at égal à
+    résultat de Rgdu.TauxRgdu avec {
+      -- maladie_employeur: 13 %
+      -- vieillesse_plafonnee_employeur: 8,55 %
+      -- vieillesse_deplafonnee_employeur: 2,11 %
+      -- allocations_familiales_employeur: 5,25 %
+      -- fnal_employeur: 0,10 %
+      -- csa_employeur: 0,30 %
+      -- chomage_employeur: 4 %
+      -- at_mp_taux: at
+      -- rgdu_at_mp_taux_imputable_max: 0,49 %
+      -- rgdu_part_retraite_complementaire_imputable: 6,01 %
+      -- rgdu_tmin: 0,02
+      -- rgdu_tdelta: 0,3781
+    }
+  définition coefficient de t égal à
+    résultat de Rgdu.CoefficientRgdu avec {
+      -- rgdu_tmin: 0,02 -- rgdu_tdelta: 0,3781 -- rgdu_p: 1,75
+      -- rgdu_seuil_sortie_multiple_smic: 3,0
+      -- somme_taux_effectifs: t.somme_taux_effectifs
+      -- smic_reference: 1 823,03 € -- remuneration: 1 823,03 €
+    }
+  définition ventilation de t, reduction égal à
+    résultat de Rgdu.VentilationRgdu avec {
+      -- reduction: reduction
+      -- valeur_maximale_coefficient: t.valeur_maximale_coefficient
+      -- somme_taux_urssaf: t.somme_taux_urssaf
+    }
+  définition coefficient_faible égal à (coefficient de (taux de 0,30 %)).coefficient
+  définition reduction_faible égal à 722,28 €
+  définition ventilation_faible égal à ventilation de (taux de 0,30 %), 722,28 €
+  définition coefficient_eleve égal à (coefficient de (taux de 0,90 %)).coefficient
+  définition ventilation_eleve égal à ventilation de (taux de 0,90 %), 725,75 €
+  assertion coefficient_faible = 0,3962
+  assertion ventilation_faible.part_urssaf = 612,72 €
+  assertion ventilation_faible.part_retraite_complementaire = 109,56 €
+  assertion coefficient_eleve = 0,3981
+  assertion ventilation_eleve.part_urssaf = 616,19 €
+  assertion ventilation_eleve.part_retraite_complementaire = 109,56 €
+```

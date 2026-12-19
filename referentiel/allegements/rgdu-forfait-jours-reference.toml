@@ -1,0 +1,32 @@
+identifiant = "rgdu-forfait-jours-reference"
+libelle = "RGDU : nombre de jours de référence d'un salarié en forfait annuel en jours"
+type = "entier"
+unite = "jours"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "rgdu-forfait-jours-reference-0001"
+cle = {}
+effet_debut = 2026-01-01
+publie_le = 2026-01-01
+saisi_le = 2026-12-19T14:00:00Z
+saisi_par = "agent:i6-referentiel"
+valeur = "218"
+[valeur.source]
+reference = "CSS, art. D. 241-7, IV, rédaction issue du décret n° 2025-1446 du 31/12/2025, art. 1 (JORFTEXT000053276542, JO du 01/01/2026), en vigueur le 01/01/2026 (LEGIARTI000053302444) ; 218 jours repris dans les rédactions du 15/06/2026 (LEGIARTI000054252241) et du 11/11/2026 (LEGIARTI000055077174)"
+url = "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053302444"
+consulte_le = 2026-12-19
+
+
+# Dates relevées dans la base LEGI de la DILA : version LEGIARTI000053302444 en vigueur du 01/01/2026 au 15/06/2026 ; décret n° 2025-1446 publié au JO du 01/01/2026 (LEGITEXT000053296341, DATE_PUBLI).
+
+# referentiel/allegements/rgdu-forfait-jours-reference.toml : CSS D. 241-7 IV, décret 2025-1446, JO 01/01/2026 ; LEGI (Freemium)
+# Source : https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053302444
+[[validation]]
+valeur_id = "rgdu-forfait-jours-reference-0001"
+relu_par = "agent:revue-juridique-r49"
+relu_le = 2026-12-19
+primaire = true
+avis = "conforme"

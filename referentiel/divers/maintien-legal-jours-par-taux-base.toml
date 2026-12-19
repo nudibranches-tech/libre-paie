@@ -1,0 +1,31 @@
+identifiant = "maintien-legal-jours-par-taux-base"
+libelle = "Maintien de salaire légal en cas de maladie : nombre de jours indemnisés par taux, avant majoration pour ancienneté"
+type = "entier"
+unite = "jours"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "maintien-legal-jours-par-taux-base-0001"
+cle = {}
+effet_debut = 2008-05-01
+publie_le = 2008-03-12
+saisi_le = 2026-12-19T09:00:00Z
+saisi_par = "agent:i6-referentiel"
+valeur = "30"
+[valeur.source]
+reference = "C. trav., art. D. 1226-1 (décret n° 2008-244 du 07/03/2008)"
+url = "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537770"
+consulte_le = 2026-12-18
+
+# effet_debut : date d'entrée en vigueur de la version lue dans LEGI ; publie_le : date du JO du texte qui a donné cette rédaction.
+
+# referentiel/divers/maintien-legal-jours-par-taux-base.toml : C. trav. D. 1226-1
+# Source : https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537770
+[[validation]]
+valeur_id = "maintien-legal-jours-par-taux-base-0001"
+relu_par = "agent:revue-juridique-r49"
+relu_le = 2026-12-19
+primaire = true
+avis = "conforme"

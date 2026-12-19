@@ -1,0 +1,3 @@
+[project]
+name = "x"
+build_dir = "_cache"

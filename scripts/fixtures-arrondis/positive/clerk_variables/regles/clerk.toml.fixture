@@ -1,0 +1,6 @@
+[project]
+name = "libre-paie-regles"
+include_dirs = ["legal", "syntec", "conges", "tests"]
+
+[variables]
+x = ["y"]

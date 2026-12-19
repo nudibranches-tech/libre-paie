@@ -1,0 +1,2834 @@
+# Catalogue DSN P27V01 : données factuelles (codes, types, longueurs, formats, cardinalités) relevées dans les tableurs du GIP-MDS, sans texte recopié
+# Référence : cahier technique NEODeS CT2027.1.3 du 06/11/2026 (page net-entreprises.fr « norme et documentation DSN »)
+# Tableur datatypes : dsn-datatypes-CT2027.xlsx, norme P27V01, révision 20261203, description 2027.1.0.5, sha256 c3a25368ecfec05295c64501d15d7797c0f8b8f8d324bfd390be124e12d5ab2a
+# Tableau des usages : dsn-tableau-des-usages-CT2027.1.xlsx, sha256 311d42b780f46fb46cb7fc19acb93db0163a8929918c78bd6c72703f067b0c3a
+# Capturé le 2026-12-18. Fichier généré par outils/extraire_catalogue.py : ne pas modifier à la main.
+# Aucun texte du cahier n'est recopié : codes, types, longueurs, formats, cardinalités et usages seulement.
+# usage_dsn_mensuelle : O obligatoire, C conditionnel (voir contrôles CCH), F facultatif, vide = non applicable (tableau des usages, colonne « 01 - DSN mensuelle »).
+# type : identifiant dans types.toml. longueur_min/max : tirées du type.
+
+[[rubrique]]
+id = "S10.G00.00.001"
+bloc = "S10.G00.00"
+type = "Type_Alphanumeric_1-20"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 20
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S10.G00.00.002"
+bloc = "S10.G00.00"
+type = "Type_Alphanumeric_1-20"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 20
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S10.G00.00.003"
+bloc = "S10.G00.00"
+type = "Type_Alphanumeric_1-10"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 10
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S10.G00.00.004"
+bloc = "S10.G00.00"
+type = "Type_Alphanumeric_1-50"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S10.G00.00.005"
+bloc = "S10.G00.00"
+type = "N4DS_Essai"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S10.G00.00.006"
+bloc = "S10.G00.00"
+type = "DSN_Version"
+nature = "Enumeration"
+longueur_min = 6
+longueur_max = 6
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S10.G00.00.007"
+bloc = "S10.G00.00"
+type = "Point_Depot"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S10.G00.00.008"
+bloc = "S10.G00.00"
+type = "DSN_Envoi_Type"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S10.G00.01.001"
+bloc = "S10.G00.01"
+type = "Identifiant_Siren_strict"
+nature = "Alphanumeric"
+longueur_min = 9
+longueur_max = 9
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S10.G00.01.002"
+bloc = "S10.G00.01"
+type = "Identifiant_Nic_strict2"
+nature = "Alphanumeric"
+longueur_min = 5
+longueur_max = 5
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S10.G00.01.003"
+bloc = "S10.G00.01"
+type = "Type_Alphanumeric_1-60"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 60
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S10.G00.01.004"
+bloc = "S10.G00.01"
+type = "N4DS_Adresse"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S10.G00.01.005"
+bloc = "S10.G00.01"
+type = "La_Poste_Hexaposte"
+nature = "ExternalReferential"
+longueur_min = 5
+longueur_max = 5
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S10.G00.01.006"
+bloc = "S10.G00.01"
+type = "N4DS_Adresse_Localite"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S10.G00.01.007"
+bloc = "S10.G00.01"
+type = "ISO_3166-1-A2_Pays"
+nature = "ExternalReferential"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S10.G00.01.008"
+bloc = "S10.G00.01"
+type = "N4DS_Adresse"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S10.G00.01.009"
+bloc = "S10.G00.01"
+type = "N4DS_Adresse"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S10.G00.01.010"
+bloc = "S10.G00.01"
+type = "N4DS_Adresse"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S10.G00.02.001"
+bloc = "S10.G00.02"
+type = "Civilite"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S10.G00.02.002"
+bloc = "S10.G00.02"
+type = "Identite_Base_1-80_regex"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 80
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S10.G00.02.004"
+bloc = "S10.G00.02"
+type = "N4DS_Email_6-100"
+nature = "Alphanumeric"
+longueur_min = 6
+longueur_max = 100
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S10.G00.02.005"
+bloc = "S10.G00.02"
+type = "Telephone"
+nature = "Alphanumeric"
+longueur_min = 10
+longueur_max = 20
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S10.G00.02.006"
+bloc = "S10.G00.02"
+type = "Telephone"
+nature = "Alphanumeric"
+longueur_min = 10
+longueur_max = 20
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S20.G00.05.001"
+bloc = "S20.G00.05"
+type = "DSN_Declaration_Nature"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S20.G00.05.002"
+bloc = "S20.G00.05"
+type = "DSN_Declaration_Type"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S20.G00.05.003"
+bloc = "S20.G00.05"
+type = "Declaration_Fraction"
+nature = "Numeric"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S20.G00.05.004"
+bloc = "S20.G00.05"
+type = "Declaration_Ordre"
+nature = "Numeric"
+longueur_min = 1
+longueur_max = 15
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S20.G00.05.005"
+bloc = "S20.G00.05"
+type = "Date_JJMMAAAA_Mois_Declare"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S20.G00.05.006"
+bloc = "S20.G00.05"
+type = "Identifiant_33"
+nature = "Alphanumeric"
+longueur_min = 9
+longueur_max = 23
+usage_dsn_mensuelle = "I"
+
+[[rubrique]]
+id = "S20.G00.05.007"
+bloc = "S20.G00.05"
+type = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S20.G00.05.008"
+bloc = "S20.G00.05"
+type = "Declaration_Champ"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S20.G00.05.009"
+bloc = "S20.G00.05"
+type = "Type_Alphanumeric_1-15"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 15
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S20.G00.05.010"
+bloc = "S20.G00.05"
+type = "DSN_Devise_Paiement"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S20.G00.05.011"
+bloc = "S20.G00.05"
+type = "DSN_NatureEvenementDeclencheurSignalement"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "I"
+
+[[rubrique]]
+id = "S20.G00.05.012"
+bloc = "S20.G00.05"
+type = "Identifiant_Siret"
+nature = "Alphanumeric"
+longueur_min = 14
+longueur_max = 14
+usage_dsn_mensuelle = "I"
+
+[[rubrique]]
+id = "S20.G00.05.013"
+bloc = "S20.G00.05"
+type = "DSN_Substitution_Nature"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "I"
+
+[[rubrique]]
+id = "S20.G00.05.014"
+bloc = "S20.G00.05"
+type = "N4DS_O"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.06.001"
+bloc = "S21.G00.06"
+type = "Identifiant_Siren_strict"
+nature = "Alphanumeric"
+longueur_min = 9
+longueur_max = 9
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.06.002"
+bloc = "S21.G00.06"
+type = "Identifiant_Nic_strict"
+nature = "Alphanumeric"
+longueur_min = 5
+longueur_max = 5
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.06.004"
+bloc = "S21.G00.06"
+type = "N4DS_Adresse"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.06.005"
+bloc = "S21.G00.06"
+type = "La_Poste_Hexaposte"
+nature = "ExternalReferential"
+longueur_min = 5
+longueur_max = 5
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.06.006"
+bloc = "S21.G00.06"
+type = "N4DS_Adresse_Localite"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.06.007"
+bloc = "S21.G00.06"
+type = "Type_Alphanumeric_1-50"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.06.008"
+bloc = "S21.G00.06"
+type = "N4DS_Adresse"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.06.010"
+bloc = "S21.G00.06"
+type = "ISO_3166-1-A2_Pays"
+nature = "ExternalReferential"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.06.011"
+bloc = "S21.G00.06"
+type = "Type_Alphanumeric_1-50"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.06.012"
+bloc = "S21.G00.06"
+type = "DSN_Implantation_Entreprise"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.06.015"
+bloc = "S21.G00.06"
+type = "REF_IDCC"
+nature = "ExternalReferential"
+longueur_min = 4
+longueur_max = 4
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.11.001"
+bloc = "S21.G00.11"
+type = "Identifiant_Nic_strict"
+nature = "Alphanumeric"
+longueur_min = 5
+longueur_max = 5
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.11.003"
+bloc = "S21.G00.11"
+type = "N4DS_Adresse"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.11.004"
+bloc = "S21.G00.11"
+type = "La_Poste_Hexaposte"
+nature = "ExternalReferential"
+longueur_min = 5
+longueur_max = 5
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.11.005"
+bloc = "S21.G00.11"
+type = "N4DS_Adresse_Localite"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.11.006"
+bloc = "S21.G00.11"
+type = "N4DS_Adresse"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.11.007"
+bloc = "S21.G00.11"
+type = "N4DS_Adresse"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.11.009"
+bloc = "S21.G00.11"
+type = "DSN_Renum_AC"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.11.015"
+bloc = "S21.G00.11"
+type = "ISO_3166-1-A2_Pays"
+nature = "ExternalReferential"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.11.016"
+bloc = "S21.G00.11"
+type = "Type_Alphanumeric_1-50"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.11.017"
+bloc = "S21.G00.11"
+type = "DSN_Etablissement_Nature_Juridique"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.11.019"
+bloc = "S21.G00.11"
+type = "Date_JJMMAAAA_sans_regex"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.11.020"
+bloc = "S21.G00.11"
+type = "Date_JJMMAAAA_sans_regex"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.11.022"
+bloc = "S21.G00.11"
+type = "REF_IDCC"
+nature = "ExternalReferential"
+longueur_min = 4
+longueur_max = 4
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.11.023"
+bloc = "S21.G00.11"
+type = "OPCO"
+nature = "ExternalReferential"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.11.024"
+bloc = "S21.G00.11"
+type = "Sortie_DSN"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.11.025"
+bloc = "S21.G00.11"
+type = "Type_Alphanumeric_1_14"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 14
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.30.001"
+bloc = "S21.G00.30"
+type = "Identifiant_Nir_13"
+nature = "Alphanumeric"
+longueur_min = 13
+longueur_max = 13
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.30.002"
+bloc = "S21.G00.30"
+type = "Identite_Base_1-80_regex"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 80
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.30.003"
+bloc = "S21.G00.30"
+type = "Identite_Base_1-80_regex"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 80
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.30.004"
+bloc = "S21.G00.30"
+type = "Identite_Base_1-80_regex"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 80
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.30.005"
+bloc = "S21.G00.30"
+type = "DSN_Sexe"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.30.006"
+bloc = "S21.G00.30"
+type = "N4DS_DDN"
+nature = "Alphanumeric"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.30.007"
+bloc = "S21.G00.30"
+type = "Commune"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 30
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.30.008"
+bloc = "S21.G00.30"
+type = "N4DS_Adresse"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.30.009"
+bloc = "S21.G00.30"
+type = "La_Poste_Hexaposte"
+nature = "ExternalReferential"
+longueur_min = 5
+longueur_max = 5
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.30.010"
+bloc = "S21.G00.30"
+type = "N4DS_Adresse_Localite"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.30.011"
+bloc = "S21.G00.30"
+type = "ISO_3166-1-A2_Pays"
+nature = "ExternalReferential"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.30.012"
+bloc = "S21.G00.30"
+type = "N4DS_Adresse"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.30.013"
+bloc = "S21.G00.30"
+type = "DSN_Codification_UE"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.30.014"
+bloc = "S21.G00.30"
+type = "Departement"
+nature = "Alphanumeric"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.30.015"
+bloc = "S21.G00.30"
+type = "ISO_3166-1-A2_Pays_All"
+nature = "ExternalReferential"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.30.016"
+bloc = "S21.G00.30"
+type = "N4DS_Adresse"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.30.017"
+bloc = "S21.G00.30"
+type = "N4DS_Adresse"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.30.018"
+bloc = "S21.G00.30"
+type = "N4DS_Email_6-100"
+nature = "Alphanumeric"
+longueur_min = 6
+longueur_max = 100
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.30.019"
+bloc = "S21.G00.30"
+type = "Type_Alphanumeric_1-30"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 30
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.30.020"
+bloc = "S21.G00.30"
+type = "Type_Alphanumeric_11_40"
+nature = "Alphanumeric"
+longueur_min = 11
+longueur_max = 40
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.30.022"
+bloc = "S21.G00.30"
+type = "DSN_Statut_Etranger"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.30.023"
+bloc = "S21.G00.30"
+type = "DSN_Nouvelle_Embauche"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.30.024"
+bloc = "S21.G00.30"
+type = "DSN_NiveauFormationPlusEleveIndividu"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.30.025"
+bloc = "S21.G00.30"
+type = "NiveauDiplomePrepare"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.30.029"
+bloc = "S21.G00.30"
+type = "Type_Alphanumeric_1_30"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 30
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.30.030"
+bloc = "S21.G00.30"
+type = "Type_Alphanumeric_1_14"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 14
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.001"
+bloc = "S21.G00.40"
+type = "Date_JJMMAAAA"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.40.002"
+bloc = "S21.G00.40"
+type = "CCN_Categorie"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.40.003"
+bloc = "S21.G00.40"
+type = "AA_Categorie"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.40.004"
+bloc = "S21.G00.40"
+type = "Insee_PCS-ESE"
+nature = "ExternalReferential"
+longueur_min = 4
+longueur_max = 4
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.40.005"
+bloc = "S21.G00.40"
+type = "PCS-ESE_Complement_DSN_phase_3"
+nature = "ExternalReferential"
+longueur_min = 2
+longueur_max = 6
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.006"
+bloc = "S21.G00.40"
+type = "Emploi_Nature"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 120
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.40.007"
+bloc = "S21.G00.40"
+type = "DSN_NatureContrat"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.40.008"
+bloc = "S21.G00.40"
+type = "DSN_Dispos_PubEmpFormPro_2"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.40.009"
+bloc = "S21.G00.40"
+type = "Type_Alphanumeric_5-20"
+nature = "Alphanumeric"
+longueur_min = 5
+longueur_max = 20
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.40.010"
+bloc = "S21.G00.40"
+type = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.011"
+bloc = "S21.G00.40"
+type = "DSN_TypeUniteMesure"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.40.012"
+bloc = "S21.G00.40"
+type = "Quantite_ZNS_4_7_2_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 7
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.40.013"
+bloc = "S21.G00.40"
+type = "Quantite_ZNS_4_7_2_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 7
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.40.014"
+bloc = "S21.G00.40"
+type = "Travail_Modalite"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.40.016"
+bloc = "S21.G00.40"
+type = "ROB_Extension"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.40.017"
+bloc = "S21.G00.40"
+type = "CCN"
+nature = "ExternalReferential"
+longueur_min = 4
+longueur_max = 4
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.40.018"
+bloc = "S21.G00.40"
+type = "CodeRegime"
+nature = "Enumeration"
+longueur_min = 3
+longueur_max = 3
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.40.019"
+bloc = "S21.G00.40"
+type = "DSN_Identifiant_Lieu_Travail"
+nature = "Alphanumeric"
+longueur_min = 2
+longueur_max = 14
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.40.020"
+bloc = "S21.G00.40"
+type = "DSN_Code_Regime_Base_risque_vieillesse"
+nature = "Enumeration"
+longueur_min = 3
+longueur_max = 3
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.40.021"
+bloc = "S21.G00.40"
+type = "DSN_Motifs_Recours"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.022"
+bloc = "S21.G00.40"
+type = "DSN_Code_Caisse_Professionnel"
+nature = "Alphanumeric"
+longueur_min = 2
+longueur_max = 20
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.023"
+bloc = "S21.G00.40"
+type = "Taux_ZNS_4_6_2"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 6
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.024"
+bloc = "S21.G00.40"
+type = "DSN_Travailleur_Etranger"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.40.025"
+bloc = "S21.G00.40"
+type = "DSN_Motif_Exclusion"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.026"
+bloc = "S21.G00.40"
+type = "DSN_Statut_Emplois"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.40.027"
+bloc = "S21.G00.40"
+type = "Type_Alphanumeric_6_6"
+nature = "Alphanumeric"
+longueur_min = 6
+longueur_max = 6
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.028"
+bloc = "S21.G00.40"
+type = "Type_Alphanumeric_1-20"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 20
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.029"
+bloc = "S21.G00.40"
+type = "DSN_Type_Gestion_Assu_Chomage"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.030"
+bloc = "S21.G00.40"
+type = "Date_JJMMAAAA"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.031"
+bloc = "S21.G00.40"
+type = "Date_JJMMAAAA"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "I"
+
+[[rubrique]]
+id = "S21.G00.40.032"
+bloc = "S21.G00.40"
+type = "Date_JJMMAAAA"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.033"
+bloc = "S21.G00.40"
+type = "Type_Alphanumeric_4_10"
+nature = "Alphanumeric"
+longueur_min = 4
+longueur_max = 10
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.035"
+bloc = "S21.G00.40"
+type = "DSN_Code_Delegataire_Risque_Maladie"
+nature = "Enumeration"
+longueur_min = 3
+longueur_max = 3
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.036"
+bloc = "S21.G00.40"
+type = "DSN_Code_Emplois_Multiples"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.40.037"
+bloc = "S21.G00.40"
+type = "DSN_Code_Employeur_Multiples"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.40.039"
+bloc = "S21.G00.40"
+type = "DSN_Code_regime_risques"
+nature = "Enumeration"
+longueur_min = 3
+longueur_max = 3
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.40.040"
+bloc = "S21.G00.40"
+type = "DSN_Code_Risque_ATMP"
+nature = "ExternalReferential"
+longueur_min = 5
+longueur_max = 6
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.40.041"
+bloc = "S21.G00.40"
+type = "Type_Alphanumeric_1-100"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 100
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.042"
+bloc = "S21.G00.40"
+type = "DSN_Code_Statut_Categoriel_APECITA"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.043"
+bloc = "S21.G00.40"
+type = "Nombre_4_6_regexp"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 6
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.044"
+bloc = "S21.G00.40"
+type = "DSN_Salarie_temps_partiel"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.045"
+bloc = "S21.G00.40"
+type = "DSN_Remuneration_Pourboire"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.046"
+bloc = "S21.G00.40"
+type = "Type_Alphanumeric_2-14"
+nature = "Alphanumeric"
+longueur_min = 2
+longueur_max = 14
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.048"
+bloc = "S21.G00.40"
+type = "Type_Alphanumeric_1-100"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 100
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.049"
+bloc = "S21.G00.40"
+type = "Type_Alphanumeric_1-100"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 100
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.050"
+bloc = "S21.G00.40"
+type = "Type_Alphanumeric_12_12"
+nature = "Alphanumeric"
+longueur_min = 12
+longueur_max = 12
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.051"
+bloc = "S21.G00.40"
+type = "StatutOrganisateurSpectacle"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.052"
+bloc = "S21.G00.40"
+type = "NNE"
+nature = "ExternalReferential"
+longueur_min = 4
+longueur_max = 4
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.053"
+bloc = "S21.G00.40"
+type = "NaturePoste"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.054"
+bloc = "S21.G00.40"
+type = "Nombre_4_5"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 5
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.055"
+bloc = "S21.G00.40"
+type = "Nombre_5_5"
+nature = "Numeric"
+longueur_min = 5
+longueur_max = 5
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.056"
+bloc = "S21.G00.40"
+type = "FPCodeCategorieService"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.057"
+bloc = "S21.G00.40"
+type = "FPIndiceBrut"
+nature = "Alphanumeric"
+longueur_min = 2
+longueur_max = 4
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.058"
+bloc = "S21.G00.40"
+type = "Num_100_to_2500"
+nature = "Numeric"
+longueur_min = 3
+longueur_max = 4
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.059"
+bloc = "S21.G00.40"
+type = "Nombre_1_6_regex"
+nature = "Numeric"
+longueur_min = 1
+longueur_max = 6
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.060"
+bloc = "S21.G00.40"
+type = "FPIndiceAlpha"
+nature = "Alphanumeric"
+longueur_min = 2
+longueur_max = 4
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.061"
+bloc = "S21.G00.40"
+type = "FPIndiceAlpha"
+nature = "Alphanumeric"
+longueur_min = 2
+longueur_max = 4
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.062"
+bloc = "S21.G00.40"
+type = "FPAncienEmployeurPublic"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.063"
+bloc = "S21.G00.40"
+type = "FPIndiceAlpha"
+nature = "Alphanumeric"
+longueur_min = 2
+longueur_max = 4
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.064"
+bloc = "S21.G00.40"
+type = "FPIndiceAlpha"
+nature = "Alphanumeric"
+longueur_min = 2
+longueur_max = 4
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.065"
+bloc = "S21.G00.40"
+type = "FPIndiceAlpha"
+nature = "Alphanumeric"
+longueur_min = 2
+longueur_max = 4
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.066"
+bloc = "S21.G00.40"
+type = "FPTypeDetachement"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.067"
+bloc = "S21.G00.40"
+type = "Genre_Navigation"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.068"
+bloc = "S21.G00.40"
+type = "Taux_ZNS_4_6_2_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 6
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.069"
+bloc = "S21.G00.40"
+type = "Type_Alphanumeric_2-3"
+nature = "Alphanumeric"
+longueur_min = 2
+longueur_max = 3
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.070"
+bloc = "S21.G00.40"
+type = "Echelon"
+nature = "Alphanumeric"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.071"
+bloc = "S21.G00.40"
+type = "CoefHierarchique"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 8
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.072"
+bloc = "S21.G00.40"
+type = "DSN_StatutBOETH"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.073"
+bloc = "S21.G00.40"
+type = "DSN_ComplementDispositifPublic"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.074"
+bloc = "S21.G00.40"
+type = "DSN_CasMiseDispositionExterneIndividuEtablissement"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.075"
+bloc = "S21.G00.40"
+type = "DSN_CategorieClassementFinale"
+nature = "Numeric"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.076"
+bloc = "S21.G00.40"
+type = "Type_Alphanumeric_5-20"
+nature = "Alphanumeric"
+longueur_min = 5
+longueur_max = 20
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.077"
+bloc = "S21.G00.40"
+type = "DSN_CollegeCNIEG"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.078"
+bloc = "S21.G00.40"
+type = "DSN_FormeAmenagementTempsTravailActivitePartielle"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.079"
+bloc = "S21.G00.40"
+type = "Type_Alphanumeric_1_5"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 5
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.080"
+bloc = "S21.G00.40"
+type = "Numeric_1_998_SansDecimale"
+nature = "Numeric"
+longueur_min = 1
+longueur_max = 3
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.081"
+bloc = "S21.G00.40"
+type = "Type_Alphanumeric_9_9"
+nature = "Alphanumeric"
+longueur_min = 9
+longueur_max = 9
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.082"
+bloc = "S21.G00.40"
+type = "Numeric_1_3_regex"
+nature = "Numeric"
+longueur_min = 1
+longueur_max = 3
+usage_dsn_mensuelle = "I"
+
+[[rubrique]]
+id = "S21.G00.40.083"
+bloc = "S21.G00.40"
+type = "HeureMinutes4-4"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 4
+usage_dsn_mensuelle = "I"
+
+[[rubrique]]
+id = "S21.G00.40.084"
+bloc = "S21.G00.40"
+type = "Proratisation"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.085"
+bloc = "S21.G00.40"
+type = "ChoixCotisationTempsTravail"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.40.086"
+bloc = "S21.G00.40"
+type = "N4DS_O"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.50.001"
+bloc = "S21.G00.50"
+type = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.50.002"
+bloc = "S21.G00.50"
+type = "Montant_ZNS_4_12_2_N_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 12
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.50.003"
+bloc = "S21.G00.50"
+type = "Nombre_ZNS_2_2"
+nature = "Numeric"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.50.004"
+bloc = "S21.G00.50"
+type = "Montant_ZNS_4_12_2_N_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 12
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.50.006"
+bloc = "S21.G00.50"
+type = "Taux_4_5"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 5
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.50.007"
+bloc = "S21.G00.50"
+type = "Taux_Prelevement_Source"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.50.008"
+bloc = "S21.G00.50"
+type = "Nombre_1_18"
+nature = "Numeric"
+longueur_min = 1
+longueur_max = 18
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.50.009"
+bloc = "S21.G00.50"
+type = "Montant_ZNS_4_12_2_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 12
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.50.011"
+bloc = "S21.G00.50"
+type = "Montant_ZNS_4_12_2_N_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 12
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.50.012"
+bloc = "S21.G00.50"
+type = "Montant_ZNS_4_12_2_N_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 12
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.50.013"
+bloc = "S21.G00.50"
+type = "Montant_ZNS_4_12_2_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 12
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.50.020"
+bloc = "S21.G00.50"
+type = "DSN_VersementIndividu_MDsnMRFCTU"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "I"
+
+[[rubrique]]
+id = "S21.G00.51.001"
+bloc = "S21.G00.51"
+type = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.51.002"
+bloc = "S21.G00.51"
+type = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.51.010"
+bloc = "S21.G00.51"
+type = "Type_Alphanumeric_5-20"
+nature = "Alphanumeric"
+longueur_min = 5
+longueur_max = 20
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.51.011"
+bloc = "S21.G00.51"
+type = "DSN_Renumeration_Type"
+nature = "Enumeration"
+longueur_min = 3
+longueur_max = 3
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.51.012"
+bloc = "S21.G00.51"
+type = "Quantite_ZNS_4_7_2_N_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 7
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.51.013"
+bloc = "S21.G00.51"
+type = "Montant_ZNS_4_11_2_N_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 11
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.51.014"
+bloc = "S21.G00.51"
+type = "Taux_4_6_100"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 6
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.51.015"
+bloc = "S21.G00.51"
+type = "Taux_ZNS10max_4_5_2_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 5
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.51.016"
+bloc = "S21.G00.51"
+type = "Taux_4_5"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 5
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.51.019"
+bloc = "S21.G00.51"
+type = "Nombre_Regex_4-6"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 6
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.51.020"
+bloc = "S21.G00.51"
+type = "Numeric_4_5_Regex"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 5
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.54.001"
+bloc = "S21.G00.54"
+type = "DSN_Autre_Element_Revenu_Type"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.54.002"
+bloc = "S21.G00.54"
+type = "Montant_ZNS_4_14_2_N"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 14
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.54.003"
+bloc = "S21.G00.54"
+type = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.54.004"
+bloc = "S21.G00.54"
+type = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.54.005"
+bloc = "S21.G00.54"
+type = "Type_Alphanumeric_5-20"
+nature = "Alphanumeric"
+longueur_min = 5
+longueur_max = 20
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.58.001"
+bloc = "S21.G00.58"
+type = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.58.002"
+bloc = "S21.G00.58"
+type = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.58.003"
+bloc = "S21.G00.58"
+type = "NewEnumeration299"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.58.004"
+bloc = "S21.G00.58"
+type = "Numeric_4_12"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 12
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.60.001"
+bloc = "S21.G00.60"
+type = "Arret_Motif_DSN_phase_1"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.60.002"
+bloc = "S21.G00.60"
+type = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.60.003"
+bloc = "S21.G00.60"
+type = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.60.004"
+bloc = "S21.G00.60"
+type = "N4DS_O_N"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.60.005"
+bloc = "S21.G00.60"
+type = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.60.006"
+bloc = "S21.G00.60"
+type = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.60.007"
+bloc = "S21.G00.60"
+type = "Banque_Iban"
+nature = "Alphanumeric"
+longueur_min = 15
+longueur_max = 34
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.60.008"
+bloc = "S21.G00.60"
+type = "Banque_Bic"
+nature = "Alphanumeric"
+longueur_min = 8
+longueur_max = 11
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.60.010"
+bloc = "S21.G00.60"
+type = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.60.011"
+bloc = "S21.G00.60"
+type = "Motif_reprise_DSN_phase_1"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.60.012"
+bloc = "S21.G00.60"
+type = "Date_JJMMAAAA"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "I"
+
+[[rubrique]]
+id = "S21.G00.60.600"
+bloc = "S21.G00.60"
+type = "DSN_SiretCentralisateur"
+nature = "Alphanumeric"
+longueur_min = 14
+longueur_max = 14
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.65.001"
+bloc = "S21.G00.65"
+type = "Motif_suspension"
+nature = "Enumeration"
+longueur_min = 3
+longueur_max = 3
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.65.002"
+bloc = "S21.G00.65"
+type = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.65.003"
+bloc = "S21.G00.65"
+type = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.65.004"
+bloc = "S21.G00.65"
+type = "FPPositionStatutaireHorsActivite"
+nature = "ExternalReferential"
+longueur_min = 3
+longueur_max = 3
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.65.005"
+bloc = "S21.G00.65"
+type = "NumDec_0.50-99.50_Mult_0.50"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 5
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.70.004"
+bloc = "S21.G00.70"
+type = "Type_Alphanumeric_1-30"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 30
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.70.005"
+bloc = "S21.G00.70"
+type = "Type_Alphanumeric_1-30"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 30
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.70.007"
+bloc = "S21.G00.70"
+type = "DSN_Nombre_Enfants_Charge_Prevoyance"
+nature = "Numeric"
+longueur_min = 1
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.70.008"
+bloc = "S21.G00.70"
+type = "Nombre_1_2"
+nature = "Numeric"
+longueur_min = 1
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.70.009"
+bloc = "S21.G00.70"
+type = "DSN_Nombre_Ayant_Droit"
+nature = "Numeric"
+longueur_min = 1
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.70.010"
+bloc = "S21.G00.70"
+type = "Nombre_1_2"
+nature = "Numeric"
+longueur_min = 1
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.70.011"
+bloc = "S21.G00.70"
+type = "Nombre_1_2"
+nature = "Numeric"
+longueur_min = 1
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.70.012"
+bloc = "S21.G00.70"
+type = "Type_Alphanumeric_5-5_regex"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 3
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.70.013"
+bloc = "S21.G00.70"
+type = "Identifiant_Technique_Adhesion"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 3
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.70.014"
+bloc = "S21.G00.70"
+type = "Date_JJMMAAAA_21"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.70.015"
+bloc = "S21.G00.70"
+type = "Date_JJMMAAAA_21"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.70.016"
+bloc = "S21.G00.70"
+type = "DSN_AffPrevoyance"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.71.002"
+bloc = "S21.G00.71"
+type = "DSN_Code_Reg_Retraite_Comp"
+nature = "Enumeration"
+longueur_min = 4
+longueur_max = 8
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.78.001"
+bloc = "S21.G00.78"
+type = "DSN_Code_Base_Assujettie"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.78.002"
+bloc = "S21.G00.78"
+type = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.78.003"
+bloc = "S21.G00.78"
+type = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.78.004"
+bloc = "S21.G00.78"
+type = "Montant_ZNS_4_11_2_N_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 11
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.78.005"
+bloc = "S21.G00.78"
+type = "Type_Alphanumeric_1_3_regex"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 3
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.78.006"
+bloc = "S21.G00.78"
+type = "Type_Alphanumeric_5-20"
+nature = "Alphanumeric"
+longueur_min = 5
+longueur_max = 20
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.78.007"
+bloc = "S21.G00.78"
+type = "Type_Alphanumeric_1-18"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 18
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.79.001"
+bloc = "S21.G00.79"
+type = "DSN_Enum_Complement_Base_Assujettie_2_2"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.79.004"
+bloc = "S21.G00.79"
+type = "Montant_ZNS_4_14_N_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 14
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.79.005"
+bloc = "S21.G00.79"
+type = "Type_Alphanumeric_1-18"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 18
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.81.001"
+bloc = "S21.G00.81"
+type = "DSN_Ref_Code_Cotis"
+nature = "Enumeration"
+longueur_min = 3
+longueur_max = 3
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.81.002"
+bloc = "S21.G00.81"
+type = "DSN_IdOPS_bis_2_14"
+nature = "ExternalReferential"
+longueur_min = 2
+longueur_max = 14
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.81.003"
+bloc = "S21.G00.81"
+type = "Montant_ZNS_4_14_2_N_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 14
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.81.004"
+bloc = "S21.G00.81"
+type = "Montant_ZNS_4_14_N_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 14
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.81.005"
+bloc = "S21.G00.81"
+type = "DSN_CodeINSEECommune_Postal"
+nature = "ExternalReferential"
+longueur_min = 5
+longueur_max = 5
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.81.006"
+bloc = "S21.G00.81"
+type = "Type_Alphanumeric_1-18"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 18
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.81.007"
+bloc = "S21.G00.81"
+type = "NumDec_0.000-100.000"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 7
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.81.008"
+bloc = "S21.G00.81"
+type = "NumDec_0.000-100.000"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 7
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.85.001"
+bloc = "S21.G00.85"
+type = "DSN_Identifiant_Lieu_Travail"
+nature = "Alphanumeric"
+longueur_min = 2
+longueur_max = 14
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.85.002"
+bloc = "S21.G00.85"
+type = "Insee_Naf_2008_4"
+nature = "ExternalReferential"
+longueur_min = 5
+longueur_max = 5
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.85.003"
+bloc = "S21.G00.85"
+type = "N4DS_Adresse"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.85.004"
+bloc = "S21.G00.85"
+type = "La_Poste_Hexaposte"
+nature = "ExternalReferential"
+longueur_min = 5
+longueur_max = 5
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.85.005"
+bloc = "S21.G00.85"
+type = "N4DS_Adresse_Localite"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.85.006"
+bloc = "S21.G00.85"
+type = "ISO_3166-1-A2_Pays"
+nature = "ExternalReferential"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.85.007"
+bloc = "S21.G00.85"
+type = "N4DS_Adresse"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.85.008"
+bloc = "S21.G00.85"
+type = "N4DS_Adresse"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.85.009"
+bloc = "S21.G00.85"
+type = "N4DS_Adresse"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.85.010"
+bloc = "S21.G00.85"
+type = "DSN_Nature_Juridique"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.85.011"
+bloc = "S21.G00.85"
+type = "DSN_CodeINSEECommune"
+nature = "ExternalReferential"
+longueur_min = 5
+longueur_max = 5
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.86.001"
+bloc = "S21.G00.86"
+type = "DSN_Anciennete_Type"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.86.002"
+bloc = "S21.G00.86"
+type = "DSN_Anciennete_Unite_Mesure"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.86.003"
+bloc = "S21.G00.86"
+type = "Nombre_1_5"
+nature = "Numeric"
+longueur_min = 1
+longueur_max = 5
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.86.005"
+bloc = "S21.G00.86"
+type = "Type_Alphanumeric_5-20"
+nature = "Alphanumeric"
+longueur_min = 5
+longueur_max = 20
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S90.G00.90.001"
+bloc = "S90.G00.90"
+type = "Nombre_ZNS_1_12"
+nature = "Numeric"
+longueur_min = 1
+longueur_max = 12
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S90.G00.90.002"
+bloc = "S90.G00.90"
+type = "Nombre_ZNS_1_5"
+nature = "Numeric"
+longueur_min = 1
+longueur_max = 5
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.15.001"
+bloc = "S21.G00.15"
+type = "Type_Alphanumeric_1-30"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 30
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.15.002"
+bloc = "S21.G00.15"
+type = "DSN_Ref_Ops_4_5"
+nature = "ExternalReferential"
+longueur_min = 5
+longueur_max = 9
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.15.003"
+bloc = "S21.G00.15"
+type = "DSN_Code_Deleg_Gestion"
+nature = "ExternalReferential"
+longueur_min = 6
+longueur_max = 6
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.15.004"
+bloc = "S21.G00.15"
+type = "DSN_Personnel_Couvert"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.15.005"
+bloc = "S21.G00.15"
+type = "DSN_Identifiant_Technique_Adhesion"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 3
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.20.001"
+bloc = "S21.G00.20"
+type = "DSN_IdOPS_2_14"
+nature = "ExternalReferential"
+longueur_min = 2
+longueur_max = 14
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.20.002"
+bloc = "S21.G00.20"
+type = "Type_Alphanumeric_2-14"
+nature = "Alphanumeric"
+longueur_min = 2
+longueur_max = 14
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.20.003"
+bloc = "S21.G00.20"
+type = "Type_Alphanumeric_8-11_regex"
+nature = "Alphanumeric"
+longueur_min = 8
+longueur_max = 11
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.20.004"
+bloc = "S21.G00.20"
+type = "Type_Alphanumeric_15-34"
+nature = "Alphanumeric"
+longueur_min = 15
+longueur_max = 34
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.20.005"
+bloc = "S21.G00.20"
+type = "Montant_ZNS_4_18_2"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 18
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.20.006"
+bloc = "S21.G00.20"
+type = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.20.007"
+bloc = "S21.G00.20"
+type = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.20.008"
+bloc = "S21.G00.20"
+type = "DSN_Code_Deleg_Gestion"
+nature = "ExternalReferential"
+longueur_min = 6
+longueur_max = 6
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.20.010"
+bloc = "S21.G00.20"
+type = "DSN_Mode_Paiement"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.20.011"
+bloc = "S21.G00.20"
+type = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.20.012"
+bloc = "S21.G00.20"
+type = "DSN_SIRET_Payeur"
+nature = "Alphanumeric"
+longueur_min = 14
+longueur_max = 14
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.20.013"
+bloc = "S21.G00.20"
+type = "Type_Alphanumeric_1-18"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 18
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.20.014"
+bloc = "S21.G00.20"
+type = "Type_Alphanumeric_1_40"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 40
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.22.001"
+bloc = "S21.G00.22"
+type = "DSN_IdOPS_5_14"
+nature = "ExternalReferential"
+longueur_min = 5
+longueur_max = 14
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.22.002"
+bloc = "S21.G00.22"
+type = "Type_Alphanumeric_2-14"
+nature = "Alphanumeric"
+longueur_min = 2
+longueur_max = 14
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.22.003"
+bloc = "S21.G00.22"
+type = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.22.004"
+bloc = "S21.G00.22"
+type = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.22.005"
+bloc = "S21.G00.22"
+type = "Montant_ZNS_4_18_2_N_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 18
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.22.006"
+bloc = "S21.G00.22"
+type = "Type_Alphanumeric_1-18"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 18
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.23.001"
+bloc = "S21.G00.23"
+type = "DSN_CodeCotis"
+nature = "ExternalReferential"
+longueur_min = 3
+longueur_max = 3
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.23.002"
+bloc = "S21.G00.23"
+type = "DSN_Qualifiant_Assiette"
+nature = "Enumeration"
+longueur_min = 3
+longueur_max = 3
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.23.003"
+bloc = "S21.G00.23"
+type = "TauxCotisation"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 6
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.23.004"
+bloc = "S21.G00.23"
+type = "Montant_ZNS_4_18_2_N_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 18
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.23.005"
+bloc = "S21.G00.23"
+type = "Montant_ZNS_4_18_2_N_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 18
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.23.006"
+bloc = "S21.G00.23"
+type = "DSN_CodeINSEECommune_Postal"
+nature = "ExternalReferential"
+longueur_min = 5
+longueur_max = 5
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.23.007"
+bloc = "S21.G00.23"
+type = "Type_Alphanumeric_1-18"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 18
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.52.001"
+bloc = "S21.G00.52"
+type = "Prime_DSN_phase_1"
+nature = "Enumeration"
+longueur_min = 3
+longueur_max = 3
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.52.002"
+bloc = "S21.G00.52"
+type = "Montant_ZNS_4_12_2_N"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 12
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.52.003"
+bloc = "S21.G00.52"
+type = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.52.004"
+bloc = "S21.G00.52"
+type = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.52.006"
+bloc = "S21.G00.52"
+type = "Type_Alphanumeric_5-20"
+nature = "Alphanumeric"
+longueur_min = 5
+longueur_max = 20
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.52.007"
+bloc = "S21.G00.52"
+type = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.53.001"
+bloc = "S21.G00.53"
+type = "DSN_Type_Activite"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.53.002"
+bloc = "S21.G00.53"
+type = "Quantite_ZNS_4_8_2_N_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 8
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.53.003"
+bloc = "S21.G00.53"
+type = "DSN_Unite_Mesure"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.55.001"
+bloc = "S21.G00.55"
+type = "Montant_ZNS_4_18_N_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 18
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.55.002"
+bloc = "S21.G00.55"
+type = "Type_Alphanumeric_1-30"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 30
+usage_dsn_mensuelle = "C"
+
+[[rubrique]]
+id = "S21.G00.55.003"
+bloc = "S21.G00.55"
+type = "Type_Alphanumeric_1-30"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 30
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.55.004"
+bloc = "S21.G00.55"
+type = "Type_Alphanumeric_7-7"
+nature = "Alphanumeric"
+longueur_min = 7
+longueur_max = 7
+usage_dsn_mensuelle = "O"
+
+[[rubrique]]
+id = "S21.G00.55.005"
+bloc = "S21.G00.55"
+type = "Type_Alphanumeric_1-18"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 18
+usage_dsn_mensuelle = "C"

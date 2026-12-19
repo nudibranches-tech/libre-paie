@@ -1,0 +1,42 @@
+identifiant = "aa-cet-salarie"
+libelle = "Contribution d'équilibre technique (CET), part salariale, due sur les deux tranches si la rémunération dépasse 1 PMSS"
+type = "decimal"
+unite = "taux"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "aa-cet-salarie-0001"
+cle = {}
+effet_debut = 2026-01-01
+effet_fin = 2026-12-31
+publie_le = 2026-01-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.0014"
+[valeur.source]
+reference = "Chiffr'Agirc-Arrco 2026 (PDF Agirc-Arrco), paramètres du régime 2026 : CET : 0,35 % dont 0,14 % salarié"
+url = "https://www.agirc-arrco.fr/storage/chiffrAA_2026_VF.pdf"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "aa-cet-salarie-0002"
+cle = {}
+effet_debut = 2027-01-01
+publie_le = 2026-11-19
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.0014"
+[valeur.source]
+reference = "LégiSocial, Cotisations Agirc-Arrco 2027 (circulaire Agirc-Arrco 2026-4-SG-DRJ du 19/11/2026 citée, non lue) : CET, part salariale 0,14 %"
+url = "https://www.legisocial.fr/reperes-sociaux/cotisations-agirc-arrco-2027.html"
+consulte_le = 2026-12-18
+
+# Source : https://www.agirc-arrco.fr/storage/chiffrAA_2026_VF.pdf (Chiffr'Agirc-Arrco 2026, p. 6-10) — 2026 ; taux effectifs = contractuel × 127 %, arrondis à 2 décimales
+[[validation]]
+valeur_id = "aa-cet-salarie-0001"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"

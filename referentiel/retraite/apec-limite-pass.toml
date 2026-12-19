@@ -1,0 +1,22 @@
+identifiant = "apec-limite-pass"
+libelle = "Limite de l'assiette de la cotisation APEC des cadres, en multiple du plafond de la sécurité sociale"
+type = "entier"
+unite = "nombre"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "apec-limite-pass-0001"
+cle = {}
+effet_debut = 2027-01-01
+publie_le = 2026-12-18
+saisi_le = 2026-12-19T09:00:00Z
+saisi_par = "agent:i6-referentiel"
+valeur = "4"
+[valeur.source]
+reference = "Circulaire Agirc-Arrco et accord national interprofessionnel APEC : assiette limitée à 4 plafonds (source secondaire)"
+url = "https://www.legisocial.fr/reperes-sociaux/cotisations-agirc-arrco-2027.html"
+consulte_le = 2026-12-18
+
+# Source secondaire seule : texte de l'ANI APEC non lu. À relire sur la source primaire.

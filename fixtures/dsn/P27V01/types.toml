@@ -1,0 +1,2439 @@
+# Catalogue DSN P27V01 : données factuelles (codes, types, longueurs, formats, cardinalités) relevées dans les tableurs du GIP-MDS, sans texte recopié
+# Référence : cahier technique NEODeS CT2027.1.3 du 06/11/2026 (page net-entreprises.fr « norme et documentation DSN »)
+# Tableur datatypes : dsn-datatypes-CT2027.xlsx, norme P27V01, révision 20261203, description 2027.1.0.5, sha256 c3a25368ecfec05295c64501d15d7797c0f8b8f8d324bfd390be124e12d5ab2a
+# Tableau des usages : dsn-tableau-des-usages-CT2027.1.xlsx, sha256 311d42b780f46fb46cb7fc19acb93db0163a8929918c78bd6c72703f067b0c3a
+# Capturé le 2026-12-18. Fichier généré par outils/extraire_catalogue.py : ne pas modifier à la main.
+# nature : Alphanumeric | Numeric | Date | Enumeration | ExternalReferential.
+# format : expression régulière du cahier (ancrée sur toute la valeur). Les énumérations listent les codes seulement.
+# ExternalReferential : valeurs dans une table de référence externe publiée par le GIP-MDS (à capturer en fixture).
+
+[[type]]
+id = "Type_Alphanumeric_1-20"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 20
+
+[[type]]
+id = "Type_Alphanumeric_1-10"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 10
+
+[[type]]
+id = "Type_Alphanumeric_1-50"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+
+[[type]]
+id = "N4DS_Essai"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+]
+
+[[type]]
+id = "DSN_Version"
+nature = "Enumeration"
+longueur_min = 6
+longueur_max = 6
+valeurs = [
+  "P27V01",
+]
+
+[[type]]
+id = "Point_Depot"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+]
+
+[[type]]
+id = "DSN_Envoi_Type"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+]
+
+[[type]]
+id = "Identifiant_Siren_strict"
+nature = "Alphanumeric"
+longueur_min = 9
+longueur_max = 9
+format = "[0-9]*[1-9][0-9]*"
+
+[[type]]
+id = "Identifiant_Nic_strict2"
+nature = "Alphanumeric"
+longueur_min = 5
+longueur_max = 5
+format = "[0-9]*[1-9][0-9]*"
+
+[[type]]
+id = "Type_Alphanumeric_1-60"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 60
+
+[[type]]
+id = "N4DS_Adresse"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+
+[[type]]
+id = "La_Poste_Hexaposte"
+nature = "ExternalReferential"
+longueur_min = 5
+longueur_max = 5
+
+[[type]]
+id = "N4DS_Adresse_Localite"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 50
+format = "[A-Za-z0-9\\s]+"
+
+[[type]]
+id = "ISO_3166-1-A2_Pays"
+nature = "ExternalReferential"
+longueur_min = 2
+longueur_max = 2
+
+[[type]]
+id = "Civilite"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+]
+
+[[type]]
+id = "Identite_Base_1-80_regex"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 80
+
+[[type]]
+id = "N4DS_Email_6-100"
+nature = "Alphanumeric"
+longueur_min = 6
+longueur_max = 100
+
+[[type]]
+id = "Telephone"
+nature = "Alphanumeric"
+longueur_min = 10
+longueur_max = 20
+
+[[type]]
+id = "DSN_Declaration_Nature"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "04",
+  "05",
+  "07",
+  "08",
+  "09",
+  "10",
+]
+
+[[type]]
+id = "DSN_Declaration_Type"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+  "04",
+  "05",
+]
+
+[[type]]
+id = "Declaration_Fraction"
+nature = "Numeric"
+longueur_min = 2
+longueur_max = 2
+format = "(1[1-9])|([2-9][0-9])"
+
+[[type]]
+id = "Declaration_Ordre"
+nature = "Numeric"
+longueur_min = 1
+longueur_max = 15
+format = "0|[1-9][0-9]*"
+
+[[type]]
+id = "Date_JJMMAAAA_Mois_Declare"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+format = "(01)(0[1-9]|1[0-2])(20)[0-9]{2}"
+
+[[type]]
+id = "Identifiant_33"
+nature = "Alphanumeric"
+longueur_min = 9
+longueur_max = 23
+format = "(0[1-9]|[1-2][0-9]|3[0-1])(0[1-9]|1[0-2])(19|20)[0-9]{2}(0|[1-9][0-9]*)"
+
+[[type]]
+id = "Date_JJMMAAAA_20"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+format = "(0[1-9]|[1-2][0-9]|3[0-1])(0[1-9]|1[0-2])(20)[0-9]{2}"
+
+[[type]]
+id = "Declaration_Champ"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+]
+
+[[type]]
+id = "Type_Alphanumeric_1-15"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 15
+
+[[type]]
+id = "DSN_Devise_Paiement"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+]
+
+[[type]]
+id = "DSN_NatureEvenementDeclencheurSignalement"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+  "04",
+  "05",
+  "06",
+  "07",
+]
+
+[[type]]
+id = "Identifiant_Siret"
+nature = "Alphanumeric"
+longueur_min = 14
+longueur_max = 14
+format = "[0-9]*[1-9][0-9]*"
+
+[[type]]
+id = "DSN_Substitution_Nature"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+]
+
+[[type]]
+id = "N4DS_O"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+]
+
+[[type]]
+id = "Identifiant_Nic_strict"
+nature = "Alphanumeric"
+longueur_min = 5
+longueur_max = 5
+format = "[0-9]*[1-9][0-9]*"
+
+[[type]]
+id = "DSN_Implantation_Entreprise"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+]
+
+[[type]]
+id = "REF_IDCC"
+nature = "ExternalReferential"
+longueur_min = 4
+longueur_max = 4
+
+[[type]]
+id = "DSN_Renum_AC"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+]
+
+[[type]]
+id = "DSN_Etablissement_Nature_Juridique"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+]
+
+[[type]]
+id = "Date_JJMMAAAA_sans_regex"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+format = "(0[1-9]|[1-2][0-9]|3[0-1])(0[1-9]|1[0-2])(19|20)[0-9]{2}"
+
+[[type]]
+id = "OPCO"
+nature = "ExternalReferential"
+longueur_min = 2
+longueur_max = 2
+
+[[type]]
+id = "Sortie_DSN"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+]
+
+[[type]]
+id = "Type_Alphanumeric_1_14"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 14
+
+[[type]]
+id = "Identifiant_Nir_13"
+nature = "Alphanumeric"
+longueur_min = 13
+longueur_max = 13
+format = "[1-2][0-9]{2}(0[1-9]|1[0-2]|20|3[0-9]|4[0-2]|[5-9][0-9])(0[1-9]|[1-9][0-9]|2A|2B)([0]{2}[1-9]|0[1-9][0-9]|[1-9][0-9]{2})([0]{2}[1-9]|0[1-9][0-9]|[1-9][0-9]{2})|([1-2][9]{12})"
+
+[[type]]
+id = "DSN_Sexe"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+]
+
+[[type]]
+id = "N4DS_DDN"
+nature = "Alphanumeric"
+longueur_min = 8
+longueur_max = 8
+format = "(0[0-9]|[1-2][0-9]|3[0-1]|99)(0[0-9]|1[0-2]|99)(19|20)[0-9]{2}"
+
+[[type]]
+id = "Commune"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 30
+
+[[type]]
+id = "DSN_Codification_UE"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+  "04",
+]
+
+[[type]]
+id = "Departement"
+nature = "Alphanumeric"
+longueur_min = 2
+longueur_max = 2
+format = "(0[1-9]|[1-9][0-9])|2A|2B"
+
+[[type]]
+id = "ISO_3166-1-A2_Pays_All"
+nature = "ExternalReferential"
+longueur_min = 2
+longueur_max = 2
+
+[[type]]
+id = "Type_Alphanumeric_1-30"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 30
+
+[[type]]
+id = "Type_Alphanumeric_11_40"
+nature = "Alphanumeric"
+longueur_min = 11
+longueur_max = 40
+
+[[type]]
+id = "DSN_Statut_Etranger"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+]
+
+[[type]]
+id = "DSN_Nouvelle_Embauche"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "03",
+]
+
+[[type]]
+id = "DSN_NiveauFormationPlusEleveIndividu"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+  "04",
+  "05",
+  "06",
+  "07",
+  "08",
+]
+
+[[type]]
+id = "NiveauDiplomePrepare"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "03",
+  "04",
+  "05",
+  "06",
+  "07",
+  "08",
+]
+
+[[type]]
+id = "Type_Alphanumeric_1_30"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 30
+
+[[type]]
+id = "Date_JJMMAAAA"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+format = "(0[1-9]|[1-2][0-9]|3[0-1])(0[1-9]|1[0-2])(19|20)[0-9]{2}"
+
+[[type]]
+id = "CCN_Categorie"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+  "04",
+  "05",
+  "06",
+  "07",
+  "08",
+  "09",
+  "10",
+]
+
+[[type]]
+id = "AA_Categorie"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "04",
+  "98",
+  "99",
+]
+
+[[type]]
+id = "Insee_PCS-ESE"
+nature = "ExternalReferential"
+longueur_min = 4
+longueur_max = 4
+
+[[type]]
+id = "PCS-ESE_Complement_DSN_phase_3"
+nature = "ExternalReferential"
+longueur_min = 2
+longueur_max = 6
+
+[[type]]
+id = "Emploi_Nature"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 120
+
+[[type]]
+id = "DSN_NatureContrat"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+  "07",
+  "08",
+  "09",
+  "10",
+  "20",
+  "21",
+  "29",
+  "32",
+  "50",
+  "51",
+  "52",
+  "53",
+  "54",
+  "60",
+  "70",
+  "80",
+  "81",
+  "82",
+  "89",
+  "90",
+  "91",
+  "92",
+  "93",
+]
+
+[[type]]
+id = "DSN_Dispos_PubEmpFormPro_2"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "21",
+  "41",
+  "42",
+  "61",
+  "64",
+  "65",
+  "66",
+  "70",
+  "71",
+  "80",
+  "81",
+  "83",
+  "92",
+  "93",
+  "94",
+  "99",
+]
+
+[[type]]
+id = "Type_Alphanumeric_5-20"
+nature = "Alphanumeric"
+longueur_min = 5
+longueur_max = 20
+
+[[type]]
+id = "DSN_TypeUniteMesure"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "10",
+  "12",
+  "20",
+  "21",
+  "31",
+  "32",
+  "33",
+  "34",
+  "35",
+  "99",
+]
+
+[[type]]
+id = "Quantite_ZNS_4_7_2_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 7
+format = "[0]*([1-9][0-9]*\\.[0-9]{2}|0\\.[0-9]{2})"
+
+[[type]]
+id = "Travail_Modalite"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "10",
+  "20",
+  "30",
+  "40",
+  "41",
+  "42",
+  "99",
+]
+
+[[type]]
+id = "ROB_Extension"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+  "99",
+]
+
+[[type]]
+id = "CCN"
+nature = "ExternalReferential"
+longueur_min = 4
+longueur_max = 4
+
+[[type]]
+id = "CodeRegime"
+nature = "Enumeration"
+longueur_min = 3
+longueur_max = 3
+valeurs = [
+  "134",
+  "135",
+  "136",
+  "137",
+  "138",
+  "140",
+  "141",
+  "144",
+  "145",
+  "146",
+  "147",
+  "149",
+  "200",
+  "300",
+  "400",
+  "900",
+  "909",
+  "999",
+]
+
+[[type]]
+id = "DSN_Identifiant_Lieu_Travail"
+nature = "Alphanumeric"
+longueur_min = 2
+longueur_max = 14
+
+[[type]]
+id = "DSN_Code_Regime_Base_risque_vieillesse"
+nature = "Enumeration"
+longueur_min = 3
+longueur_max = 3
+valeurs = [
+  "120",
+  "121",
+  "122",
+  "134",
+  "135",
+  "136",
+  "137",
+  "139",
+  "140",
+  "141",
+  "144",
+  "145",
+  "147",
+  "149",
+  "157",
+  "158",
+  "159",
+  "160",
+  "200",
+  "300",
+  "900",
+  "904",
+  "905",
+  "909",
+  "994",
+  "995",
+  "996",
+  "997",
+  "998",
+]
+
+[[type]]
+id = "DSN_Motifs_Recours"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+  "04",
+  "05",
+  "06",
+  "07",
+  "08",
+  "09",
+  "10",
+  "11",
+  "12",
+  "13",
+  "14",
+  "15",
+]
+
+[[type]]
+id = "DSN_Code_Caisse_Professionnel"
+nature = "Alphanumeric"
+longueur_min = 2
+longueur_max = 20
+
+[[type]]
+id = "Taux_ZNS_4_6_2"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 6
+format = "[0]*([1-9][0-9]*\\.[0-9]{2}|0\\.(0[1-9]|[1-9][0-9]))"
+
+[[type]]
+id = "DSN_Travailleur_Etranger"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+  "99",
+]
+
+[[type]]
+id = "DSN_Motif_Exclusion"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+  "05",
+  "06",
+  "13",
+]
+
+[[type]]
+id = "DSN_Statut_Emplois"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+  "04",
+  "06",
+  "07",
+  "08",
+  "09",
+  "10",
+  "11",
+  "12",
+  "99",
+]
+
+[[type]]
+id = "Type_Alphanumeric_6_6"
+nature = "Alphanumeric"
+longueur_min = 6
+longueur_max = 6
+
+[[type]]
+id = "DSN_Type_Gestion_Assu_Chomage"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+  "04",
+  "05",
+  "06",
+]
+
+[[type]]
+id = "Type_Alphanumeric_4_10"
+nature = "Alphanumeric"
+longueur_min = 4
+longueur_max = 10
+
+[[type]]
+id = "DSN_Code_Delegataire_Risque_Maladie"
+nature = "Enumeration"
+longueur_min = 3
+longueur_max = 3
+valeurs = [
+  "501",
+  "505",
+  "506",
+  "512",
+  "516",
+  "523",
+  "533",
+  "537",
+  "555",
+  "599",
+  "601",
+  "602",
+  "604",
+  "606",
+  "607",
+  "609",
+  "610",
+  "612",
+  "613",
+  "614",
+  "616",
+  "617",
+  "618",
+  "619",
+  "651",
+  "652",
+  "654",
+  "689",
+  "908",
+]
+
+[[type]]
+id = "DSN_Code_Emplois_Multiples"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+]
+
+[[type]]
+id = "DSN_Code_Employeur_Multiples"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+]
+
+[[type]]
+id = "DSN_Code_regime_risques"
+nature = "Enumeration"
+longueur_min = 3
+longueur_max = 3
+valeurs = [
+  "134",
+  "135",
+  "136",
+  "137",
+  "147",
+  "200",
+  "300",
+  "401",
+  "402",
+  "900",
+  "999",
+]
+
+[[type]]
+id = "DSN_Code_Risque_ATMP"
+nature = "ExternalReferential"
+longueur_min = 5
+longueur_max = 6
+
+[[type]]
+id = "Type_Alphanumeric_1-100"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 100
+
+[[type]]
+id = "DSN_Code_Statut_Categoriel_APECITA"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+]
+
+[[type]]
+id = "Nombre_4_6_regexp"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 6
+format = "[0]*(0|[1-9][0-9]*)\\.[0-9]{2}"
+
+[[type]]
+id = "DSN_Salarie_temps_partiel"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+]
+
+[[type]]
+id = "DSN_Remuneration_Pourboire"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+]
+
+[[type]]
+id = "Type_Alphanumeric_2-14"
+nature = "Alphanumeric"
+longueur_min = 2
+longueur_max = 14
+
+[[type]]
+id = "Type_Alphanumeric_12_12"
+nature = "Alphanumeric"
+longueur_min = 12
+longueur_max = 12
+
+[[type]]
+id = "StatutOrganisateurSpectacle"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+]
+
+[[type]]
+id = "NNE"
+nature = "ExternalReferential"
+longueur_min = 4
+longueur_max = 4
+
+[[type]]
+id = "NaturePoste"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+]
+
+[[type]]
+id = "Nombre_4_5"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 5
+format = "[0]*([1-9][0-9]*\\.[0-9]{2}|0\\.(0[1-9]|[1-9][0-9]))"
+
+[[type]]
+id = "Nombre_5_5"
+nature = "Numeric"
+longueur_min = 5
+longueur_max = 5
+format = "[0]*([1-9][0-9]*\\.[0-9]{2}|0\\.(0[1-9]|[1-9][0-9]))"
+
+[[type]]
+id = "FPCodeCategorieService"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+  "04",
+  "05",
+  "06",
+  "07",
+  "08",
+  "10",
+  "11",
+  "12",
+  "13",
+  "14",
+  "15",
+  "16",
+  "17",
+  "18",
+  "19",
+  "20",
+  "21",
+  "22",
+  "23",
+  "24",
+  "25",
+  "26",
+  "27",
+  "28",
+  "29",
+  "30",
+  "31",
+  "32",
+  "33",
+  "34",
+  "35",
+  "36",
+  "37",
+  "38",
+  "39",
+  "40",
+  "41",
+  "42",
+  "43",
+  "44",
+  "45",
+  "46",
+  "47",
+  "48",
+  "49",
+  "50",
+  "51",
+  "52",
+  "53",
+  "54",
+  "55",
+  "56",
+  "57",
+  "58",
+  "59",
+  "60",
+  "61",
+  "62",
+  "63",
+  "64",
+  "65",
+  "66",
+  "67",
+  "68",
+  "69",
+  "70",
+  "71",
+  "72",
+  "73",
+  "74",
+  "75",
+  "76",
+  "77",
+  "78",
+  "79",
+  "80",
+  "81",
+  "82",
+  "83",
+  "84",
+  "85",
+  "86",
+]
+
+[[type]]
+id = "FPIndiceBrut"
+nature = "Alphanumeric"
+longueur_min = 2
+longueur_max = 4
+format = "1[0-9]{3}|0?1[0-9]{2,2}|2(([0-4][0-9]{2})|(5(0){2}))|0?2([0-9]{2})|0?[3-9][0-9]{2}|[A-Za-z]{1,2}[0-9]"
+
+[[type]]
+id = "Num_100_to_2500"
+nature = "Numeric"
+longueur_min = 3
+longueur_max = 4
+format = "1[0-9]{3}|2[0-4][0-9]{2}|25[0]{2}|[1-9][0-9]{2}"
+
+[[type]]
+id = "Nombre_1_6_regex"
+nature = "Numeric"
+longueur_min = 1
+longueur_max = 6
+format = "(^(0\\.(([1-9][0-9])|([0-9][1-9])|[1-9])|[1-9]\\d?(?:\\.[0-9]{1,2})?|[1-7]\\d\\d(?:\\.[0-9]{1,2})?|800(?:\\.0{1,2})?)$)"
+
+[[type]]
+id = "FPIndiceAlpha"
+nature = "Alphanumeric"
+longueur_min = 2
+longueur_max = 4
+format = "1[0-9]{3}|0?1[0-9]{2,2}|2(([0-4][0-9]{2})|(5(0){2}))|0?2([0-9]{2})|0?[3-9][0-9]{2}|[A-Za-z]{1,2}[0-9]"
+
+[[type]]
+id = "FPAncienEmployeurPublic"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+]
+
+[[type]]
+id = "FPTypeDetachement"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+  "05",
+  "06",
+  "07",
+  "08",
+  "09",
+  "10",
+  "11",
+  "12",
+  "13",
+  "15",
+]
+
+[[type]]
+id = "Genre_Navigation"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+  "04",
+  "05",
+  "06",
+  "07",
+  "08",
+  "09",
+  "10",
+  "11",
+  "12",
+  "13",
+  "14",
+  "15",
+  "16",
+  "17",
+  "18",
+  "19",
+  "20",
+  "21",
+]
+
+[[type]]
+id = "Taux_ZNS_4_6_2_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 6
+format = "[0]*([1-9][0-9]*\\.[0-9]{2}|0\\.[0-9]{2})"
+
+[[type]]
+id = "Type_Alphanumeric_2-3"
+nature = "Alphanumeric"
+longueur_min = 2
+longueur_max = 3
+
+[[type]]
+id = "Echelon"
+nature = "Alphanumeric"
+longueur_min = 2
+longueur_max = 2
+format = "(0[1-9]|[1-9][0-9])"
+
+[[type]]
+id = "CoefHierarchique"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 8
+format = "([0-9]{1,3})|(([0-9]|[a-z]|[A-Z]){1,5}\\.([0-9]|[a-z]|[A-Z]){2})"
+
+[[type]]
+id = "DSN_StatutBOETH"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+  "04",
+  "05",
+  "06",
+  "07",
+  "08",
+  "09",
+  "10",
+  "11",
+  "12",
+]
+
+[[type]]
+id = "DSN_ComplementDispositifPublic"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+  "04",
+  "05",
+]
+
+[[type]]
+id = "DSN_CasMiseDispositionExterneIndividuEtablissement"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+  "04",
+  "05",
+  "06",
+  "07",
+]
+
+[[type]]
+id = "DSN_CategorieClassementFinale"
+nature = "Numeric"
+longueur_min = 2
+longueur_max = 2
+format = "0[1-9]|1[0-9]|20"
+
+[[type]]
+id = "DSN_CollegeCNIEG"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+]
+
+[[type]]
+id = "DSN_FormeAmenagementTempsTravailActivitePartielle"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+  "04",
+  "05",
+  "06",
+  "07",
+  "08",
+  "09",
+  "10",
+]
+
+[[type]]
+id = "Type_Alphanumeric_1_5"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 5
+
+[[type]]
+id = "Numeric_1_998_SansDecimale"
+nature = "Numeric"
+longueur_min = 1
+longueur_max = 3
+format = "[9][9][0-8]|[1-8][0-9]?[0-9]?|[9][0-8]?[0-9]?"
+
+[[type]]
+id = "Type_Alphanumeric_9_9"
+nature = "Alphanumeric"
+longueur_min = 9
+longueur_max = 9
+
+[[type]]
+id = "Numeric_1_3_regex"
+nature = "Numeric"
+longueur_min = 1
+longueur_max = 3
+format = "[0-9]{1,3}"
+
+[[type]]
+id = "HeureMinutes4-4"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 4
+format = "(?:[01][0-9]|2[0-3])[0-5][0-9]"
+
+[[type]]
+id = "Proratisation"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+]
+
+[[type]]
+id = "ChoixCotisationTempsTravail"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+]
+
+[[type]]
+id = "Montant_ZNS_4_12_2_N_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 12
+format = "-?[0]*(0|[1-9][0-9]*)\\.[0-9]{2}"
+
+[[type]]
+id = "Nombre_ZNS_2_2"
+nature = "Numeric"
+longueur_min = 2
+longueur_max = 2
+format = "[0]*[1-9][0-9]*"
+
+[[type]]
+id = "Taux_4_5"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 5
+format = "[0-9]{1,2}\\.[0-9]{2}"
+
+[[type]]
+id = "Taux_Prelevement_Source"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "13",
+  "17",
+  "23",
+  "27",
+  "33",
+  "37",
+  "99",
+]
+
+[[type]]
+id = "Nombre_1_18"
+nature = "Numeric"
+longueur_min = 1
+longueur_max = 18
+format = "-1|0|[1-9][0-9]{0,17}"
+
+[[type]]
+id = "Montant_ZNS_4_12_2_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 12
+format = "[0]*(0|[1-9][0-9]*)\\.[0-9]{2}"
+
+[[type]]
+id = "DSN_VersementIndividu_MDsnMRFCTU"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+]
+
+[[type]]
+id = "DSN_Renumeration_Type"
+nature = "Enumeration"
+longueur_min = 3
+longueur_max = 3
+valeurs = [
+  "001",
+  "002",
+  "003",
+  "010",
+  "012",
+  "013",
+  "016",
+  "017",
+  "018",
+  "019",
+  "020",
+  "021",
+  "022",
+  "023",
+  "025",
+  "028",
+  "029",
+  "030",
+  "031",
+  "032",
+  "034",
+  "035",
+  "036",
+]
+
+[[type]]
+id = "Quantite_ZNS_4_7_2_N_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 7
+format = "-?[0]*(0|[1-9][0-9]*)\\.[0-9]{2}"
+
+[[type]]
+id = "Montant_ZNS_4_11_2_N_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 11
+format = "-?[0]*(0|[1-9][0-9]*)\\.[0-9]{2}"
+
+[[type]]
+id = "Taux_4_6_100"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 6
+format = "[0-9]{1,2}\\.[0-9]{2}|100\\.00"
+
+[[type]]
+id = "Taux_ZNS10max_4_5_2_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 5
+format = "([0-9]{1}\\.[0-9]{2})|(10\\.00)"
+
+[[type]]
+id = "Nombre_Regex_4-6"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 6
+format = "[0]*(0|[1-9][0-9]*)\\.[0-9]{2}"
+
+[[type]]
+id = "Numeric_4_5_Regex"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 5
+format = "[0-9]{1,2}\\.[0-9]{2}"
+
+[[type]]
+id = "DSN_Autre_Element_Revenu_Type"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+  "04",
+  "05",
+  "06",
+  "07",
+  "08",
+  "09",
+  "10",
+  "11",
+  "12",
+  "14",
+  "15",
+  "16",
+  "17",
+  "18",
+  "19",
+  "25",
+  "26",
+  "27",
+  "31",
+  "33",
+  "34",
+  "35",
+  "36",
+  "37",
+  "50",
+  "51",
+  "52",
+  "53",
+  "90",
+  "91",
+  "92",
+  "93",
+  "94",
+  "95",
+  "96",
+]
+
+[[type]]
+id = "Montant_ZNS_4_14_2_N"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 14
+format = "-?[0]*([1-9][0-9]*\\.[0-9]{2}|0\\.(0[1-9]|[1-9][0-9]))"
+
+[[type]]
+id = "NewEnumeration299"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "03",
+  "04",
+  "05",
+  "06",
+  "07",
+  "08",
+  "10",
+  "11",
+  "12",
+  "13",
+  "14",
+  "15",
+]
+
+[[type]]
+id = "Numeric_4_12"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 12
+format = "-?[0]*(0|[1-9][0-9]*)\\.[0-9]{2}"
+
+[[type]]
+id = "Arret_Motif_DSN_phase_1"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+  "04",
+  "05",
+  "06",
+  "07",
+  "09",
+  "10",
+  "11",
+  "12",
+  "13",
+  "14",
+  "15",
+  "16",
+  "17",
+  "18",
+  "19",
+  "20",
+  "21",
+  "22",
+  "23",
+  "24",
+  "25",
+  "99",
+]
+
+[[type]]
+id = "N4DS_O_N"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+]
+
+[[type]]
+id = "Banque_Iban"
+nature = "Alphanumeric"
+longueur_min = 15
+longueur_max = 34
+
+[[type]]
+id = "Banque_Bic"
+nature = "Alphanumeric"
+longueur_min = 8
+longueur_max = 11
+
+[[type]]
+id = "Motif_reprise_DSN_phase_1"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+]
+
+[[type]]
+id = "DSN_SiretCentralisateur"
+nature = "Alphanumeric"
+longueur_min = 14
+longueur_max = 14
+format = "[0-9]*[1-9][0-9]*"
+
+[[type]]
+id = "Motif_suspension"
+nature = "Enumeration"
+longueur_min = 3
+longueur_max = 3
+valeurs = [
+  "112",
+  "114",
+  "116",
+  "200",
+  "301",
+  "501",
+  "507",
+  "601",
+  "602",
+  "603",
+  "605",
+  "606",
+  "607",
+  "608",
+  "610",
+  "611",
+  "612",
+  "615",
+  "617",
+  "618",
+  "620",
+  "621",
+  "625",
+  "626",
+  "627",
+  "628",
+  "630",
+  "631",
+  "632",
+  "633",
+  "634",
+  "635",
+  "636",
+  "637",
+  "638",
+  "639",
+  "642",
+  "643",
+  "644",
+  "645",
+  "646",
+  "647",
+  "650",
+  "651",
+  "652",
+  "653",
+  "654",
+  "655",
+  "656",
+  "657",
+  "658",
+  "659",
+  "660",
+  "661",
+  "662",
+  "663",
+  "664",
+  "665",
+  "666",
+  "667",
+  "668",
+  "669",
+  "670",
+  "671",
+  "672",
+  "673",
+  "674",
+  "675",
+  "676",
+  "677",
+  "678",
+  "680",
+  "683",
+  "684",
+  "685",
+  "686",
+  "687",
+  "688",
+  "998",
+]
+
+[[type]]
+id = "FPPositionStatutaireHorsActivite"
+nature = "ExternalReferential"
+longueur_min = 3
+longueur_max = 3
+
+[[type]]
+id = "NumDec_0.50-99.50_Mult_0.50"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 5
+format = "(0\\.50)|[1-9]\\.(00|50)|[1-9][0-9]\\.(00|50)"
+
+[[type]]
+id = "DSN_Nombre_Enfants_Charge_Prevoyance"
+nature = "Numeric"
+longueur_min = 1
+longueur_max = 2
+format = "[0]*(0|[1-9][0-9]*)"
+
+[[type]]
+id = "Nombre_1_2"
+nature = "Numeric"
+longueur_min = 1
+longueur_max = 2
+format = "[0]*(0|[1-9][0-9]*)"
+
+[[type]]
+id = "DSN_Nombre_Ayant_Droit"
+nature = "Numeric"
+longueur_min = 1
+longueur_max = 2
+format = "[0]*(0|[1-9][0-9]*)"
+
+[[type]]
+id = "Type_Alphanumeric_5-5_regex"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 3
+format = "[1-9][0-9]*"
+
+[[type]]
+id = "Identifiant_Technique_Adhesion"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 3
+format = "[1-9][0-9]*"
+
+[[type]]
+id = "Date_JJMMAAAA_21"
+nature = "Date"
+longueur_min = 8
+longueur_max = 8
+format = "(0[1-9]|[1-2][0-9]|3[0-1])(0[1-9]|1[0-2])(20)[0-9]{2}"
+
+[[type]]
+id = "DSN_AffPrevoyance"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+]
+
+[[type]]
+id = "DSN_Code_Reg_Retraite_Comp"
+nature = "Enumeration"
+longueur_min = 4
+longueur_max = 8
+valeurs = [
+  "RETA",
+  "RETC",
+  "RUAA",
+  "CAVEC",
+  "CNBF",
+  "CRPCEN",
+  "CRPNPAC",
+  "IRCANTEC",
+  "90000",
+]
+
+[[type]]
+id = "DSN_Code_Base_Assujettie"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "02",
+  "03",
+  "04",
+  "05",
+  "07",
+  "08",
+  "09",
+  "10",
+  "11",
+  "12",
+  "13",
+  "14",
+  "15",
+  "16",
+  "17",
+  "18",
+  "19",
+  "20",
+  "21",
+  "22",
+  "23",
+  "24",
+  "25",
+  "27",
+  "28",
+  "31",
+  "33",
+  "34",
+  "35",
+  "36",
+  "38",
+  "39",
+  "40",
+  "41",
+  "42",
+  "43",
+  "44",
+  "45",
+  "46",
+  "47",
+  "48",
+  "49",
+  "50",
+  "52",
+  "53",
+  "54",
+  "55",
+  "56",
+  "57",
+  "59",
+  "60",
+  "61",
+  "62",
+  "63",
+  "64",
+]
+
+[[type]]
+id = "Type_Alphanumeric_1_3_regex"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 3
+format = "[1-9][0-9]*"
+
+[[type]]
+id = "Type_Alphanumeric_1-18"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 18
+
+[[type]]
+id = "DSN_Enum_Complement_Base_Assujettie_2_2"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+  "04",
+  "05",
+  "06",
+  "07",
+  "10",
+  "11",
+  "12",
+  "13",
+  "14",
+  "15",
+  "16",
+  "17",
+  "18",
+  "19",
+  "20",
+  "21",
+  "22",
+  "23",
+  "24",
+  "25",
+  "26",
+  "27",
+  "28",
+  "29",
+  "90",
+  "91",
+]
+
+[[type]]
+id = "Montant_ZNS_4_14_N_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 14
+format = "-?[0]*(0|[1-9][0-9]*)\\.[0-9]{2}"
+
+[[type]]
+id = "DSN_Ref_Code_Cotis"
+nature = "Enumeration"
+longueur_min = 3
+longueur_max = 3
+valeurs = [
+  "001",
+  "002",
+  "003",
+  "004",
+  "006",
+  "008",
+  "009",
+  "010",
+  "011",
+  "012",
+  "013",
+  "014",
+  "015",
+  "016",
+  "017",
+  "018",
+  "019",
+  "020",
+  "021",
+  "022",
+  "023",
+  "025",
+  "027",
+  "028",
+  "029",
+  "030",
+  "031",
+  "032",
+  "033",
+  "034",
+  "035",
+  "036",
+  "037",
+  "038",
+  "039",
+  "040",
+  "041",
+  "042",
+  "043",
+  "044",
+  "045",
+  "046",
+  "047",
+  "048",
+  "049",
+  "051",
+  "053",
+  "054",
+  "056",
+  "057",
+  "058",
+  "059",
+  "060",
+  "061",
+  "065",
+  "066",
+  "068",
+  "069",
+  "070",
+  "071",
+  "072",
+  "073",
+  "074",
+  "075",
+  "076",
+  "077",
+  "078",
+  "079",
+  "081",
+  "082",
+  "088",
+  "089",
+  "090",
+  "091",
+  "092",
+  "093",
+  "094",
+  "096",
+  "097",
+  "098",
+  "099",
+  "100",
+  "101",
+  "102",
+  "103",
+  "104",
+  "106",
+  "107",
+  "108",
+  "109",
+  "110",
+  "111",
+  "112",
+  "113",
+  "114",
+  "115",
+  "116",
+  "128",
+  "129",
+  "130",
+  "131",
+  "132",
+  "133",
+  "140",
+  "141",
+  "142",
+  "143",
+  "144",
+  "145",
+  "146",
+  "147",
+  "148",
+  "300",
+  "301",
+  "302",
+  "303",
+  "304",
+  "305",
+  "306",
+  "307",
+  "308",
+  "309",
+  "310",
+  "311",
+  "312",
+  "313",
+  "314",
+  "315",
+  "316",
+  "317",
+  "318",
+  "319",
+  "320",
+  "321",
+  "322",
+  "323",
+  "324",
+  "325",
+  "326",
+  "327",
+  "330",
+  "331",
+  "332",
+  "333",
+  "334",
+  "901",
+  "902",
+  "903",
+  "904",
+  "905",
+  "906",
+  "907",
+  "908",
+  "909",
+  "910",
+  "911",
+  "912",
+  "913",
+  "914",
+  "915",
+  "916",
+  "917",
+  "918",
+  "919",
+  "920",
+  "921",
+  "922",
+  "923",
+]
+
+[[type]]
+id = "DSN_IdOPS_bis_2_14"
+nature = "ExternalReferential"
+longueur_min = 2
+longueur_max = 14
+
+[[type]]
+id = "Montant_ZNS_4_14_2_N_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 14
+format = "-?[0]*(0|[1-9][0-9]*)\\.[0-9]{2}"
+
+[[type]]
+id = "DSN_CodeINSEECommune_Postal"
+nature = "ExternalReferential"
+longueur_min = 5
+longueur_max = 5
+
+[[type]]
+id = "NumDec_0.000-100.000"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 7
+format = "[0]?([0-9]{1,2}\\.[0-9]{2,3}|100\\.000|100\\.00)"
+
+[[type]]
+id = "Insee_Naf_2008_4"
+nature = "ExternalReferential"
+longueur_min = 5
+longueur_max = 5
+
+[[type]]
+id = "DSN_Nature_Juridique"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+]
+
+[[type]]
+id = "DSN_CodeINSEECommune"
+nature = "ExternalReferential"
+longueur_min = 5
+longueur_max = 5
+
+[[type]]
+id = "DSN_Anciennete_Type"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "02",
+  "03",
+  "04",
+  "06",
+  "07",
+]
+
+[[type]]
+id = "DSN_Anciennete_Unite_Mesure"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "03",
+]
+
+[[type]]
+id = "Nombre_1_5"
+nature = "Numeric"
+longueur_min = 1
+longueur_max = 5
+format = "[0-9]*"
+
+[[type]]
+id = "Nombre_ZNS_1_12"
+nature = "Numeric"
+longueur_min = 1
+longueur_max = 12
+format = "[0]*[1-9][0-9]*"
+
+[[type]]
+id = "Nombre_ZNS_1_5"
+nature = "Numeric"
+longueur_min = 1
+longueur_max = 5
+format = "[0]*[1-9][0-9]*"
+
+[[type]]
+id = "DSN_Ref_Ops_4_5"
+nature = "ExternalReferential"
+longueur_min = 5
+longueur_max = 9
+
+[[type]]
+id = "DSN_Code_Deleg_Gestion"
+nature = "ExternalReferential"
+longueur_min = 6
+longueur_max = 6
+
+[[type]]
+id = "DSN_Personnel_Couvert"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+]
+
+[[type]]
+id = "DSN_Identifiant_Technique_Adhesion"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 3
+format = "[1-9][0-9]*"
+
+[[type]]
+id = "DSN_IdOPS_2_14"
+nature = "ExternalReferential"
+longueur_min = 2
+longueur_max = 14
+
+[[type]]
+id = "Type_Alphanumeric_8-11_regex"
+nature = "Alphanumeric"
+longueur_min = 8
+longueur_max = 11
+format = "([A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3}))|([A-Z]{4}[A-Z]{2}[A-Z0-9]{2})"
+
+[[type]]
+id = "Type_Alphanumeric_15-34"
+nature = "Alphanumeric"
+longueur_min = 15
+longueur_max = 34
+format = "[A-Z0-9]+"
+
+[[type]]
+id = "Montant_ZNS_4_18_2"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 18
+format = "[0]*(0|[1-9][0-9]*)\\.[0-9]{2}"
+
+[[type]]
+id = "DSN_Mode_Paiement"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+  "04",
+  "05",
+  "06",
+]
+
+[[type]]
+id = "DSN_SIRET_Payeur"
+nature = "Alphanumeric"
+longueur_min = 14
+longueur_max = 14
+format = "[0-9]*[1-9][0-9]*"
+
+[[type]]
+id = "Type_Alphanumeric_1_40"
+nature = "Alphanumeric"
+longueur_min = 1
+longueur_max = 40
+
+[[type]]
+id = "DSN_IdOPS_5_14"
+nature = "ExternalReferential"
+longueur_min = 5
+longueur_max = 14
+
+[[type]]
+id = "Montant_ZNS_4_18_2_N_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 18
+format = "-?[0]*(0|[1-9][0-9]*)\\.[0-9]{2}"
+
+[[type]]
+id = "DSN_CodeCotis"
+nature = "ExternalReferential"
+longueur_min = 3
+longueur_max = 3
+
+[[type]]
+id = "DSN_Qualifiant_Assiette"
+nature = "Enumeration"
+longueur_min = 3
+longueur_max = 3
+valeurs = [
+  "920",
+  "921",
+]
+
+[[type]]
+id = "TauxCotisation"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 6
+format = "[0]?([0-9]{1,2}\\.[0-9]{2}|100\\.00)"
+
+[[type]]
+id = "Prime_DSN_phase_1"
+nature = "Enumeration"
+longueur_min = 3
+longueur_max = 3
+valeurs = [
+  "001",
+  "002",
+  "003",
+  "004",
+  "005",
+  "006",
+  "007",
+  "008",
+  "009",
+  "010",
+  "011",
+  "012",
+  "013",
+  "014",
+  "015",
+  "016",
+  "017",
+  "018",
+  "019",
+  "020",
+  "021",
+  "022",
+  "023",
+  "025",
+  "026",
+  "027",
+  "028",
+  "029",
+  "030",
+  "032",
+  "033",
+  "034",
+  "039",
+  "040",
+  "041",
+  "042",
+  "043",
+  "044",
+  "045",
+  "046",
+  "047",
+  "048",
+  "049",
+  "050",
+  "051",
+  "052",
+  "053",
+  "054",
+  "055",
+  "900",
+  "901",
+  "902",
+  "903",
+  "904",
+  "905",
+  "906",
+  "907",
+  "908",
+  "909",
+  "910",
+  "911",
+]
+
+[[type]]
+id = "Montant_ZNS_4_12_2_N"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 12
+format = "-?[0]*([1-9][0-9]*\\.[0-9]{2}|0\\.(0[1-9]|[1-9][0-9]))"
+
+[[type]]
+id = "DSN_Type_Activite"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "01",
+  "02",
+]
+
+[[type]]
+id = "Quantite_ZNS_4_8_2_N_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 8
+format = "-?[0]*(0|[1-9][0-9]*)\\.[0-9]{2}"
+
+[[type]]
+id = "DSN_Unite_Mesure"
+nature = "Enumeration"
+longueur_min = 2
+longueur_max = 2
+valeurs = [
+  "10",
+  "12",
+  "20",
+  "21",
+  "31",
+  "32",
+  "33",
+  "35",
+  "36",
+  "37",
+  "38",
+  "39",
+  "40",
+  "41",
+]
+
+[[type]]
+id = "Montant_ZNS_4_18_N_Z"
+nature = "Numeric"
+longueur_min = 4
+longueur_max = 18
+format = "-?[0]*(0|[1-9][0-9]*)\\.[0-9]{2}"
+
+[[type]]
+id = "Type_Alphanumeric_7-7"
+nature = "Alphanumeric"
+longueur_min = 7
+longueur_max = 7
+format = "[2][0][1-9][0-9](M01|M02|M03|M04|M05|M06|M07|M08|M09|M10|M11|M12|T01|T02|T03|T04|S01|S02|A00|E00)"

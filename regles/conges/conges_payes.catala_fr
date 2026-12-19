@@ -1,0 +1,594 @@
+> Module Conges_payes
+
+> Usage de Arrondis
+
+# Congés payés : acquisition, report pour maladie, indemnité
+
+Sources : code du travail (base LEGI de la DILA (données ouvertes, Licence Ouverte 2.0 ; voir
+`fixtures/sources/regles/`), à jour au 18/12/2026)
+et convention Syntec (KALI, via `@socialgouv/kali-data` 3.540.0), lus le
+18/12/2026, non relus sur Légifrance.
+
+Les durées (2,5 jours, 2 jours, 24 et 30 jours, 15 mois) et les fractions
+(un dixième, 80 %) sont des entrées. Elles sont **absentes du référentiel** à
+ce jour (à créer dans le domaine `divers`).
+
+Le décompte des mois de travail effectif et des périodes assimilées (y
+compris l'équivalence de L. 3141-4 : quatre semaines ou vingt-quatre jours
+valent un mois) est fait hors de Catala, à partir des absences.
+
+## Déclarations
+
+```catala-metadata
+déclaration structure PalierAnciennete:
+  donnée annees contenu entier
+  donnée jours contenu décimal
+
+déclaration champ d'application AcquisitionConges:
+  # Mois de travail effectif et périodes assimilées (L. 3141-4 et L. 3141-5,
+  # 1° à 6° et 8°, dont les arrêts pour accident du travail ou maladie
+  # professionnelle)
+  entrée mois_travail_effectif contenu décimal
+  # Mois d'arrêt pour maladie ou accident non professionnel (L. 3141-5 7°)
+  entrée mois_arret_non_professionnel contenu décimal
+  # Parmi ces mois, ceux qui ont donné lieu au maintien de salaire prévu par
+  # la convention Syntec (article 5.5)
+  entrée mois_arret_avec_maintien_conventionnel contenu décimal
+  entrée convention_syntec_applicable contenu booléen
+  # conges/conges-jours-par-mois
+  entrée jours_par_mois contenu décimal
+  # conges/conges-jours-par-mois-arret-non-professionnel
+  entrée jours_par_mois_arret_non_professionnel contenu décimal
+  # conges/conges-plafond-jours-arret-non-professionnel
+  entrée plafond_jours_arret_non_professionnel contenu décimal
+  # conges/conges-plafond-jours
+  entrée plafond_jours_total contenu décimal
+
+  interne mois_comptes_comme_travail contenu décimal
+  interne mois_comptes_comme_arret contenu décimal
+  résultat jours_acquis_travail contenu décimal
+  résultat jours_acquis_arret contenu décimal
+  résultat jours_acquis contenu décimal
+
+déclaration champ d'application CongesAnciennete:
+  entrée annees_anciennete contenu entier
+  # Article 5.1, 2. de la convention Syntec
+  # syntec/conges-anciennete-jours
+  entrée paliers contenu liste de PalierAnciennete
+  résultat jours_ouvres_supplementaires contenu décimal
+
+déclaration champ d'application ReportMaladie:
+  entrée date_reprise contenu date
+  entrée date_information contenu date
+  # conges/conges-report-maladie-mois
+  entrée duree_report contenu durée
+  # conges/conges-delai-information-mois
+  entrée delai_information contenu durée
+  # L. 3141-19-2 : congés acquis pendant un arrêt (5° ou 7° de L. 3141-5)
+  # et contrat suspendu depuis au moins un an pour maladie ou accident à la
+  # fin de la période de référence
+  entrée suspendu_depuis_un_an_a_la_fin_de_la_reference contenu booléen
+  entrée date_fin_periode_reference contenu date
+  interne fin_report_depuis_la_reference contenu date
+  résultat date_limite_information contenu date
+  résultat information_dans_le_delai contenu booléen
+  résultat report_expire_avant_la_reprise contenu booléen
+  résultat fin_periode_report contenu date
+
+déclaration champ d'application IndemniteConges:
+  # Rémunération brute totale de la période de référence, au sens de
+  # L. 3141-24 I, y compris les 1° à 3°
+  entrée remuneration_reference contenu argent
+  # Rémunération réputée perçue pendant les arrêts du 7° de L. 3141-5
+  entrée remuneration_arrets_non_professionnels contenu argent
+  # conges/conges-indemnite-fraction
+  entrée fraction_indemnite contenu décimal
+  # conges/conges-prise-en-compte-arrets-non-professionnels
+  entrée prise_en_compte_arrets_non_professionnels contenu décimal
+  entrée jours_indemnises contenu décimal
+  entrée jours_droit contenu décimal
+  # Parmi les jours de droit, les jours supplémentaires de fractionnement
+  entrée jours_fractionnement contenu décimal
+  # Rémunération qui aurait été perçue pendant le congé (L. 3141-24 II)
+  entrée remuneration_maintien contenu argent
+
+  interne jours_droit_hors_fractionnement contenu décimal
+  résultat indemnite_dixieme contenu argent
+  résultat indemnite contenu argent
+  résultat maintien_plus_favorable contenu booléen
+
+déclaration champ d'application PeriodePrise:
+  entrée date_prise contenu date
+  # Dernier jour de la période de référence de l'exercice dont la prise est imputée
+  entrée date_fin_exercice contenu date
+  # conges/conges-periode-prise-mois-debut
+  entrée mois_debut contenu entier
+  # conges/conges-periode-prise-mois-fin
+  entrée mois_fin contenu entier
+  interne annee_periode contenu entier
+  résultat hors_periode contenu booléen
+
+déclaration champ d'application Fractionnement:
+  # Jours de congé pris en dehors de la période de prise, en jours ouvrables
+  entrée jours_hors_periode contenu décimal
+  # Jours de congé principal dus pour l'exercice, hors supplément, en jours ouvrables
+  entrée jours_principal_dus contenu décimal
+  # Mêmes quantités en jours ouvrés (règle de la convention)
+  entrée jours_hors_periode_ouvres contenu décimal
+  entrée jours_principal_dus_ouvres contenu décimal
+  # Accord individuel du salarié ou renonciation écrite
+  entrée accord_individuel_derogation contenu booléen
+  entrée convention_syntec_applicable contenu booléen
+  # conges/conges-fractionnement-plafond-principal-jours
+  entrée plafond_principal contenu décimal
+  # conges/conges-fractionnement-seuil-un-jour
+  entrée seuil_un_jour contenu décimal
+  # conges/conges-fractionnement-seuil-deux-jours
+  entrée seuil_deux_jours contenu décimal
+  # conges/conges-fractionnement-jours-un-jour
+  entrée jours_un_jour contenu décimal
+  # conges/conges-fractionnement-jours-deux-jours
+  entrée jours_deux_jours contenu décimal
+  # syntec/conges-syntec-fractionnement-plafond-principal-jours
+  entrée syntec_plafond_principal contenu décimal
+  # syntec/conges-syntec-fractionnement-seuil-un-jour
+  entrée syntec_seuil_un_jour contenu décimal
+  # syntec/conges-syntec-fractionnement-seuil-deux-jours
+  entrée syntec_seuil_deux_jours contenu décimal
+  # syntec/conges-syntec-fractionnement-jours-un-jour
+  entrée syntec_jours_un_jour contenu décimal
+  # syntec/conges-syntec-fractionnement-jours-deux-jours
+  entrée syntec_jours_deux_jours contenu décimal
+
+  interne jours_au_dela_du_principal contenu décimal
+  interne jours_comptes contenu décimal
+  interne jours_au_dela_du_principal_syntec contenu décimal
+  interne jours_comptes_syntec contenu décimal
+  résultat jours_supplementaires contenu décimal
+  # Vrai si le résultat est en jours ouvrés (convention), faux en jours ouvrables (loi)
+  résultat en_jours_ouvres contenu booléen
+
+déclaration champ d'application EquivalenceOuvres:
+  # Équivalence entre jours ouvrés et jours ouvrables retenue par le dossier ou la convention
+  entrée equivalence_ouvres contenu décimal
+  # Nombre de jours décomptés par semaine dans le dossier
+  entrée semaine_decomptee contenu décimal
+  # conges/conges-semaine-jours-ouvrables
+  entrée jours_semaine_ouvrables contenu décimal
+  interne plancher contenu décimal
+  résultat rapport_retenu contenu décimal
+```
+
+## Acquisition
+
+### Code du travail, article L3141-3 | LEGIARTI000033020826
+
+Le salarié a droit à un congé de deux jours et demi ouvrables par mois de
+travail effectif chez le même employeur.
+
+La durée totale du congé exigible ne peut excéder trente jours ouvrables.
+
+### Code du travail, article L3141-5 | LEGIARTI000053153300
+
+Sont considérées comme périodes de travail effectif pour la détermination de
+la durée du congé :
+1° Les périodes de congé payé ;
+2° Les périodes de congé de maternité, de paternité et d'accueil de l'enfant
+et d'adoption ;
+3° Les contreparties obligatoires sous forme de repos prévues aux articles
+L. 3121-30, L. 3121-33 et L. 3121-38 ;
+4° Les jours de repos accordés au titre de l'accord collectif conclu en
+application de l'article L. 3121-44 ;
+5° Les périodes pendant lesquelles l'exécution du contrat de travail est
+suspendue pour cause d'accident du travail ou de maladie professionnelle ;
+6° Les périodes pendant lesquelles un salarié se trouve maintenu ou rappelé au
+service national à un titre quelconque ;
+7° Les périodes pendant lesquelles l'exécution du contrat de travail est
+suspendue pour cause d'arrêt de travail lié à un accident ou une maladie
+n'ayant pas un caractère professionnel ;
+8° Les périodes, dans les limites fixées au dernier alinéa de l'article
+L. 3142-88, pendant lesquelles l'exécution du contrat de travail est suspendue
+pour cause d'exercice d'un mandat électif local dans les conditions prévues
+aux articles L. 3142-83 à L. 3142-87.
+
+### Code du travail, article L3141-5-1 | LEGIARTI000049459068
+
+Par dérogation au premier alinéa de l'article L. 3141-3, la durée du congé
+auquel le salarié a droit au titre des périodes mentionnées au 7° de
+l'article L. 3141-5 est de deux jours ouvrables par mois, dans la limite d'une
+attribution, à ce titre, de vingt-quatre jours ouvrables par période de
+référence mentionnée à l'article L. 3141-10.
+
+### Code du travail, article L3141-7 | LEGIARTI000033020801
+
+Lorsque le nombre de jours ouvrables calculé conformément aux articles
+L. 3141-3 et L. 3141-6 n'est pas un nombre entier, la durée du congé est
+portée au nombre entier immédiatement supérieur.
+
+### Convention Syntec, article 5.5 | KALIARTI000047513853
+
+Sont considérées comme temps de travail effectif pour la détermination de la
+durée des congés payés : [...]
+– les périodes, dans la limite d'une durée ininterrompue d'un an, pendant
+lesquelles l'exécution du contrat de travail est suspendue pour cause
+d'accident du travail ou de maladie professionnelle ; [...]
+– les périodes d'arrêt pour maladie ou accident lorsqu'elles donnent lieu à
+maintien du salaire par l'employeur en application de la convention
+collective ; [...]
+(1) Article étendu sous réserve du respect des dispositions de l'article
+L. 3141-5 du code du travail.
+
+La loi (L. 3141-5 5°) assimile les arrêts pour accident du travail ou maladie
+professionnelle **sans** limite d'un an : elle est plus favorable que la
+convention sur ce point, et c'est elle qui s'applique (les mois d'arrêt AT/MP
+sont comptés dans `mois_travail_effectif`). La convention est plus favorable
+pour les arrêts non professionnels **avec maintien de salaire** : ces mois
+comptent comme du travail effectif (2,5 jours) au lieu de 2 jours. C'est une
+exception de la convention à la loi.
+
+L'arrondi à l'entier supérieur (L. 3141-7) est appliqué au total, puis le
+plafond de trente jours. **Non validé** : l'ordre arrondi / plafond, et
+l'application de l'arrondi au total plutôt qu'à chaque composante.
+
+```catala
+champ d'application AcquisitionConges:
+  étiquette loi
+  définition mois_comptes_comme_travail égal à mois_travail_effectif
+  étiquette loi
+  définition mois_comptes_comme_arret égal à mois_arret_non_professionnel
+
+  exception loi
+  définition mois_comptes_comme_travail
+  sous condition convention_syntec_applicable
+  conséquence égal à
+    mois_travail_effectif + mois_arret_avec_maintien_conventionnel
+
+  exception loi
+  définition mois_comptes_comme_arret
+  sous condition convention_syntec_applicable
+  conséquence égal à
+    mois_arret_non_professionnel - mois_arret_avec_maintien_conventionnel
+
+  définition jours_acquis_travail égal à
+    jours_par_mois * mois_comptes_comme_travail
+
+  définition jours_acquis_arret égal à
+    Décimal.min de
+      plafond_jours_arret_non_professionnel,
+      (jours_par_mois_arret_non_professionnel * mois_comptes_comme_arret)
+
+  définition jours_acquis égal à
+    Décimal.min de
+      plafond_jours_total,
+      (Arrondis.entier_immediatement_superieur de
+        (jours_acquis_travail + jours_acquis_arret))
+
+  assertion mois_arret_avec_maintien_conventionnel <= mois_arret_non_professionnel
+```
+
+### Convention Syntec, article 5.1, 2. Congés d'ancienneté | KALIARTI000047513845
+
+Des congés payés supplémentaires sont octroyés aux salariés en fonction de
+leur ancienneté dans l'entreprise. La durée des congés d'ancienneté est
+formulée en jours ouvrés [...]. En fonction de l'ancienneté acquise à la date
+d'ouverture de la période de prise des congés payés applicable dans
+l'entreprise, soit le 1er mai à défaut de stipulation différente, il est
+accordé :
+– après une période de 5 années d'ancienneté : 1 jour ouvré supplémentaire ;
+– après une période de 10 années d'ancienneté : 2 jours ouvrés
+supplémentaires ;
+– après une période de 15 années d'ancienneté : 3 jours ouvrés
+supplémentaires ;
+– après une période de 20 années d'ancienneté : 4 jours ouvrés
+supplémentaires.
+
+« Après une période de 5 années » est lu comme « à partir de 5 ans
+révolus ». Les paliers sont une entrée.
+
+```catala
+champ d'application CongesAnciennete:
+  définition jours_ouvres_supplementaires égal à
+    maximum de
+      (transforme chaque palier parmi paliers
+        tel que palier.annees <= annees_anciennete
+        en palier.jours)
+    ou si liste vide alors décimal de 0
+```
+
+## Report pour maladie
+
+### Code du travail, article L3141-19-1 | LEGIARTI000049459071
+
+Lorsqu'un salarié est dans l'impossibilité, pour cause de maladie ou
+d'accident, de prendre au cours de la période de prise de congés tout ou
+partie des congés qu'il a acquis, il bénéficie d'une période de report de
+quinze mois afin de pouvoir les utiliser.
+
+Cette période débute à la date à laquelle le salarié reçoit, après sa reprise
+du travail, les informations prévues à l'article L. 3141-19-3.
+
+### Code du travail, article L3141-19-2 | LEGIARTI000049459073
+
+Par dérogation au second alinéa de l'article L. 3141-19-1, lorsque les congés
+ont été acquis au cours des périodes mentionnées aux 5° ou 7° de l'article
+L. 3141-5, la période de report débute à la date à laquelle s'achève la
+période de référence au titre de laquelle ces congés ont été acquis si, à
+cette date, le contrat de travail est suspendu depuis au moins un an en raison
+de la maladie ou de l'accident.
+
+Dans ce cas, lors de la reprise du travail, la période de report, si elle n'a
+pas expiré, est suspendue jusqu'à ce que le salarié ait reçu les informations
+prévues à l'article L. 3141-19-3.
+
+### Code du travail, article L3141-19-3 | LEGIARTI000049459075
+
+Au terme d'une période d'arrêt de travail pour cause de maladie ou
+d'accident, l'employeur porte à la connaissance du salarié, dans le mois qui
+suit la reprise du travail, les informations suivantes, par tout moyen
+conférant date certaine à leur réception, notamment au moyen du bulletin de
+paie :
+1° Le nombre de jours de congé dont il dispose ;
+2° La date jusqu'à laquelle ces jours de congé peuvent être pris.
+
+Quand l'ajout d'un nombre de mois tombe sur un jour qui n'existe pas (31 avril),
+on retient le jour **suivant** (arrondi supérieur), ce qui ne réduit pas la
+période. **Non validé** : le texte ne règle pas ce cas.
+
+Cas général (L. 3141-19-1) : le report de quinze mois court depuis
+l'information. Cas de L. 3141-19-2 (exception) : il court depuis la fin de la
+période de référence ; s'il a expiré avant la reprise, il n'est pas prolongé ;
+sinon il est suspendu de la reprise jusqu'à l'information, et sa fin est
+reculée d'autant de jours. Les conditions (congés acquis pendant l'arrêt,
+suspension d'au moins un an à la fin de la période de référence) sont
+appréciées hors de Catala et passées en entrée.
+
+```catala
+champ d'application ReportMaladie:
+  définition date_limite_information égal à
+    Date.ajout_arrondi_supérieur de date_reprise, delai_information
+
+  définition information_dans_le_delai égal à
+    date_information <= date_limite_information
+
+  définition fin_report_depuis_la_reference égal à
+    Date.ajout_arrondi_supérieur de date_fin_periode_reference, duree_report
+
+  étiquette report_droit_commun
+  définition report_expire_avant_la_reprise égal à faux
+
+  exception report_droit_commun
+  définition report_expire_avant_la_reprise
+  sous condition suspendu_depuis_un_an_a_la_fin_de_la_reference
+  conséquence égal à fin_report_depuis_la_reference <= date_reprise
+
+  étiquette fin_droit_commun
+  définition fin_periode_report égal à
+    Date.ajout_arrondi_supérieur de date_information, duree_report
+
+  exception fin_droit_commun
+  définition fin_periode_report
+  sous condition suspendu_depuis_un_an_a_la_fin_de_la_reference
+  conséquence égal à
+    si report_expire_avant_la_reprise
+    alors fin_report_depuis_la_reference
+    sinon fin_report_depuis_la_reference + (date_information - date_reprise)
+
+  assertion date_information >= date_reprise
+```
+
+## Indemnité de congés payés
+
+### Code du travail, article L3141-24 | LEGIARTI000049461568
+
+I.-Le congé annuel prévu à l'article L. 3141-3 ouvre droit à une indemnité
+égale au dixième de la rémunération brute totale perçue par le salarié au
+cours de la période de référence.
+
+Pour la détermination de la rémunération brute totale, il est tenu compte :
+1° De l'indemnité de congé de l'année précédente ;
+2° Des indemnités afférentes à la contrepartie obligatoire sous forme de repos
+prévues aux articles L. 3121-30, L. 3121-33 et L. 3121-38 ;
+3° Des périodes assimilées à un temps de travail par l'article L. 3141-4 et
+par les 1° à 6° de l'article L. 3141-5 qui sont considérées comme ayant donné
+lieu à rémunération en fonction de l'horaire de travail de l'établissement ;
+4° Des périodes assimilées à un temps de travail par le 7° du même article
+L. 3141-5 qui sont considérées comme ayant donné lieu à rémunération en
+fonction de l'horaire de travail de l'établissement, dans la limite d'une
+prise en compte à 80 % de la rémunération associée à ces périodes.
+
+Lorsque la durée du congé est différente de celle prévue à l'article
+L. 3141-3, l'indemnité est calculée selon les règles fixées au présent I et
+proportionnellement à la durée du congé effectivement dû.
+
+II.-Toutefois, l'indemnité prévue au I du présent article ne peut être
+inférieure au montant de la rémunération qui aurait été perçue pendant la
+période de congé si le salarié avait continué à travailler.
+
+Cette rémunération, sous réserve du respect des dispositions légales, est
+calculée en fonction :
+1° Du salaire gagné dû pour la période précédant le congé ;
+2° De la durée du travail effectif de l'établissement.
+
+### Convention Syntec, article 5.6 | KALIARTI000047513858
+
+L'indemnité de congés payés est égale au dizième de la rémunération perçue
+par le salarié au cours de la période de référence, sans pouvoir être
+inférieure à la rémunération qui aurait été perçue pendant la période des
+congés payés pour un horaire normal de travail.
+
+### Code du travail, article L3141-28 | LEGIARTI000033020681
+
+Lorsque le contrat de travail est rompu avant que le salarié ait pu bénéficier
+de la totalité du congé auquel il avait droit, il reçoit, pour la fraction de
+congé dont il n'a pas bénéficié, une indemnité compensatrice de congé
+déterminée d'après les articles L. 3141-24 à L. 3141-27. [...]
+
+La règle du dixième est répartie au prorata des jours indemnisés sur les
+jours de droit **hors supplément de fractionnement** (L. 3141-24 I, dernier
+alinéa : « proportionnellement à la durée du congé effectivement dû » : un jour
+de fractionnement ne dilue pas le dixième) ; c'est la même formule pour un congé pris et pour
+l'indemnité compensatrice (jours non pris). La comparaison avec le maintien
+est faite **à chaque prise** de congé. La rémunération de maintien (II) est
+calculée hors de Catala, selon la méthode de valorisation retenue par le
+dossier. La convention Syntec (5.6) reprend la règle légale sans l'améliorer.
+**Non validé** : la répartition du dixième au prorata des jours, qui est la
+pratique, n'est pas écrite dans le texte.
+
+```catala
+champ d'application IndemniteConges:
+  définition jours_droit_hors_fractionnement égal à
+    jours_droit - jours_fractionnement
+
+  définition indemnite_dixieme égal à
+    Arrondis.arrondi_centime_plus_proche de
+      (((décimal de remuneration_reference)
+         + (décimal de remuneration_arrets_non_professionnels)
+           * prise_en_compte_arrets_non_professionnels)
+        * fraction_indemnite
+        * (jours_indemnises / jours_droit_hors_fractionnement))
+
+  définition maintien_plus_favorable égal à
+    remuneration_maintien > indemnite_dixieme
+
+  étiquette regle_du_dixieme
+  définition indemnite égal à indemnite_dixieme
+
+  exception regle_du_dixieme
+  définition indemnite
+  sous condition maintien_plus_favorable
+  conséquence égal à remuneration_maintien
+
+  assertion jours_indemnises <= jours_droit
+  assertion jours_fractionnement >= décimal de 0
+  assertion jours_fractionnement < jours_droit
+```
+
+## Fractionnement
+
+### Code du travail, article L3141-13 | LEGIARTI000033020772
+
+Les congés sont pris dans une période qui comprend dans tous les cas la période
+du 1er mai au 31 octobre de chaque année.
+
+### Code du travail, article L3141-23 | LEGIARTI000033020705
+
+A défaut de stipulation dans la convention ou l'accord conclu en application de
+l'article L. 3141-22 : [...]
+b) Deux jours ouvrables de congé supplémentaire sont attribués lorsque le
+nombre de jours de congé pris en dehors de cette période est au moins égal à
+six et un seul lorsque ce nombre est compris entre trois et cinq jours. Les
+jours de congé principal dus au delà de vingt-quatre jours ouvrables ne sont
+pas pris en compte pour l'ouverture du droit à ce supplément.
+
+Il peut être dérogé au présent article après accord individuel du salarié.
+
+### Convention Syntec, article 5.1, 3. Congés de fractionnement | KALIARTI000047513845
+
+Lorsqu'une partie des congés payés, à l'exclusion de la cinquième semaine, est
+prise en dehors de la période du 1er mai au 31 octobre, des jours de congés
+payés supplémentaires sont attribués comme suit :
+– lorsque le nombre de jours ouvrés de congés payés pris en dehors de cette
+période est au moins égal à 5 : 2 jours ouvrés supplémentaires ;
+– lorsque ce nombre est égal à 3 ou 4 : 1 jour ouvré supplémentaire.
+[...] Un accord d'entreprise ou d'établissement peut adapter ou supprimer le
+droit aux congés de fractionnement. À défaut d'accord d'entreprise ou
+d'établissement, la renonciation aux congés de fractionnement doit faire
+l'objet d'un accord individuel écrit entre l'employeur et le salarié concerné.
+
+**Hiérarchie** : la convention stipule son propre fractionnement : c'est une
+`exception` de la convention à la règle légale (« à défaut de stipulation »,
+L. 3141-23), comptée en jours ouvrés. La cinquième semaine (5 jours ouvrés sur
+25) est exclue : le plafond de jours principaux est de 20 jours ouvrés.
+L'accord d'entreprise qui adapte ou supprime le droit n'est pas formalisé : le
+moteur refuse un dossier qui en a un.
+
+**Période de prise.** Une prise est « hors période » si sa date est hors de
+l'intervalle de mois [mois de début, mois de fin] de l'**année de la période de
+prise de son exercice** : l'année du lendemain du dernier jour de la période de
+référence de l'exercice (référence du 01/06/2025 au 31/05/2026 : période de
+prise du 01/05/2026 au 31/10/2026 ; un reliquat pris le 10/05/2027 est hors
+période). Prendre des jours de l'exercice avant l'ouverture de sa période de
+prise (par anticipation) est aussi hors période. **Non validé** (question ouverte).
+
+**Non traités** : la stipulation d'une convention ou d'un accord de L. 3141-22
+(refusée), l'attribution de la fraction continue de douze jours (1°) et la
+limite « au delà du douzième jour » du 2°, et le cas d'un nombre de jours non
+entier entre cinq et six (demi-journées) : il est lu « au moins trois », donc
+un jour supplémentaire. **Non validé** : les jours de congé principal
+au-delà de 24 ne sont pas comptés ; le texte ne dit pas lesquels des jours pris
+hors période sont ceux-là. Lecture retenue : les jours au-delà de 24 sont
+réputés pris hors période (les jours hors période comptés sont diminués de cet
+excédent). Cette lecture donne le supplément le plus faible.
+
+### Équivalence jours ouvrés et jours ouvrables
+
+Convention Syntec, article 5.1, 1. : « 25 jours ouvrés de congés payés
+(correspondant à 30 jours ouvrables) », soit un rapport de 5/6 pour la
+convention. L. 3141-3 est un minimum : un rapport qui désavantage le salarié
+est refusé. Plancher : jours décomptés par semaine ÷ jours d'une semaine
+ouvrable (6) ; plafond : 1. **Non validé** : le plancher est un raisonnement de
+la revue des congés (question ouverte), non un texte.
+
+```catala
+champ d'application PeriodePrise:
+  définition annee_periode égal à
+    Date.accès_année de (date_fin_exercice + 1 jour)
+
+  définition hors_periode égal à
+    (Date.accès_année de date_prise) < annee_periode
+    ou (Date.accès_année de date_prise) > annee_periode
+    ou ((Date.accès_année de date_prise) = annee_periode
+        et ((Date.accès_mois de date_prise) < mois_debut
+            ou (Date.accès_mois de date_prise) > mois_fin))
+
+champ d'application Fractionnement:
+  définition jours_au_dela_du_principal égal à
+    si jours_principal_dus > plafond_principal
+    alors jours_principal_dus - plafond_principal
+    sinon décimal de 0
+
+  définition jours_comptes égal à
+    si jours_hors_periode > jours_au_dela_du_principal
+    alors jours_hors_periode - jours_au_dela_du_principal
+    sinon décimal de 0
+
+  définition jours_au_dela_du_principal_syntec égal à
+    si jours_principal_dus_ouvres > syntec_plafond_principal
+    alors jours_principal_dus_ouvres - syntec_plafond_principal
+    sinon décimal de 0
+
+  définition jours_comptes_syntec égal à
+    si jours_hors_periode_ouvres > jours_au_dela_du_principal_syntec
+    alors jours_hors_periode_ouvres - jours_au_dela_du_principal_syntec
+    sinon décimal de 0
+
+  étiquette loi
+  définition jours_supplementaires égal à
+    si accord_individuel_derogation alors décimal de 0
+    sinon (
+      si jours_comptes >= seuil_deux_jours alors jours_deux_jours
+      sinon (
+        si jours_comptes >= seuil_un_jour alors jours_un_jour
+        sinon décimal de 0))
+
+  exception loi
+  définition jours_supplementaires
+  sous condition convention_syntec_applicable
+  conséquence égal à
+    si accord_individuel_derogation alors décimal de 0
+    sinon (
+      si jours_comptes_syntec >= syntec_seuil_deux_jours
+      alors syntec_jours_deux_jours
+      sinon (
+        si jours_comptes_syntec >= syntec_seuil_un_jour
+        alors syntec_jours_un_jour
+        sinon décimal de 0))
+
+  définition en_jours_ouvres égal à convention_syntec_applicable
+
+champ d'application EquivalenceOuvres:
+  définition plancher égal à semaine_decomptee / jours_semaine_ouvrables
+  définition rapport_retenu égal à equivalence_ouvres
+  assertion equivalence_ouvres >= plancher
+  assertion equivalence_ouvres <= décimal de 1
+```

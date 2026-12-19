@@ -1,0 +1,1 @@
+pub const SMIC_HORAIRE_CENTIMES: i64 = 1188;

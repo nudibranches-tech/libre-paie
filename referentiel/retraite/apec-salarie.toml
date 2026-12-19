@@ -1,0 +1,21 @@
+# Valeur 2026 non relevée sur une source lue : manque.
+identifiant = "apec-salarie"
+libelle = "Cotisation APEC des cadres, part salariale (assiette limitée à 4 PMSS)"
+type = "decimal"
+unite = "taux"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "apec-salarie-0001"
+cle = {}
+effet_debut = 2027-01-01
+publie_le = 2026-11-19
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.00024"
+[valeur.source]
+reference = "LégiSocial, Cotisations Agirc-Arrco 2027 (circulaire Agirc-Arrco 2026-4-SG-DRJ du 19/11/2026 citée, non lue) : APEC part salariale 0,024 %"
+url = "https://www.legisocial.fr/reperes-sociaux/cotisations-agirc-arrco-2027.html"
+consulte_le = 2026-12-18

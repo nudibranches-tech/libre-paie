@@ -1,0 +1,19 @@
+[package]
+name = "paie-regles"
+description = "Règles de droit compilées depuis Catala (backend `catala-rust/`)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+# `catala-rust/` reste un workspace séparé sous Apache-2.0 (ADR-0003) : on dépend de son runtime
+# et de sa bibliothèque standard par chemin, avec une version explicite (voir README).
+[dependencies]
+catala-runtime = { version = "0.1.0", path = "../../catala-rust/runtime" }
+catala-stdlib = { version = "0.1.0", path = "../../catala-rust/stdlib" }
+
+[lints]
+workspace = true

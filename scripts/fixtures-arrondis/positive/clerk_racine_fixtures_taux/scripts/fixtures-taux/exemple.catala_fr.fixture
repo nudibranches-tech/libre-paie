@@ -1,0 +1,16 @@
+> Module Exemple
+
+Fixture : fixtures du contrôle des taux compilées via un clerk.toml racine.
+
+```catala-metadata
+déclaration champ d'application Calcul:
+  entrée assiette contenu argent
+  entrée taux contenu décimal
+  résultat montant contenu argent
+```
+
+```catala
+champ d'application Calcul:
+  définition montant égal à
+    assiette * taux
+```

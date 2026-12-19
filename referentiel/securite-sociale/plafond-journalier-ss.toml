@@ -1,0 +1,50 @@
+identifiant = "plafond-journalier-ss"
+libelle = "Plafond journalier de la sécurité sociale"
+type = "decimal"
+unite = "euro_par_jour"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "plafond-journalier-ss-0001"
+cle = {}
+effet_debut = 2026-01-01
+effet_fin = 2026-12-31
+publie_le = 2025-12-22
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "220"
+[valeur.source]
+reference = "Urssaf.fr, Plafonds de la sécurité sociale 2026 (arrêté du 22 décembre 2025)"
+url = "https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/plafonds-securite-sociale.html"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "plafond-journalier-ss-0002"
+cle = {}
+effet_debut = 2027-01-01
+publie_le = 2026-11-28
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "224"
+[valeur.source]
+reference = "Arrêté du 18 novembre 2026 portant fixation du plafond de la sécurité sociale pour l'année 2027 (JO du 28/11/2026), valeurs mensuelle 4 075 € et journalière 224 €, reprises par le BOSS"
+url = "https://www.boss.gouv.fr/portail/accueil/actualites.html?displayTab=actualites-reglementaires"
+consulte_le = 2026-12-18
+
+# Source : https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/plafonds-securite-sociale.html
+[[validation]]
+valeur_id = "plafond-journalier-ss-0001"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://www.boss.gouv.fr/portail/accueil/actualites.html?displayTab=actualites-reglementaires — arrêté du 18/11/2026, JO du 28/11/2026, repris par le BOSS
+[[validation]]
+valeur_id = "plafond-journalier-ss-0002"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"

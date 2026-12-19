@@ -1,0 +1,27 @@
+[package]
+name = "paie-referentiel"
+description = "Chargement et interrogation du référentiel de paramètres réglementaires datés."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+snafu = { workspace = true }
+toml = "1"
+num-bigint = "0.4"
+num-rational = { version = "0.4", default-features = false, features = ["std", "num-bigint-std"] }
+time = { version = "0.3", default-features = false, features = ["std", "parsing"] }
+sha2 = "0.10"
+
+[dev-dependencies]
+proptest = { workspace = true }
+tempfile = "3"
+serde_json = { workspace = true }
+time = { version = "0.3", default-features = false, features = ["std", "macros", "parsing"] }
+
+[lints]
+workspace = true

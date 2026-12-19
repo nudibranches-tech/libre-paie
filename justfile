@@ -1,0 +1,77 @@
+# Point d'entrée des développeurs et de la CI interne. La CI exécute exactement ces recettes.
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+default:
+    @just --list
+
+# Tout ce qu'une PR doit passer.
+ci: fmt-check lint test deny taux-en-dur arrondis correspondance referentiel regles-derive deploiement-garde-fous confidentialite-test
+
+fmt:
+    cargo fmt --all
+
+fmt-check:
+    cargo fmt --all -- --check
+
+lint:
+    cargo clippy --workspace --all-targets -- -D warnings
+
+test:
+    cargo test --workspace
+
+deny:
+    cargo deny check
+
+# Aucun taux, plafond, seuil ou barème en dur dans crates/*/src hors tests.
+# Teste d'abord le contrôle lui-même (fixture positive refusée, négative acceptée).
+taux-en-dur:
+    python3 -I -B scripts/test_controle_taux.py
+    python3 -I -B scripts/controle_taux.py
+
+# Valide `referentiel/` selon l'ADR-0009 (schéma, décimaux, dimensions, barèmes, chevauchements,
+# sources, annulations, statuts). Le validateur Python `scripts/verifie-referentiel.py` reste
+# l'oracle différentiel : `just test` compare ses verdicts à ceux de cette commande.
+referentiel:
+    cargo run --quiet -p libre-paie -- referentiel verifier referentiel
+
+# Aucun arrondi implicite de Catala (argent × décimal, argent / décimal ou entier, `argent de` décimal)
+# dans regles/ hors du module Arrondis (ADR-0008). Typage demandé au compilateur : exige la chaîne
+# Catala (CATALA_TOOLCHAIN en CI, OPAMROOT en développement) ; sans elle, la recette ÉCHOUE.
+# Teste d'abord le contrôle lui-même (fixtures positives refusées, négatives acceptées, mutation).
+arrondis:
+    python3 -I -B scripts/test_controle_arrondis.py
+    python3 -I -B scripts/controle_arrondis.py
+
+# Chaque entrée des règles Catala qui reçoit un paramètre est reliée à un fichier du référentiel
+# par la table de regles/README.md ; la table, les champs Catala et les fichiers doivent concorder.
+correspondance:
+    python3 -I -B scripts/test_correspondance_regles.py
+    python3 -I -B scripts/correspondance_regles.py
+
+# Recompile regles/ en Rust (backend catala-rust/) vers crates/paie-regles/src/gen/ (code commité).
+# Exige la chaîne Catala (CATALA_TOOLCHAIN en CI, OPAMROOT en développement).
+regles-gen:
+    scripts/regles-rust.sh generer
+
+# Contrôle de dérive : régénère dans un dossier temporaire et compare au code commité. Sans chaîne
+# Catala, la recette ÉCHOUE (jamais un passage silencieux).
+regles-derive:
+    scripts/test_regles_rust.sh
+    scripts/regles-rust.sh derive
+
+# Tant que le serveur n'a pas d'authentification (OIDC à venir) : le module Terraform ne déploie aucune
+# application par défaut, refuse `deploy_app` sans `authentification_activee`, n'expose rien par
+# défaut, et aucun fichier de `deploy/` ne lance le mode démonstration sans authentification.
+# Teste d'abord le contrôle lui-même (mutations refusées).
+deploiement-garde-fous:
+    python3 -I -B scripts/test_garde_fous_deploiement.py
+    python3 -I -B scripts/garde_fous_deploiement.py
+
+# Contrôle de confidentialité : la liste des motifs vit hors du dépôt (LP_MOTIFS_CONFIDENTIALITE).
+# La CI ne teste que le contrôle lui-même ; le hook `scripts/hooks/pre-push` l'applique avant tout push
+# (`git config core.hooksPath scripts/hooks`). Sans liste, la recette `confidentialite` ÉCHOUE.
+confidentialite-test:
+    python3 -I -B scripts/test_controle_confidentialite.py
+
+confidentialite:
+    python3 -I -B scripts/controle_confidentialite.py --arbre HEAD

@@ -1,0 +1,10 @@
+/target/
+/target-*/
+/.wt/
+*.dsn.reel
+/donnees-reelles/
+.env
+/.orch/
+/target-ci/
+__pycache__/
+*.pyc

@@ -1,0 +1,277 @@
+> Module Syntec_minima
+
+> Usage de Arrondis
+
+# Syntec : salaire minimum hiérarchique
+
+Convention collective nationale des bureaux d'études techniques, des cabinets
+d'ingénieurs-conseils et des sociétés de conseils (IDCC 1486).
+
+Source des textes : base KALI (KALICONT000005635173), lue via le paquet
+`@socialgouv/kali-data` 3.540.0 (publié le 15/12/2026, copie des données
+ouvertes de la DILA) le 18/12/2026. Non relue sur Légifrance.
+
+Le montant du minimum (selon la catégorie, la position et le coefficient) est
+une entrée : référentiel `syntec/minimum-conventionnel`, issu de l'annexe de
+l'accord du 26 juin 2024 (KALIARTI000050228718).
+
+## Déclarations
+
+```catala-metadata
+déclaration champ d'application MinimumHierarchique:
+  # syntec/minimum-conventionnel (mensuel, pour la durée légale)
+  entrée minimum_conventionnel contenu argent
+  # Horaire mensuel du contrat
+  entrée heures_contractuelles_mensuelles contenu décimal
+  # Horaire collectif mensuel de l'établissement ou durée conventionnelle,
+  # s'il en existe une (sinon Absent)
+  entrée horaire_collectif_mensuel contenu optionnel de décimal
+  # smic/duree-legale-mensuelle
+  entrée duree_legale_mensuelle contenu décimal
+  interne duree_temps_plein_mensuelle contenu décimal
+  interne rapport_temps_de_travail contenu décimal
+  # Rémunération annuelle de l'année civile, dans l'assiette de l'article 7.1
+  entrée remuneration_annuelle_retenue contenu argent
+  # Nombre de mois de présence dans l'année civile (12 pour une année entière)
+  entrée mois_de_presence contenu décimal
+  # Rémunération du mois, dans l'assiette de l'article 7.1
+  entrée remuneration_mensuelle_retenue contenu argent
+  entrée treizieme_mois contenu booléen
+  # Fractions du minimum mensuel en dessous desquelles le mois ne peut
+  # descendre (absentes du référentiel : à créer)
+  # syntec/plancher-mensuel-fraction
+  entrée plancher_mensuel_fraction contenu décimal
+  # syntec/plancher-mensuel-fraction-treizieme-mois
+  entrée plancher_mensuel_fraction_avec_treizieme_mois contenu décimal
+  entrée depart_en_cours_d_annee contenu booléen
+  entrée dernier_mois_de_l_annee contenu booléen
+
+  interne minimum_mensuel_applicable contenu décimal
+  interne fraction_plancher contenu décimal
+  résultat minimum_annuel_du contenu argent
+  résultat plancher_mensuel contenu argent
+  résultat respect_minimum_annuel contenu booléen
+  résultat respect_plancher_mensuel contenu booléen
+  résultat complement_a_verser contenu argent
+
+déclaration champ d'application GarantieMinimale:
+  # smic/smic-horaire
+  entrée smic_horaire contenu argent
+  # smic/duree-legale-mensuelle
+  entrée duree_legale_mensuelle contenu décimal
+  # syntec/minimum-conventionnel
+  entrée minimum_conventionnel contenu argent
+  entrée heures_contractuelles_mensuelles contenu décimal
+  entrée horaire_collectif_mensuel contenu optionnel de décimal
+  interne duree_temps_plein_mensuelle contenu décimal
+  interne smic_mensuel contenu argent
+  interne minimum_conventionnel_proratise contenu argent
+  entrée salaire_contractuel contenu optionnel de argent
+  résultat garantie contenu argent
+  résultat source contenu SourceGarantie
+
+déclaration énumération SourceGarantie:
+  -- Loi
+  -- Convention
+  -- Contrat
+```
+
+## Accord du 26 juin 2024 relatif aux salaires minima, article 1er | KALIARTI000050228703
+
+Les salaires minimaux hiérarchiques mensuels bruts sont fixés en annexe au
+présent accord. [...] Les éléments de salaire pris en compte dans le salaire
+minimum hiérarchique de la branche ainsi que les modalités de versement sont
+définis à l'article 7.1 de la convention collective.
+
+## Accord du 26 juin 2024, article 3 | KALIARTI000050228709
+
+Le présent accord [...] prend effet le premier jour du mois civil suivant la
+date de publication de l'arrêté d'extension au Journal officiel et au plus
+tôt le 1er janvier 2025. [...]
+
+Conformément à l'article L. 2253-1 du code du travail, les entreprises
+garantissent un salaire effectif au moins égal au montant du salaire minimal
+hiérarchique correspondant à leur classification tel que déterminé par le
+présent accord. [...] Le présent accord est annexé à la convention collective
+[...]. Par conséquent, [...] les deux derniers paragraphes de l'article 7.1 de
+la convention collective sont supprimés.
+
+## Convention collective, article 7.1 | KALIARTI000049764147
+
+Le salaire est basé sur la durée légale ou conventionnelle du travail.
+
+Les salaires minimaux hiérarchiques excluent :
+– les primes d'assiduité, de participation et d'intéressement ;
+– les primes et gratifications de caractère exceptionnel ;
+– les remboursements de frais ;
+– les indemnités en cas de déplacement ou détachement ;
+– la rémunération des heures supplémentaires et complémentaires ;
+– l'indemnité compensatrice de congés payés.
+
+Les salaires minimaux hiérarchiques incluent les avantages en nature évalués
+d'un commun accord et mentionnés dans le contrat de travail.
+
+Pour établir si le salarié reçoit au moins le minimum le concernant, les
+avantages prévus ci-dessus doivent être intégrés dans la rémunération annuelle
+dont 1/12 ne doit, en aucun cas, être inférieur à ce minimum.
+
+La rémunération mensuelle ne sera pas inférieure à 95 % du salaire minimal
+hiérarchique mensuel ou à 92 % en cas d'existence d'un 13e mois. En cas de
+départ en cours d'année d'un salarié ayant une rémunération mensuelle
+inférieure au salaire minimal hiérarchique, l'entreprise complétera la
+rémunération perçue afin qu'elle corresponde au moins au salaire minimal
+hiérarchique sur la période de présence.
+
+[Les deux derniers paragraphes, qui décrivent l'ancienne formule par « valeur
+du point », figurent encore dans la version KALI lue, alors que l'accord du
+26 juin 2024 les supprime. Ils ne sont pas formalisés. Écart signalé.]
+
+Le tri des éléments de rémunération (ce qui entre dans l'assiette) se fait
+hors de Catala : les entrées `remuneration_*_retenue` sont déjà dans
+l'assiette de l'article 7.1. Le minimum est proratisé au temps de travail
+(« le salaire est basé sur la durée légale ou conventionnelle ») : horaire du
+contrat rapporté à la durée à temps plein, au plus 1.
+
+Le douzième de la rémunération annuelle ne doit « en aucun cas » être
+inférieur au minimum : le complément est donc dû au départ **et** au dernier
+mois de l'année (correction NC7 de la revue juridique des règles).
+
+**Non validé** : l'article ne dit pas si la comparaison annuelle porte sur
+l'année civile ; elle est faite ici sur l'année civile, au prorata des mois de
+présence (question ouverte).
+
+```catala
+champ d'application MinimumHierarchique:
+  définition duree_temps_plein_mensuelle égal à
+    selon horaire_collectif_mensuel sous forme
+    -- Présent contenu horaire : Décimal.min de horaire, duree_legale_mensuelle
+    -- Absent : duree_legale_mensuelle
+
+  définition rapport_temps_de_travail égal à
+    Décimal.min de
+      (décimal de 1), (heures_contractuelles_mensuelles / duree_temps_plein_mensuelle)
+
+  définition minimum_mensuel_applicable égal à
+    (décimal de minimum_conventionnel) * rapport_temps_de_travail
+
+  définition minimum_annuel_du égal à
+    Arrondis.arrondi_centime_plus_proche de
+      (minimum_mensuel_applicable * mois_de_presence)
+
+  définition respect_minimum_annuel égal à
+    remuneration_annuelle_retenue >= minimum_annuel_du
+
+  étiquette sans_treizieme_mois
+  définition fraction_plancher égal à plancher_mensuel_fraction
+
+  exception sans_treizieme_mois
+  définition fraction_plancher
+  sous condition treizieme_mois
+  conséquence égal à plancher_mensuel_fraction_avec_treizieme_mois
+
+  définition plancher_mensuel égal à
+    Arrondis.arrondi_centime_plus_proche de
+      (minimum_mensuel_applicable * fraction_plancher)
+
+  définition respect_plancher_mensuel égal à
+    remuneration_mensuelle_retenue >= plancher_mensuel
+
+  étiquette pas_de_complement
+  définition complement_a_verser égal à Arrondis.zero_euro
+
+  exception pas_de_complement
+  définition complement_a_verser
+  sous condition depart_en_cours_d_annee ou dernier_mois_de_l_annee
+  conséquence égal à
+    Argent.max de
+      Arrondis.zero_euro,
+      (minimum_annuel_du - remuneration_annuelle_retenue)
+```
+
+## Hiérarchie loi, convention, contrat
+
+### Code du travail, article L2253-1 (rappel)
+
+L'accord de branche prime sur l'accord d'entreprise pour les salaires minima
+hiérarchiques (1° de L. 2253-1, cité par l'article 3 de l'accord de 2024 ;
+texte non recopié ici).
+
+Le SMIC (loi) est le premier plancher ; le minimum conventionnel ne
+s'applique que s'il est **plus élevé** ; le salaire du contrat ne s'applique
+que s'il est plus élevé encore. La hiérarchie est écrite avec les exceptions
+de Catala : chaque niveau est une exception au niveau inférieur, sous la
+condition d'être plus favorable.
+
+**Attention** : le SMIC et le minimum conventionnel ne se comparent pas à la
+même assiette (D. 3231-6 C. trav. pour le SMIC, article 7.1 pour le minimum).
+La « garantie » ci-dessous est le montant de référence le plus favorable,
+utile au contrôle et à l'affichage ; les contrôles de conformité restent
+ceux du champ d'application `MinimumHierarchique` et du module SMIC.
+
+Le SMIC mensuel est le SMIC horaire multiplié par la durée légale mensuelle
+(article L. 3231-2 C. trav., non recopié ici), proratisé par l'horaire du
+contrat rapporté à la durée légale ; le minimum conventionnel est proratisé
+par l'horaire du contrat rapporté à la durée à temps plein (« durée légale ou
+conventionnelle », art. 7.1). Les rapports sont limités à 1. La durée à
+temps plein est l'horaire collectif ou conventionnel s'il est inférieur à la
+durée légale, et sinon la durée légale du référentiel : ce défaut est
+appliqué ici, en Catala. Chacun est arrondi au centime le plus proche.
+
+```catala
+champ d'application GarantieMinimale:
+  définition duree_temps_plein_mensuelle égal à
+    selon horaire_collectif_mensuel sous forme
+    -- Présent contenu horaire : Décimal.min de horaire, duree_legale_mensuelle
+    -- Absent : duree_legale_mensuelle
+
+  définition smic_mensuel égal à
+    Arrondis.arrondi_centime_plus_proche de
+      ((décimal de smic_horaire) * duree_legale_mensuelle
+        * (Décimal.min de
+             (décimal de 1), (heures_contractuelles_mensuelles / duree_legale_mensuelle)))
+
+  définition minimum_conventionnel_proratise égal à
+    Arrondis.arrondi_centime_plus_proche de
+      ((décimal de minimum_conventionnel)
+        * (Décimal.min de
+             (décimal de 1), (heures_contractuelles_mensuelles / duree_temps_plein_mensuelle)))
+
+  étiquette loi
+  définition garantie égal à smic_mensuel
+
+  étiquette convention
+  exception loi
+  définition garantie
+  sous condition minimum_conventionnel_proratise > smic_mensuel
+  conséquence égal à minimum_conventionnel_proratise
+
+  exception convention
+  définition garantie
+  sous condition
+    selon salaire_contractuel sous forme
+    -- Présent contenu salaire :
+      salaire > Argent.max de smic_mensuel, minimum_conventionnel_proratise
+    -- Absent : faux
+  conséquence égal à
+    selon salaire_contractuel sous forme
+    -- Présent contenu salaire : salaire
+    -- Absent : smic_mensuel
+
+  étiquette source_loi
+  définition source égal à SourceGarantie.Loi
+
+  étiquette source_convention
+  exception source_loi
+  définition source
+  sous condition minimum_conventionnel_proratise > smic_mensuel
+  conséquence égal à SourceGarantie.Convention
+
+  exception source_convention
+  définition source
+  sous condition
+    selon salaire_contractuel sous forme
+    -- Présent contenu salaire :
+      salaire > Argent.max de smic_mensuel, minimum_conventionnel_proratise
+    -- Absent : faux
+  conséquence égal à SourceGarantie.Contrat
+```

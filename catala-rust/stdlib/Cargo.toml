@@ -1,0 +1,22 @@
+[package]
+name = "catala-stdlib"
+version = "0.1.0"
+description = "Bibliothèque standard de Catala 1.3.2 compilée par le backend Catala → Rust"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+catala-runtime = { version = "0.1.0", path = "../runtime" }
+num-bigint.workspace = true
+num-traits.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"

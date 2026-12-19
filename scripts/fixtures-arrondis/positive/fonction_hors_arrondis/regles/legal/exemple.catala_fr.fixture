@@ -1,0 +1,14 @@
+> Module Exemple
+
+> Usage de Arrondis
+
+Fixture : produit implicite dans une fonction, hors Arrondis, alors que le module Arrondis existe.
+
+```catala-metadata
+déclaration prorata contenu argent
+  dépend de
+    assiette contenu argent,
+    taux contenu décimal
+  égal à
+    assiette * taux
+```

@@ -1,0 +1,28 @@
+identifiant = "titre-restaurant-participation-max"
+libelle = "Titre-restaurant : part patronale maximale de la valeur du titre pour l'exonération"
+type = "decimal"
+unite = "taux"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "titre-restaurant-participation-max-0001"
+cle = {}
+effet_debut = 2026-01-01
+publie_le = 2026-12-18
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.6"
+[valeur.source]
+reference = "BOSS, Avantages en nature, titre-restaurant : participation comprise entre 50 % et 60 %"
+url = "https://www.boss.gouv.fr/portail/accueil/autres-elements-de-remuneration/avantages-en-nature.html"
+consulte_le = 2026-12-18
+
+# Source : https://www.boss.gouv.fr/portail/accueil/autres-elements-de-remuneration/avantages-en-nature.html
+[[validation]]
+valeur_id = "titre-restaurant-participation-max-0001"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"

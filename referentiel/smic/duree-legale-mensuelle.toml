@@ -1,0 +1,28 @@
+identifiant = "duree-legale-mensuelle"
+libelle = "Durée légale du travail mensualisée (35 h × 52 / 12)"
+type = "decimal"
+unite = "heures"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "duree-legale-mensuelle-0001"
+cle = {}
+effet_debut = 2026-01-01
+publie_le = 2026-11-26
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "151.67"
+[valeur.source]
+reference = "BOSS, décret n° 2026-1082 du 25/11/2026 : SMIC mensuel sur la base de 35 heures hebdomadaires (1 897,35 € = 12,51 € × 151,67 h)"
+url = "https://www.boss.gouv.fr/portail/accueil/actualites.html?displayTab=actualites-reglementaires"
+consulte_le = 2026-12-18
+
+# Source : https://www.boss.gouv.fr/portail/accueil/exonerations/allegements-generaux.html — § 630 : 35 h et 151,67 h
+[[validation]]
+valeur_id = "duree-legale-mensuelle-0001"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"

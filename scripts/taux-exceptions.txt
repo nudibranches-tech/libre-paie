@@ -1,0 +1,15 @@
+# Exceptions au contrôle « pas de taux en dur ».
+# Format : <chemin relatif>:<regex sur la ligne> # <justification obligatoire>
+# Une exception n'est jamais acceptée pour un taux, un plafond, un seuil ou un barème.
+# Elle ne l'est que pour un littéral qui n'est pas un paramètre réglementaire
+# (conversion euros/centimes, calendrier, borne technique). Chaque ajout est relu en revue.
+
+crates/paie-types/src/montant.rs:\b100\b # facteur euros/centimes (1 € = 100 c), pas un paramètre réglementaire
+crates/paie-types/src/periode.rs:ANNEE_(MIN|MAX) # bornes techniques de la plage d'années acceptée
+crates/paie-types/src/periode.rs:is_multiple_of # règle du calendrier grégorien pour les années bissextiles
+crates/paie-moteur/src/calcul.rs:BigInt::from\(100\) # facteur euros/centimes (1 € = 100 c), pas un paramètre réglementaire
+crates/paie-bulletin/src/projection.rs:checked_mul\(100\) # facteur euros/centimes (1 € = 100 c) de la répartition de présentation, pas un paramètre réglementaire
+crates/paie-bulletin/src/pdf/geometrie.rs:^pub\(super\) const [A-Z_]+: (f32 = \d+\.\d+|u16 = \d+); # constante nommée de mise en page du PDF (points typographiques, gris, largeur de glyphe par défaut) ; rien de réglementaire
+crates/paie-bulletin/src/pdf/metriques.rs:^(\d+, )*\d+,?$ # ligne de largeurs de glyphes (millièmes d'em) des polices standard du PDF, métriques AFM d'Adobe ; rien de réglementaire
+crates/paie-bulletin/src/pdf/metriques.rs:^pub\(super\) const HELVETICA(_BOLD)?: \[u16; 224\] = \[$ # taille de la table de largeurs de glyphes (codes 32 à 255) ; rien de réglementaire
+crates/libre-paie/src/serveur/format.rs:const CENT: u32 = 100; # pourcentage : taux × 100 pour l'affichage, pas un paramètre réglementaire

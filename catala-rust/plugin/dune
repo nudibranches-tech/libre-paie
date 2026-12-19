@@ -1,0 +1,7 @@
+; Greffon Catala → Rust, construit contre la bibliothèque Catala 1.3.2.
+(executable
+ (name rust)
+ (modules to_rust rust)
+ (modes plugin)
+ (flags (:standard -w -9-27-32-33-26-37-69))
+ (libraries catala.driver catala.scalc catala.shared_ast catala.catala_utils catala.runtime_ocaml zarith))

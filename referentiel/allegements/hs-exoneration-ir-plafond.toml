@@ -1,0 +1,28 @@
+identifiant = "hs-exoneration-ir-plafond"
+libelle = "Plafond annuel d'exonération d'impôt sur le revenu de la rémunération des heures supplémentaires et complémentaires (art. 81 quater CGI)"
+type = "decimal"
+unite = "euro_par_an"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "hs-exoneration-ir-plafond-0001"
+cle = {}
+effet_debut = 2026-01-01
+publie_le = 2026-12-18
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "7500"
+[valeur.source]
+reference = "service-public.gouv.fr, fiche F2391 : heures supplémentaires exonérées d'impôt sur le revenu dans la limite de 7 500 € par an"
+url = "https://www.service-public.gouv.fr/particuliers/vosdroits/F2391"
+consulte_le = 2026-12-18
+
+# Source : https://www.service-public.gouv.fr/particuliers/vosdroits/F2391 — site officiel ; art. 81 quater du CGI non relu (Légifrance 403)
+[[validation]]
+valeur_id = "hs-exoneration-ir-plafond-0001"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"

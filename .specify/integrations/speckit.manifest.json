@@ -1,0 +1,20 @@
+{
+  "integration": "speckit",
+  "version": "1.5.1.dev0",
+  "installed_at": "2026-12-10T22:36:49.009331+00:00",
+  "files": {
+    ".specify/scripts/bash/check-prerequisites.sh": "e127735bbc5ac42181e2a3c773a2d639979f865f18e74a1a977cdf53392a0a7d",
+    ".specify/scripts/bash/create-new-feature.sh": "1a06ff6b3124a2b3ecbd15230d830b11802fe0192413fc267d6751c92456a39d",
+    ".specify/scripts/bash/common.sh": "85bbedf42634777892018cbd21ff40e1c3041692dec129a47cc684414bb35654",
+    ".specify/scripts/bash/setup-plan.sh": "e70b9a9d61657adcef5a531d0909921079c581236b3e7f2b4b63d44b62d8b4ce",
+    ".specify/scripts/bash/resolve-template.sh": "829e227096abc8bf0889889ec9f792f503ca5d395b7836a8a7eb739ee75214e7",
+    ".specify/scripts/bash/setup-tasks.sh": "4a33dd1e6c32ddc7d570f4b538572c54069192573eed0ec654d9fb826e31a4fe",
+    ".specify/scripts/bash/markdown_sections.py": "b41b20010768e571ac007ecf6674be1df03f859a01e115ef8860dcf6932a4703",
+    ".specify/templates/constitution-template.md": "16671d821ed18a01ee8e7b20e5ce711757c1eadb01c709fa2b8088ccfb72a323",
+    ".specify/templates/plan-template.md": "3d5c6541b88410ea14820d7bf78bb8d2258f0db1b808e5fc65e37299febee122",
+    ".specify/templates/spec-template.md": "18f41ed500f7423eb90e3c1ad493d91acb1c7f423c49dd9d900875b246c39d89",
+    ".specify/templates/tasks-template.md": "a855866978588cbe0710e2a97b1f072dea6d552e873bbc8d8b5dfbc83465200f",
+    ".specify/templates/checklist-template.md": "c25223c4cb9ef7cd81fa5a0759bba91dc46a76988cd7c9dd12763504fb712887",
+    ".specify/.gitignore": "0a61c5378b0bb2e0f85babff99c8b166f2170a2c12378cd17d929aa19296ec88"
+  }
+}

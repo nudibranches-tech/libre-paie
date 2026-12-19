@@ -1,0 +1,17 @@
+> Module Exemple
+
+Fixture : fonctions sûres de la bibliothèque standard, sommes et comparaisons.
+
+```catala-metadata
+déclaration champ d'application Calcul:
+  entrée assiette contenu argent
+  entrée taux contenu décimal
+  entrée quantite contenu entier
+  résultat montant contenu argent
+```
+
+```catala
+champ d'application Calcul:
+  définition montant égal à
+    (Argent.plafond de assiette, assiette) + (Argent.plancher de assiette, assiette) + (Argent.positif de assiette) + (Argent.somme de [assiette; assiette]) + (Argent.en_excès de assiette, assiette) + (Argent.min de assiette, assiette) + (Argent.max de assiette, assiette)
+```

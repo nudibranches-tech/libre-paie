@@ -1,0 +1,450 @@
+# Principe : le taux dépend de la commune de l'établissement ; table de référence Urssaf pour le paramétrage des logiciels de paie.
+# Cette PR ne couvre que Paris et Montpellier, à titre d'exemple. L'import complet est un manque connu.
+identifiant = "versement-mobilite"
+libelle = "Versement mobilité (employeurs de 11 salariés et plus), taux de l'autorité organisatrice de la mobilité, selon la commune de l'établissement (code INSEE ou code arrondissement de la table Urssaf). Exemples : Paris (751xx) et Montpellier (34172) ; les autres communes viennent de la table Urssaf, à importer par tenant. Taux VM hors versement régional et rural (VMRR)"
+type = "decimal"
+unite = "taux"
+portee = "etablissement"
+surchargeable_par = ["tenant", "etablissement"]
+dimensions = ["commune"]
+
+[[valeur]]
+id = "versement-mobilite-0001"
+cle = { commune = "75101" }
+effet_debut = 2024-02-01
+publie_le = 2024-02-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.032"
+[valeur.source]
+reference = "Urssaf, table de référence des taux de versement mobilité (jeu de données table_taux_vmrr), commune Paris, code 75101, taux VM 3,20 % depuis le 01/02/2024"
+url = "https://open.urssaf.fr/explore/dataset/table_taux_vmrr/"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "versement-mobilite-0002"
+cle = { commune = "75102" }
+effet_debut = 2024-02-01
+publie_le = 2024-02-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.032"
+[valeur.source]
+reference = "Urssaf, table de référence des taux de versement mobilité (jeu de données table_taux_vmrr), commune Paris, code 75102, taux VM 3,20 % depuis le 01/02/2024"
+url = "https://open.urssaf.fr/explore/dataset/table_taux_vmrr/"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "versement-mobilite-0003"
+cle = { commune = "75103" }
+effet_debut = 2024-02-01
+publie_le = 2024-02-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.032"
+[valeur.source]
+reference = "Urssaf, table de référence des taux de versement mobilité (jeu de données table_taux_vmrr), commune Paris, code 75103, taux VM 3,20 % depuis le 01/02/2024"
+url = "https://open.urssaf.fr/explore/dataset/table_taux_vmrr/"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "versement-mobilite-0004"
+cle = { commune = "75104" }
+effet_debut = 2024-02-01
+publie_le = 2024-02-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.032"
+[valeur.source]
+reference = "Urssaf, table de référence des taux de versement mobilité (jeu de données table_taux_vmrr), commune Paris, code 75104, taux VM 3,20 % depuis le 01/02/2024"
+url = "https://open.urssaf.fr/explore/dataset/table_taux_vmrr/"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "versement-mobilite-0005"
+cle = { commune = "75105" }
+effet_debut = 2024-02-01
+publie_le = 2024-02-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.032"
+[valeur.source]
+reference = "Urssaf, table de référence des taux de versement mobilité (jeu de données table_taux_vmrr), commune Paris, code 75105, taux VM 3,20 % depuis le 01/02/2024"
+url = "https://open.urssaf.fr/explore/dataset/table_taux_vmrr/"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "versement-mobilite-0006"
+cle = { commune = "75106" }
+effet_debut = 2024-02-01
+publie_le = 2024-02-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.032"
+[valeur.source]
+reference = "Urssaf, table de référence des taux de versement mobilité (jeu de données table_taux_vmrr), commune Paris, code 75106, taux VM 3,20 % depuis le 01/02/2024"
+url = "https://open.urssaf.fr/explore/dataset/table_taux_vmrr/"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "versement-mobilite-0007"
+cle = { commune = "75107" }
+effet_debut = 2024-02-01
+publie_le = 2024-02-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.032"
+[valeur.source]
+reference = "Urssaf, table de référence des taux de versement mobilité (jeu de données table_taux_vmrr), commune Paris, code 75107, taux VM 3,20 % depuis le 01/02/2024"
+url = "https://open.urssaf.fr/explore/dataset/table_taux_vmrr/"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "versement-mobilite-0008"
+cle = { commune = "75108" }
+effet_debut = 2024-02-01
+publie_le = 2024-02-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.032"
+[valeur.source]
+reference = "Urssaf, table de référence des taux de versement mobilité (jeu de données table_taux_vmrr), commune Paris, code 75108, taux VM 3,20 % depuis le 01/02/2024"
+url = "https://open.urssaf.fr/explore/dataset/table_taux_vmrr/"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "versement-mobilite-0009"
+cle = { commune = "75109" }
+effet_debut = 2024-02-01
+publie_le = 2024-02-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.032"
+[valeur.source]
+reference = "Urssaf, table de référence des taux de versement mobilité (jeu de données table_taux_vmrr), commune Paris, code 75109, taux VM 3,20 % depuis le 01/02/2024"
+url = "https://open.urssaf.fr/explore/dataset/table_taux_vmrr/"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "versement-mobilite-0010"
+cle = { commune = "75110" }
+effet_debut = 2024-02-01
+publie_le = 2024-02-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.032"
+[valeur.source]
+reference = "Urssaf, table de référence des taux de versement mobilité (jeu de données table_taux_vmrr), commune Paris, code 75110, taux VM 3,20 % depuis le 01/02/2024"
+url = "https://open.urssaf.fr/explore/dataset/table_taux_vmrr/"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "versement-mobilite-0011"
+cle = { commune = "75111" }
+effet_debut = 2024-02-01
+publie_le = 2024-02-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.032"
+[valeur.source]
+reference = "Urssaf, table de référence des taux de versement mobilité (jeu de données table_taux_vmrr), commune Paris, code 75111, taux VM 3,20 % depuis le 01/02/2024"
+url = "https://open.urssaf.fr/explore/dataset/table_taux_vmrr/"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "versement-mobilite-0012"
+cle = { commune = "75112" }
+effet_debut = 2024-02-01
+publie_le = 2024-02-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.032"
+[valeur.source]
+reference = "Urssaf, table de référence des taux de versement mobilité (jeu de données table_taux_vmrr), commune Paris, code 75112, taux VM 3,20 % depuis le 01/02/2024"
+url = "https://open.urssaf.fr/explore/dataset/table_taux_vmrr/"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "versement-mobilite-0013"
+cle = { commune = "75113" }
+effet_debut = 2024-02-01
+publie_le = 2024-02-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.032"
+[valeur.source]
+reference = "Urssaf, table de référence des taux de versement mobilité (jeu de données table_taux_vmrr), commune Paris, code 75113, taux VM 3,20 % depuis le 01/02/2024"
+url = "https://open.urssaf.fr/explore/dataset/table_taux_vmrr/"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "versement-mobilite-0014"
+cle = { commune = "75114" }
+effet_debut = 2024-02-01
+publie_le = 2024-02-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.032"
+[valeur.source]
+reference = "Urssaf, table de référence des taux de versement mobilité (jeu de données table_taux_vmrr), commune Paris, code 75114, taux VM 3,20 % depuis le 01/02/2024"
+url = "https://open.urssaf.fr/explore/dataset/table_taux_vmrr/"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "versement-mobilite-0015"
+cle = { commune = "75115" }
+effet_debut = 2024-02-01
+publie_le = 2024-02-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.032"
+[valeur.source]
+reference = "Urssaf, table de référence des taux de versement mobilité (jeu de données table_taux_vmrr), commune Paris, code 75115, taux VM 3,20 % depuis le 01/02/2024"
+url = "https://open.urssaf.fr/explore/dataset/table_taux_vmrr/"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "versement-mobilite-0016"
+cle = { commune = "75116" }
+effet_debut = 2024-02-01
+publie_le = 2024-02-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.032"
+[valeur.source]
+reference = "Urssaf, table de référence des taux de versement mobilité (jeu de données table_taux_vmrr), commune Paris, code 75116, taux VM 3,20 % depuis le 01/02/2024"
+url = "https://open.urssaf.fr/explore/dataset/table_taux_vmrr/"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "versement-mobilite-0017"
+cle = { commune = "75117" }
+effet_debut = 2024-02-01
+publie_le = 2024-02-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.032"
+[valeur.source]
+reference = "Urssaf, table de référence des taux de versement mobilité (jeu de données table_taux_vmrr), commune Paris, code 75117, taux VM 3,20 % depuis le 01/02/2024"
+url = "https://open.urssaf.fr/explore/dataset/table_taux_vmrr/"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "versement-mobilite-0018"
+cle = { commune = "75118" }
+effet_debut = 2024-02-01
+publie_le = 2024-02-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.032"
+[valeur.source]
+reference = "Urssaf, table de référence des taux de versement mobilité (jeu de données table_taux_vmrr), commune Paris, code 75118, taux VM 3,20 % depuis le 01/02/2024"
+url = "https://open.urssaf.fr/explore/dataset/table_taux_vmrr/"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "versement-mobilite-0019"
+cle = { commune = "75119" }
+effet_debut = 2024-02-01
+publie_le = 2024-02-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.032"
+[valeur.source]
+reference = "Urssaf, table de référence des taux de versement mobilité (jeu de données table_taux_vmrr), commune Paris, code 75119, taux VM 3,20 % depuis le 01/02/2024"
+url = "https://open.urssaf.fr/explore/dataset/table_taux_vmrr/"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "versement-mobilite-0020"
+cle = { commune = "75120" }
+effet_debut = 2024-02-01
+publie_le = 2024-02-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.032"
+[valeur.source]
+reference = "Urssaf, table de référence des taux de versement mobilité (jeu de données table_taux_vmrr), commune Paris, code 75120, taux VM 3,20 % depuis le 01/02/2024"
+url = "https://open.urssaf.fr/explore/dataset/table_taux_vmrr/"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "versement-mobilite-0021"
+cle = { commune = "34172" }
+effet_debut = 2011-06-01
+publie_le = 2011-06-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.02"
+[valeur.source]
+reference = "Urssaf, table de référence des taux de versement mobilité (jeu de données table_taux_vmrr), commune MONTPELLIER (34172), taux VM 2,00 % depuis le 01/06/2011 (le versement mobilité régional et rural de 0,15 % s'ajoute depuis le 01/11/2025 et relève d'une table distincte, non reprise)"
+url = "https://open.urssaf.fr/explore/dataset/table_taux_vmrr/"
+consulte_le = 2026-12-18
+
+# Source : https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/table_taux_vmrr/records (taux_vm, date_fin vide)
+[[validation]]
+valeur_id = "versement-mobilite-0001"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/table_taux_vmrr/records (taux_vm, date_fin vide)
+[[validation]]
+valeur_id = "versement-mobilite-0002"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/table_taux_vmrr/records (taux_vm, date_fin vide)
+[[validation]]
+valeur_id = "versement-mobilite-0003"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/table_taux_vmrr/records (taux_vm, date_fin vide)
+[[validation]]
+valeur_id = "versement-mobilite-0004"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/table_taux_vmrr/records (taux_vm, date_fin vide)
+[[validation]]
+valeur_id = "versement-mobilite-0005"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/table_taux_vmrr/records (taux_vm, date_fin vide)
+[[validation]]
+valeur_id = "versement-mobilite-0006"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/table_taux_vmrr/records (taux_vm, date_fin vide)
+[[validation]]
+valeur_id = "versement-mobilite-0007"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/table_taux_vmrr/records (taux_vm, date_fin vide)
+[[validation]]
+valeur_id = "versement-mobilite-0008"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/table_taux_vmrr/records (taux_vm, date_fin vide)
+[[validation]]
+valeur_id = "versement-mobilite-0009"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/table_taux_vmrr/records (taux_vm, date_fin vide)
+[[validation]]
+valeur_id = "versement-mobilite-0010"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/table_taux_vmrr/records (taux_vm, date_fin vide)
+[[validation]]
+valeur_id = "versement-mobilite-0011"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/table_taux_vmrr/records (taux_vm, date_fin vide)
+[[validation]]
+valeur_id = "versement-mobilite-0012"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/table_taux_vmrr/records (taux_vm, date_fin vide)
+[[validation]]
+valeur_id = "versement-mobilite-0013"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/table_taux_vmrr/records (taux_vm, date_fin vide)
+[[validation]]
+valeur_id = "versement-mobilite-0014"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/table_taux_vmrr/records (taux_vm, date_fin vide)
+[[validation]]
+valeur_id = "versement-mobilite-0015"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/table_taux_vmrr/records (taux_vm, date_fin vide)
+[[validation]]
+valeur_id = "versement-mobilite-0016"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/table_taux_vmrr/records (taux_vm, date_fin vide)
+[[validation]]
+valeur_id = "versement-mobilite-0017"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/table_taux_vmrr/records (taux_vm, date_fin vide)
+[[validation]]
+valeur_id = "versement-mobilite-0018"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/table_taux_vmrr/records (taux_vm, date_fin vide)
+[[validation]]
+valeur_id = "versement-mobilite-0019"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/table_taux_vmrr/records (taux_vm, date_fin vide)
+[[validation]]
+valeur_id = "versement-mobilite-0020"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/table_taux_vmrr/records (taux_vm, date_fin vide)
+[[validation]]
+valeur_id = "versement-mobilite-0021"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"

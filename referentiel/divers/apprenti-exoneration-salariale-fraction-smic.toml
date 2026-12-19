@@ -1,0 +1,32 @@
+identifiant = "apprenti-exoneration-salariale-fraction-smic"
+libelle = "Apprentis : fraction du SMIC jusqu'à laquelle la rémunération est exonérée de cotisations salariales ; s'applique aux contrats conclus depuis le 01/03/2025"
+type = "decimal"
+unite = "taux"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "apprenti-exoneration-salariale-fraction-smic-0001"
+cle = {}
+effet_debut = 2025-03-01
+publie_le = 2025-03-30
+saisi_le = 2026-12-19T14:00:00Z
+saisi_par = "agent:i6-referentiel"
+valeur = "0.5"
+[valeur.source]
+reference = "C. trav., art. D. 6243-5, rédaction issue du décret n° 2025-290 du 28/03/2025, art. 1 (JORFTEXT000051393046, JO du 30/03/2025), en vigueur le 31/03/2025 ; selon son art. 2 (nota de l'article), applicable aux contrats d'apprentissage conclus à compter du 01/03/2025"
+url = "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051400212"
+consulte_le = 2026-12-19
+
+
+# effet_debut = 2025-03-01 : date de conclusion des contrats visés par le nota (décret n° 2025-290, art. 2), et non date d'entrée en vigueur de la rédaction (31/03/2025). Le paramètre est lu par date de paie : un contrat conclu avant le 01/03/2025 doit être refusé par le moteur (échec fermé ; regles/README.md). Dates relevées dans la base LEGI de la DILA (LEGITEXT000051395283, DATE_PUBLI).
+
+# referentiel/divers/apprenti-exoneration-salariale-fraction-smic.toml : C. trav. D. 6243-5, décret 2025-290, JO 30/03/2025, nota art. 2 ; LEGI
+# Source : https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051400212
+[[validation]]
+valeur_id = "apprenti-exoneration-salariale-fraction-smic-0001"
+relu_par = "agent:revue-juridique-r49"
+relu_le = 2026-12-19
+primaire = true
+avis = "conforme"

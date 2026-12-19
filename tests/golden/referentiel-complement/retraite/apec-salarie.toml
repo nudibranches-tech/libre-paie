@@ -1,0 +1,15 @@
+# Complément de test (tests/golden) : valeur 2026, ajoutée à referentiel/retraite/apec-salarie.toml
+[[valeur]]
+id = "golden-apec-salarie-2026"
+cle = {}
+effet_debut = 2026-01-01
+effet_fin = 2026-12-31
+publie_le = 2025-11-20
+saisi_le = 2026-12-19T10:00:00Z
+saisi_par = "agent:i56-golden"
+valeur = "0.00024"
+[valeur.source]
+reference = "HYPOTHÈSE DE TEST (source secondaire non lue : Agirc-Arrco, chiffres clés 2026, cité par la recherche préalable) : APEC 0,024 % salarié"
+url = "https://www.agirc-arrco.fr/storage/chiffrAA_2026_VF.pdf"
+consulte_le = 2026-12-19
+

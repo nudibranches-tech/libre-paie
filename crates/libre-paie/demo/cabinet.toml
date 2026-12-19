@@ -1,0 +1,241 @@
+# Données de démonstration du serveur : ENTIÈREMENT FICTIVES (voir README.md de ce dossier).
+# Les entrées de paie de chaque salarié sont celles d'un bulletin de référence de tests/golden/cas/,
+# reprises telles quelles (champ `cas`) ; ce fichier n'ajoute que l'identité d'affichage.
+# Chaque dossier a sa propre période en cours : c'est celle de ses cas de référence.
+
+[cabinet]
+nom = "Exemple & Associés (fictif)"
+gestionnaire = "G. Démo (fictive)"
+
+# --- Société Exemple Alpha : décembre 2026, un établissement sans taux AT/MP (échec fermé) ---
+[[dossier]]
+code = "alpha"
+raison_sociale = "Société Exemple Alpha SAS"
+siren = "999999980"
+adresse = ["1 rue de l’Exemple", "75008 Paris"]
+convention = "Bureaux d'études techniques (Syntec)"
+periode = "2026-12"
+calcul_lance = true
+
+[[dossier.etablissement]]
+code = "siege"
+nom = "Siège"
+siret = "99999998000017"
+naf = "6202A"
+commune = "Paris 8e (75108)"
+at_mp = "0.009"
+at_mp_source = "Notification fictive du taux AT/MP (établissement de démonstration)"
+
+[[dossier.etablissement]]
+code = "agence-nord"
+nom = "Agence Nord"
+siret = "99999998000025"
+naf = "7112B"
+commune = "Paris 8e (75108)"
+
+[[dossier.salarie]]
+code = "a-0007"
+nom = "EXEMPLE Alice"
+matricule = "A-0007"
+emploi = "Ingénieure d'études"
+classification = "Position 2.1, coefficient 115"
+etablissement = "siege"
+cas = "01-cadre-forfait-jours-au-dessus-du-plafond"
+
+[[dossier.salarie]]
+code = "a-0012"
+nom = "MODÈLE Bruno"
+matricule = "A-0012"
+emploi = "Technicien support"
+classification = "Position 1.1, coefficient 230"
+etablissement = "siege"
+cas = "02-etam-35h-au-smic"
+
+[[dossier.salarie]]
+code = "a-0031"
+nom = "SORTANT Inès"
+matricule = "A-0031"
+emploi = "Assistante de projet"
+classification = "Position 2.1, coefficient 275"
+etablissement = "siege"
+cas = "09-sortie-solde-conges"
+
+[[dossier.salarie]]
+code = "a-0044"
+nom = "DÉMO Daniel"
+matricule = "A-0044"
+emploi = "Technicien d'essais"
+classification = "Position 1.2, coefficient 240"
+etablissement = "agence-nord"
+cas = "02-etam-35h-au-smic"
+
+# --- Bêta Conseil : novembre 2026, calculé ---
+[[dossier]]
+code = "beta"
+raison_sociale = "Bêta Conseil SARL"
+siren = "999999964"
+adresse = ["1 rue de l’Exemple", "75008 Paris"]
+convention = "Bureaux d'études techniques (Syntec)"
+periode = "2026-11"
+calcul_lance = true
+
+[[dossier.etablissement]]
+code = "siege"
+nom = "Siège"
+siret = "99999996400011"
+naf = "7022Z"
+commune = "Paris 8e (75108)"
+at_mp = "0.009"
+at_mp_source = "Notification fictive du taux AT/MP (établissement de démonstration)"
+
+[[dossier.salarie]]
+code = "b-0003"
+nom = "NOUVEAU Hugo"
+matricule = "B-0003"
+emploi = "Consultant junior"
+classification = "Position 1.2, coefficient 240"
+etablissement = "siege"
+cas = "03-entree-en-cours-de-mois"
+
+[[dossier.salarie]]
+code = "b-0005"
+nom = "FICTIF Éva"
+matricule = "B-0005"
+emploi = "Chargée d'études"
+classification = "Position 2.2, coefficient 310"
+etablissement = "siege"
+cas = "05-arret-maladie-maintien-syntec"
+
+# --- Gamma Ingénierie : octobre 2026, saisie en cours ---
+[[dossier]]
+code = "gamma"
+raison_sociale = "Gamma Ingénierie SAS"
+siren = "999999956"
+adresse = ["1 rue de l’Exemple", "75008 Paris"]
+convention = "Bureaux d'études techniques (Syntec)"
+periode = "2026-10"
+calcul_lance = false
+
+[[dossier.etablissement]]
+code = "siege"
+nom = "Siège"
+siret = "99999995600017"
+naf = "7112B"
+commune = "Paris 8e (75108)"
+at_mp = "0.009"
+at_mp_source = "Notification fictive du taux AT/MP (établissement de démonstration)"
+
+[[dossier.salarie]]
+code = "g-0002"
+nom = "PARTIEL Camille"
+matricule = "G-0002"
+emploi = "Dessinatrice projeteuse"
+classification = "Position 2.1, coefficient 275"
+etablissement = "siege"
+cas = "04-temps-partiel"
+variables_confirmees = false
+
+[[dossier.salarie]]
+code = "g-0009"
+nom = "TEST Chloé"
+matricule = "G-0009"
+emploi = "Technicienne de bureau d'études"
+classification = "Position 2.2, coefficient 310"
+etablissement = "siege"
+cas = "07-conges-dixieme"
+conge = ["2026-10-12", "2026-10-16"]
+variables_confirmees = false
+
+# --- Delta Studio : septembre 2026, calculé ---
+[[dossier]]
+code = "delta"
+raison_sociale = "Delta Studio SAS"
+siren = "999999949"
+adresse = ["1 rue de l’Exemple", "75008 Paris"]
+convention = "Bureaux d'études techniques (Syntec)"
+periode = "2026-09"
+calcul_lance = true
+
+[[dossier.etablissement]]
+code = "siege"
+nom = "Siège"
+siret = "99999994900012"
+naf = "6201Z"
+commune = "Paris 8e (75108)"
+at_mp = "0.009"
+at_mp_source = "Notification fictive du taux AT/MP (établissement de démonstration)"
+
+[[dossier.salarie]]
+code = "d-0004"
+nom = "HEURES Karim"
+matricule = "D-0004"
+emploi = "Intégrateur"
+classification = "Position 1.2, coefficient 240"
+etablissement = "siege"
+cas = "06-heures-supplementaires"
+
+# --- Epsilon Études : juillet 2026, calculé ---
+[[dossier]]
+code = "epsilon"
+raison_sociale = "Epsilon Études SARL"
+siren = "999999931"
+adresse = ["1 rue de l’Exemple", "75008 Paris"]
+convention = "Bureaux d'études techniques (Syntec)"
+periode = "2026-07"
+calcul_lance = true
+
+[[dossier.etablissement]]
+code = "siege"
+nom = "Siège"
+siret = "99999993100010"
+naf = "7112B"
+commune = "Paris 8e (75108)"
+at_mp = "0.009"
+at_mp_source = "Notification fictive du taux AT/MP (établissement de démonstration)"
+
+[[dossier.salarie]]
+code = "e-0001"
+nom = "CONGÉ Léa"
+matricule = "E-0001"
+emploi = "Cheffe de projet"
+classification = "Position 2.3, coefficient 355"
+etablissement = "siege"
+cas = "08-conges-maintien"
+conge = ["2026-07-13", "2026-07-24"]
+
+[[dossier.salarie]]
+code = "e-0002"
+nom = "PLAFOND Marc"
+matricule = "E-0002"
+emploi = "Directeur technique"
+classification = "Position 3.3, coefficient 270"
+etablissement = "siege"
+cas = "10-cadre-au-dessus-de-4-plafonds"
+
+# --- Zêta Logiciels : janvier 2027, paramètre 2027 absent du référentiel (échec fermé) ---
+[[dossier]]
+code = "zeta"
+raison_sociale = "Zêta Logiciels SAS"
+siren = "999999923"
+adresse = ["1 rue de l’Exemple", "75008 Paris"]
+convention = "Bureaux d'études techniques (Syntec)"
+periode = "2027-01"
+calcul_lance = true
+
+[[dossier.etablissement]]
+code = "siege"
+nom = "Siège"
+siret = "99999992300017"
+naf = "5829C"
+commune = "Paris 8e (75108)"
+at_mp = "0.009"
+at_mp_source = "Notification fictive du taux AT/MP (établissement de démonstration)"
+
+[[dossier.salarie]]
+code = "z-0001"
+nom = "JANVIER Noé"
+matricule = "Z-0001"
+emploi = "Développeur"
+classification = "Position 1.2, coefficient 240"
+etablissement = "siege"
+cas = "11-janvier-2027-echec-ferme"

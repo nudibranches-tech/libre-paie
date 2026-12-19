@@ -1,0 +1,20 @@
+identifiant = "prime-vacances-taux-minimum"
+libelle = "Syntec : prime de vacances, montant global au moins égal à ce taux de la masse des indemnités de congés payés de l'ensemble des salariés, versée au moins en partie entre le 1er mai et le 31 octobre"
+type = "decimal"
+unite = "taux"
+portee = "conventionnel"
+surchargeable_par = ["tenant"]
+dimensions = ["idcc"]
+
+[[valeur]]
+id = "prime-vacances-taux-minimum-0001"
+cle = { idcc = "1486" }
+effet_debut = 2026-01-01
+publie_le = 2026-10-20
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.1"
+[valeur.source]
+reference = "travail-industrie.com, Syntec : prime de vacances ≥ 10 % de la masse des congés payés, source secondaire (texte de la CCN non lu)"
+url = "https://travail-industrie.com/outils/conventions-collectives/syntec-salaires-primes-decryptage-idcc-1486"
+consulte_le = 2026-12-18

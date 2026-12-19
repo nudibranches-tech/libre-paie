@@ -1,0 +1,248 @@
+//! Vues Maud des écrans 01 à 06. Une vue ne fait qu'afficher : les montants viennent de
+//! `paie-moteur` et de `paie-bulletin`, jamais d'un calcul de l'interface.
+//!
+//! Accessibilité (RGAA) : `lang="fr"`, lien d'évitement, un seul `h1`, repères `header`, `nav`,
+//! `main`, `footer`, tableaux avec légende et `scope`, champs étiquetés, état jamais porté par la
+//! seule couleur (pictogramme et texte), focus visible, `prefers-reduced-motion` respecté.
+
+pub(crate) mod bulletin;
+pub(crate) mod cabinet;
+pub(crate) mod controle;
+pub(crate) mod dossier;
+pub(crate) mod salarie;
+pub(crate) mod variables;
+
+use maud::{DOCTYPE, Html as Markup, html};
+
+use super::calcul::{Bilan, EtatPaie, Issue};
+use super::depot::{Cabinet, Cycle, Dossier};
+use super::format;
+use super::statique::{CSS, HTMX};
+
+/// Ce que toute page affiche dans son en-tête.
+#[derive(Debug, Clone)]
+pub(crate) struct Contexte {
+    /// Cabinet de la session.
+    pub(crate) cabinet: Cabinet,
+    /// Utilisateur connecté.
+    pub(crate) utilisateur: String,
+    /// Rôle affiché.
+    pub(crate) role: &'static str,
+    /// Exposé hors boucle locale sans authentification (mode démonstration explicite).
+    pub(crate) exposee_sans_authentification: bool,
+}
+
+/// Élément du fil d'Ariane : libellé et lien (le dernier n'a pas de lien).
+pub(crate) type Miette = (String, Option<String>);
+
+/// Bandeau sous l'en-tête : fil d'Ariane, titre (`h1`), sous-titre, actions, cycle du mois.
+#[derive(Debug, Default)]
+pub(crate) struct Bandeau {
+    /// Fil d'Ariane.
+    pub(crate) fil: Vec<Miette>,
+    /// Titre de la page (seul `h1`).
+    pub(crate) titre: String,
+    /// Sous-titre (dossier, période).
+    pub(crate) sous_titre: Option<String>,
+    /// Actions principales.
+    pub(crate) actions: Option<Markup>,
+    /// Cycle du mois du dossier.
+    pub(crate) cycle: Option<Markup>,
+}
+
+/// Page complète.
+pub(crate) fn page(titre: &str, ctx: &Contexte, bandeau: &Bandeau, contenu: &Markup) -> Markup {
+    html! {
+        (DOCTYPE)
+        html lang="fr" {
+            head {
+                meta charset="utf-8";
+                meta name="viewport" content="width=device-width, initial-scale=1";
+                meta name="htmx-config" content=r#"{"includeIndicatorStyles":false,"allowEval":false,"selfRequestsOnly":true}"#;
+                title { (titre) " — libre-paie" }
+                link rel="stylesheet" href=(CSS);
+                script src=(HTMX) defer {}
+            }
+            body hx-boost="true" {
+                a class="evitement" href="#contenu" { "Aller au contenu" }
+                header class="entete" {
+                    div class="entete__ligne" {
+                        a class="marque" href="/" aria-label="libre-paie, accueil du cabinet" {
+                            span class="marque__para" aria-hidden="true" { "§" } "libre-paie"
+                        }
+                        p class="entete__cabinet" { "Cabinet " strong { (ctx.cabinet.nom) } }
+                        nav class="entete__nav" aria-label="Navigation principale" {
+                            a href="/" { "Dossiers" }
+                        }
+                        p class="entete__session" { (ctx.role) " : " (ctx.utilisateur) }
+                    }
+                }
+                @if ctx.exposee_sans_authentification {
+                    div class="exposition" role="alert" {
+                        p { "Serveur exposé sans authentification (mode démonstration explicite) : n'y saisissez aucune donnée réelle." }
+                    }
+                }
+                div class="demonstration" role="note" {
+                    p { "Démonstration : données fictives, aucun bulletin n'est émissible. Authentification pas encore en place (OIDC à venir)." }
+                }
+                div class="bandeau" {
+                    div class="bandeau__ligne" {
+                        @if !bandeau.fil.is_empty() {
+                            nav class="fil" aria-label="Fil d'Ariane" {
+                                ol {
+                                    @for (libelle, lien) in &bandeau.fil {
+                                        li {
+                                            @if let Some(l) = lien { a href=(l) { (libelle) } }
+                                            @else { span aria-current="page" { (libelle) } }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        div class="titre" {
+                            h1 { (bandeau.titre) }
+                            @if let Some(s) = &bandeau.sous_titre { span class="titre__periode" { (s) } }
+                            @if let Some(a) = &bandeau.actions { div class="titre__actions" { (a) } }
+                        }
+                        @if let Some(c) = &bandeau.cycle { (c) }
+                        @else { div class="espace-bas" {} }
+                    }
+                }
+                main id="contenu" tabindex="-1" { (contenu) }
+                footer class="pied" {
+                    p { "libre-paie, logiciel à source disponible, licence BUSL. Les montants viennent du moteur de calcul ; chacun se justifie jusqu'au texte applicable." }
+                    p { "Polices Source Sans 3 et Spectral (SIL Open Font License), htmx (0BSD), servies par ce serveur." }
+                }
+            }
+        }
+    }
+}
+
+/// Pastille d'état de la paie (pictogramme + texte).
+pub(crate) fn pastille_etat(e: EtatPaie) -> Markup {
+    html! {
+        span class={ "pastille " (e.classe()) } {
+            span class="pastille__picto" aria-hidden="true" { (e.picto()) } (e.libelle())
+        }
+    }
+}
+
+/// Pastille « non émissible » (hachurée, comme le filigrane du bulletin).
+pub(crate) fn pastille_non_emissible() -> Markup {
+    html! {
+        span class="pastille non-emissible" {
+            span class="pastille__picto" aria-hidden="true" { "⚠" } "Non émissible"
+        }
+    }
+}
+
+/// Pastille du statut d'une valeur du référentiel.
+pub(crate) fn pastille_statut_valeur(statut: &str) -> Markup {
+    let (classe, texte) = if statut == "validee" {
+        ("statut-validee", "validée")
+    } else {
+        ("statut-non-validee", "non validée")
+    };
+    html! { span class={ "pastille " (classe) } { (texte) } }
+}
+
+/// Liens des écrans d'un dossier.
+pub(crate) fn url_dossier(d: &Dossier) -> String {
+    format!("/dossiers/{}", d.code)
+}
+
+/// Lien de l'écran des variables.
+pub(crate) fn url_variables(d: &Dossier) -> String {
+    format!("/dossiers/{}/variables", d.code)
+}
+
+/// Lien de l'écran de contrôle.
+pub(crate) fn url_controle(d: &Dossier) -> String {
+    format!("/dossiers/{}/controle", d.code)
+}
+
+/// Lien de la fiche d'un salarié.
+pub(crate) fn url_salarie(d: &Dossier, s: &str) -> String {
+    format!("/dossiers/{}/salaries/{s}", d.code)
+}
+
+/// Lien du bulletin d'un salarié.
+pub(crate) fn url_bulletin(d: &Dossier, s: &str) -> String {
+    format!("/dossiers/{}/salaries/{s}/bulletin", d.code)
+}
+
+/// Fil d'Ariane d'un écran de dossier.
+pub(crate) fn fil_dossier(d: &Dossier, ici: &str) -> Vec<Miette> {
+    vec![
+        ("Dossiers".to_owned(), Some("/".to_owned())),
+        (d.raison_sociale.clone(), Some(url_dossier(d))),
+        (ici.to_owned(), None),
+    ]
+}
+
+/// Sous-titre d'un écran de dossier.
+pub(crate) fn sous_titre_dossier(d: &Dossier) -> String {
+    format!(
+        "{}, paie de {}",
+        d.raison_sociale,
+        format::periode(d.periode)
+    )
+}
+
+/// Le cycle du mois : variables → calcul → contrôle → validation → DSN. Une vraie séquence.
+pub(crate) fn cycle(d: &Dossier, bilan: &Bilan, ecran: &str) -> Markup {
+    let refuses = bilan
+        .issues
+        .iter()
+        .filter(|(_, i)| matches!(**i, Issue::Refuse { .. }))
+        .count();
+    let calcule = d.cycle == Cycle::Calcule;
+    let courant = |nom: &str| if ecran == nom { Some("page") } else { None };
+    html! {
+        nav aria-label="Étapes de la paie du mois" {
+            ol class="cycle" {
+                li class=(if calcule { "fait" } else { "courant" }) {
+                    a href=(url_variables(d)) aria-current=[courant("variables")] { "Variables du mois" }
+                    span class="etat-etape" { (if calcule { "saisie close" } else { "saisie en cours" }) }
+                }
+                @if !calcule {
+                    li { "Calcul" span class="etat-etape" { "à lancer" } }
+                } @else if refuses > 0 {
+                    li class="bloque" { "Calcul" span class="etat-etape" { "refusé pour " (refuses) " salarié" (if refuses > 1 { "s" } else { "" }) } }
+                } @else {
+                    li class="fait" { "Calcul" span class="etat-etape" { "fait" } }
+                }
+                li class=(if calcule { "courant" } else { "" }) {
+                    a href=(url_controle(d)) aria-current=[courant("controle")] { "Contrôle" }
+                    span class="etat-etape" { (if calcule { "à faire" } else { "après le calcul" }) }
+                }
+                li class=(if calcule { "ferme" } else { "" }) {
+                    "Validation"
+                    span class="etat-etape" { (if calcule { "fermée : bulletins non émissibles" } else { "après le contrôle" }) }
+                }
+                li { "DSN" span class="etat-etape" { "écran 07, pas encore" } }
+            }
+        }
+    }
+}
+
+/// Page d'erreur (introuvable, conflit, indisponible).
+pub(crate) fn erreur(ctx: &Contexte, titre: &str, message: &str) -> Markup {
+    let bandeau = Bandeau {
+        fil: vec![("Dossiers".to_owned(), Some("/".to_owned()))],
+        titre: titre.to_owned(),
+        ..Bandeau::default()
+    };
+    page(
+        titre,
+        ctx,
+        &bandeau,
+        &html! {
+            div class="alerte alerte--bloquante" role="alert" {
+                p class="alerte__titre" { (titre) }
+                p { (message) }
+                p { a href="/" { "Revenir à la liste des dossiers" } }
+            }
+        },
+    )
+}

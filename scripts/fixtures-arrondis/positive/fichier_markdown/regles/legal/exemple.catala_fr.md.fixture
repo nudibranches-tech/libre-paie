@@ -1,0 +1,16 @@
+> Module Exemple
+
+Fixture : fichier .catala_fr.md compilé par clerk.
+
+```catala-metadata
+déclaration champ d'application Calcul:
+  entrée assiette contenu argent
+  entrée taux contenu décimal
+  résultat montant contenu argent
+```
+
+```catala
+champ d'application Calcul:
+  définition montant égal à
+    assiette * taux
+```

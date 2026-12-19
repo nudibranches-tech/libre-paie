@@ -1,0 +1,108 @@
+> Module Paie
+
+# Mini-paie de démonstration du backend Catala → Rust
+
+Ce module sert à éprouver le backend : ce n'est pas une règle de paie de
+libre-paie. Les montants et taux y sont écrits en dur, ce que les règles du
+répertoire `regles/` n'ont pas le droit de faire : elles reçoivent leurs
+paramètres du référentiel daté.
+
+## Déclarations
+
+```catala-metadata
+déclaration champ d'application CotisationVieillesse:
+  entrée date_paie contenu date
+  entrée brut contenu argent
+  entrée apprenti contenu booléen
+  interne pss_mensuel contenu argent
+  interne taux_plafonné contenu décimal
+  interne taux_déplafonné contenu décimal
+  résultat assiette_plafonnée contenu argent
+  résultat part_salariale contenu argent
+```
+
+## Arrêté fixant le plafond de la sécurité sociale
+
+Le plafond mensuel est fixé à 3 925 € pour 2025 et 4 005 € pour 2026.
+
+```catala
+champ d'application CotisationVieillesse:
+  définition pss_mensuel
+  sous condition date_paie >= |2025-01-01| et date_paie <= |2025-12-31|
+  conséquence égal à 3 925 €
+
+  définition pss_mensuel
+  sous condition date_paie >= |2026-01-01| et date_paie <= |2026-12-31|
+  conséquence égal à 4 005 €
+```
+
+## Article D242-4 du code de la sécurité sociale
+
+Taux salarial : 6,90 % sous plafond, 0,40 % sur la totalité.
+
+```catala
+champ d'application CotisationVieillesse:
+  définition taux_plafonné égal à 6,90 %
+  définition taux_déplafonné égal à 0,40 %
+  définition assiette_plafonnée égal à
+    si brut > pss_mensuel alors pss_mensuel sinon brut
+
+  étiquette droit_commun
+  définition part_salariale égal à
+    assiette_plafonnée * taux_plafonné + brut * taux_déplafonné
+```
+
+## Article L6243-2 du code du travail (exception apprentis, simplifiée)
+
+```catala
+champ d'application CotisationVieillesse:
+  exception droit_commun
+  définition part_salariale
+  sous condition apprenti et brut <= 1 500 €
+  conséquence égal à 0 €
+```
+
+## Tests
+
+```catala
+#[test]
+déclaration champ d'application Test2026:
+  résultat r contenu CotisationVieillesse
+
+champ d'application Test2026:
+  définition r égal à
+    résultat de CotisationVieillesse avec {
+      -- date_paie: |2026-11-30|
+      -- brut: 5 000 €
+      -- apprenti: faux
+    }
+  assertion r.assiette_plafonnée = 4 005 €
+  assertion r.part_salariale = 296,35 €
+```
+
+```catala
+#[test]
+déclaration champ d'application TestApprenti:
+  résultat r contenu CotisationVieillesse
+
+champ d'application TestApprenti:
+  définition r égal à
+    résultat de CotisationVieillesse avec {
+      -- date_paie: |2025-03-31|
+      -- brut: 1 200 €
+      -- apprenti: vrai
+    }
+  assertion r.part_salariale = 0 €
+
+#[test]
+déclaration champ d'application Test2027:
+  résultat r contenu CotisationVieillesse
+
+champ d'application Test2027:
+  définition r égal à
+    résultat de CotisationVieillesse avec {
+      -- date_paie: |2027-01-31|
+      -- brut: 3 000 €
+      -- apprenti: faux
+    }
+```

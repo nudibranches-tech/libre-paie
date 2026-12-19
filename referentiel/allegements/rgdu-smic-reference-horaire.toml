@@ -1,0 +1,30 @@
+# 2027 : valeur inconnue au 18/12/2026 (gel prolongé ou non, minimum de branche selon le décret n° 2026-1037). Aucune valeur n'est saisie : échec fermé.
+identifiant = "rgdu-smic-reference-horaire"
+libelle = "RGDU, SMIC horaire de référence de la formule pour 2026 : valeur du SMIC au 1er janvier 2026, gelée toute l'année malgré les revalorisations des 01/06 et 01/12/2026 (décret n° 2026-509 du 12/06/2026). Formule RGDU (art. D. 241-7 CSS, BOSS) : C = Tmin + Tdelta × [ ½ × ( 3 × SMIC_annuel / RAB − 1 ) ]^P, arrondi à 4 décimales, plafonné à Tmin + Tdelta ; C = 0 si RAB ≥ 3 × SMIC_annuel ; réduction = RAB × C ; SMIC_annuel = SMIC horaire de référence × 1820 h (+ SMIC horaire × heures supplémentaires et complémentaires, hors majoration) ; RAB = rémunération annuelle brute."
+type = "decimal"
+unite = "euro_par_heure"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "rgdu-smic-reference-horaire-0001"
+cle = {}
+effet_debut = 2026-01-01
+effet_fin = 2026-12-31
+publie_le = 2026-06-14
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "12.02"
+[valeur.source]
+reference = "BOSS, Allègements généraux : « SMIC en vigueur au 1er janvier 2026 » (exemple BOSS : SMIC mensuel 1 823,03 €) ; décret n° 2026-509 du 12/06/2026 (BOSS, actualités réglementaires)"
+url = "https://www.boss.gouv.fr/portail/accueil/exonerations/allegements-generaux.html"
+consulte_le = 2026-12-18
+
+# Source : https://www.boss.gouv.fr/portail/accueil/exonerations/allegements-generaux.html — valeurs 2026
+[[validation]]
+valeur_id = "rgdu-smic-reference-horaire-0001"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"

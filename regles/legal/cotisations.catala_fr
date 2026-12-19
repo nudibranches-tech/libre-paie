@@ -1,0 +1,751 @@
+> Module Cotisations
+
+> Usage de Assiettes
+
+> Usage de Arrondis
+
+# Cotisations et contributions légales du mois
+
+Ce module calcule, ligne par ligne, les cotisations et contributions
+salariales et patronales d'un salarié du régime général, hors Alsace-Moselle,
+pour un mois de paie. Il ne contient aucun taux : tous les taux et toutes les
+limites sont fournis par le référentiel (ADR-0009), et le moteur les résout à
+la date de la période d'emploi.
+
+Chaque montant est le produit d'une assiette en euros par un taux décimal,
+calculé en décimal exact puis arrondi au centime le plus proche par la
+fonction nommée `Arrondis.montant_au_taux` (ADR-0008). L'arrondi est fait
+**ligne par ligne**, sur la part salariale et sur la part patronale
+séparément.
+
+Les champs de `TauxCotisations` portent le nom de l'identifiant du référentiel
+(`referentiel/<domaine>/<identifiant>.toml`, tirets remplacés par des soulignés).
+Seule exception : `apec_limite_plafonds`, absent du référentiel.
+
+Hors champ de ce module (à traiter ailleurs ou signalé comme écart) :
+Alsace-Moselle, forfait social, taxe d'apprentissage et formation
+professionnelle, prévoyance et santé (contrat de l'entreprise), apprentis dont
+le contrat a été conclu avant le 1er mars 2025, réduction du plafond pour
+absence non rémunérée.
+
+Source des textes : base LEGI de la DILA (données ouvertes, Licence Ouverte 2.0 ; voir
+`fixtures/sources/regles/`), à jour au 18/12/2026, non relue sur Légifrance. Les règles de la retraite
+complémentaire (ANI du 17/11/2017 Agirc-Arrco) n'ont **pas** été lues : les
+lignes correspondantes sont **non validées**.
+
+## Déclarations
+
+```catala-metadata
+déclaration énumération CategorieEffectif:
+  -- MoinsDe50
+  -- CinquanteEtPlus
+
+déclaration structure TauxCotisations:
+  # securite-sociale/maladie-employeur
+  donnée maladie_employeur contenu décimal
+  # securite-sociale/vieillesse-plafonnee-salarie
+  donnée vieillesse_plafonnee_salarie contenu décimal
+  # securite-sociale/vieillesse-plafonnee-employeur
+  donnée vieillesse_plafonnee_employeur contenu décimal
+  # securite-sociale/vieillesse-deplafonnee-salarie
+  donnée vieillesse_deplafonnee_salarie contenu décimal
+  # securite-sociale/vieillesse-deplafonnee-employeur
+  donnée vieillesse_deplafonnee_employeur contenu décimal
+  # securite-sociale/allocations-familiales-employeur
+  donnée allocations_familiales_employeur contenu décimal
+  # securite-sociale/at-mp-taux
+  donnée at_mp_taux contenu décimal
+  # securite-sociale/csa-employeur
+  donnée csa_employeur contenu décimal
+  # securite-sociale/fnal-employeur
+  donnée fnal_employeur contenu décimal
+  # chomage/chomage-employeur
+  donnée chomage_employeur contenu décimal
+  # chomage/ags-employeur
+  donnée ags_employeur contenu décimal
+  # securite-sociale/contribution-dialogue-social
+  donnée contribution_dialogue_social contenu décimal
+  # securite-sociale/versement-mobilite
+  donnée versement_mobilite_taux contenu décimal
+  # retraite/aa-t1-salarie
+  donnée aa_t1_salarie contenu décimal
+  # retraite/aa-t1-employeur
+  donnée aa_t1_employeur contenu décimal
+  # retraite/aa-t2-salarie
+  donnée aa_t2_salarie contenu décimal
+  # retraite/aa-t2-employeur
+  donnée aa_t2_employeur contenu décimal
+  # retraite/aa-ceg-t1-salarie
+  donnée aa_ceg_t1_salarie contenu décimal
+  # retraite/aa-ceg-t1-employeur
+  donnée aa_ceg_t1_employeur contenu décimal
+  # retraite/aa-ceg-t2-salarie
+  donnée aa_ceg_t2_salarie contenu décimal
+  # retraite/aa-ceg-t2-employeur
+  donnée aa_ceg_t2_employeur contenu décimal
+  # retraite/aa-cet-salarie
+  donnée aa_cet_salarie contenu décimal
+  # retraite/aa-cet-employeur
+  donnée aa_cet_employeur contenu décimal
+  # retraite/apec-salarie
+  donnée apec_salarie contenu décimal
+  # retraite/apec-employeur
+  donnée apec_employeur contenu décimal
+  # csg-crds/csg-deductible
+  donnée csg_deductible contenu décimal
+  # csg-crds/csg-non-deductible
+  donnée csg_non_deductible contenu décimal
+  # csg-crds/crds
+  donnée crds contenu décimal
+  # csg-crds/csg-abattement
+  donnée csg_abattement contenu décimal
+  # csg-crds/csg-abattement-limite-pass
+  donnée csg_abattement_limite_pass contenu décimal
+  # chomage/plafond-chomage-ags-multiple-pass
+  donnée plafond_chomage_ags_multiple_pass contenu décimal
+  # retraite/apec-limite-pass
+  donnée apec_limite_plafonds contenu décimal
+  # retraite/aa-t1-limite-pass
+  donnée aa_t1_limite_pass contenu décimal
+  # retraite/aa-t2-limite-pass
+  donnée aa_t2_limite_pass contenu décimal
+
+## Cumuls de l'année civile, arrêtés à la fin du mois précédent (ou à zéro
+## au premier mois d'emploi de l'année).
+déclaration structure CumulsAnnuels:
+  donnée remuneration contenu argent
+  donnée plafond contenu argent
+  donnée tranche_1 contenu argent
+  donnée tranche_2 contenu argent
+  donnée chomage contenu argent
+  donnée apec contenu argent
+  # Assiette de la CET (tranches 1 et 2 retenues quand la rémunération cumulée
+  # dépasse le plafond cumulé)
+  donnée cet contenu argent
+  # Revenus d'activité soumis à la CSG, et leur part dans la limite de quatre
+  # plafonds (abattement pour frais professionnels)
+  donnée revenus_csg contenu argent
+  donnée csg_dans_la_limite contenu argent
+
+déclaration structure LigneCotisation:
+  donnée assiette_salariale contenu argent
+  donnée taux_salarial contenu décimal
+  donnée montant_salarial contenu argent
+  donnée assiette_patronale contenu argent
+  donnée taux_patronal contenu décimal
+  donnée montant_patronal contenu argent
+
+## Ligne sans cotisation (salarié non assujetti).
+déclaration ligne_nulle contenu LigneCotisation
+  égal à
+    LigneCotisation {
+      -- assiette_salariale: Arrondis.zero_euro
+      -- taux_salarial: décimal de 0
+      -- montant_salarial: Arrondis.zero_euro
+      -- assiette_patronale: Arrondis.zero_euro
+      -- taux_patronal: décimal de 0
+      -- montant_patronal: Arrondis.zero_euro
+    }
+
+## Ligne à la seule charge de l'employeur.
+déclaration ligne_patronale contenu LigneCotisation
+  dépend de
+    assiette contenu argent,
+    taux contenu décimal
+  égal à
+    LigneCotisation {
+      -- assiette_salariale: Arrondis.zero_euro
+      -- taux_salarial: décimal de 0
+      -- montant_salarial: Arrondis.zero_euro
+      -- assiette_patronale: assiette
+      -- taux_patronal: taux
+      -- montant_patronal: Arrondis.montant_au_taux de assiette, taux
+    }
+
+déclaration ligne contenu LigneCotisation
+  dépend de
+    assiette_salariale contenu argent,
+    taux_salarial contenu décimal,
+    assiette_patronale contenu argent,
+    taux_patronal contenu décimal
+  égal à
+    LigneCotisation {
+      -- assiette_salariale: assiette_salariale
+      -- taux_salarial: taux_salarial
+      -- montant_salarial: Arrondis.montant_au_taux de assiette_salariale, taux_salarial
+      -- assiette_patronale: assiette_patronale
+      -- taux_patronal: taux_patronal
+      -- montant_patronal: Arrondis.montant_au_taux de assiette_patronale, taux_patronal
+    }
+
+déclaration champ d'application CotisationsLegales:
+  entrée remuneration_brute contenu argent
+  entrée plafond_periode contenu argent
+  entrée cumuls_anterieurs contenu CumulsAnnuels
+  entrée taux contenu TauxCotisations
+  entrée categorie_effectif contenu CategorieEffectif
+  entrée cadre contenu booléen
+  entrée assujetti_assurance_chomage contenu booléen
+  entrée assujetti_versement_mobilite contenu booléen
+  entrée apprenti contenu booléen
+  # Résultat du champ d'application PlafondExonerationApprenti
+  entrée plafond_exoneration_apprenti contenu argent
+  entrée elements_csg_sans_reduction contenu argent
+
+  interne tranche_1 contenu Assiettes.AssietteCumulee
+  interne tranche_2 contenu Assiettes.AssietteCumulee
+  interne assiette_chomage contenu Assiettes.AssietteCumulee
+  interne assiette_apec contenu Assiettes.AssietteCumulee
+  interne assiette_cet_cumulee contenu argent
+  interne csg_dans_la_limite contenu Assiettes.AssietteCumulee
+  interne exoneration_salariale_apprenti contenu argent
+  interne assiette_salariale_totalite contenu argent
+  interne assiette_salariale_tranche_1 contenu argent
+  interne assiette_csg contenu Assiettes.AssietteCsgCrds
+  interne revenus_activite_csg contenu argent
+
+  résultat maladie contenu LigneCotisation
+  résultat vieillesse_plafonnee contenu LigneCotisation
+  résultat vieillesse_deplafonnee contenu LigneCotisation
+  résultat allocations_familiales contenu LigneCotisation
+  résultat accidents_du_travail contenu LigneCotisation
+  résultat csa contenu LigneCotisation
+  résultat fnal contenu LigneCotisation
+  résultat chomage contenu LigneCotisation
+  résultat ags contenu LigneCotisation
+  résultat dialogue_social contenu LigneCotisation
+  résultat versement_mobilite contenu LigneCotisation
+  résultat retraite_t1 contenu LigneCotisation
+  résultat retraite_t2 contenu LigneCotisation
+  résultat ceg_t1 contenu LigneCotisation
+  résultat ceg_t2 contenu LigneCotisation
+  résultat cet contenu LigneCotisation
+  résultat apec contenu LigneCotisation
+
+  résultat assiette_csg_crds contenu argent
+  résultat csg_deductible contenu argent
+  résultat csg_non_deductible contenu argent
+  résultat crds contenu argent
+
+  résultat total_cotisations_salariales contenu argent
+  résultat total_cotisations_patronales contenu argent
+  résultat total_retenues_salariales contenu argent
+  résultat cumuls_posterieurs contenu CumulsAnnuels
+
+déclaration champ d'application PlafondExonerationApprenti:
+  # smic/smic-horaire
+  entrée smic_horaire contenu argent
+  # smic/duree-legale-mensuelle (151,67 h)
+  entrée duree_legale_mensuelle contenu décimal
+  # Fraction du SMIC (50 %, D. 6243-5) : absent du référentiel
+  # divers/apprenti-exoneration-salariale-fraction-smic
+  entrée fraction_du_smic contenu décimal
+  # Jours de la période d'emploi rapportés aux jours calendaires du mois
+  # (résultat rapport_presence du champ d'application PlafondPeriode)
+  entrée rapport_presence contenu décimal
+  résultat plafond contenu argent
+```
+
+## Assiettes plafonnées du mois
+
+Les tranches sont calculées sur les cumuls de l'année (méthode de masse de
+l'article R. 242-2 II, voir le module `Assiettes`).
+
+```catala
+champ d'application CotisationsLegales:
+  définition tranche_1 égal à
+    résultat de Assiettes.AssietteCumulee avec {
+      -- cumul_remuneration_anterieure: cumuls_anterieurs.remuneration
+      -- remuneration_periode: remuneration_brute
+      -- cumul_plafond_anterieur: cumuls_anterieurs.plafond
+      -- plafond_periode: plafond_periode
+      -- borne_basse_en_plafonds: décimal de 0
+      -- borne_haute_en_plafonds: décimal de 1
+      -- cumul_assiette_anterieure: cumuls_anterieurs.tranche_1
+    }
+
+  définition tranche_2 égal à
+    résultat de Assiettes.AssietteCumulee avec {
+      -- cumul_remuneration_anterieure: cumuls_anterieurs.remuneration
+      -- remuneration_periode: remuneration_brute
+      -- cumul_plafond_anterieur: cumuls_anterieurs.plafond
+      -- plafond_periode: plafond_periode
+      -- borne_basse_en_plafonds: taux.aa_t1_limite_pass
+      -- borne_haute_en_plafonds: taux.aa_t2_limite_pass
+      -- cumul_assiette_anterieure: cumuls_anterieurs.tranche_2
+    }
+
+  définition assiette_chomage égal à
+    résultat de Assiettes.AssietteCumulee avec {
+      -- cumul_remuneration_anterieure: cumuls_anterieurs.remuneration
+      -- remuneration_periode: remuneration_brute
+      -- cumul_plafond_anterieur: cumuls_anterieurs.plafond
+      -- plafond_periode: plafond_periode
+      -- borne_basse_en_plafonds: décimal de 0
+      -- borne_haute_en_plafonds: taux.plafond_chomage_ags_multiple_pass
+      -- cumul_assiette_anterieure: cumuls_anterieurs.chomage
+    }
+
+  définition assiette_apec égal à
+    résultat de Assiettes.AssietteCumulee avec {
+      -- cumul_remuneration_anterieure: cumuls_anterieurs.remuneration
+      -- remuneration_periode: remuneration_brute
+      -- cumul_plafond_anterieur: cumuls_anterieurs.plafond
+      -- plafond_periode: plafond_periode
+      -- borne_basse_en_plafonds: décimal de 0
+      -- borne_haute_en_plafonds: taux.apec_limite_plafonds
+      -- cumul_assiette_anterieure: cumuls_anterieurs.apec
+    }
+
+  définition cumuls_posterieurs égal à
+    CumulsAnnuels {
+      -- remuneration: cumuls_anterieurs.remuneration + remuneration_brute
+      -- plafond: cumuls_anterieurs.plafond + plafond_periode
+      -- tranche_1: tranche_1.assiette_cumulee
+      -- tranche_2: tranche_2.assiette_cumulee
+      -- chomage: assiette_chomage.assiette_cumulee
+      -- apec: assiette_apec.assiette_cumulee
+      -- cet: assiette_cet_cumulee
+      -- revenus_csg: cumuls_anterieurs.revenus_csg + revenus_activite_csg
+      -- csg_dans_la_limite: csg_dans_la_limite.assiette_cumulee
+    }
+```
+
+## Apprentis
+
+### Code du travail, article L6243-2 | LEGIARTI000051284811
+
+L'apprenti est exonéré de la totalité des cotisations salariales d'origine
+légale et conventionnelle pour la part de sa rémunération inférieure ou égale à
+un plafond fixé par décret. Ce plafond ne peut excéder 50 % du salaire minimum
+de croissance.
+
+### Code du travail, article D6243-5 | LEGIARTI000051400212
+
+Le plafond mentionné à l'article L. 6243-2 est égal à 50 % du salaire minimum
+de croissance en vigueur au titre du mois considéré.
+
+Le « salaire minimum de croissance en vigueur au titre du mois » est lu comme
+le SMIC horaire multiplié par la durée légale mensuelle (base mensuelle à
+confirmer : question ouverte). Le BOSS (« Exonération contrat d'apprentissage »,
+chapitre 3, § 120, cité par la revue juridique des règles, non lu ici)
+proratise ce plafond à l'entrée et à la sortie en cours de mois : SMIC
+mensuel × 50 % × jours de la période d'emploi / jours calendaires du mois,
+sans réduction pour temps partiel ou absence. Le rapport de présence est
+celui du plafond de la sécurité sociale (`PlafondPeriode.rapport_presence`).
+Un seul arrondi, au centime le plus proche.
+
+```catala
+champ d'application PlafondExonerationApprenti:
+  définition plafond égal à
+    Arrondis.arrondi_centime_plus_proche de
+      ((décimal de smic_horaire) * duree_legale_mensuelle * fraction_du_smic
+        * rapport_presence)
+```
+
+L'exonération porte sur « la part de la rémunération inférieure ou égale au
+plafond ». Elle s'impute donc sur les assiettes qui commencent à zéro : la
+totalité de la rémunération et la tranche 1 (l'APEC, limitée à quatre
+plafonds, n'est pas exonérée, voir plus bas). La tranche 2, qui commence au
+plafond de la sécurité sociale, n'est pas touchée. Le plafond d'exonération est comparé à la rémunération **du mois**,
+sans masse annuelle.
+
+```catala
+champ d'application CotisationsLegales:
+  étiquette exoneration_droit_commun
+  définition exoneration_salariale_apprenti égal à Arrondis.zero_euro
+
+  exception exoneration_droit_commun
+  définition exoneration_salariale_apprenti
+  sous condition apprenti
+  conséquence égal à plafond_exoneration_apprenti
+
+  définition assiette_salariale_totalite égal à
+    Argent.max de Arrondis.zero_euro, (remuneration_brute - exoneration_salariale_apprenti)
+  définition assiette_salariale_tranche_1 égal à
+    Argent.max de Arrondis.zero_euro, (tranche_1.assiette_periode - exoneration_salariale_apprenti)
+```
+
+## Sécurité sociale : maladie, vieillesse, famille, accidents du travail
+
+### Code de la sécurité sociale, article D242-3 | LEGIARTI000036679615
+
+Le taux de la cotisation des assurances sociales affectée aux risques
+maladie, maternité, invalidité et décès est fixé à 13 % à la charge de
+l'employeur, sur la totalité des rémunérations ou gains de l'intéressé.
+
+```catala
+champ d'application CotisationsLegales:
+  définition maladie égal à
+    ligne_patronale de remuneration_brute, taux.maladie_employeur
+```
+
+### Code de la sécurité sociale, article L241-3 | LEGIARTI000051289018
+
+La couverture des charges de l'assurance vieillesse et de l'assurance veuvage
+est [...] assurée [...] par des cotisations assises sur les revenus d'activité
+tels qu'ils sont pris en compte pour la détermination de l'assiette des
+cotisations définie à l'article L. 242-1 perçus par les travailleurs salariés
+ou assimilés, dans la limite d'un plafond fixé annuellement et revalorisé en
+fonction de l'évolution générale des salaires dans des conditions prévues par
+décret. Le montant du plafond, qui ne peut être inférieur à celui de l'année
+précédente, est arrêté par le ministre chargé de la sécurité sociale.
+
+Ces cotisations dont le taux est fixé par décret, sont pour partie à la charge
+de l'employeur et pour partie à la charge du salarié.
+
+La couverture des charges de l'assurance vieillesse et de l'assurance veuvage
+est également assurée par des cotisations à la charge des employeurs et des
+salariés et assises sur la totalité des revenus d'activité tels qu'ils sont
+pris en compte pour la détermination de l'assiette des cotisations définie à
+l'article L. 242-1 perçus par les travailleurs salariés ou assimilés. Le taux
+de ces cotisations est fixé par décret.
+
+Les taux sont fixés par l'article D. 242-4 (LEGIARTI000053302465), passés en
+entrée.
+
+```catala
+champ d'application CotisationsLegales:
+  définition vieillesse_plafonnee égal à
+    ligne de
+      assiette_salariale_tranche_1,
+      taux.vieillesse_plafonnee_salarie,
+      tranche_1.assiette_periode,
+      taux.vieillesse_plafonnee_employeur
+
+  définition vieillesse_deplafonnee égal à
+    ligne de
+      assiette_salariale_totalite,
+      taux.vieillesse_deplafonnee_salarie,
+      remuneration_brute,
+      taux.vieillesse_deplafonnee_employeur
+```
+
+### Code de la sécurité sociale, article L241-6 | LEGIARTI000038834567
+
+1° Des cotisations assises sur les revenus d'activité tels qu'ils sont pris en
+compte pour la détermination de l'assiette des cotisations définie à l'article
+L. 242-1 perçus par les salariés des professions non agricoles et agricoles.
+Ces cotisations sont intégralement à la charge de l'employeur.
+
+```catala
+champ d'application CotisationsLegales:
+  définition allocations_familiales égal à
+    ligne_patronale de remuneration_brute, taux.allocations_familiales_employeur
+```
+
+### Code de la sécurité sociale, article L241-5 | LEGIARTI000037947554
+
+Les cotisations dues au titre des accidents du travail et des maladies
+professionnelles sont à la charge exclusive des employeurs. Elles sont assises
+sur les revenus d'activité des salariés tels qu'ils sont pris en compte pour la
+détermination de l'assiette des cotisations définie à l'article L. 242-1.
+
+Le taux est celui notifié à l'établissement (portée `etablissement`).
+
+```catala
+champ d'application CotisationsLegales:
+  définition accidents_du_travail égal à
+    ligne_patronale de remuneration_brute, taux.at_mp_taux
+```
+
+### Code de la sécurité sociale, article L137-40 | LEGIARTI000042675240
+
+Est instituée une contribution de solidarité pour l'autonomie au taux de
+0,3 %, due par les employeurs privés et publics. Cette contribution a la même
+assiette que les cotisations patronales d'assurance maladie affectées au
+financement des régimes de base de l'assurance maladie.
+
+```catala
+champ d'application CotisationsLegales:
+  définition csa égal à
+    ligne_patronale de maladie.assiette_patronale, taux.csa_employeur
+```
+
+### Code de la construction et de l'habitation, article L813-5 | LEGIARTI000038839912
+
+Cette contribution est calculée selon les cas :
+
+1° Par application d'un taux de 0,1 % sur la part des revenus d'activité tels
+qu'ils sont pris en compte pour la détermination de l'assiette des cotisations
+patronales d'assurance maladie [...] et perçus par les assurés dans la limite
+du plafond mentionné au premier alinéa de l'article L. 241-3 du code de la
+sécurité sociale, pour les employeurs occupant moins de cinquante salariés
+[...] ;
+
+2° Pour les autres employeurs, par application d'un taux de 0,5 % sur les
+revenus d'activité tels qu'ils sont pris en compte pour la détermination de
+l'assiette des cotisations patronales d'assurance maladie [...].
+
+Le taux (`fnal_employeur`) est choisi par le référentiel selon la catégorie
+d'effectif ; l'assiette dépend de la même catégorie.
+
+```catala
+champ d'application CotisationsLegales:
+  définition fnal égal à
+    selon categorie_effectif sous forme
+    -- MoinsDe50 :
+      ligne_patronale de tranche_1.assiette_periode, taux.fnal_employeur
+    -- CinquanteEtPlus :
+      ligne_patronale de remuneration_brute, taux.fnal_employeur
+```
+
+## Assurance chômage et garantie des salaires
+
+### Code du travail, article L5422-9 | LEGIARTI000038951969
+
+L'allocation d'assurance [...] [est] financée par :
+1° Des contributions des employeurs ; [...]
+
+La limite de quatre plafonds vient du règlement d'assurance chômage, **non lu
+ici** : non validée.
+
+### Code du travail, article L3253-18 | LEGIARTI000018767219
+
+L'assurance est financée par des cotisations des employeurs assises sur les
+rémunérations servant de base au calcul des contributions au régime
+d'assurance-chômage.
+
+Le salarié qui ne relève pas de l'assurance chômage (par exemple un mandataire
+social sans contrat de travail) n'a ni contribution chômage ni AGS.
+
+```catala
+champ d'application CotisationsLegales:
+  étiquette chomage_droit_commun
+  définition chomage égal à
+    ligne_patronale de assiette_chomage.assiette_periode, taux.chomage_employeur
+
+  exception chomage_droit_commun
+  définition chomage
+  sous condition non assujetti_assurance_chomage
+  conséquence égal à ligne_nulle
+
+  définition ags égal à
+    ligne_patronale de chomage.assiette_patronale, taux.ags_employeur
+```
+
+## Autres contributions patronales
+
+### Code du travail, article L2135-15-1 | LEGIARTI000051179031
+
+I.-Est affectée à l'association mentionnée à l'article L. 2135-15 une
+contribution des employeurs mentionnés à l'article L. 2111-1. Cette
+contribution est assise sur les rémunérations versées aux salariés mentionnés
+au même article L. 2111-1 et comprises dans l'assiette des cotisations de
+sécurité sociale définie à l'article L. 242-1 du code de la sécurité sociale
+[...].
+
+```catala
+champ d'application CotisationsLegales:
+  définition dialogue_social égal à
+    ligne_patronale de remuneration_brute, taux.contribution_dialogue_social
+```
+
+### Code général des collectivités territoriales, articles L2333-64 | LEGIARTI000042913444 et L2333-65 | LEGIARTI000039802327
+
+L2333-64 I. – En dehors de la région d'Ile-de-France, les personnes physiques
+ou morales [...] peuvent être assujetties à un versement destiné au
+financement des services de mobilité lorsqu'elles emploient au moins onze
+salariés [...].
+
+L2333-65 : L'assiette du versement destiné au financement des services de
+mobilité est constituée des revenus d'activité tels qu'ils sont pris en compte
+pour la détermination de l'assiette des cotisations d'assurance maladie mises
+à la charge des employeurs [...].
+
+L'assujettissement (effectif d'au moins onze salariés, zone où le versement
+est institué) et le taux de l'autorité organisatrice (commune de
+l'établissement) sont des entrées. L'Île-de-France relève d'articles non lus
+ici (L. 2531-2 et suivants).
+
+```catala
+champ d'application CotisationsLegales:
+  étiquette mobilite_droit_commun
+  définition versement_mobilite égal à ligne_nulle
+
+  exception mobilite_droit_commun
+  définition versement_mobilite
+  sous condition assujetti_versement_mobilite
+  conséquence égal à
+    ligne_patronale de maladie.assiette_patronale, taux.versement_mobilite_taux
+```
+
+## Retraite complémentaire Agirc-Arrco (non validé)
+
+Source : accord national interprofessionnel du 17 novembre 2017 instituant le
+régime Agirc-Arrco, et circulaires annuelles de l'Agirc-Arrco. **Ces textes
+n'ont pas été lus** : seule la structure est formalisée, d'après le rapport de
+recherche préalable (sources secondaires). Toutes les lignes de
+cette section restent **non validées** tant qu'un relecteur n'a pas lu l'ANI.
+
+- cotisation de retraite et contribution d'équilibre général (CEG) sur la
+  tranche 1 et sur la tranche 2 (de un à huit plafonds) ;
+- contribution d'équilibre technique (CET) sur les tranches 1 et 2, due par
+  les participants « dont la rémunération excède le plafond fixé en
+  application de l'article L. 241-3 » (ANI, art. 37), les tranches étant
+  celles de l'article 32 ; l'appréciation se fait comme pour les tranches, par
+  la masse des cumuls de l'année (R. 242-2 II ; BOSS, Bulletin de paie, Q14,
+  « régularisation de la CET », consulté le 19/12/2026) : l'assiette cumulée
+  est T1 + T2 cumulées si la rémunération cumulée excède le plafond cumulé,
+  zéro sinon, et le mois porte la différence avec l'assiette déjà retenue
+  (négative si la rémunération cumulée repasse sous le plafond) ;
+- APEC pour les cadres, dans la limite de quatre plafonds.
+
+L'exonération salariale de l'apprenti (« cotisations salariales d'origine
+légale et conventionnelle ») s'applique aussi aux lignes de retraite
+complémentaire, **mais pas à l'APEC** : le BOSS (« Exonération contrat
+d'apprentissage », chapitre 3, § 110, cité par la revue juridique de la
+règles) l'en exclut. La part salariale de l'APEC porte donc sur toute
+l'assiette.
+
+```catala
+champ d'application CotisationsLegales:
+  définition retraite_t1 égal à
+    ligne de
+      assiette_salariale_tranche_1,
+      taux.aa_t1_salarie,
+      tranche_1.assiette_periode,
+      taux.aa_t1_employeur
+
+  définition retraite_t2 égal à
+    ligne de
+      tranche_2.assiette_periode,
+      taux.aa_t2_salarie,
+      tranche_2.assiette_periode,
+      taux.aa_t2_employeur
+
+  définition ceg_t1 égal à
+    ligne de
+      assiette_salariale_tranche_1,
+      taux.aa_ceg_t1_salarie,
+      tranche_1.assiette_periode,
+      taux.aa_ceg_t1_employeur
+
+  définition ceg_t2 égal à
+    ligne de
+      tranche_2.assiette_periode,
+      taux.aa_ceg_t2_salarie,
+      tranche_2.assiette_periode,
+      taux.aa_ceg_t2_employeur
+
+  définition assiette_cet_cumulee égal à
+    si (cumuls_anterieurs.remuneration + remuneration_brute)
+       > (cumuls_anterieurs.plafond + plafond_periode)
+    alors tranche_1.assiette_cumulee + tranche_2.assiette_cumulee
+    sinon Arrondis.zero_euro
+
+  définition cet égal à
+    soit assiette égal à assiette_cet_cumulee - cumuls_anterieurs.cet dans
+    ligne de assiette, taux.aa_cet_salarie, assiette, taux.aa_cet_employeur
+
+  étiquette apec_droit_commun
+  définition apec égal à ligne_nulle
+
+  exception apec_droit_commun
+  définition apec
+  sous condition cadre
+  conséquence égal à
+    ligne de
+      assiette_apec.assiette_periode,
+      taux.apec_salarie,
+      assiette_apec.assiette_periode,
+      taux.apec_employeur
+```
+
+## CSG et CRDS
+
+### Code de la sécurité sociale, article L136-8 | LEGIARTI000054336623
+
+I.-Le taux des contributions sociales est fixé :
+1° A 9,2 % pour la contribution sociale mentionnée à l'article L. 136-1 ; [...]
+
+### Code général des impôts, article 154 quinquies | LEGIARTI000054336634
+
+I. – Pour la détermination des bases d'imposition à l'impôt sur le revenu, la
+contribution prévue à l'article L. 136-1 du code de la sécurité sociale au
+titre des revenus d'activité [...] est, à hauteur de 6,8 points [...] admise
+en déduction du montant brut des sommes payées [...].
+
+La CSG est donc découpée en une part déductible et une part non déductible,
+dont la somme doit égaler le taux de L. 136-8. La CRDS (ordonnance n° 96-50
+du 24 janvier 1996, articles 14 et 19, **non lus ici**) a la même assiette.
+
+### Code de la sécurité sociale, article L136-1-1 | LEGIARTI000055004433
+
+II. – L'assiette de la contribution inclut notamment : [...]
+7° La rémunération des apprentis mentionnée à l'article L. 6221-1 du code du
+travail pour la part excédant 50 % du salaire minimum de croissance.
+
+On retient, pour la CSG, le même montant de 50 % du SMIC que pour les
+cotisations (voir `PlafondExonerationApprenti`). **Non validé** : le texte de
+la CSG vise « 50 % du salaire minimum de croissance » sans renvoyer au décret.
+
+```catala
+champ d'application CotisationsLegales:
+  définition revenus_activite_csg égal à assiette_salariale_totalite
+
+  définition csg_dans_la_limite égal à
+    résultat de Assiettes.AssietteCumulee avec {
+      -- cumul_remuneration_anterieure: cumuls_anterieurs.revenus_csg
+      -- remuneration_periode: revenus_activite_csg
+      -- cumul_plafond_anterieur: cumuls_anterieurs.plafond
+      -- plafond_periode: plafond_periode
+      -- borne_basse_en_plafonds: décimal de 0
+      -- borne_haute_en_plafonds: taux.csg_abattement_limite_pass
+      -- cumul_assiette_anterieure: cumuls_anterieurs.csg_dans_la_limite
+    }
+
+  définition assiette_csg égal à
+    résultat de Assiettes.AssietteCsgCrds avec {
+      -- revenus_activite: revenus_activite_csg
+      -- elements_sans_reduction: elements_csg_sans_reduction
+      -- revenus_dans_la_limite: csg_dans_la_limite.assiette_periode
+      -- csg_abattement: taux.csg_abattement
+    }
+
+  définition assiette_csg_crds égal à assiette_csg.assiette
+  définition csg_deductible égal à
+    Arrondis.montant_au_taux de assiette_csg_crds, taux.csg_deductible
+  définition csg_non_deductible égal à
+    Arrondis.montant_au_taux de assiette_csg_crds, taux.csg_non_deductible
+  définition crds égal à
+    Arrondis.montant_au_taux de assiette_csg_crds, taux.crds
+```
+
+## Totaux
+
+Les retenues salariales du mois sont la somme des cotisations salariales et
+de la CSG et de la CRDS. Les réductions (heures supplémentaires) et la RGDU
+sont calculées par d'autres modules et appliquées ensuite.
+
+```catala
+champ d'application CotisationsLegales:
+  définition total_cotisations_salariales égal à
+    Argent.somme de [
+      maladie.montant_salarial; vieillesse_plafonnee.montant_salarial;
+      vieillesse_deplafonnee.montant_salarial;
+      allocations_familiales.montant_salarial;
+      accidents_du_travail.montant_salarial; csa.montant_salarial;
+      fnal.montant_salarial; chomage.montant_salarial; ags.montant_salarial;
+      dialogue_social.montant_salarial; versement_mobilite.montant_salarial;
+      retraite_t1.montant_salarial; retraite_t2.montant_salarial;
+      ceg_t1.montant_salarial; ceg_t2.montant_salarial;
+      cet.montant_salarial; apec.montant_salarial
+    ]
+
+  définition total_cotisations_patronales égal à
+    Argent.somme de [
+      maladie.montant_patronal; vieillesse_plafonnee.montant_patronal;
+      vieillesse_deplafonnee.montant_patronal;
+      allocations_familiales.montant_patronal;
+      accidents_du_travail.montant_patronal; csa.montant_patronal;
+      fnal.montant_patronal; chomage.montant_patronal; ags.montant_patronal;
+      dialogue_social.montant_patronal; versement_mobilite.montant_patronal;
+      retraite_t1.montant_patronal; retraite_t2.montant_patronal;
+      ceg_t1.montant_patronal; ceg_t2.montant_patronal;
+      cet.montant_patronal; apec.montant_patronal
+    ]
+
+  définition total_retenues_salariales égal à
+    total_cotisations_salariales + csg_deductible + csg_non_deductible + crds
+```

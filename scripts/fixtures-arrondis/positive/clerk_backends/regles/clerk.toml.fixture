@@ -1,0 +1,9 @@
+[project]
+name = "libre-paie-regles"
+include_dirs = ["legal", "syntec", "conges", "tests"]
+
+[[target]]
+name = "regles"
+modules = ["Arrondis"]
+backends = ["ocaml", "c"]
+tests = ["tests/"]

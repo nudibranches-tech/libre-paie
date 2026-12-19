@@ -1,0 +1,196 @@
+> Module Pas
+
+> Usage de Arrondis
+
+# Prélèvement à la source de l'impôt sur le revenu
+
+Ce module calcule la retenue à la source sur les salaires : choix du taux
+(personnalisé transmis par l'administration, ou taux de la grille), assiette,
+montant. La grille (selon le territoire de domicile) est une entrée : c'est un
+barème du référentiel (domaine `pas`), aux tranches semi-ouvertes
+`[borne_inf, borne_sup[`.
+
+Source des textes : base LEGI de la DILA (données ouvertes, Licence Ouverte 2.0 ; voir
+`fixtures/sources/regles/`), à jour au 18/12/2026, non relue sur Légifrance. Le BOFiP (BOI-IR-PAS) n'a pas été lu.
+
+## Déclarations
+
+```catala-metadata
+déclaration structure TranchePas:
+  donnée borne_inf contenu argent
+  donnée borne_sup contenu optionnel de argent
+  donnée taux contenu décimal
+
+déclaration énumération TypeTaux:
+  -- Personnalise
+  -- NonPersonnalise
+
+déclaration champ d'application PrelevementSource:
+  # Montant net imposable du mois (module Nets)
+  entrée assiette contenu argent
+  # Taux transmis par l'administration (compte rendu métier), s'il existe et
+  # s'il est applicable au mois de versement
+  entrée taux_personnalise contenu optionnel de décimal
+  # Option du salarié pour le taux non personnalisé (204 H IV)
+  entrée option_taux_non_personnalise contenu booléen
+  # pas/pas-taux-non-personnalise selon le territoire
+  entrée pas_taux_non_personnalise contenu liste de TranchePas
+  # Rapport entre la période du versement et le mois (1 pour un mois entier)
+  entrée coefficient_periode contenu décimal
+  # Contrat de deux mois au plus, dans ses deux premiers mois (204 H III 1 d)
+  entrée contrat_court_premiers_mois contenu booléen
+  # pas/pas-abattement-contrats-courts (montant mensuel de l'abattement)
+  entrée pas_abattement_contrats_courts contenu argent
+
+  interne base_grille contenu argent
+  interne coefficient_bornes contenu décimal
+  interne borne_ajustee contenu argent dépend de borne contenu argent
+  interne taux_grille contenu décimal
+  résultat type_taux contenu TypeTaux
+  résultat taux contenu décimal
+  résultat base contenu argent
+  résultat montant contenu argent
+```
+
+## Code général des impôts, article 204 F | LEGIARTI000036354271
+
+L'assiette de la retenue à la source prévue au 1° du 2 de l'article 204 A sur
+les revenus mentionnés à l'article 204 B est constituée du montant net
+imposable à l'impôt sur le revenu des sommes versées et des avantages
+accordés, avant application de l'article 80 sexies, de la deuxième phrase du
+premier alinéa du 1° de l'article 81, du 3° de l'article 83 et des deuxième et
+dernier alinéas du a du 5 de l'article 158.
+
+L'assiette est donc le net imposable du mois, avant la déduction forfaitaire
+de 10 % pour frais professionnels (3° de l'article 83).
+
+## Code général des impôts, article 204 H | LEGIARTI000054373568
+
+I. – 1. L'administration fiscale calcule pour chaque foyer fiscal le taux
+prévu à l'article 204 E. [...]
+4. Le taux, assorti des calculs qui l'ont déterminé, est communiqué au
+contribuable par l'administration fiscale. Celle-ci transmet le taux au
+débiteur mentionné au 1° du 2 de l'article 204 A.
+
+III. – 1. Lorsque le débiteur ne dispose pas d'un taux calculé par
+l'administration fiscale ou lorsque l'année dont les revenus ont servi de base
+au calcul du taux est antérieure à l'antépénultième année par rapport à
+l'année de prélèvement, il est appliqué un taux proportionnel fixé dans les
+conditions suivantes : [grilles a, b et c selon le domicile]
+
+IV. – 1. Sur option du contribuable, le taux mentionné au III du présent
+article est appliqué aux traitements et salaires soumis à la retenue à la
+source prévue au 1° du 2 de l'article 204 A. [...]
+
+Le choix de la grille selon le territoire et la vérification de l'âge du taux
+transmis se font hors de Catala : si le taux transmis ne doit pas être
+appliqué, l'entrée `taux_personnalise` est `Absent`.
+
+```catala
+champ d'application PrelevementSource:
+  étiquette taux_grille_par_defaut
+  définition type_taux égal à TypeTaux.NonPersonnalise
+
+  exception taux_grille_par_defaut
+  définition type_taux
+  sous condition
+    (taux_personnalise sous forme Présent) et non option_taux_non_personnalise
+  conséquence égal à TypeTaux.Personnalise
+
+  définition taux égal à
+    selon type_taux sous forme
+    -- NonPersonnalise : taux_grille
+    -- Personnalise :
+      selon taux_personnalise sous forme
+      -- Présent contenu t : t
+      -- Absent : taux_grille
+```
+
+d) Les limites des tranches des grilles prévues aux a à c sont réduites ou
+augmentées proportionnellement à la période à laquelle se rapporte le calcul
+de l'acompte mentionné à l'article 204 C ou proportionnellement à la
+périodicité usuelle de versement de la rémunération principale, telle qu'elle
+résulte de la loi, des conventions collectives et accords collectifs, des
+contrats ou des usages, par le débiteur des revenus mentionnés à l'article
+204 B. [...]
+
+Pour les salaires versés au titre d'un contrat à durée déterminée ou d'un
+contrat de mission dont le terme initial n'excède pas deux mois ou, s'il
+s'agit d'un contrat à terme imprécis, dont la durée minimale n'excède pas deux
+mois, les grilles prévues aux a à c s'appliquent, dans la limite des deux
+premiers mois d'embauche, aux versements effectués au titre ou au cours d'un
+mois après un abattement égal à la moitié du montant mensuel du salaire
+minimum de croissance et sans procéder aux ajustements prévus au premier
+alinéa du présent d.
+
+Les bornes ajustées sont arrondies au centime le plus proche, « la fraction
+de centime égale à 0,50 étant comptée pour 1 » (BOI-IR-PAS-20-20-30-10
+§ 180, cité par la revue juridique des règles, non lu ici) : c'est
+`Arrondis.arrondi_centime_plus_proche` (montants positifs).
+
+Le coefficient de période est une entrée : pour une paie mensuelle, la
+« périodicité usuelle » est le mois et le coefficient vaut 1. Le montant de
+l'abattement (« la moitié du montant mensuel du salaire minimum de
+croissance ») est un paramètre du référentiel, calculé hors de Catala.
+**Non validé** : l'abattement du contrat court s'applique ici à la base
+servant à choisir le taux **et** à la base de la retenue ; le texte dit
+seulement que les grilles s'appliquent « après un abattement ». Le texte ne
+précise pas non plus si le SMIC mensuel est brut ou net (question ouverte).
+
+```catala
+champ d'application PrelevementSource:
+  étiquette base_droit_commun
+  définition base_grille égal à assiette
+
+  étiquette bornes_droit_commun
+  définition coefficient_bornes égal à coefficient_periode
+
+  exception base_droit_commun
+  définition base_grille
+  sous condition contrat_court_premiers_mois et non (type_taux = TypeTaux.Personnalise)
+  conséquence égal à
+    Argent.max de Arrondis.zero_euro, (assiette - pas_abattement_contrats_courts)
+
+  exception bornes_droit_commun
+  définition coefficient_bornes
+  sous condition contrat_court_premiers_mois et non (type_taux = TypeTaux.Personnalise)
+  conséquence égal à décimal de 1
+
+  définition borne_ajustee de borne égal à
+    Arrondis.arrondi_centime_plus_proche de
+      ((décimal de borne) * coefficient_bornes)
+
+  définition taux_grille égal à
+    soit tranche égal à
+      contenu de t parmi pas_taux_non_personnalise
+      tel que
+        base_grille >= borne_ajustee de t.borne_inf
+        et (selon t.borne_sup sous forme
+            -- Présent contenu borne : base_grille < borne_ajustee de borne
+            -- Absent : vrai)
+    dans
+    selon tranche sous forme
+    -- Présent contenu t : t.taux
+    -- Absent :
+      #[error.message = "aucune tranche de la grille ne couvre l'assiette"]
+      impossible
+
+  définition base égal à
+    selon type_taux sous forme
+    -- Personnalise : assiette
+    -- NonPersonnalise : base_grille
+```
+
+## Montant
+
+La retenue est le produit de la base par le taux, arrondi au centime le plus
+proche (`Arrondis.montant_au_taux`).
+**Non validé** : la règle d'arrondi n'est pas lue dans un texte (BOFiP non
+lu).
+
+```catala
+champ d'application PrelevementSource:
+  définition montant égal à Arrondis.montant_au_taux de base, taux
+
+  assertion assiette >= Arrondis.zero_euro
+```

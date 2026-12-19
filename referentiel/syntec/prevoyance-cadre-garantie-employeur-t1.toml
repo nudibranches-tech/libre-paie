@@ -1,0 +1,20 @@
+identifiant = "prevoyance-cadre-garantie-employeur-t1"
+libelle = "Cadres : cotisation de prévoyance de 1,50 % de la tranche 1 à la seule charge de l'employeur (ANI du 17/11/2017, art. 7), la part patronale de la complémentaire santé pouvant s'y imputer"
+type = "decimal"
+unite = "taux"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "prevoyance-cadre-garantie-employeur-t1-0001"
+cle = {}
+effet_debut = 2026-01-01
+publie_le = 2026-07-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.015"
+[valeur.source]
+reference = "L'Expertise droit social, Syntec prévoyance : cotisations juillet 2026 (ANI du 17/11/2017) ; Cass. soc. 30/03/2022 n° 20-15.022 ; source secondaire"
+url = "https://www.lexpertise-droit-social.fr/veille/syntec-prevoyance-cotisations-juillet-2026/"
+consulte_le = 2026-12-18

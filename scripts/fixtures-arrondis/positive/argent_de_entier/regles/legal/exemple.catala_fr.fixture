@@ -1,0 +1,17 @@
+> Module Exemple
+
+Fixture : argent de <entier> hors Arrondis (to_mon_int).
+
+```catala-metadata
+déclaration champ d'application Calcul:
+  entrée assiette contenu argent
+  entrée taux contenu décimal
+  entrée quantite contenu entier
+  résultat montant contenu argent
+```
+
+```catala
+champ d'application Calcul:
+  définition montant égal à
+    argent de quantite
+```

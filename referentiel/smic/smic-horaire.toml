@@ -1,0 +1,161 @@
+# Le SMIC métropolitain de janvier 2027 n'est pas publié au 18/12/2026 : la valeur du 01/12/2026 reste en vigueur jusqu'à nouvel ordre.
+# Les « contradictions » 1 867 € / 1 897,35 € de la recherche préalable sont deux dates : 1 867,02 € (12,31 € × 151,67 h) depuis le 01/06/2026, 1 897,35 € (12,51 €) depuis le 01/12/2026.
+identifiant = "smic-horaire"
+libelle = "SMIC horaire brut. Territoire « metropole » : métropole, Guadeloupe, Guyane, Martinique, La Réunion, Saint-Barthélemy, Saint-Martin, Saint-Pierre-et-Miquelon ; « mayotte » : Mayotte"
+type = "decimal"
+unite = "euro_par_heure"
+portee = "national"
+surchargeable_par = []
+dimensions = ["territoire"]
+
+[[valeur]]
+id = "smic-horaire-0001"
+cle = { territoire = "metropole" }
+effet_debut = 2026-01-01
+effet_fin = 2026-05-31
+publie_le = 2026-11-30
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "12.02"
+[valeur.source]
+reference = "BOSS, Table des paramètres, données générales (fichier CSV du 30/11/2026), code SMIC_H_METROP"
+url = "https://www.boss.gouv.fr/portail/accueil/table-des-parametres.html"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "smic-horaire-0002"
+cle = { territoire = "metropole" }
+effet_debut = 2026-06-01
+effet_fin = 2026-11-30
+publie_le = 2026-05-24
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "12.31"
+[valeur.source]
+reference = "BOSS, actualités réglementaires : arrêté du 22 mai 2026 relatif au relèvement du SMIC (JO du 24/05/2026), 12,31 € brut l'heure à compter du 01/06/2026"
+url = "https://www.boss.gouv.fr/portail/accueil/actualites.html?displayTab=actualites-reglementaires"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "smic-horaire-0003"
+cle = { territoire = "metropole" }
+effet_debut = 2026-12-01
+publie_le = 2026-11-26
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "12.51"
+[valeur.source]
+reference = "BOSS, actualités réglementaires : décret n° 2026-1082 du 25 novembre 2026 portant relèvement du SMIC (JO du 26/11/2026), 12,51 € brut l'heure, 1 897,35 € par mois, à compter du 01/12/2026"
+url = "https://www.boss.gouv.fr/portail/accueil/actualites.html?displayTab=actualites-reglementaires"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "smic-horaire-0004"
+cle = { territoire = "mayotte" }
+effet_debut = 2026-01-01
+effet_fin = 2026-05-31
+publie_le = 2026-11-30
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "9.33"
+[valeur.source]
+reference = "BOSS, Table des paramètres, données générales (fichier CSV du 30/11/2026), code SMIC_H_MAYOTT"
+url = "https://www.boss.gouv.fr/portail/accueil/table-des-parametres.html"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "smic-horaire-0005"
+cle = { territoire = "mayotte" }
+effet_debut = 2026-06-01
+effet_fin = 2026-11-30
+publie_le = 2026-05-24
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "9.56"
+[valeur.source]
+reference = "BOSS, actualités réglementaires : arrêté du 22 mai 2026 (JO du 24/05/2026), Mayotte 9,56 €"
+url = "https://www.boss.gouv.fr/portail/accueil/actualites.html?displayTab=actualites-reglementaires"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "smic-horaire-0006"
+cle = { territoire = "mayotte" }
+effet_debut = 2026-12-01
+effet_fin = 2026-12-31
+publie_le = 2026-11-26
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "9.71"
+[valeur.source]
+reference = "BOSS, actualités réglementaires : décret n° 2026-1082 du 25 novembre 2026 (JO du 26/11/2026), Mayotte 9,71 €"
+url = "https://www.boss.gouv.fr/portail/accueil/actualites.html?displayTab=actualites-reglementaires"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "smic-horaire-0007"
+cle = { territoire = "mayotte" }
+effet_debut = 2027-01-01
+publie_le = 2026-12-18
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "10.03"
+[valeur.source]
+reference = "BOSS, actualités réglementaires : décret n° 2026-1196 du 17 décembre 2026 portant relèvement du SMIC à Mayotte (JO du 18/12/2026), 10,03 € à compter du 01/01/2027"
+url = "https://www.boss.gouv.fr/portail/accueil/actualites.html?displayTab=actualites-reglementaires"
+consulte_le = 2026-12-18
+
+# Source : https://www.boss.gouv.fr/portail/files/Table%20des%20param%c3%a8tres/2026-11-30%20Table%20des%20param%c3%a8tres%20fichier%20CSV.csv — codes SMIC_H_METROP/SMIC_H_MAYOTT
+[[validation]]
+valeur_id = "smic-horaire-0001"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://www.boss.gouv.fr/portail/files/Table%20des%20param%c3%a8tres/2026-11-30%20Table%20des%20param%c3%a8tres%20fichier%20CSV.csv — codes SMIC_H_METROP/SMIC_H_MAYOTT
+[[validation]]
+valeur_id = "smic-horaire-0002"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://www.boss.gouv.fr/portail/files/Table%20des%20param%c3%a8tres/2026-11-30%20Table%20des%20param%c3%a8tres%20fichier%20CSV.csv — codes SMIC_H_METROP/SMIC_H_MAYOTT
+[[validation]]
+valeur_id = "smic-horaire-0003"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://www.boss.gouv.fr/portail/files/Table%20des%20param%c3%a8tres/2026-11-30%20Table%20des%20param%c3%a8tres%20fichier%20CSV.csv — codes SMIC_H_METROP/SMIC_H_MAYOTT
+[[validation]]
+valeur_id = "smic-horaire-0004"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://www.boss.gouv.fr/portail/files/Table%20des%20param%c3%a8tres/2026-11-30%20Table%20des%20param%c3%a8tres%20fichier%20CSV.csv — codes SMIC_H_METROP/SMIC_H_MAYOTT
+[[validation]]
+valeur_id = "smic-horaire-0005"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://www.boss.gouv.fr/portail/accueil/actualites.html?displayTab=actualites-reglementaires — décrets n° 2026-1082 et n° 2026-1196 ; le CSV BOSS date à tort la ligne Mayotte 9,71 du 01/12/2022
+[[validation]]
+valeur_id = "smic-horaire-0006"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://www.boss.gouv.fr/portail/accueil/actualites.html?displayTab=actualites-reglementaires — décrets n° 2026-1082 et n° 2026-1196 ; le CSV BOSS date à tort la ligne Mayotte 9,71 du 01/12/2022
+[[validation]]
+valeur_id = "smic-horaire-0007"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"

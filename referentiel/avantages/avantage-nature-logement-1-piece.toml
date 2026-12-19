@@ -1,0 +1,61 @@
+# Bornes : seuils AEN_LOG_Tn_MIN du BOSS (0,5 PMSS = 2 002,50 € etc.), intervalles semi-ouverts. 2027 : non publié.
+identifiant = "avantage-nature-logement-1-piece"
+libelle = "Avantage en nature logement : évaluation forfaitaire mensuelle d'un logement d'une pièce, selon la rémunération brute mensuelle du salarié (barème en 8 tranches indexé sur le PMSS)"
+type = "bareme"
+unite = "euro_par_mois"
+unite_borne = "euro_par_mois"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "avantage-nature-logement-1-piece-0001"
+cle = {}
+effet_debut = 2026-01-01
+effet_fin = 2026-12-31
+publie_le = 2026-11-30
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+[valeur.source]
+reference = "BOSS, Table des paramètres, avantages en nature (CSV du 30/11/2026), codes AEN_LOG_T1..T8_1P et seuils AEN_LOG_Tn_MIN"
+url = "https://www.boss.gouv.fr/portail/accueil/table-des-parametres.html"
+consulte_le = 2026-12-18
+[[valeur.tranche]]
+borne_inf = "0"
+borne_sup = "2002.5"
+valeur = "79.7"
+[[valeur.tranche]]
+borne_inf = "2002.5"
+borne_sup = "2403"
+valeur = "93"
+[[valeur.tranche]]
+borne_inf = "2403"
+borne_sup = "2803.5"
+valeur = "106.2"
+[[valeur.tranche]]
+borne_inf = "2803.5"
+borne_sup = "3604.5"
+valeur = "119.4"
+[[valeur.tranche]]
+borne_inf = "3604.5"
+borne_sup = "4405.5"
+valeur = "146.4"
+[[valeur.tranche]]
+borne_inf = "4405.5"
+borne_sup = "5206.5"
+valeur = "172.6"
+[[valeur.tranche]]
+borne_inf = "5206.5"
+borne_sup = "6007.5"
+valeur = "199.4"
+[[valeur.tranche]]
+borne_inf = "6007.5"
+valeur = "225.6"
+
+# Source : https://www.boss.gouv.fr/portail/files/Table%20des%20param%c3%a8tres/2026-11-30%20Table%20des%20param%c3%a8tres%20fichier%20CSV.csv — codes AEN_LOG_*, AEN_REPA_UN, AEN_REPA_TREST
+[[validation]]
+valeur_id = "avantage-nature-logement-1-piece-0001"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"

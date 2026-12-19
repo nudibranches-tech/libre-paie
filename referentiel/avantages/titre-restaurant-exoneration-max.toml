@@ -1,0 +1,30 @@
+# 2027 : non publiée au 18/12/2026 (projection de 7,49 à 7,53 € selon une source secondaire, non retenue).
+identifiant = "titre-restaurant-exoneration-max"
+libelle = "Titre-restaurant : limite d'exonération de la participation patronale (art. 81 19° CGI), valeur 2026 ; revalorisée chaque 1er janvier. Condition : participation comprise entre 50 % et 60 % de la valeur du titre"
+type = "decimal"
+unite = "euro"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "titre-restaurant-exoneration-max-0001"
+cle = {}
+effet_debut = 2026-01-01
+effet_fin = 2026-12-31
+publie_le = 2026-11-30
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "7.32"
+[valeur.source]
+reference = "BOSS, Avantages en nature, titre-restaurant : 7,32 € (valeur au 1er janvier 2026) ; table des paramètres, code AEN_REPA_TREST"
+url = "https://www.boss.gouv.fr/portail/accueil/autres-elements-de-remuneration/avantages-en-nature.html"
+consulte_le = 2026-12-18
+
+# Source : https://www.boss.gouv.fr/portail/files/Table%20des%20param%c3%a8tres/2026-11-30%20Table%20des%20param%c3%a8tres%20fichier%20CSV.csv — codes AEN_LOG_*, AEN_REPA_UN, AEN_REPA_TREST
+[[validation]]
+valeur_id = "titre-restaurant-exoneration-max-0001"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"

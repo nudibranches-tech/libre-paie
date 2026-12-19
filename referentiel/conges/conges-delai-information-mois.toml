@@ -1,0 +1,29 @@
+identifiant = "conges-delai-information-mois"
+libelle = "Congés payés : délai d'information du salarié sur ses droits au retour d'arrêt, en mois (unité « mois » absente de l'ADR-0009, type nombre)"
+type = "entier"
+unite = "nombre"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "conges-delai-information-mois-0001"
+cle = {}
+effet_debut = 2024-04-24
+publie_le = 2024-04-23
+saisi_le = 2026-12-19T09:00:00Z
+saisi_par = "agent:i6-referentiel"
+valeur = "1"
+[valeur.source]
+reference = "C. trav., art. L. 3141-19-3 (loi n° 2024-364 du 22/04/2024)"
+url = "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049459075"
+consulte_le = 2026-12-18
+
+# referentiel/conges/conges-delai-information-mois.toml : C. trav. L. 3141-19-3
+# Source : https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049459075
+[[validation]]
+valeur_id = "conges-delai-information-mois-0001"
+relu_par = "agent:revue-juridique-r49"
+relu_le = 2026-12-19
+primaire = true
+avis = "conforme"

@@ -1,0 +1,23 @@
+identifiant = "conges-syntec-fractionnement-jours-un-jour"
+libelle = "Syntec : jours ouvrés de fractionnement au premier seuil"
+type = "entier"
+unite = "jours"
+portee = "conventionnel"
+surchargeable_par = []
+dimensions = ["idcc"]
+
+[[valeur]]
+id = "conges-syntec-fractionnement-jours-un-jour-0001"
+cle = { idcc = "1486" }
+effet_debut = 2023-05-01
+publie_le = 2023-04-28
+saisi_le = 2026-12-19T16:00:00Z
+saisi_par = "agent:i76-conges"
+valeur = "1"
+[valeur.source]
+reference = "CCN Syntec (IDCC 1486), art. 5.1, § 3 (congés de fractionnement)"
+url = "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000047513845"
+consulte_le = 2026-12-19
+
+# referentiel/syntec/conges-syntec-fractionnement-jours-un-jour.toml : texte lu dans la base KALI de la DILA (fixtures/sources/regles/kali-syntec-articles.txt),
+# pas sur Légifrance ; aucune validation : statut non_validee.

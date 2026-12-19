@@ -1,0 +1,17 @@
+> Module Arrondis
+
+Fixture : copie minimale du module d'arrondis (liste blanche du contrôle).
+
+```catala-metadata
+déclaration arrondi_centime_plus_proche contenu argent
+  dépend de montant contenu décimal
+  égal à
+    argent de (Décimal.arrondi_à_la_décimale de montant, 2)
+
+déclaration montant_au_taux contenu argent
+  dépend de
+    assiette contenu argent,
+    taux contenu décimal
+  égal à
+    arrondi_centime_plus_proche de ((décimal de assiette) * taux)
+```

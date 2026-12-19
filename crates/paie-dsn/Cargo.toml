@@ -1,0 +1,13 @@
+[package]
+name = "paie-dsn"
+description = "Génération et validation de la DSN (mensuelle, événementielle) et de la DPAE."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

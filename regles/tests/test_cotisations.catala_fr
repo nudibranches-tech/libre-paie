@@ -1,0 +1,531 @@
+# Tests : cotisations légales (module `Cotisations`)
+
+> Usage de Cotisations
+
+## Jeu de taux de test
+
+Valeurs **de test**, reprises d'une recherche préalable
+(barème 2027 cité par LégiSocial et l'Agirc-Arrco, sources secondaires,
+consultées le 18/12/2026). Le taux AT/MP (0,90 %) et le taux de versement
+mobilité (1,75 %) sont **fictifs** : ils dépendent de l'établissement. Ce jeu
+sert à vérifier les règles ; il ne fait pas foi pour les paramètres, qui
+vivent dans `referentiel/`.
+
+Les limites (4 plafonds pour la réduction CSG, 4 pour le chômage et l'APEC,
+8 pour la tranche 2) viennent du même rapport.
+
+```catala
+déclaration champ d'application TestJeuDeDonnees:
+  résultat taux_moins_de_50 contenu Cotisations.TauxCotisations
+  résultat taux_50_et_plus contenu Cotisations.TauxCotisations
+  résultat aucun_cumul contenu Cotisations.CumulsAnnuels
+
+champ d'application TestJeuDeDonnees:
+  définition taux_moins_de_50 égal à Cotisations.TauxCotisations {
+    -- maladie_employeur: 13,00 %
+    -- vieillesse_plafonnee_salarie: 6,90 %
+    -- vieillesse_plafonnee_employeur: 8,55 %
+    -- vieillesse_deplafonnee_salarie: 0,40 %
+    -- vieillesse_deplafonnee_employeur: 2,11 %
+    -- allocations_familiales_employeur: 5,25 %
+    -- at_mp_taux: 0,90 %
+    -- csa_employeur: 0,30 %
+    -- fnal_employeur: 0,10 %
+    -- chomage_employeur: 4,00 %
+    -- ags_employeur: 0,25 %
+    -- contribution_dialogue_social: 0,016 %
+    -- versement_mobilite_taux: 1,75 %
+    -- aa_t1_salarie: 3,15 %
+    -- aa_t1_employeur: 4,72 %
+    -- aa_t2_salarie: 8,64 %
+    -- aa_t2_employeur: 12,95 %
+    -- aa_ceg_t1_salarie: 0,86 %
+    -- aa_ceg_t1_employeur: 1,29 %
+    -- aa_ceg_t2_salarie: 1,08 %
+    -- aa_ceg_t2_employeur: 1,62 %
+    -- aa_cet_salarie: 0,14 %
+    -- aa_cet_employeur: 0,21 %
+    -- apec_salarie: 0,024 %
+    -- apec_employeur: 0,036 %
+    -- csg_deductible: 6,80 %
+    -- csg_non_deductible: 2,40 %
+    -- crds: 0,50 %
+    -- csg_abattement: 1,75 %
+    -- csg_abattement_limite_pass: 4,0
+    -- plafond_chomage_ags_multiple_pass: 4,0
+    -- apec_limite_plafonds: 4,0
+    -- aa_t1_limite_pass: 1,0
+    -- aa_t2_limite_pass: 8,0
+  }
+
+  définition taux_50_et_plus égal à
+    taux_moins_de_50 mais en remplaçant { -- fnal_employeur: 0,50 % }
+
+  définition aucun_cumul égal à Cotisations.CumulsAnnuels {
+    -- remuneration: 0 €
+    -- plafond: 0 €
+    -- tranche_1: 0 €
+    -- tranche_2: 0 €
+    -- chomage: 0 €
+    -- apec: 0 €
+    -- cet: 0 €
+    -- revenus_csg: 0 €
+    -- csg_dans_la_limite: 0 €
+  }
+```
+
+Plafond de la période : 4 075 € (voir `test_assiettes.catala_fr`).
+
+## Non-cadre à 2 500 €, entreprise de moins de 50 salariés
+
+Tranche 1 = 2 500 €, tranche 2 = 0. Calcul à la main, arrondi au centime :
+
+| Ligne | Salarié | Employeur |
+|---|---|---|
+| Maladie 13 % | — | 325,00 |
+| Vieillesse plafonnée 6,90 % / 8,55 % | 172,50 | 213,75 |
+| Vieillesse déplafonnée 0,40 % / 2,11 % | 10,00 | 52,75 |
+| Allocations familiales 5,25 % | — | 131,25 |
+| AT/MP 0,90 % | — | 22,50 |
+| CSA 0,30 % | — | 7,50 |
+| FNAL 0,10 % sur T1 | — | 2,50 |
+| Chômage 4 % | — | 100,00 |
+| AGS 0,25 % | — | 6,25 |
+| Dialogue social 0,016 % | — | 0,40 |
+| Retraite T1 3,15 % / 4,72 % | 78,75 | 118,00 |
+| CEG T1 0,86 % / 1,29 % | 21,50 | 32,25 |
+| **Total** | **282,75** | **1 012,15** |
+
+CSG/CRDS : réduction 2 500 × 1,75 % = 43,75 ; assiette 2 456,25.
+CSG déductible 2 456,25 × 6,8 % = 167,025 → 167,03 ;
+non déductible × 2,4 % = 58,95 ; CRDS × 0,5 % = 12,281 25 → 12,28.
+Retenues salariales : 282,75 + 167,03 + 58,95 + 12,28 = **521,01 €**.
+
+```catala
+#[test]
+déclaration champ d'application TestNonCadre2500:
+  résultat r contenu Cotisations.CotisationsLegales
+
+champ d'application TestNonCadre2500:
+  définition r égal à
+    résultat de Cotisations.CotisationsLegales avec {
+      -- remuneration_brute: 2 500 €
+      -- plafond_periode: 4 075 €
+      -- cumuls_anterieurs: (résultat de TestJeuDeDonnees avec {}).aucun_cumul
+      -- taux: (résultat de TestJeuDeDonnees avec {}).taux_moins_de_50
+      -- categorie_effectif: Cotisations.CategorieEffectif.MoinsDe50
+      -- cadre: faux
+      -- assujetti_assurance_chomage: vrai
+      -- assujetti_versement_mobilite: faux
+      -- apprenti: faux
+      -- plafond_exoneration_apprenti: 0 €
+      -- elements_csg_sans_reduction: 0 €
+    }
+  assertion r.vieillesse_plafonnee.montant_salarial = 172,50 €
+  assertion r.vieillesse_plafonnee.montant_patronal = 213,75 €
+  assertion r.fnal.montant_patronal = 2,50 €
+  assertion r.versement_mobilite.montant_patronal = 0 €
+  assertion r.cet.montant_salarial = 0 €
+  assertion r.apec.montant_salarial = 0 €
+  assertion r.total_cotisations_salariales = 282,75 €
+  assertion r.total_cotisations_patronales = 1 012,15 €
+  assertion r.assiette_csg_crds = 2 456,25 €
+  assertion r.csg_deductible = 167,03 €
+  assertion r.csg_non_deductible = 58,95 €
+  assertion r.crds = 12,28 €
+  assertion r.total_retenues_salariales = 521,01 €
+```
+
+## Cadre à 5 000 €, 50 salariés et plus, versement mobilité
+
+Tranche 1 = 4 075 €, tranche 2 = 925 €, limite de 4 plafonds non atteinte.
+
+| Ligne | Salarié | Employeur |
+|---|---|---|
+| Maladie | — | 650,00 |
+| Vieillesse plafonnée (4 075) | 281,175 → 281,18 | 348,412 5 → 348,41 |
+| Vieillesse déplafonnée | 20,00 | 105,50 |
+| Allocations familiales | — | 262,50 |
+| AT/MP | — | 45,00 |
+| CSA | — | 15,00 |
+| FNAL 0,50 % sur la totalité | — | 25,00 |
+| Chômage | — | 200,00 |
+| AGS | — | 12,50 |
+| Dialogue social | — | 0,80 |
+| Versement mobilité 1,75 % | — | 87,50 |
+| Retraite T1 (4 075) | 128,362 5 → 128,36 | 192,34 |
+| Retraite T2 (925) | 79,92 | 119,787 5 → 119,79 |
+| CEG T1 (4 075) | 35,045 → 35,05 | 52,567 5 → 52,57 |
+| CEG T2 (925) | 9,99 | 14,985 → 14,99 |
+| CET (5 000, car 5 000 > 4 075) | 7,00 | 10,50 |
+| APEC (5 000) | 1,20 | 1,80 |
+| **Total** | **562,70** | **2 144,20** |
+
+CSG/CRDS, avec 50 € d'éléments sans réduction (fictif, par exemple une part
+patronale de prévoyance) : réduction 87,50 ; assiette 5 000 − 87,50 + 50
+= 4 962,50. CSG déductible 337,45 ; non déductible 119,10 ;
+CRDS 24,812 5 → 24,81.
+
+```catala
+#[test]
+déclaration champ d'application TestCadre5000:
+  résultat r contenu Cotisations.CotisationsLegales
+
+champ d'application TestCadre5000:
+  définition r égal à
+    résultat de Cotisations.CotisationsLegales avec {
+      -- remuneration_brute: 5 000 €
+      -- plafond_periode: 4 075 €
+      -- cumuls_anterieurs: (résultat de TestJeuDeDonnees avec {}).aucun_cumul
+      -- taux: (résultat de TestJeuDeDonnees avec {}).taux_50_et_plus
+      -- categorie_effectif: Cotisations.CategorieEffectif.CinquanteEtPlus
+      -- cadre: vrai
+      -- assujetti_assurance_chomage: vrai
+      -- assujetti_versement_mobilite: vrai
+      -- apprenti: faux
+      -- plafond_exoneration_apprenti: 0 €
+      -- elements_csg_sans_reduction: 50 €
+    }
+  assertion r.vieillesse_plafonnee.montant_salarial = 281,18 €
+  assertion r.vieillesse_plafonnee.montant_patronal = 348,41 €
+  assertion r.fnal.assiette_patronale = 5 000 €
+  assertion r.fnal.montant_patronal = 25,00 €
+  assertion r.retraite_t2.assiette_salariale = 925 €
+  assertion r.retraite_t2.montant_patronal = 119,79 €
+  assertion r.ceg_t1.montant_salarial = 35,05 €
+  assertion r.ceg_t2.montant_patronal = 14,99 €
+  assertion r.cet.montant_salarial = 7,00 €
+  assertion r.apec.montant_patronal = 1,80 €
+  assertion r.versement_mobilite.montant_patronal = 87,50 €
+  assertion r.total_cotisations_salariales = 562,70 €
+  assertion r.total_cotisations_patronales = 2 144,20 €
+  assertion r.assiette_csg_crds = 4 962,50 €
+  assertion r.csg_deductible = 337,45 €
+  assertion r.csg_non_deductible = 119,10 €
+  assertion r.crds = 24,81 €
+```
+
+## Apprenti (contrat conclu après le 1er mars 2025)
+
+SMIC horaire de test : 12,51 € (décret n° 2026-1082, valeur au 01/12/2026,
+recherche préalable). Durée légale mensuelle 151,67 h. Fraction : 50 %
+(D. 6243-5).
+
+Plafond d'exonération : 12,51 × 151,67 = 1 897,391 7 → 1 897,39 ;
+× 50 % = 948,695 → **948,70 €**.
+
+Apprenti à 1 000 € : la part salariale porte sur 1 000 − 948,70 = 51,30 €.
+Vieillesse plafonnée 51,30 × 6,9 % = 3,539 7 → 3,54 ; déplafonnée × 0,4 %
+= 0,205 2 → 0,21 ; retraite T1 × 3,15 % = 1,615 95 → 1,62 ; CEG T1 × 0,86 %
+= 0,441 18 → 0,44. Total salarial **5,81 €**. La part patronale reste sur
+1 000 € (vieillesse plafonnée patronale **85,50 €**).
+CSG : revenus 51,30 ; réduction 0,897 75 → 0,90 ; assiette **50,40 €** ;
+CSG déductible 3,427 2 → **3,43 €** ; CRDS 0,252 → **0,25 €**.
+
+Apprenti à 900 € (sous le plafond) : aucune cotisation salariale, assiette
+CSG nulle.
+
+```catala
+#[test]
+déclaration champ d'application TestApprenti:
+  résultat plafond contenu Cotisations.PlafondExonerationApprenti
+  résultat a1000 contenu Cotisations.CotisationsLegales
+  résultat a900 contenu Cotisations.CotisationsLegales
+
+champ d'application TestApprenti:
+  définition plafond égal à
+    résultat de Cotisations.PlafondExonerationApprenti avec {
+      -- smic_horaire: 12,51 €
+      -- duree_legale_mensuelle: 151,67
+      -- fraction_du_smic: 50 %
+      -- rapport_presence: 1,0
+    }
+  définition a1000 égal à
+    résultat de Cotisations.CotisationsLegales avec {
+      -- remuneration_brute: 1 000 €
+      -- plafond_periode: 4 075 €
+      -- cumuls_anterieurs: (résultat de TestJeuDeDonnees avec {}).aucun_cumul
+      -- taux: (résultat de TestJeuDeDonnees avec {}).taux_moins_de_50
+      -- categorie_effectif: Cotisations.CategorieEffectif.MoinsDe50
+      -- cadre: faux
+      -- assujetti_assurance_chomage: vrai
+      -- assujetti_versement_mobilite: faux
+      -- apprenti: vrai
+      -- plafond_exoneration_apprenti: plafond.plafond
+      -- elements_csg_sans_reduction: 0 €
+    }
+  définition a900 égal à
+    résultat de Cotisations.CotisationsLegales avec {
+      -- remuneration_brute: 900 €
+      -- plafond_periode: 4 075 €
+      -- cumuls_anterieurs: (résultat de TestJeuDeDonnees avec {}).aucun_cumul
+      -- taux: (résultat de TestJeuDeDonnees avec {}).taux_moins_de_50
+      -- categorie_effectif: Cotisations.CategorieEffectif.MoinsDe50
+      -- cadre: faux
+      -- assujetti_assurance_chomage: vrai
+      -- assujetti_versement_mobilite: faux
+      -- apprenti: vrai
+      -- plafond_exoneration_apprenti: plafond.plafond
+      -- elements_csg_sans_reduction: 0 €
+    }
+  assertion plafond.plafond = 948,70 €
+  assertion a1000.vieillesse_plafonnee.montant_salarial = 3,54 €
+  assertion a1000.vieillesse_plafonnee.montant_patronal = 85,50 €
+  assertion a1000.vieillesse_deplafonnee.montant_salarial = 0,21 €
+  assertion a1000.retraite_t1.montant_salarial = 1,62 €
+  assertion a1000.ceg_t1.montant_salarial = 0,44 €
+  assertion a1000.total_cotisations_salariales = 5,81 €
+  assertion a1000.assiette_csg_crds = 50,40 €
+  assertion a1000.csg_deductible = 3,43 €
+  assertion a1000.crds = 0,25 €
+  assertion a900.total_cotisations_salariales = 0 €
+  assertion a900.assiette_csg_crds = 0 €
+  assertion a900.total_retenues_salariales = 0 €
+```
+
+### Apprenti entré en cours de mois, apprenti cadre (APEC)
+
+Correction NC3 de la revue juridique des règles, d'après le BOSS
+« Exonération contrat d'apprentissage », chapitre 3 (cité par la revue) :
+
+- § 120 : plafond = SMIC mensuel × 50 % × jours de la période d'emploi / jours
+  calendaires du mois. Entrée le 15 janvier : 17 jours sur 31.
+  12,51 × 151,67 = 1 897,391 7 ; × 50 % = 948,695 85 ; × 17 / 31
+  = 16 127,829 45 / 31 = 520,252 5… → **520,25 €** (un seul arrondi).
+- § 110 : l'APEC salariale n'est pas exonérée. Apprenti cadre à 1 000 € :
+  APEC salariale sur 1 000 € (et non 1 000 − 948,70) : 1 000 × 0,024 %
+  = **0,24 €** ; assiette salariale APEC **1 000 €**.
+
+```catala
+#[test]
+déclaration champ d'application TestApprentiEntreeEtApec:
+  résultat plafond_entree contenu Cotisations.PlafondExonerationApprenti
+  résultat cadre contenu Cotisations.CotisationsLegales
+
+champ d'application TestApprentiEntreeEtApec:
+  définition plafond_entree égal à
+    résultat de Cotisations.PlafondExonerationApprenti avec {
+      -- smic_horaire: 12,51 €
+      -- duree_legale_mensuelle: 151,67
+      -- fraction_du_smic: 50 %
+      -- rapport_presence: 17,0 / 31,0
+    }
+  définition cadre égal à
+    résultat de Cotisations.CotisationsLegales avec {
+      -- remuneration_brute: 1 000 €
+      -- plafond_periode: 4 075 €
+      -- cumuls_anterieurs: (résultat de TestJeuDeDonnees avec {}).aucun_cumul
+      -- taux: (résultat de TestJeuDeDonnees avec {}).taux_moins_de_50
+      -- categorie_effectif: Cotisations.CategorieEffectif.MoinsDe50
+      -- cadre: vrai
+      -- assujetti_assurance_chomage: vrai
+      -- assujetti_versement_mobilite: faux
+      -- apprenti: vrai
+      -- plafond_exoneration_apprenti: 948,70 €
+      -- elements_csg_sans_reduction: 0 €
+    }
+  assertion plafond_entree.plafond = 520,25 €
+  assertion cadre.apec.assiette_salariale = 1 000 €
+  assertion cadre.apec.montant_salarial = 0,24 €
+  assertion cadre.retraite_t1.assiette_salariale = 51,30 €
+```
+
+## Mandataire sans contrat de travail : ni chômage ni AGS
+
+Brut 3 000 € : chômage **0 €**, AGS **0 €** ; la vieillesse reste due
+(3 000 × 6,9 % = **207,00 €**).
+
+```catala
+#[test]
+déclaration champ d'application TestSansAssuranceChomage:
+  résultat r contenu Cotisations.CotisationsLegales
+
+champ d'application TestSansAssuranceChomage:
+  définition r égal à
+    résultat de Cotisations.CotisationsLegales avec {
+      -- remuneration_brute: 3 000 €
+      -- plafond_periode: 4 075 €
+      -- cumuls_anterieurs: (résultat de TestJeuDeDonnees avec {}).aucun_cumul
+      -- taux: (résultat de TestJeuDeDonnees avec {}).taux_moins_de_50
+      -- categorie_effectif: Cotisations.CategorieEffectif.MoinsDe50
+      -- cadre: vrai
+      -- assujetti_assurance_chomage: faux
+      -- assujetti_versement_mobilite: faux
+      -- apprenti: faux
+      -- plafond_exoneration_apprenti: 0 €
+      -- elements_csg_sans_reduction: 0 €
+    }
+  assertion r.chomage.montant_patronal = 0 €
+  assertion r.ags.montant_patronal = 0 €
+  assertion r.vieillesse_plafonnee.montant_salarial = 207,00 €
+```
+
+## Février après un mois de janvier à 3 000 € : régularisation des tranches
+
+Cumuls de janvier : rémunération 3 000, plafond 4 075, tranche 1 3 000,
+tranche 2 0, chômage 3 000, APEC 3 000. Février : 5 000 €.
+
+Tranche 1 de février : min(8 150, 8 000) − 3 000 = 5 000 € ; vieillesse
+plafonnée salariale 5 000 × 6,9 % = **345,00 €** ; tranche 2 de février :
+**0 €**, donc retraite T2 **0 €**. La CET s'apprécie sur les cumuls (ANI du
+17/11/2017, art. 32 et 37 ; BOSS, Bulletin de paie, Q14) : rémunération
+cumulée 8 000 ≤ plafond cumulé 8 150, donc assiette CET cumulée **0 €** et
+CET du mois **0 €**, bien que le brut du mois (5 000) dépasse le plafond du
+mois.
+Cumuls après février : rémunération **8 000**, plafond **8 150**, tranche 1
+**8 000**, tranche 2 **0**, chômage **8 000**.
+
+```catala
+#[test]
+déclaration champ d'application TestRegularisationTranches:
+  résultat r contenu Cotisations.CotisationsLegales
+
+champ d'application TestRegularisationTranches:
+  définition r égal à
+    résultat de Cotisations.CotisationsLegales avec {
+      -- remuneration_brute: 5 000 €
+      -- plafond_periode: 4 075 €
+      -- cumuls_anterieurs: Cotisations.CumulsAnnuels {
+           -- remuneration: 3 000 €
+           -- plafond: 4 075 €
+           -- tranche_1: 3 000 €
+           -- tranche_2: 0 €
+           -- chomage: 3 000 €
+           -- apec: 3 000 €
+           -- cet: 0 €
+           -- revenus_csg: 3 000 €
+           -- csg_dans_la_limite: 3 000 €
+         }
+      -- taux: (résultat de TestJeuDeDonnees avec {}).taux_moins_de_50
+      -- categorie_effectif: Cotisations.CategorieEffectif.MoinsDe50
+      -- cadre: faux
+      -- assujetti_assurance_chomage: vrai
+      -- assujetti_versement_mobilite: faux
+      -- apprenti: faux
+      -- plafond_exoneration_apprenti: 0 €
+      -- elements_csg_sans_reduction: 0 €
+    }
+  assertion r.vieillesse_plafonnee.montant_salarial = 345,00 €
+  assertion r.retraite_t2.montant_salarial = 0 €
+  assertion r.cet.assiette_salariale = 0 €
+  assertion r.cet.montant_salarial = 0 €
+  assertion r.cumuls_posterieurs.cet = 0 €
+  assertion r.cumuls_posterieurs.remuneration = 8 000 €
+  assertion r.cumuls_posterieurs.plafond = 8 150 €
+  assertion r.cumuls_posterieurs.tranche_1 = 8 000 €
+  assertion r.cumuls_posterieurs.tranche_2 = 0 €
+  assertion r.cumuls_posterieurs.chomage = 8 000 €
+```
+
+## CET et abattement CSG régularisés sur les cumuls
+
+Janvier : cadre à 5 000 € (voir `TestCadre5000`) : CET sur 5 000 €, part CSG
+dans la limite 5 000 €. Février : 3 000 €. Cumuls après février :
+rémunération 8 000 ≤ plafond 8 150, donc l'assiette CET cumulée retombe à
+**0 €** et le mois porte **− 5 000 €** : CET salariale
+− 5 000 × 0,14 % = **− 7,00 €**, patronale − 5 000 × 0,21 % = **− 10,50 €**
+(restitution de janvier). Part CSG dans la limite :
+min(8 000, 4 × 8 150) − 5 000 = **3 000 €**.
+
+Deuxième cas, abattement CSG : janvier à 40 000 € (part dans la limite
+16 300 €), février à 3 000 € : cumul 43 000, limite 4 × 8 150 = 32 600, part
+du mois 32 600 − 16 300 = **16 300 €** (régularisation) ; réduction
+16 300 × 1,75 % = 285,25 ; assiette CSG 3 000 − 285,25 = **2 714,75 €**
+(BOSS, Assiette générale, § 290).
+
+```catala
+#[test]
+déclaration champ d'application TestRegularisationCetEtCsg:
+  résultat cet contenu Cotisations.CotisationsLegales
+  résultat csg contenu Cotisations.CotisationsLegales
+
+champ d'application TestRegularisationCetEtCsg:
+  définition cet égal à
+    résultat de Cotisations.CotisationsLegales avec {
+      -- remuneration_brute: 3 000 €
+      -- plafond_periode: 4 075 €
+      -- cumuls_anterieurs: Cotisations.CumulsAnnuels {
+           -- remuneration: 5 000 €
+           -- plafond: 4 075 €
+           -- tranche_1: 4 075 €
+           -- tranche_2: 925 €
+           -- chomage: 5 000 €
+           -- apec: 5 000 €
+           -- cet: 5 000 €
+           -- revenus_csg: 5 000 €
+           -- csg_dans_la_limite: 5 000 €
+         }
+      -- taux: (résultat de TestJeuDeDonnees avec {}).taux_50_et_plus
+      -- categorie_effectif: Cotisations.CategorieEffectif.CinquanteEtPlus
+      -- cadre: vrai
+      -- assujetti_assurance_chomage: vrai
+      -- assujetti_versement_mobilite: faux
+      -- apprenti: faux
+      -- plafond_exoneration_apprenti: 0 €
+      -- elements_csg_sans_reduction: 0 €
+    }
+  définition csg égal à
+    résultat de Cotisations.CotisationsLegales avec {
+      -- remuneration_brute: 3 000 €
+      -- plafond_periode: 4 075 €
+      -- cumuls_anterieurs: Cotisations.CumulsAnnuels {
+           -- remuneration: 40 000 €
+           -- plafond: 4 075 €
+           -- tranche_1: 4 075 €
+           -- tranche_2: 28 525 €
+           -- chomage: 16 300 €
+           -- apec: 16 300 €
+           -- cet: 32 600 €
+           -- revenus_csg: 40 000 €
+           -- csg_dans_la_limite: 16 300 €
+         }
+      -- taux: (résultat de TestJeuDeDonnees avec {}).taux_50_et_plus
+      -- categorie_effectif: Cotisations.CategorieEffectif.CinquanteEtPlus
+      -- cadre: vrai
+      -- assujetti_assurance_chomage: vrai
+      -- assujetti_versement_mobilite: faux
+      -- apprenti: faux
+      -- plafond_exoneration_apprenti: 0 €
+      -- elements_csg_sans_reduction: 0 €
+    }
+  assertion cet.cet.assiette_salariale = -5 000 €
+  assertion cet.cet.montant_salarial = -7,00 €
+  assertion cet.cet.montant_patronal = -10,50 €
+  assertion cet.cumuls_posterieurs.cet = 0 €
+  assertion cet.cumuls_posterieurs.csg_dans_la_limite = 8 000 €
+  assertion csg.assiette_csg_crds = 2 714,75 €
+  assertion csg.cumuls_posterieurs.csg_dans_la_limite = 32 600 €
+```
+
+## Cadre à 40 000 € en janvier : au-delà de 4 et de 8 plafonds
+
+Tranche 1 = 4 075 ; tranche 2 = min(8 × 4 075, 40 000) − 4 075 = 32 600
+− 4 075 = **28 525 €**. Chômage sur 4 × 4 075 = 16 300 € : **652,00 €**.
+APEC salariale 16 300 × 0,024 % = 3,912 → **3,91 €**. Réduction CSG limitée
+à 16 300 × 1,75 % = 285,25 ; assiette CSG **39 714,75 €**.
+
+```catala
+#[test]
+déclaration champ d'application TestCadreTresHautSalaire:
+  résultat r contenu Cotisations.CotisationsLegales
+
+champ d'application TestCadreTresHautSalaire:
+  définition r égal à
+    résultat de Cotisations.CotisationsLegales avec {
+      -- remuneration_brute: 40 000 €
+      -- plafond_periode: 4 075 €
+      -- cumuls_anterieurs: (résultat de TestJeuDeDonnees avec {}).aucun_cumul
+      -- taux: (résultat de TestJeuDeDonnees avec {}).taux_50_et_plus
+      -- categorie_effectif: Cotisations.CategorieEffectif.CinquanteEtPlus
+      -- cadre: vrai
+      -- assujetti_assurance_chomage: vrai
+      -- assujetti_versement_mobilite: faux
+      -- apprenti: faux
+      -- plafond_exoneration_apprenti: 0 €
+      -- elements_csg_sans_reduction: 0 €
+    }
+  assertion r.retraite_t2.assiette_salariale = 28 525 €
+  assertion r.chomage.montant_patronal = 652,00 €
+  assertion r.apec.montant_salarial = 3,91 €
+  assertion r.assiette_csg_crds = 39 714,75 €
+```

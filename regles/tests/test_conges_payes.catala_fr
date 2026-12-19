@@ -1,0 +1,438 @@
+# Tests : congés payés (module `Conges_payes`)
+
+> Usage de Conges_payes
+
+Paramètres lus dans les textes (LEGI et KALI, 18/12/2026) : 2,5 jours par
+mois et 30 jours au plus (L. 3141-3) ; 2 jours par mois d'arrêt non
+professionnel, 24 jours au plus (L. 3141-5-1) ; report de 15 mois
+(L. 3141-19-1) ; information dans le mois (L. 3141-19-3) ; un dixième et
+80 % (L. 3141-24) ; congés d'ancienneté Syntec 1 à 4 jours ouvrés après 5,
+10, 15, 20 ans (article 5.1).
+
+## Acquisition
+
+| Cas | Calcul | Attendu |
+|---|---|---|
+| Année complète | 12 × 2,5 = 30 | **30** |
+| Entrée en cours de période, 5 mois | 12,5 → entier supérieur | **13** |
+| 8 mois de travail, 4 mois de maladie (loi) | 20 + 8 = 28 | **28** |
+| 12 mois de maladie (loi) | min(24, 24) | **24** |
+| 10 mois de travail et 6 de maladie (période de référence fictive) | 25 + 12 = 37, plafond | **30** |
+| Syntec : 8 mois de travail, 4 de maladie dont 3 avec maintien | 11 × 2,5 + 1 × 2 = 29,5 → 30 | **30** (loi seule : 28) |
+| Syntec : 6 mois de travail, 6 de maladie dont 2 avec maintien | 8 × 2,5 + 4 × 2 = 28 | **28** (loi seule : 15 + 12 = 27) |
+
+```catala
+#[test]
+déclaration champ d'application TestAcquisition:
+  interne acquisition contenu Conges_payes.AcquisitionConges
+    dépend de
+      travail contenu décimal,
+      arret contenu décimal,
+      maintien contenu décimal,
+      syntec contenu booléen
+  résultat annee contenu décimal
+  résultat entree contenu décimal
+  résultat maladie_4_mois contenu décimal
+  résultat maladie_annee contenu décimal
+  résultat plafond contenu décimal
+  résultat syntec_maintien contenu décimal
+  résultat syntec_maintien_partiel contenu décimal
+  résultat loi_maintien_partiel contenu décimal
+
+champ d'application TestAcquisition:
+  définition acquisition de travail, arret, maintien, syntec égal à
+    résultat de Conges_payes.AcquisitionConges avec {
+      -- mois_travail_effectif: travail
+      -- mois_arret_non_professionnel: arret
+      -- mois_arret_avec_maintien_conventionnel: maintien
+      -- convention_syntec_applicable: syntec
+      -- jours_par_mois: 2,5
+      -- jours_par_mois_arret_non_professionnel: 2,0
+      -- plafond_jours_arret_non_professionnel: 24,0
+      -- plafond_jours_total: 30,0
+    }
+  définition annee égal à (acquisition de 12,0, 0,0, 0,0, faux).jours_acquis
+  définition entree égal à (acquisition de 5,0, 0,0, 0,0, faux).jours_acquis
+  définition maladie_4_mois égal à (acquisition de 8,0, 4,0, 0,0, faux).jours_acquis
+  définition maladie_annee égal à (acquisition de 0,0, 12,0, 0,0, faux).jours_acquis
+  définition plafond égal à (acquisition de 10,0, 6,0, 0,0, faux).jours_acquis
+  définition syntec_maintien égal à (acquisition de 8,0, 4,0, 3,0, vrai).jours_acquis
+  définition syntec_maintien_partiel égal à
+    (acquisition de 6,0, 6,0, 2,0, vrai).jours_acquis
+  définition loi_maintien_partiel égal à
+    (acquisition de 6,0, 6,0, 2,0, faux).jours_acquis
+  assertion annee = 30,0
+  assertion entree = 13,0
+  assertion maladie_4_mois = 28,0
+  assertion maladie_annee = 24,0
+  assertion plafond = 30,0
+  assertion syntec_maintien = 30,0
+  assertion syntec_maintien_partiel = 28,0
+  assertion loi_maintien_partiel = 27,0
+```
+
+## Congés d'ancienneté Syntec
+
+4 ans : **0** ; 5 ans : **1** ; 12 ans : **2** ; 25 ans : **4**.
+
+```catala
+#[test]
+déclaration champ d'application TestAnciennete:
+  interne paliers contenu liste de Conges_payes.PalierAnciennete
+  interne jours contenu décimal dépend de annees contenu entier
+  résultat a4 contenu décimal
+  résultat a5 contenu décimal
+  résultat a12 contenu décimal
+  résultat a25 contenu décimal
+
+champ d'application TestAnciennete:
+  définition paliers égal à [
+    Conges_payes.PalierAnciennete { -- annees: 5 -- jours: 1,0 };
+    Conges_payes.PalierAnciennete { -- annees: 10 -- jours: 2,0 };
+    Conges_payes.PalierAnciennete { -- annees: 15 -- jours: 3,0 };
+    Conges_payes.PalierAnciennete { -- annees: 20 -- jours: 4,0 }
+  ]
+  définition jours de annees égal à
+    (résultat de Conges_payes.CongesAnciennete avec {
+      -- annees_anciennete: annees -- paliers: paliers }).jours_ouvres_supplementaires
+  définition a4 égal à jours de 4
+  définition a5 égal à jours de 5
+  définition a12 égal à jours de 12
+  définition a25 égal à jours de 25
+  assertion a4 = 0,0
+  assertion a5 = 1,0
+  assertion a12 = 2,0
+  assertion a25 = 4,0
+```
+
+## Report pour maladie
+
+Reprise le 10/03/2027, information le 25/03/2027 : délai respecté (limite le
+10/04/2027) ; fin du report le **25/06/2028** (25/03/2027 + 15 mois).
+Information le 31/01/2027 : 31/01/2027 + 15 mois = « 31/04/2028 », jour qui
+n'existe pas : **01/05/2028**. Reprise le 10/03/2027 et information le
+15/04/2027 : délai **dépassé**.
+
+```catala
+#[test]
+déclaration champ d'application TestReport:
+  interne report contenu Conges_payes.ReportMaladie
+    dépend de reprise contenu date, information contenu date
+  résultat normal contenu Conges_payes.ReportMaladie
+  résultat fin_de_mois contenu Conges_payes.ReportMaladie
+  résultat tardif contenu Conges_payes.ReportMaladie
+
+champ d'application TestReport:
+  définition report de reprise, information égal à
+    résultat de Conges_payes.ReportMaladie avec {
+      -- date_reprise: reprise
+      -- date_information: information
+      -- duree_report: 15 mois
+      -- delai_information: 1 mois
+      -- suspendu_depuis_un_an_a_la_fin_de_la_reference: faux
+      -- date_fin_periode_reference: |2026-05-31|
+    }
+  définition normal égal à report de |2027-03-10|, |2027-03-25|
+  définition fin_de_mois égal à report de |2027-01-20|, |2027-01-31|
+  définition tardif égal à report de |2027-03-10|, |2027-04-15|
+  assertion normal.date_limite_information = |2027-04-10|
+  assertion normal.information_dans_le_delai
+  assertion normal.fin_periode_report = |2028-06-25|
+  assertion fin_de_mois.fin_periode_report = |2028-05-01|
+  assertion non tardif.information_dans_le_delai
+```
+
+## Indemnité
+
+| Cas | Calcul | Attendu |
+|---|---|---|
+| 5 jours sur 30, 30 000 € de référence, maintien 480 € | 30 000 × 1/10 × 5/30 = 500 | **500,00 €** (dixième) |
+| Même cas, maintien 550 € | 550 > 500 | **550 €** (maintien) |
+| 6 jours sur 30, 25 000 € + 5 000 € d'arrêt maladie | (25 000 + 5 000 × 80 %) × 1/10 × 6/30 = 2 900 × 0,2 | **580,00 €** |
+| Indemnité compensatrice, 12,5 jours non pris sur 25, 24 000 € | 2 400 × 12,5/25 | **1 200,00 €** |
+
+```catala
+#[test]
+déclaration champ d'application TestIndemnite:
+  interne indemnite contenu Conges_payes.IndemniteConges
+    dépend de
+      reference contenu argent,
+      arrets contenu argent,
+      pris contenu décimal,
+      droit contenu décimal,
+      maintien contenu argent
+  résultat dixieme contenu Conges_payes.IndemniteConges
+  résultat maintien contenu Conges_payes.IndemniteConges
+  résultat avec_arret contenu Conges_payes.IndemniteConges
+  résultat compensatrice contenu Conges_payes.IndemniteConges
+
+champ d'application TestIndemnite:
+  définition indemnite de reference, arrets, pris, droit, maintien égal à
+    résultat de Conges_payes.IndemniteConges avec {
+      -- remuneration_reference: reference
+      -- remuneration_arrets_non_professionnels: arrets
+      -- fraction_indemnite: 1,0 / 10,0
+      -- prise_en_compte_arrets_non_professionnels: 80 %
+      -- jours_indemnises: pris
+      -- jours_droit: droit
+      -- jours_fractionnement: 0,0
+      -- remuneration_maintien: maintien
+    }
+  définition dixieme égal à indemnite de 30 000 €, 0 €, 5,0, 30,0, 480 €
+  définition maintien égal à indemnite de 30 000 €, 0 €, 5,0, 30,0, 550 €
+  définition avec_arret égal à indemnite de 25 000 €, 5 000 €, 6,0, 30,0, 0 €
+  définition compensatrice égal à indemnite de 24 000 €, 0 €, 12,5, 25,0, 0 €
+  assertion dixieme.indemnite = 500,00 €
+  assertion non dixieme.maintien_plus_favorable
+  assertion maintien.indemnite = 550 €
+  assertion maintien.maintien_plus_favorable
+  assertion avec_arret.indemnite = 580,00 €
+  assertion compensatrice.indemnite = 1 200,00 €
+```
+
+### Arrêt d'au moins un an (L. 3141-19-2)
+
+Correction NC5 de la revue juridique des règles. Calcul depuis le texte de
+L. 3141-19-2 : le report débute à la fin de la période de référence, puis
+est suspendu de la reprise à l'information.
+
+- Arrêt du 01/03/2025 au 31/08/2026, période de référence close le
+  31/05/2026 (contrat suspendu depuis 15 mois à cette date). Report depuis le
+  31/05/2026 : fin initiale 31/05/2026 + 15 mois = **31/08/2027**. Reprise le
+  01/09/2026, information le 21/09/2026 : suspension de 20 jours ; fin du
+  report 31/08/2027 + 20 jours = **20/09/2027**.
+- Même arrêt prolongé jusqu'au 01/09/2027 : le report a expiré le 31/08/2027,
+  avant la reprise : **expiré**, fin **31/08/2027**.
+
+```catala
+#[test]
+déclaration champ d'application TestReportArretLong:
+  interne report contenu Conges_payes.ReportMaladie
+    dépend de reprise contenu date, information contenu date
+  résultat repris_a_temps contenu Conges_payes.ReportMaladie
+  résultat expire contenu Conges_payes.ReportMaladie
+
+champ d'application TestReportArretLong:
+  définition report de reprise, information égal à
+    résultat de Conges_payes.ReportMaladie avec {
+      -- date_reprise: reprise
+      -- date_information: information
+      -- duree_report: 15 mois
+      -- delai_information: 1 mois
+      -- suspendu_depuis_un_an_a_la_fin_de_la_reference: vrai
+      -- date_fin_periode_reference: |2026-05-31|
+    }
+  définition repris_a_temps égal à report de |2026-09-01|, |2026-09-21|
+  définition expire égal à report de |2027-09-01|, |2027-09-10|
+  assertion non repris_a_temps.report_expire_avant_la_reprise
+  assertion repris_a_temps.fin_periode_report = |2027-09-20|
+  assertion expire.report_expire_avant_la_reprise
+  assertion expire.fin_periode_report = |2027-08-31|
+```
+
+## Indemnité et fractionnement (L. 3141-24 I, dernier alinéa)
+
+28 800,00 € de référence, 24 jours légaux et 2 jours de fractionnement (26 dus),
+6 jours pris : 2 880 × 26/24 × 6/26 = **720,00 €** (le jour de fractionnement ne
+dilue pas le dixième). Sans le calcul proportionnel : 2 880 × 6/26 = 664,62 €,
+attendu faux.
+
+```catala
+#[test]
+déclaration champ d'application TestIndemniteFractionnement:
+  résultat indemnite contenu Conges_payes.IndemniteConges
+
+champ d'application TestIndemniteFractionnement:
+  définition indemnite égal à
+    résultat de Conges_payes.IndemniteConges avec {
+      -- remuneration_reference: 28 800 €
+      -- remuneration_arrets_non_professionnels: 0 €
+      -- fraction_indemnite: 1,0 / 10,0
+      -- prise_en_compte_arrets_non_professionnels: 80 %
+      -- jours_indemnises: 6,0
+      -- jours_droit: 26,0
+      -- jours_fractionnement: 2,0
+      -- remuneration_maintien: 0 €
+    }
+  assertion indemnite.indemnite = 720,00 €
+```
+
+## Fractionnement (L. 3141-13, L. 3141-23 ; CCN Syntec 5.1, 3.)
+
+Loi : période de prise du 1er mai au 31 octobre (mois 5 à 10) ; 2 jours à partir
+de 6 jours pris hors période, 1 jour pour 3 à 5 ; jours principaux au-delà de 24
+ouvrables non comptés. Convention Syntec : en jours ouvrés, 2 jours à partir de
+5, 1 jour pour 3 ou 4, plafond 20 jours ouvrés (cinquième semaine exclue).
+
+Période de prise, exercice du 01/06/2025 au 31/05/2026 (période du 01/05/2026
+au 31/10/2026) : 01/05/2026 et 31/10/2026 dans la période ; 30/04/2026,
+01/11/2026 et **10/05/2027** hors période ; 10/08/2025 hors période (avant son
+ouverture).
+
+| Cas | Hors période, dus (ouvrables) | Calcul | Attendu |
+|---|---|---|---|
+| a | 6, 24 | comptés 6 ≥ 6 | **2** |
+| b | 5, 24 | 5 : entre 3 et 5 | **1** |
+| c | 3, 24 | 3 | **1** |
+| d | 2, 24 | 2 < 3 | **0** |
+| e | 6, 30 | excédent 6, comptés 0 | **0** |
+| f | 8, 30 | excédent 6, comptés 2 | **0** |
+| g | 9, 27 | excédent 3, comptés 6 | **2** |
+| h | 7, 28 | excédent 4, comptés 3 | **1** |
+| i | 6, 24, accord individuel | dérogation | **0** |
+| j | 5,5, 24 | 5,5 ≥ 3 et < 6 | **1** |
+
+Syntec (jours ouvrés, 25 dus soit 20 hors cinquième semaine) :
+
+| Cas | Hors période, dus (ouvrés) | Calcul | Attendu |
+|---|---|---|---|
+| k | 5, 20 | 5 ≥ 5 | **2** (la loi donnerait 5/3 de jour : ouvrés non convertis) |
+| l | 4, 20 | 4 : 3 ou 4 | **1** |
+| m | 3, 20 | 3 | **1** |
+| n | 2, 20 | 2 < 3 | **0** |
+| o | 5, 25 | excédent 5, comptés 0 | **0** |
+| p | 7, 25 | excédent 5, comptés 2 | **0** |
+| q | 5, 20, renonciation écrite | accord individuel | **0** |
+
+```catala
+#[test]
+déclaration champ d'application TestFractionnement:
+  interne fractionnement contenu Conges_payes.Fractionnement
+    dépend de
+      hors contenu décimal,
+      dus contenu décimal,
+      accord contenu booléen,
+      syntec contenu booléen
+  interne periode contenu Conges_payes.PeriodePrise
+    dépend de quand contenu date
+  résultat a contenu décimal
+  résultat b contenu décimal
+  résultat c contenu décimal
+  résultat d contenu décimal
+  résultat e contenu décimal
+  résultat f contenu décimal
+  résultat g contenu décimal
+  résultat h contenu décimal
+  résultat i contenu décimal
+  résultat j contenu décimal
+  résultat k contenu décimal
+  résultat l contenu décimal
+  résultat m contenu décimal
+  résultat n contenu décimal
+  résultat o contenu décimal
+  résultat p contenu décimal
+  résultat q contenu décimal
+  résultat syntec_en_ouvres contenu booléen
+  résultat loi_en_ouvrables contenu booléen
+  résultat premier_mai contenu booléen
+  résultat trente_octobre contenu booléen
+  résultat trente_avril contenu booléen
+  résultat premier_novembre contenu booléen
+  résultat reliquat_mai_suivant contenu booléen
+  résultat avant_ouverture contenu booléen
+
+champ d'application TestFractionnement:
+  définition fractionnement de hors, dus, accord, syntec égal à
+    (résultat de Conges_payes.Fractionnement avec {
+      -- jours_hors_periode: hors
+      -- jours_principal_dus: dus
+      -- jours_hors_periode_ouvres: hors
+      -- jours_principal_dus_ouvres: dus
+      -- accord_individuel_derogation: accord
+      -- convention_syntec_applicable: syntec
+      -- plafond_principal: 24,0
+      -- seuil_un_jour: 3,0
+      -- seuil_deux_jours: 6,0
+      -- jours_un_jour: 1,0
+      -- jours_deux_jours: 2,0
+      -- syntec_plafond_principal: 20,0
+      -- syntec_seuil_un_jour: 3,0
+      -- syntec_seuil_deux_jours: 5,0
+      -- syntec_jours_un_jour: 1,0
+      -- syntec_jours_deux_jours: 2,0
+    })
+  définition periode de quand égal à
+    résultat de Conges_payes.PeriodePrise avec {
+      -- date_prise: quand
+      -- date_fin_exercice: |2026-05-31|
+      -- mois_debut: 5
+      -- mois_fin: 10
+    }
+  définition a égal à (fractionnement de 6,0, 24,0, faux, faux).jours_supplementaires
+  définition b égal à (fractionnement de 5,0, 24,0, faux, faux).jours_supplementaires
+  définition c égal à (fractionnement de 3,0, 24,0, faux, faux).jours_supplementaires
+  définition d égal à (fractionnement de 2,0, 24,0, faux, faux).jours_supplementaires
+  définition e égal à (fractionnement de 6,0, 30,0, faux, faux).jours_supplementaires
+  définition f égal à (fractionnement de 8,0, 30,0, faux, faux).jours_supplementaires
+  définition g égal à (fractionnement de 9,0, 27,0, faux, faux).jours_supplementaires
+  définition h égal à (fractionnement de 7,0, 28,0, faux, faux).jours_supplementaires
+  définition i égal à (fractionnement de 6,0, 24,0, vrai, faux).jours_supplementaires
+  définition j égal à (fractionnement de 5,5, 24,0, faux, faux).jours_supplementaires
+  définition k égal à (fractionnement de 5,0, 20,0, faux, vrai).jours_supplementaires
+  définition l égal à (fractionnement de 4,0, 20,0, faux, vrai).jours_supplementaires
+  définition m égal à (fractionnement de 3,0, 20,0, faux, vrai).jours_supplementaires
+  définition n égal à (fractionnement de 2,0, 20,0, faux, vrai).jours_supplementaires
+  définition o égal à (fractionnement de 5,0, 25,0, faux, vrai).jours_supplementaires
+  définition p égal à (fractionnement de 7,0, 25,0, faux, vrai).jours_supplementaires
+  définition q égal à (fractionnement de 5,0, 20,0, vrai, vrai).jours_supplementaires
+  définition syntec_en_ouvres égal à (fractionnement de 5,0, 20,0, faux, vrai).en_jours_ouvres
+  définition loi_en_ouvrables égal à (fractionnement de 5,0, 20,0, faux, faux).en_jours_ouvres
+  définition premier_mai égal à (periode de |2026-05-01|).hors_periode
+  définition trente_octobre égal à (periode de |2026-10-31|).hors_periode
+  définition trente_avril égal à (periode de |2026-04-30|).hors_periode
+  définition premier_novembre égal à (periode de |2026-11-01|).hors_periode
+  définition reliquat_mai_suivant égal à (periode de |2027-05-10|).hors_periode
+  définition avant_ouverture égal à (periode de |2025-08-10|).hors_periode
+  assertion a = 2,0
+  assertion b = 1,0
+  assertion c = 1,0
+  assertion d = 0,0
+  assertion e = 0,0
+  assertion f = 0,0
+  assertion g = 2,0
+  assertion h = 1,0
+  assertion i = 0,0
+  assertion j = 1,0
+  assertion k = 2,0
+  assertion l = 1,0
+  assertion m = 1,0
+  assertion n = 0,0
+  assertion o = 0,0
+  assertion p = 0,0
+  assertion q = 0,0
+  assertion syntec_en_ouvres
+  assertion non loi_en_ouvrables
+  assertion non premier_mai
+  assertion non trente_octobre
+  assertion trente_avril
+  assertion premier_novembre
+  assertion reliquat_mai_suivant
+  assertion avant_ouverture
+```
+
+## Équivalence jours ouvrés et jours ouvrables
+
+Semaine ouvrable de 6 jours. Semaine de 5 jours décomptés : plancher 5/6 ;
+rapport 5/6 : retenu ; rapport 1 : retenu. Les refus (1/10, 4/6, plus de 1) sont
+des échecs d'assertion, testés côté Rust.
+
+```catala
+#[test]
+déclaration champ d'application TestEquivalence:
+  interne equivalence contenu Conges_payes.EquivalenceOuvres
+    dépend de rapport contenu décimal
+  résultat cinq_sixiemes contenu décimal
+  résultat un contenu décimal
+
+champ d'application TestEquivalence:
+  définition equivalence de rapport égal à
+    résultat de Conges_payes.EquivalenceOuvres avec {
+      -- equivalence_ouvres: rapport
+      -- semaine_decomptee: 5,0
+      -- jours_semaine_ouvrables: 6,0
+    }
+  définition cinq_sixiemes égal à (equivalence de (5,0 / 6,0)).rapport_retenu
+  définition un égal à (equivalence de 1,0).rapport_retenu
+  assertion cinq_sixiemes = 5,0 / 6,0
+  assertion un = 1,0
+```

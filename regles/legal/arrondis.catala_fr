@@ -1,0 +1,70 @@
+> Module Arrondis
+
+# Arrondis nommés
+
+L'ADR-0008 interdit dans `regles/` l'arrondi implicite de Catala sur le
+produit `argent × décimal`. Tout calcul intermédiaire se fait en `décimal`
+(rationnel exact) ; le passage à l'argent se fait **uniquement** par les
+fonctions de ce module, qui disent quel arrondi est appliqué.
+
+## Arrondi au centime le plus proche
+
+Le montant est arrondi au centime le plus proche ; un demi-centime exact est
+arrondi en s'éloignant de zéro (0,005 € donne 0,01 € et −0,005 € donne
+−0,01 €).
+
+**Source à confirmer** : c'est la pratique de l'arrondi « commercial » de
+chaque ligne de cotisation. Aucun texte primaire lu ne fixe la règle
+d'arrondi des cotisations ligne par ligne ; question ouverte (voir
+`regles/README.md`).
+
+```catala-metadata
+déclaration arrondi_centime_plus_proche contenu argent
+  dépend de montant contenu décimal
+  égal à
+    argent de (Décimal.arrondi_à_la_décimale de montant, 2)
+
+## Produit d'une assiette en euros par un taux, arrondi au centime le plus
+## proche.
+déclaration montant_au_taux contenu argent
+  dépend de
+    assiette contenu argent,
+    taux contenu décimal
+  égal à
+    arrondi_centime_plus_proche de ((décimal de assiette) * taux)
+
+## Zéro euro, écrit sans littéral monétaire.
+déclaration zero_euro contenu argent égal à argent de 0
+```
+
+## Arrondi d'un coefficient au dix-millième
+
+### Code de la sécurité sociale, article D241-7 II | LEGIARTI000055077174
+
+Le résultat obtenu par application de cette formule est arrondi à quatre
+décimales, au dix millième le plus proche. [...]
+
+Le texte ne règle pas le cas de la demie exacte ; on l'arrondit en
+s'éloignant de zéro, comme pour le centime.
+
+```catala-metadata
+déclaration arrondi_dix_millieme_plus_proche contenu décimal
+  dépend de coefficient contenu décimal
+  égal à
+    Décimal.arrondi_à_la_décimale de coefficient, 4
+```
+
+## Arrondi d'un nombre de jours de congé à l'entier supérieur
+
+### Code du travail, article L3141-7 | LEGIARTI000033020801
+
+Lorsque le nombre de jours ouvrables calculé conformément aux articles
+L. 3141-3 et L. 3141-6 n'est pas un nombre entier, la durée du congé est
+portée au nombre entier immédiatement supérieur.
+
+```catala-metadata
+déclaration entier_immediatement_superieur contenu décimal
+  dépend de jours contenu décimal
+  égal à
+    Décimal.arrondi_par_excès de jours
+```

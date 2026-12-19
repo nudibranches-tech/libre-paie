@@ -1,0 +1,29 @@
+# 2027 : aucune publication de Tmin/Tdelta/SMIC de référence au 18/12/2026 (BOSS ne décrit que « l'année 2026 »). La valeur reste ouverte comme dans le CSV du BOSS : à confirmer.
+identifiant = "rgdu-tmin"
+libelle = "RGDU, valeur Tmin (coefficient minimal). Formule RGDU (art. D. 241-7 CSS, BOSS) : C = Tmin + Tdelta × [ ½ × ( 3 × SMIC_annuel / RAB − 1 ) ]^P, arrondi à 4 décimales, plafonné à Tmin + Tdelta ; C = 0 si RAB ≥ 3 × SMIC_annuel ; réduction = RAB × C ; SMIC_annuel = SMIC horaire de référence × 1820 h (+ SMIC horaire × heures supplémentaires et complémentaires, hors majoration) ; RAB = rémunération annuelle brute."
+type = "decimal"
+unite = "taux"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "rgdu-tmin-0001"
+cle = {}
+effet_debut = 2026-01-01
+publie_le = 2026-11-30
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.02"
+[valeur.source]
+reference = "BOSS, Table des paramètres, données générales (fichier CSV du 30/11/2026), code COT_RGDU_Tmin_METROP"
+url = "https://www.boss.gouv.fr/portail/accueil/table-des-parametres.html"
+consulte_le = 2026-12-18
+
+# Source : https://www.boss.gouv.fr/portail/accueil/exonerations/allegements-generaux.html — valeurs 2026
+[[validation]]
+valeur_id = "rgdu-tmin-0001"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"

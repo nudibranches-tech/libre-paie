@@ -1,0 +1,85 @@
+# Seules les licences permissives, compatibles avec la BUSL 1.1, la licence commerciale et la
+# bascule en AGPL-3.0 (ADR-0013), sont acceptées pour les dépendances. GPL, AGPL et LGPL
+# tierces sont refusées.
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+yanked = "deny"
+
+[licenses]
+version = 2
+confidence-threshold = 0.93
+allow = [
+  "MIT",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Zlib",
+  "Unicode-3.0",
+  # MPL-2.0 : copyleft par fichier ; les fichiers MPL modifiés doivent rester publiés, même
+  # dans la version commerciale.
+  "MPL-2.0",
+]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+deny = [
+  { name = "openssl", reason = "rustls uniquement" },
+  { name = "openssl-sys", reason = "rustls uniquement" },
+  { name = "native-tls", reason = "rustls uniquement" },
+  { name = "aws-lc-sys", reason = "un seul fournisseur cryptographique (ring)" },
+  { name = "async-trait", reason = "async fn natives dans les traits" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+
+# Exception limitée à nos propres crates : elles sont sous BUSL-1.1, absente de la liste ci-dessus.
+# Aucune dépendance tierce n'est concernée. `catala-rust` reste sous Apache-2.0.
+[[licenses.exceptions]]
+allow = ["BUSL-1.1"]
+crate = "libre-paie"
+
+[[licenses.exceptions]]
+allow = ["BUSL-1.1"]
+crate = "paie-bulletin"
+
+[[licenses.exceptions]]
+allow = ["BUSL-1.1"]
+crate = "paie-conges"
+
+[[licenses.exceptions]]
+allow = ["BUSL-1.1"]
+crate = "paie-dsn"
+
+[[licenses.exceptions]]
+allow = ["BUSL-1.1"]
+crate = "paie-ia"
+
+[[licenses.exceptions]]
+allow = ["BUSL-1.1"]
+crate = "paie-moteur"
+
+[[licenses.exceptions]]
+allow = ["BUSL-1.1"]
+crate = "paie-referentiel"
+
+[[licenses.exceptions]]
+allow = ["BUSL-1.1"]
+crate = "paie-regles"
+
+[[licenses.exceptions]]
+allow = ["BUSL-1.1"]
+crate = "paie-stockage"
+
+[[licenses.exceptions]]
+allow = ["BUSL-1.1"]
+crate = "paie-types"

@@ -1,0 +1,128 @@
+# Tests : prélèvement à la source (module `Pas`)
+
+> Usage de Pas
+
+Grille de test : grille métropole en vigueur depuis le 1er mai 2026
+(BOI-BAREME-000037-20260706), recopiée d'une recherche
+préalable (source secondaire, consultée
+le 18/12/2026). Elle ne sert qu'à tester la règle.
+
+```catala
+déclaration champ d'application TestGrille:
+  interne tranche contenu Pas.TranchePas
+    dépend de inf contenu argent, sup contenu argent, taux contenu décimal
+  résultat grille contenu liste de Pas.TranchePas
+
+champ d'application TestGrille:
+  définition tranche de inf, sup, taux égal à Pas.TranchePas {
+    -- borne_inf: inf -- borne_sup: Présent contenu sup -- taux: taux }
+
+  définition grille égal à [
+    tranche de 0 €, 1 635 €, 0 %;
+    tranche de 1 635 €, 1 698 €, 0,5 %;
+    tranche de 1 698 €, 1 807 €, 1,3 %;
+    tranche de 1 807 €, 1 928 €, 2,1 %;
+    tranche de 1 928 €, 2 060 €, 2,9 %;
+    tranche de 2 060 €, 2 170 €, 3,5 %;
+    tranche de 2 170 €, 2 315 €, 4,1 %;
+    tranche de 2 315 €, 2 738 €, 5,3 %;
+    tranche de 2 738 €, 3 135 €, 7,5 %;
+    tranche de 3 135 €, 3 571 €, 9,9 %;
+    tranche de 3 571 €, 4 019 €, 11,9 %;
+    tranche de 4 019 €, 4 690 €, 13,8 %;
+    tranche de 4 690 €, 5 624 €, 15,8 %;
+    tranche de 5 624 €, 7 037 €, 17,9 %;
+    tranche de 7 037 €, 8 789 €, 20 %;
+    tranche de 8 789 €, 12 200 €, 24 %;
+    tranche de 12 200 €, 16 523 €, 28 %;
+    tranche de 16 523 €, 25 937 €, 33 %;
+    tranche de 25 937 €, 55 558 €, 38 %;
+    Pas.TranchePas {
+      -- borne_inf: 55 558 € -- borne_sup: Absent -- taux: 43 % }
+  ]
+```
+
+Abattement des contrats courts : **948,70 € fictifs** (moitié d'un SMIC
+mensuel brut de 1 897,39 €). Le référentiel (`pas/pas-abattement-contrats-courts`)
+retient un autre montant ; la règle ne dépend pas de sa valeur.
+
+## Cas calculés à la main
+
+| Cas | Calcul | Résultat |
+|---|---|---|
+| Taux personnalisé 7,4 %, net imposable 2 050,22 | 2 050,22 × 7,4 % = 151,716 28 | **151,72 €** |
+| Pas de taux, 2 050,22 | tranche [1 928, 2 060[ : 2,9 % ; 59,456 38 | **59,46 €** |
+| Pas de taux, 2 060,00 (borne) | tranche [2 060, 2 170[ : 3,5 % | **72,10 €** |
+| Taux personnalisé 7,4 % mais option grille, 2 050,22 | 2,9 % | **59,46 €** |
+| Demi-période (coefficient 0,5), 1 000 | bornes [964, 1 030[ : 2,9 % | **29,00 €** |
+| Contrat court, 2 800, abattement fictif 948,70 | base 2 800 − 948,70 = 1 851,30 ; tranche [1 807, 1 928[ : 2,1 % ; 38,877 3 | **38,88 €** |
+| Contrat court, 2 050,22 | base 1 101,52 : 0 % | **0 €** |
+| Contrat court avec taux personnalisé 7,4 %, 2 800 | pas d'abattement ; 2 800 × 7,4 % | **207,20 €** |
+| Très haut salaire, 60 000 | dernière tranche : 43 % | **25 800,00 €** |
+| Période de 17/31, assiette 1 057,29 | bornes arrondies au centime (BOI-IR-PAS-20-20-30-10 § 180) : 1 928 × 17/31 = 1 057,290 3 → 1 057,29 ; 2 060 × 17/31 = 1 129,677 4 → 1 129,68 ; 1 057,29 est dans [1 057,29 ; 1 129,68[ : 2,9 % ; 1 057,29 × 2,9 % = 30,661 41 | **30,66 €** (sans arrondi des bornes : 2,1 %) |
+
+```catala
+#[test]
+déclaration champ d'application TestPas:
+  interne pas_test contenu Pas.PrelevementSource
+    dépend de
+      assiette contenu argent,
+      perso contenu optionnel de décimal,
+      option contenu booléen,
+      coefficient contenu décimal,
+      court contenu booléen
+  résultat perso contenu Pas.PrelevementSource
+  résultat grille contenu Pas.PrelevementSource
+  résultat borne contenu Pas.PrelevementSource
+  résultat option contenu Pas.PrelevementSource
+  résultat demi_periode contenu Pas.PrelevementSource
+  résultat court contenu Pas.PrelevementSource
+  résultat court_bas contenu Pas.PrelevementSource
+  résultat court_perso contenu Pas.PrelevementSource
+  résultat haut contenu Pas.PrelevementSource
+  résultat borne_proratisee contenu Pas.PrelevementSource
+
+champ d'application TestPas:
+  définition pas_test de assiette, perso, option, coefficient, court égal à
+    résultat de Pas.PrelevementSource avec {
+      -- assiette: assiette
+      -- taux_personnalise: perso
+      -- option_taux_non_personnalise: option
+      -- pas_taux_non_personnalise: (résultat de TestGrille avec {}).grille
+      -- coefficient_periode: coefficient
+      -- contrat_court_premiers_mois: court
+      -- pas_abattement_contrats_courts: 948,70 €
+    }
+  définition perso égal à
+    pas_test de 2 050,22 €, Présent contenu 7,4 %, faux, 1,0, faux
+  définition grille égal à pas_test de 2 050,22 €, Absent, faux, 1,0, faux
+  définition borne égal à pas_test de 2 060,00 €, Absent, faux, 1,0, faux
+  définition option égal à
+    pas_test de 2 050,22 €, Présent contenu 7,4 %, vrai, 1,0, faux
+  définition demi_periode égal à pas_test de 1 000 €, Absent, faux, 0,5, faux
+  définition court égal à pas_test de 2 800 €, Absent, faux, 1,0, vrai
+  définition court_bas égal à pas_test de 2 050,22 €, Absent, faux, 1,0, vrai
+  définition court_perso égal à
+    pas_test de 2 800 €, Présent contenu 7,4 %, faux, 1,0, vrai
+  définition haut égal à pas_test de 60 000 €, Absent, faux, 1,0, faux
+  définition borne_proratisee égal à
+    pas_test de 1 057,29 €, Absent, faux, (17,0 / 31,0), faux
+
+  assertion perso.type_taux = Pas.TypeTaux.Personnalise
+  assertion perso.montant = 151,72 €
+  assertion grille.type_taux = Pas.TypeTaux.NonPersonnalise
+  assertion grille.taux = 2,9 %
+  assertion grille.montant = 59,46 €
+  assertion borne.taux = 3,5 %
+  assertion borne.montant = 72,10 €
+  assertion option.montant = 59,46 €
+  assertion demi_periode.montant = 29,00 €
+  assertion court.base = 1 851,30 €
+  assertion court.taux = 2,1 %
+  assertion court.montant = 38,88 €
+  assertion court_bas.montant = 0 €
+  assertion court_perso.montant = 207,20 €
+  assertion haut.montant = 25 800,00 €
+  assertion borne_proratisee.taux = 2,9 %
+  assertion borne_proratisee.montant = 30,66 €
+```

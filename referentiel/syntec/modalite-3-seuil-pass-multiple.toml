@@ -1,0 +1,20 @@
+identifiant = "modalite-3-seuil-pass-multiple"
+libelle = "Syntec modalité 3 : une rémunération supérieure à ce multiple du PASS ouvre aussi droit au forfait jours (2 PASS)"
+type = "decimal"
+unite = "nombre"
+portee = "conventionnel"
+surchargeable_par = ["tenant"]
+dimensions = ["idcc"]
+
+[[valeur]]
+id = "modalite-3-seuil-pass-multiple-0001"
+cle = { idcc = "1486" }
+effet_debut = 2026-01-01
+publie_le = 2026-06-25
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "2"
+[valeur.source]
+reference = "PayFit, Syntec : durée du travail (modalités 1, 2 et 3), source secondaire citant la CCN et l'avenant n° 2 du 13/12/2022 ; consulté le 18/12/2026"
+url = "https://payfit.com/fr/ccn/bureaux-etudes-techniques/duree-du-travail/"
+consulte_le = 2026-12-18

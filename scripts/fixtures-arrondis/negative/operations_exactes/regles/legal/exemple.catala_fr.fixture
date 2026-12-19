@@ -1,0 +1,17 @@
+> Module Exemple
+
+Fixture : opérations exactes : argent / argent, argent × entier, comparaison d'un rapport.
+
+```catala-metadata
+déclaration champ d'application Calcul:
+  entrée assiette contenu argent
+  entrée taux contenu décimal
+  entrée quantite contenu entier
+  résultat montant contenu argent
+```
+
+```catala
+champ d'application Calcul:
+  définition montant égal à
+    si (assiette / assiette) > taux alors assiette * quantite + assiette sinon assiette - assiette
+```

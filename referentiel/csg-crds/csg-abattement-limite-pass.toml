@@ -1,0 +1,28 @@
+identifiant = "csg-abattement-limite-pass"
+libelle = "Limite de l'abattement CSG/CRDS, en multiple du PASS"
+type = "entier"
+unite = "nombre"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "csg-abattement-limite-pass-0001"
+cle = {}
+effet_debut = 2026-01-01
+publie_le = 2026-12-18
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "4"
+[valeur.source]
+reference = "BOSS, Assiette générale : abattement de 1,75 % au titre des frais professionnels, calculé sur les rémunérations inférieures à 4 fois le plafond annuel de la sécurité sociale (art. L. 136-1-1 CSS)"
+url = "https://www.boss.gouv.fr/portail/accueil/regles-dassujettissement/assiette-generale.html"
+consulte_le = 2026-12-18
+
+# Source : https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/taux-cotisations-secteur-prive.html — recoupé avec le CSV BOSS du 30/11/2026 quand le code existe
+[[validation]]
+valeur_id = "csg-abattement-limite-pass-0001"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"

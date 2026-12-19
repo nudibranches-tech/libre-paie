@@ -1,0 +1,18 @@
+> Module Exemple
+
+> Usage de Arrondis
+
+Fixture : calcul en décimal puis arrondi nommé.
+
+```catala-metadata
+déclaration champ d'application Calcul:
+  entrée assiette contenu argent
+  entrée taux contenu décimal
+  résultat montant contenu argent
+```
+
+```catala
+champ d'application Calcul:
+  définition montant égal à
+    Arrondis.montant_au_taux de assiette, taux
+```

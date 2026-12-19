@@ -1,0 +1,29 @@
+identifiant = "aa-repartition-employeur"
+libelle = "Part de la cotisation contractuelle Agirc-Arrco à la charge de l'employeur : 60 % par défaut ; un accord antérieur à 1993 peut prévoir une autre répartition, d'où une valeur par établissement"
+type = "decimal"
+unite = "taux"
+portee = "etablissement"
+surchargeable_par = ["tenant", "etablissement"]
+dimensions = []
+
+[[valeur]]
+id = "aa-repartition-employeur-0001"
+cle = {}
+effet_debut = 2026-01-01
+effet_fin = 2026-12-31
+publie_le = 2026-01-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.6"
+[valeur.source]
+reference = "Chiffr'Agirc-Arrco 2026 (PDF Agirc-Arrco), paramètres du régime 2026 : répartition employeur 3,72 / salarié 2,48 sur 6,20 % de taux contractuel, soit 60 / 40"
+url = "https://www.agirc-arrco.fr/storage/chiffrAA_2026_VF.pdf"
+consulte_le = 2026-12-18
+
+# Source : https://www.agirc-arrco.fr/storage/chiffrAA_2026_VF.pdf (Chiffr'Agirc-Arrco 2026, p. 6-10) — 2026 ; taux effectifs = contractuel × 127 %, arrondis à 2 décimales
+[[validation]]
+valeur_id = "aa-repartition-employeur-0001"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"

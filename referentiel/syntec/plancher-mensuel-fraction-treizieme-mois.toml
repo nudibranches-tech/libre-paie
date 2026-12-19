@@ -1,0 +1,29 @@
+identifiant = "plancher-mensuel-fraction-treizieme-mois"
+libelle = "Syntec : fraction du minimum conventionnel du salarié, sous laquelle le salaire mensuel ne peut descendre en cas de 13e mois (art. 7.1)"
+type = "decimal"
+unite = "taux"
+portee = "conventionnel"
+surchargeable_par = ["tenant"]
+dimensions = ["idcc"]
+
+[[valeur]]
+id = "plancher-mensuel-fraction-treizieme-mois-0001"
+cle = { idcc = "1486" }
+effet_debut = 2024-07-01
+publie_le = 2024-06-20
+saisi_le = 2026-12-19T14:00:00Z
+saisi_par = "agent:i6-referentiel"
+valeur = "0.92"
+[valeur.source]
+reference = "CCN Syntec (IDCC 1486), art. 7.1, rédaction issue de l'avenant n° 2 du 13/12/2022 à l'accord du 22/06/1999 (« Durée du travail », KALITEXT000047348407, art. 3), en vigueur le 01/07/2024, étendu par arrêté du 12/06/2024 (JORFTEXT000049747149, JO du 20/06/2024)"
+url = "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049764147"
+consulte_le = 2026-12-18
+
+# referentiel/syntec/plancher-mensuel-fraction-treizieme-mois.toml : CCN Syntec art. 7.1, avenant n° 2 du 13/12/2022 (durée du travail), en vigueur 01/07/2024, arrêté d'extension JO 20/06/2024 ; KALI
+# Source : https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000049764147
+[[validation]]
+valeur_id = "plancher-mensuel-fraction-treizieme-mois-0001"
+relu_par = "agent:revue-juridique-r49"
+relu_le = 2026-12-19
+primaire = true
+avis = "conforme"

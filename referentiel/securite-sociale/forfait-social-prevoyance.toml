@@ -1,0 +1,21 @@
+# Valeur 2026 non relevée sur une source lue : manque.
+identifiant = "forfait-social-prevoyance"
+libelle = "Forfait social sur les contributions patronales de prévoyance complémentaire exonérées (employeurs de 11 salariés et plus)"
+type = "decimal"
+unite = "taux"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "forfait-social-prevoyance-0001"
+cle = {}
+effet_debut = 2027-01-01
+publie_le = 2026-12-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.08"
+[valeur.source]
+reference = "LégiSocial, Taux de cotisations sociales Urssaf 2027 (mis à jour le 01/12/2026), source secondaire"
+url = "https://www.legisocial.fr/reperes-sociaux/taux-cotisations-sociales-urssaf-2027.html"
+consulte_le = 2026-12-18

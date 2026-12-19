@@ -1,0 +1,62 @@
+# Plafond de la tranche 2 : « de une à huit fois le plafond » selon L'Expertise droit social (source secondaire) ; texte de l'avenant non lu. Extension partielle : clauses exclues non identifiées.
+identifiant = "prevoyance-branche-taux"
+libelle = "Syntec : cotisation du régime de prévoyance de branche (adhérents), totale (employeur + salarié), sur la tranche 1 (jusqu'à 1 PMSS) ou la tranche 2 (de 1 à 8 PMSS), sans distinction ETAM/IC. Ne lie pas une entreprise assurée ailleurs, qui doit seulement respecter les garanties"
+type = "decimal"
+unite = "taux"
+portee = "conventionnel"
+surchargeable_par = ["tenant"]
+dimensions = ["idcc", "tranche"]
+
+[[valeur]]
+id = "prevoyance-branche-taux-0001"
+cle = { idcc = "1486", tranche = "t1" }
+effet_debut = 2013-01-01
+effet_fin = 2026-06-30
+publie_le = 2026-07-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.0074"
+[valeur.source]
+reference = "L'Expertise droit social, Syntec prévoyance : cotisations juillet 2026 (anciens taux « depuis 2013 »), source secondaire"
+url = "https://www.lexpertise-droit-social.fr/veille/syntec-prevoyance-cotisations-juillet-2026/"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "prevoyance-branche-taux-0002"
+cle = { idcc = "1486", tranche = "t2" }
+effet_debut = 2013-01-01
+effet_fin = 2026-06-30
+publie_le = 2026-07-01
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.0113"
+[valeur.source]
+reference = "L'Expertise droit social, Syntec prévoyance : cotisations juillet 2026 (anciens taux « depuis 2013 »), source secondaire"
+url = "https://www.lexpertise-droit-social.fr/veille/syntec-prevoyance-cotisations-juillet-2026/"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "prevoyance-branche-taux-0003"
+cle = { idcc = "1486", tranche = "t1" }
+effet_debut = 2026-07-01
+publie_le = 2026-06-05
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.0085"
+[valeur.source]
+reference = "Numeum, Lettre sociale de juin 2026 (avenant n° 8 du 16/12/2025 à l'accord du 27/03/1997, extension partielle par arrêté du 21/05/2026, JO du 05/06/2026) : tranche 1 : 0,85 % (contre 0,74 %)"
+url = "https://numeum.fr/wp-content/uploads/2026/06/Lettre-Sociale-Juin-2026.pdf"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "prevoyance-branche-taux-0004"
+cle = { idcc = "1486", tranche = "t2" }
+effet_debut = 2026-07-01
+publie_le = 2026-06-05
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.011"
+[valeur.source]
+reference = "Numeum, Lettre sociale de juin 2026 (avenant n° 8 du 16/12/2025 à l'accord du 27/03/1997, extension partielle par arrêté du 21/05/2026, JO du 05/06/2026) : tranche 2 : 1,10 % (contre 1,13 %)"
+url = "https://numeum.fr/wp-content/uploads/2026/06/Lettre-Sociale-Juin-2026.pdf"
+consulte_le = 2026-12-18

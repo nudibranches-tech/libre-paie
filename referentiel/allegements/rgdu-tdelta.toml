@@ -1,0 +1,49 @@
+identifiant = "rgdu-tdelta"
+libelle = "RGDU, valeur Tdelta selon l'effectif (FNAL à 0,10 % : moins de 50 salariés ; FNAL à 0,50 % : 50 et plus). Coefficient maximal = Tmin + Tdelta. Formule RGDU (art. D. 241-7 CSS, BOSS) : C = Tmin + Tdelta × [ ½ × ( 3 × SMIC_annuel / RAB − 1 ) ]^P, arrondi à 4 décimales, plafonné à Tmin + Tdelta ; C = 0 si RAB ≥ 3 × SMIC_annuel ; réduction = RAB × C ; SMIC_annuel = SMIC horaire de référence × 1820 h (+ SMIC horaire × heures supplémentaires et complémentaires, hors majoration) ; RAB = rémunération annuelle brute."
+type = "decimal"
+unite = "taux"
+portee = "national"
+surchargeable_par = []
+dimensions = ["categorie_effectif"]
+
+[[valeur]]
+id = "rgdu-tdelta-0001"
+cle = { categorie_effectif = "moins_de_50" }
+effet_debut = 2026-01-01
+publie_le = 2026-11-30
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.3781"
+[valeur.source]
+reference = "BOSS, Table des paramètres, données générales (fichier CSV du 30/11/2026), code COT_RGDU_Tdelta_49_METROP"
+url = "https://www.boss.gouv.fr/portail/accueil/table-des-parametres.html"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "rgdu-tdelta-0002"
+cle = { categorie_effectif = "50_et_plus" }
+effet_debut = 2026-01-01
+publie_le = 2026-11-30
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.3821"
+[valeur.source]
+reference = "BOSS, Table des paramètres, données générales (fichier CSV du 30/11/2026), code COT_RGDU_Tdelta_50_METROP"
+url = "https://www.boss.gouv.fr/portail/accueil/table-des-parametres.html"
+consulte_le = 2026-12-18
+
+# Source : https://www.boss.gouv.fr/portail/accueil/exonerations/allegements-generaux.html — valeurs 2026
+[[validation]]
+valeur_id = "rgdu-tdelta-0001"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://www.boss.gouv.fr/portail/accueil/exonerations/allegements-generaux.html — valeurs 2026
+[[validation]]
+valeur_id = "rgdu-tdelta-0002"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"

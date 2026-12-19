@@ -1,0 +1,307 @@
+# Grille 2027 non publiée au 18/12/2026 (dépend de la loi de finances 2027). La grille du 01/05/2026 reste en vigueur jusqu'à nouvel ordre.
+# Grille applicable du 01/01 au 30/04/2026 : non saisie (manque pour les rappels de début 2026).
+identifiant = "pas-taux-non-personnalise"
+libelle = "Grille des taux par défaut (non personnalisés) du prélèvement à la source selon la base mensuelle de prélèvement et le territoire de domicile : metropole (et hors de France), antilles_reunion (Guadeloupe, La Réunion, Martinique), guyane_mayotte. Bornes en euros par mois, tranche [borne_inf, borne_sup["
+type = "bareme"
+unite = "taux"
+unite_borne = "euro_par_mois"
+portee = "national"
+surchargeable_par = []
+dimensions = ["territoire"]
+
+[[valeur]]
+id = "pas-taux-non-personnalise-0001"
+cle = { territoire = "metropole" }
+effet_debut = 2026-05-01
+publie_le = 2026-07-06
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+[valeur.source]
+reference = "BOFiP, BOI-BAREME-000037, grille des taux par défaut du prélèvement à la source applicable à compter du 1er mai 2026, version en vigueur depuis le 06/07/2026"
+url = "https://bofip.impots.gouv.fr/bofip/11255-PGP.html"
+consulte_le = 2026-12-18
+[[valeur.tranche]]
+borne_inf = "0"
+borne_sup = "1635"
+valeur = "0"
+[[valeur.tranche]]
+borne_inf = "1635"
+borne_sup = "1698"
+valeur = "0.005"
+[[valeur.tranche]]
+borne_inf = "1698"
+borne_sup = "1807"
+valeur = "0.013"
+[[valeur.tranche]]
+borne_inf = "1807"
+borne_sup = "1928"
+valeur = "0.021"
+[[valeur.tranche]]
+borne_inf = "1928"
+borne_sup = "2060"
+valeur = "0.029"
+[[valeur.tranche]]
+borne_inf = "2060"
+borne_sup = "2170"
+valeur = "0.035"
+[[valeur.tranche]]
+borne_inf = "2170"
+borne_sup = "2315"
+valeur = "0.041"
+[[valeur.tranche]]
+borne_inf = "2315"
+borne_sup = "2738"
+valeur = "0.053"
+[[valeur.tranche]]
+borne_inf = "2738"
+borne_sup = "3135"
+valeur = "0.075"
+[[valeur.tranche]]
+borne_inf = "3135"
+borne_sup = "3571"
+valeur = "0.099"
+[[valeur.tranche]]
+borne_inf = "3571"
+borne_sup = "4019"
+valeur = "0.119"
+[[valeur.tranche]]
+borne_inf = "4019"
+borne_sup = "4690"
+valeur = "0.138"
+[[valeur.tranche]]
+borne_inf = "4690"
+borne_sup = "5624"
+valeur = "0.158"
+[[valeur.tranche]]
+borne_inf = "5624"
+borne_sup = "7037"
+valeur = "0.179"
+[[valeur.tranche]]
+borne_inf = "7037"
+borne_sup = "8789"
+valeur = "0.2"
+[[valeur.tranche]]
+borne_inf = "8789"
+borne_sup = "12200"
+valeur = "0.24"
+[[valeur.tranche]]
+borne_inf = "12200"
+borne_sup = "16523"
+valeur = "0.28"
+[[valeur.tranche]]
+borne_inf = "16523"
+borne_sup = "25937"
+valeur = "0.33"
+[[valeur.tranche]]
+borne_inf = "25937"
+borne_sup = "55558"
+valeur = "0.38"
+[[valeur.tranche]]
+borne_inf = "55558"
+valeur = "0.43"
+
+[[valeur]]
+id = "pas-taux-non-personnalise-0002"
+cle = { territoire = "antilles_reunion" }
+effet_debut = 2026-05-01
+publie_le = 2026-07-06
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+[valeur.source]
+reference = "BOFiP, BOI-BAREME-000037, grille des taux par défaut du prélèvement à la source applicable à compter du 1er mai 2026, version en vigueur depuis le 06/07/2026"
+url = "https://bofip.impots.gouv.fr/bofip/11255-PGP.html"
+consulte_le = 2026-12-18
+[[valeur.tranche]]
+borne_inf = "0"
+borne_sup = "1875"
+valeur = "0"
+[[valeur.tranche]]
+borne_inf = "1875"
+borne_sup = "1989"
+valeur = "0.005"
+[[valeur.tranche]]
+borne_inf = "1989"
+borne_sup = "2191"
+valeur = "0.013"
+[[valeur.tranche]]
+borne_inf = "2191"
+borne_sup = "2392"
+valeur = "0.021"
+[[valeur.tranche]]
+borne_inf = "2392"
+borne_sup = "2642"
+valeur = "0.029"
+[[valeur.tranche]]
+borne_inf = "2642"
+borne_sup = "2786"
+valeur = "0.035"
+[[valeur.tranche]]
+borne_inf = "2786"
+borne_sup = "2881"
+valeur = "0.041"
+[[valeur.tranche]]
+borne_inf = "2881"
+borne_sup = "3170"
+valeur = "0.053"
+[[valeur.tranche]]
+borne_inf = "3170"
+borne_sup = "3920"
+valeur = "0.075"
+[[valeur.tranche]]
+borne_inf = "3920"
+borne_sup = "5016"
+valeur = "0.099"
+[[valeur.tranche]]
+borne_inf = "5016"
+borne_sup = "5697"
+valeur = "0.119"
+[[valeur.tranche]]
+borne_inf = "5697"
+borne_sup = "6599"
+valeur = "0.138"
+[[valeur.tranche]]
+borne_inf = "6599"
+borne_sup = "7907"
+valeur = "0.158"
+[[valeur.tranche]]
+borne_inf = "7907"
+borne_sup = "8789"
+valeur = "0.179"
+[[valeur.tranche]]
+borne_inf = "8789"
+borne_sup = "9989"
+valeur = "0.2"
+[[valeur.tranche]]
+borne_inf = "9989"
+borne_sup = "13738"
+valeur = "0.24"
+[[valeur.tranche]]
+borne_inf = "13738"
+borne_sup = "18253"
+valeur = "0.28"
+[[valeur.tranche]]
+borne_inf = "18253"
+borne_sup = "27858"
+valeur = "0.33"
+[[valeur.tranche]]
+borne_inf = "27858"
+borne_sup = "60893"
+valeur = "0.38"
+[[valeur.tranche]]
+borne_inf = "60893"
+valeur = "0.43"
+
+[[valeur]]
+id = "pas-taux-non-personnalise-0003"
+cle = { territoire = "guyane_mayotte" }
+effet_debut = 2026-05-01
+publie_le = 2026-07-06
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+[valeur.source]
+reference = "BOFiP, BOI-BAREME-000037, grille des taux par défaut du prélèvement à la source applicable à compter du 1er mai 2026, version en vigueur depuis le 06/07/2026"
+url = "https://bofip.impots.gouv.fr/bofip/11255-PGP.html"
+consulte_le = 2026-12-18
+[[valeur.tranche]]
+borne_inf = "0"
+borne_sup = "2008"
+valeur = "0"
+[[valeur.tranche]]
+borne_inf = "2008"
+borne_sup = "2170"
+valeur = "0.005"
+[[valeur.tranche]]
+borne_inf = "2170"
+borne_sup = "2420"
+valeur = "0.013"
+[[valeur.tranche]]
+borne_inf = "2420"
+borne_sup = "2728"
+valeur = "0.021"
+[[valeur.tranche]]
+borne_inf = "2728"
+borne_sup = "2833"
+valeur = "0.029"
+[[valeur.tranche]]
+borne_inf = "2833"
+borne_sup = "2930"
+valeur = "0.035"
+[[valeur.tranche]]
+borne_inf = "2930"
+borne_sup = "3026"
+valeur = "0.041"
+[[valeur.tranche]]
+borne_inf = "3026"
+borne_sup = "3362"
+valeur = "0.053"
+[[valeur.tranche]]
+borne_inf = "3362"
+borne_sup = "4639"
+valeur = "0.075"
+[[valeur.tranche]]
+borne_inf = "4639"
+borne_sup = "6005"
+valeur = "0.099"
+[[valeur.tranche]]
+borne_inf = "6005"
+borne_sup = "6772"
+valeur = "0.119"
+[[valeur.tranche]]
+borne_inf = "6772"
+borne_sup = "7858"
+valeur = "0.138"
+[[valeur.tranche]]
+borne_inf = "7858"
+borne_sup = "8644"
+valeur = "0.158"
+[[valeur.tranche]]
+borne_inf = "8644"
+borne_sup = "9577"
+valeur = "0.179"
+[[valeur.tranche]]
+borne_inf = "9577"
+borne_sup = "11115"
+valeur = "0.2"
+[[valeur.tranche]]
+borne_inf = "11115"
+borne_sup = "14953"
+valeur = "0.24"
+[[valeur.tranche]]
+borne_inf = "14953"
+borne_sup = "19020"
+valeur = "0.28"
+[[valeur.tranche]]
+borne_inf = "19020"
+borne_sup = "30482"
+valeur = "0.33"
+[[valeur.tranche]]
+borne_inf = "30482"
+borne_sup = "64341"
+valeur = "0.38"
+[[valeur.tranche]]
+borne_inf = "64341"
+valeur = "0.43"
+
+# Source : https://bofip.impots.gouv.fr/bofip/11255-PGP.html (BOI-BAREME-000037 du 06/07/2026) — grilles à compter du 01/05/2026
+[[validation]]
+valeur_id = "pas-taux-non-personnalise-0001"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://bofip.impots.gouv.fr/bofip/11255-PGP.html (BOI-BAREME-000037 du 06/07/2026) — grilles à compter du 01/05/2026
+[[validation]]
+valeur_id = "pas-taux-non-personnalise-0002"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"
+
+# Source : https://bofip.impots.gouv.fr/bofip/11255-PGP.html (BOI-BAREME-000037 du 06/07/2026) — grilles à compter du 01/05/2026
+[[validation]]
+valeur_id = "pas-taux-non-personnalise-0003"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"

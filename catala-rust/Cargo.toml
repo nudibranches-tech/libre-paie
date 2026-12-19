@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = ["runtime", "stdlib", "exemples/paie"]
+
+[workspace.package]
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/nudibranches-tech/libre-paie"
+rust-version = "1.80"
+
+[workspace.dependencies]
+num-bigint = "0.4"
+num-rational = { version = "0.4", default-features = false, features = ["num-bigint", "std"] }
+num-traits = "0.2"
+num-integer = "0.1"
+snafu = "0.8"

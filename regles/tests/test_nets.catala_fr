@@ -1,0 +1,134 @@
+# Tests : nets (module `Nets`)
+
+> Usage de Nets
+
+Tous les montants d'entrée sont fictifs ou repris des tests de
+`test_cotisations.catala_fr`. Les résultats sont calculés à la main.
+
+## Non-cadre à 2 500 € (suite du test `TestNonCadre2500`)
+
+Cotisations salariales 282,75 ; CSG déductible 167,03 ; CSG non déductible
+58,95 ; CRDS 12,28. Prélèvement à la source fictif : 50,00 €.
+
+- Net avant impôt : 2 500 − (282,75 + 167,03 + 58,95 + 12,28) = 2 500 − 521,01
+  = **1 978,99 €**.
+- Montant net social : identique, aucun élément hors rémunération :
+  **1 978,99 €**.
+- Net imposable : 2 500 − 282,75 − 167,03 = **2 050,22 €** (contrôle :
+  1 978,99 + 58,95 + 12,28 = 2 050,22).
+- Net à payer : 1 978,99 − 50,00 = **1 928,99 €**.
+
+```catala
+#[test]
+déclaration champ d'application TestNetsNonCadre:
+  résultat r contenu Nets.Nets
+
+champ d'application TestNetsNonCadre:
+  définition r égal à
+    résultat de Nets.Nets avec {
+      -- remuneration_brute: 2 500 €
+      -- cotisations_salariales: 282,75 €
+      -- cotisations_salariales_facultatives: 0 €
+      -- cotisations_salariales_non_deductibles: 0 €
+      -- reduction_salariale_heures_supplementaires: 0 €
+      -- csg_deductible: 167,03 €
+      -- csg_non_deductible: 58,95 €
+      -- crds: 12,28 €
+      -- sommes_brutes_hors_remuneration: 0 €
+      -- part_patronale_frais_de_sante: 0 €
+      -- heures_supplementaires_exonerees_impot: 0 €
+      -- salaire_apprenti_exonere_impot: 0 €
+      -- prelevement_a_la_source: 50,00 €
+      -- versements_non_soumis: 0 €
+      -- autres_retenues: 0 €
+    }
+  assertion r.net_a_payer_avant_impot = 1 978,99 €
+  assertion r.montant_net_social = 1 978,99 €
+  assertion r.net_imposable = 2 050,22 €
+  assertion r.net_a_payer = 1 928,99 €
+```
+
+## Cadre à 5 000 € avec mutuelle et prévoyance
+
+Cotisations salariales 562,70 + mutuelle obligatoire salariale 30,00
+= 592,70. Parts patronales : prévoyance 60,00 et frais de santé 30,00, soit
+90,00 de sommes hors rémunération, dont 30,00 de frais de santé. CSG
+déductible 337,45, non déductible 119,10, CRDS 24,81.
+
+- Retenues : 592,70 + 337,45 + 119,10 + 24,81 = 1 074,06.
+- Net avant impôt : 5 000 − 1 074,06 = **3 925,94 €**.
+- Montant net social : 5 000 + 90 − 1 074,06 = **4 015,94 €**.
+- Net imposable : 5 000 − 592,70 − 337,45 + 30,00 = **4 099,85 €**.
+
+```catala
+#[test]
+déclaration champ d'application TestNetsCadrePrevoyance:
+  résultat r contenu Nets.Nets
+
+champ d'application TestNetsCadrePrevoyance:
+  définition r égal à
+    résultat de Nets.Nets avec {
+      -- remuneration_brute: 5 000 €
+      -- cotisations_salariales: 592,70 €
+      -- cotisations_salariales_facultatives: 0 €
+      -- cotisations_salariales_non_deductibles: 0 €
+      -- reduction_salariale_heures_supplementaires: 0 €
+      -- csg_deductible: 337,45 €
+      -- csg_non_deductible: 119,10 €
+      -- crds: 24,81 €
+      -- sommes_brutes_hors_remuneration: 90 €
+      -- part_patronale_frais_de_sante: 30 €
+      -- heures_supplementaires_exonerees_impot: 0 €
+      -- salaire_apprenti_exonere_impot: 0 €
+      -- prelevement_a_la_source: 0 €
+      -- versements_non_soumis: 0 €
+      -- autres_retenues: 0 €
+    }
+  assertion r.net_a_payer_avant_impot = 3 925,94 €
+  assertion r.montant_net_social = 4 015,94 €
+  assertion r.net_imposable = 4 099,85 €
+```
+
+## Heures supplémentaires, cotisation facultative, acompte
+
+Brut 3 000 ; cotisations salariales 300, dont 10 de surcomplémentaire
+facultative non déductible ; réduction heures supplémentaires 20 ; CSG
+déductible 200, non déductible 70, CRDS 14,60 ; heures supplémentaires
+exonérées d'impôt 250 ; prélèvement 114,00 ; remboursement de frais 40 ;
+acompte 500.
+
+- Retenues : (300 − 20) + 200 + 70 + 14,60 = 564,60.
+- Net avant impôt : 3 000 − 564,60 = **2 435,40 €**.
+- Montant net social : 3 000 − (280 − 10) − 200 − 70 − 14,60 = **2 445,40 €**.
+- Net imposable : 3 000 − (280 − 10) − 200 − 250 = **2 280,00 €**.
+- Net à payer : 2 435,40 − 114 + 40 − 500 = **1 861,40 €**.
+
+```catala
+#[test]
+déclaration champ d'application TestNetsHeuresSupAcompte:
+  résultat r contenu Nets.Nets
+
+champ d'application TestNetsHeuresSupAcompte:
+  définition r égal à
+    résultat de Nets.Nets avec {
+      -- remuneration_brute: 3 000 €
+      -- cotisations_salariales: 300 €
+      -- cotisations_salariales_facultatives: 10 €
+      -- cotisations_salariales_non_deductibles: 10 €
+      -- reduction_salariale_heures_supplementaires: 20 €
+      -- csg_deductible: 200 €
+      -- csg_non_deductible: 70 €
+      -- crds: 14,60 €
+      -- sommes_brutes_hors_remuneration: 0 €
+      -- part_patronale_frais_de_sante: 0 €
+      -- heures_supplementaires_exonerees_impot: 250 €
+      -- salaire_apprenti_exonere_impot: 0 €
+      -- prelevement_a_la_source: 114 €
+      -- versements_non_soumis: 40 €
+      -- autres_retenues: 500 €
+    }
+  assertion r.net_a_payer_avant_impot = 2 435,40 €
+  assertion r.montant_net_social = 2 445,40 €
+  assertion r.net_imposable = 2 280,00 €
+  assertion r.net_a_payer = 1 861,40 €
+```

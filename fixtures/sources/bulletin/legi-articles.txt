@@ -1,0 +1,329 @@
+# Source : DILA, base LEGI (Licence Ouverte 2.0). Archive Freemium_legi_global_20261108-140000 et mises à jour quotidiennes LEGI_20261108 à LEGI_20261218-213518, téléchargées le 19/12/2026 depuis https://echanges.dila.gouv.fr/OPENDATA/LEGI/. Extraction et mise en texte par fixtures/sources/bulletin/outils/.
+
+# Code du travail (LEGITEXT000006072050)
+#### R3243-1 | LEGIARTI000048841718 [VIGUEUR ; en vigueur du 2024-01-01 au 2999-01-01]
+Le bulletin de paie prévu à l'article L. 3243-2 comporte :
+1° Le nom et l'adresse de l'employeur ainsi que, le cas échéant, la désignation de l'établissement dont dépend le salarié ;
+2° Le numéro de la nomenclature d'activité mentionnée au 1° de l'article R. 123-223 du code de commerce caractérisant l'activité de l'établissement d'emploi ainsi que, pour les employeurs inscrits au répertoire national des entreprises et des établissements, le numéro d'inscription de l'employeur au répertoire national mentionné à l'article R. 123-220 du même code ;
+3° S'il y a lieu, l'intitulé de la convention collective de branche applicable au salarié ou, à défaut, la référence au code du travail pour les dispositions relatives à la durée des congés payés du salarié et à la durée des délais de préavis en cas de cessation de la relation de travail ;
+4° Le nom et l'emploi du salarié ainsi que sa position dans la classification conventionnelle qui lui est applicable. La position du salarié est notamment définie par le niveau ou le coefficient hiérarchique qui lui est attribué ;
+5° La période et le nombre d'heures de travail auxquels se rapporte le salaire en distinguant, s'il y a lieu, les heures payées au taux normal et celles qui comportent une majoration pour heures supplémentaires ou pour toute autre cause et en mentionnant le ou les taux appliqués aux heures correspondantes :
+a) La nature et le volume du forfait auquel se rapporte le salaire des salariés dont la rémunération est déterminée sur la base d'un forfait hebdomadaire ou mensuel en heures, d'un forfait annuel en heures ou en jours ;
+b) L'indication de la nature de la base de calcul du salaire lorsque, par exception, cette base de calcul n'est pas la durée du travail ;
+6° La nature et le montant des accessoires de salaire soumis aux cotisations salariales et patronales ;
+7° Le montant de la rémunération brute du salarié ;
+8° a) Le montant et l'assiette des cotisations et contributions d'origine légale et conventionnelle à la charge de l'employeur et du salarié avant déduction des exonérations et exemptions mentionnées au 13° ainsi que, pour les cotisations et contributions d'origine légale et conventionnelle à la charge du salarié, leurs taux ;
+b) La nature et le montant des versements et retenues autres que celles mentionnées au a effectués sur la période, notamment au titre de la prise en charge des frais de transport public ou de frais de transports personnels ;
+9° L'assiette, le taux et le montant de la retenue à la source prévue au 1° du 2 de l'article 204 A du code général des impôts ainsi que la somme qui aurait été versée au salarié en l'absence de retenue à la source ;
+9° bis Le montant des revenus professionnels versés par l'employeur, tel qu'il est défini au II de l'article R. 844-1 du code de la sécurité sociale ;
+10° Le montant de la somme effectivement reçue par le salarié ;
+11° La date de paiement de cette somme ;
+12° Les dates de congé et le montant de l'indemnité correspondante, lorsqu'une période de congé annuel est comprise dans la période de paie considérée ;
+13° Le montant total des exonérations et exemptions de cotisations et contributions sociales qui figurent dans l'annexe mentionnée au 5° du III de l'article LO 111-4 du code de la sécurité sociale, appliquées à la rémunération mentionnée au 7° ;
+14° Le montant total versé par l'employeur, c'est-à-dire la somme de la rémunération mentionnée au 7° et des cotisations et contributions à la charge de l'employeur mentionnées au a du 8°, déduction faite des exonérations et exemptions des mêmes cotisations et contributions mentionnées au 13° ;
+15° La mention de la rubrique dédiée au bulletin de paie sur le portail www. service-public. fr ;
+16° En cas d'activité partielle :
+a) Le nombre d'heures indemnisées ;
+b) Le taux appliqué pour le calcul de l'indemnité mentionnée à l'article R. 5122-18 ;
+c) Les sommes versées au salarié au titre de la période considérée.
+
+#### R3243-2 | LEGIARTI000048841713 [VIGUEUR ; en vigueur du 2024-01-01 au 2999-01-01]
+Les informations mentionnées aux7°, 8°, 9°, 9° bis, 10° 13° et 14° de l'article R. 3243-1 sont libellées et ordonnées ainsi que, pour les éléments à la charge de l'employeur, regroupées conformément à un modèle défini par arrêté des ministres chargés de la sécurité sociale et du travail.
+La contribution mentionnée à l'article L. 136-3 du code de la sécurité sociale et la contribution prévue à l'article 14 de l'ordonnance n° 96-50 du 24 janvier 1996 relative au remboursement de la dette sociale sont agrégées. Les contributions autres que les contributions sociales mentionnées au a du 8° sont également agrégées dans une seule rubrique, qui donne le montant total de cette contribution.
+
+#### R3243-5 | LEGIARTI000018533798 [VIGUEUR ; en vigueur du 2008-05-01 au 2999-01-01]
+Le bulletin de paie comporte en caractères apparents une mention incitant le salarié à le conserver sans limitation de durée.
+
+#### L3243-2 | LEGIARTI000033024092 [VIGUEUR ; en vigueur du 2017-01-01 au 2999-01-01]
+Lors du paiement du salaire, l'employeur remet aux personnes mentionnées à l'article L. 3243-1 une pièce justificative dite bulletin de paie. Il ne peut exiger aucune formalité de signature ou d'émargement autre que celle établissant que la somme reçue correspond bien au montant net figurant sur ce bulletin.
+Sauf opposition du salarié, l'employeur peut procéder à la remise du bulletin de paie sous forme électronique, dans des conditions de nature à garantir l'intégrité, la disponibilité pendant une durée fixée par décret et la confidentialité des données ainsi que leur accessibilité dans le cadre du service associé au compte mentionné au 2° du II de l'article L. 5151-6. Un décret en Conseil d'Etat pris après avis de la Commission nationale de l'informatique et des libertés détermine les modalités de cette accessibilité afin de préserver la confidentialité des données.
+Les mentions devant figurer sur le bulletin ou y être annexées sont déterminées par décret en Conseil d'Etat.
+
+# Arrêté du 25 février 2016 fixant les libellés, l'ordre et le regroupement des informations figurant sur le bulletin de paie mentionnées à l'article R. 3243-2 du code du travail (JORFTEXT000032106923)
+#### 1 | LEGIARTI000049854119 [VIGUEUR ; en vigueur du 2024-06-30 au 2999-01-01]
+I.-Les informations mentionnées à l'article R. 3243-1 du code du travail sont présentées selon le modèle suivant :
+MONTANT BRUT |
+Valeur |
+COTISATIONS ET CONTRIBUTIONS SOCIALES OBLIGATOIRES |
+Base |
+Taux |
+Salarié |
+Employeur |
+Santé |
+Sécurité Sociale Maladie Maternité Invalidité Décès |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+Complémentaire garanties frais de santé obligatoire |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+Accidents du travail & maladies professionnelles |
+Valeur |
+- |
+- |
+Valeur |
+Retraite |
+Sécurité Sociale Vieillesse plafonnée |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+Sécurité Sociale Vieillesse déplafonnée |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+Retraite complémentaire, CEG et CET T1 |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+Retraite complémentaire, CEG et CET T2 |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+Famille |
+Valeur |
+- |
+- |
+Valeur |
+Assurance chômage |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+Apec |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+Autres charges dues par l'employeur |
+- |
+- |
+- |
+Valeur |
+Cotisations statutaires ou prévues par la convention collective |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+CSG déductible de l'impôt sur le revenu |
+Valeur |
+Valeur |
+Valeur |
+- |
+CSG/ CRDS non déductible de l'impôt sur le revenu |
+Valeur |
+Valeur |
+Valeur |
+- |
+CSG/ CRDS sur les revenus non imposables |
+Valeur |
+Valeur |
+Valeur |
+- |
+TOTAL DES COTISATIONS ET CONTRIBUTIONS OBLIGATOIRES |
+Valeur |
+Valeur |
+EXONÉRATIONS ET ALLÈGEMENTS DE COTISATIONS |
+Valeur |
+Valeur |
+COTISATIONS ET CONTRIBUTIONS SOCIALES FACULTATIVES |
+Base |
+Taux |
+Salarié |
+Employeur |
+Prévoyance, Incapacité, Invalidité, Décès, Autres |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+Retraite supplémentaire |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+MONTANT NET SOCIAL |
+Valeur |
+REMBOURSEMENTS ET DÉDUCTIONS DIVERSES |
+Base |
+Taux |
+Salarié |
+Employeur |
+Frais de transports |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+Titres-restaurant |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+Chèques vacances |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+Autres |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+MONTANT NET A PAYER AVANT IMPOT SUR LE REVENU |
+Valeur |
+IMPOT SUR LE REVENU |
+Base |
+Taux |
+Salarié |
+Cumul annuel |
+Montant net imposable |
+Valeur |
+Valeur |
+Montant net des HC/ HS/ RTT exonérées |
+Valeur |
+Valeur |
+IMPÔT SUR LE REVENU PRÉLEVÉ À LA SOURCE |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+MONTANT NET A PAYER (en Euros) |
+Valeur |
+TOTAL VERSÉ PAR L'EMPLOYEUR |
+Valeur |
+II.-La valeur associée à la mention “ Montant net social ” correspond au montant visé au 9° bis de l'article R. 3243-1 du code du travail :
+1° D'une part, la totalité des montants correspondant aux sommes, ainsi qu'aux avantages et accessoires en nature ou en argent qui y sont associés, dus en contrepartie ou à l'occasion d'un travail, d'une activité ou de l'exercice d'un mandat ou d'une fonction élective, ainsi qu'aux sommes destinées à compenser la perte de revenu d'activité, versées sous quelque forme que ce soit et quelle qu'en soit la dénomination, à l'exception des indemnités prévues à l'article L. 313-1 du code de la sécurité sociale lorsque l'employeur est subrogé de plein droit à l'assuré dans les conditions prévues au R. 323-11 du même code, ainsi que du financement prévu au III de l'article L. 911-7 et du versement mentionné au I de l'article L. 911-7-1 du même code ;
+2° D'autre part, le montant total des cotisations et contributions sociales d'origine légale ou conventionnelle à la charge du salarié.
+III.-La valeur associée à la mention “ Montant net imposable ” correspond au montant visé au 7° de l'article R. 3243-1 du code du travail duquel sont déduits les sommes payées et avantages en argent ou en nature mentionnés à l'article 83 du code général des impôts ainsi que la contribution mentionnée à l'article 154 quinquies du code général des impôts pour sa part admise en déduction de l'impôt sur le revenu et auquel sont ajoutées, le cas échéant, la part imposable des contributions des employeurs destinées au financement des prestations de protection sociale complémentaire entrant dans le champ des articles L. 911-1 et L. 911-2 du code de la sécurité sociale.
+IV.-La valeur associée à la mention “ Montant net des heures compl/ suppl. exonérées ” est égale à la valeur brute des éléments de rémunération mentionnés aux I et III de l'article L. 241-17 du code de la sécurité sociale réduite de la contribution mentionnée à l'article 154 quinquies du code général des impôts pour sa part admise en déduction de l'impôt sur le revenu.
+V.-Les valeurs associées à la mention “ Impôt sur le revenu prélevé à la source ” correspondent à la retenue à la source mentionnée au 9° de l'article R. 3243-1 du code du travail.
+Les valeurs associées à la mention “ cumul annuel ” correspondent à la somme des valeurs mentionnées au III, IV et V figurant sur les bulletins de paie déjà émis par l'employeur au titre des périodes comprises entre le 1er janvier et le 31 décembre de l'année à laquelle ils se rapportent.
+VI.-Les mentions “ Montant Brut ” et “ Montant net à payer ” ainsi que les montants associés apparaissent d'une manière qui en facilite la lisibilité par rapport aux autres lignes.
+
+#### 3 | LEGIARTI000047098507 [VIGUEUR ; en vigueur du 2023-02-08 au 2999-01-01]
+La rubrique intitulée " Autres contributions dues par l'employeur " agrège les contributions dues uniquement par l'employeur, notamment le versement transport, la contribution au Fonds national d'aide au logement, la contribution solidarité autonomie, le forfait social, la taxe d'apprentissage, les contributions à la formation professionnelle, la participation à l'effort de construction, la taxe sur les salaires et la contribution patronale au financement des organisations syndicales.
+
+#### 4 | LEGIARTI000047098456 [VIGUEUR ; en vigueur du 2023-02-08 au 2999-01-01]
+La valeur associée à la mention “ Exonérations et allègements de cotisations ” est égale à la somme des montants de l'ensemble des réductions ou exonérations de cotisations ou de contributions sociales parmi celles mentionnées au 13° de l'article R. 3243-1 du code du travail qui ne sont pas déduites du montant de chacune des cotisations et contributions sociales à la charge de l'employeur ou du salarié figurant sur le bulletin, notamment :
+Pour la part employeur, les montants d'exonérations et de réductions applicables parmi celles mentionnées aux articles L. 131-6-4, L. 241-2-1, L. 241-6-1, L. 241-10, L. 241-12, L. 241-13, L. 241-18, L. 241-18-1, L. 241-19, L. 241-20, L. 752-3-1, L. 752-3-2, L. 752-3-3 du code de la sécurité sociale, ainsi qu'aux articles 15 et 16 de la loi n° 2005-157 du 23 février 2005 relative au développement des territoires ruraux, aux articles 12,12-1 et 13 modifiés de la loi n° 96-987 du 14 novembre 1996 relative à la mise en œuvre du pacte de relance pour la ville, à l'article 130-VII de la loi n° 2006-1771 du 30 décembre 2006 de finances rectificative pour 2006 et au VI de l'article 34 de la loi n° 2008-1443 du 30 décembre 2008 de finances rectificative pour 2008, articles 13 et 131 de la loi n° 2003-1311 du 30 décembre 2003 de finances pour 2004, aux articles L. 5134-31, L. 6227-8-1 du code du travail, à l'article 2 de la loi n° 2022-1158 du 16 août 2022 portant mesures d'urgence pour la protection du pouvoir d'achat et à l'article 5 de la loi n° 2022-1157 du 16 août 2022 de finances rectificative pour 2022.
+Pour la part salariale, les montants d'exonérations et de réductions applicables parmi celles mentionnées aux articles L. 131-6-4, L. 241-17, au sixième alinéa de l'article L. 131-2, au 4° du II de l'article L. 136-1-2 du code de la sécurité sociale, à l'article L. 6243-2 du code du travail et à l'article 5 de la loi n° 2022-1157 du 16 août 2022 de finances rectificative pour 2022.
+
+# Arrêté du 31 janvier 2023 modifiant l'arrêté du 25 février 2016 fixant les libellés, l'ordre et le regroupement des informations figurant sur le bulletin de paie mentionnées à l'article R. 3243-2 du code du travail (JORFTEXT000047096915)
+#### 2 | LEGIARTI000052099966 [VIGUEUR ; en vigueur du 2025-08-15 au 2999-01-01]
+Par dérogation à l'article 1er de l'arrêté du 25 février 2016 susvisé, jusqu'au 1er janvier 2027, les informations mentionnées à l'article R. 3243-1 du code du travail peuvent être présentées selon le modèle suivant :
+COTISATIONS ET CONTRIBUTIONS SOCIALES |
+Base |
+Taux |
+Part salarié |
+Part employeur |
+SANTÉ |
+Sécurité sociale - Maladie Maternité Invalidité Décès |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+Complémentaire Santé |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+Complémentaire Incapacité Invalidité Décès |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+ACCIDENTS DU TRAVAIL-MALADIES PROFESSIONNELLES |
+Valeur |
+Valeur |
+RETRAITE |
+Sécurité sociale plafonnée |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+Sécurité sociale déplafonnée |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+Complémentaire Tranche 1 |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+Complémentaire Tranche 2 |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+Supplémentaire |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+FAMILLE |
+Valeur |
+Valeur |
+ASSURANCE CHÔMAGE |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+Apec |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR |
+Valeur |
+COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE |
+Valeur |
+Valeur |
+CSG déductible de l'impôt sur le revenu |
+Valeur |
+Valeur |
+Valeur |
+CSG/CRDS non déductible de l'impôt sur le revenu |
+Valeur |
+Valeur |
+Valeur |
+EXONÉRATIONS ET ALLÈGEMENTS DE COTISATIONS |
+Valeur |
+Valeur |
+TOTAL DES COTISATIONS ET CONTRIBUTIONS |
+Valeur |
+Valeur |
+NET SOCIAL |
+Valeur |
+NET A PAYER AVANT IMPOT SUR LE REVENU |
+Valeur |
+dont évolution de la rémunération lié à la suppression des cotisations salariales chômage et maladie |
+Valeur |
+IMPOT SUR LE REVENU |
+Base |
+Taux |
+Montant |
+Cumul Annuel |
+Montant net imposable |
+Valeur |
+Valeur |
+Impôt sur le revenu prélevé à la source |
+Valeur |
+Valeur |
+Valeur |
+Valeur |
+Montant net des heures compl/suppl exonérées |
+Valeur |
+Valeur |
+NET A PAYER AU SALARIE (en Euros) |
+Valeur |
+ALLEGEMENT DE COTISATIONS EMPLOYEUR (en Euros) |
+Valeur |
+TOTAL VERSÉ PAR L'EMPLOYEUR (en Euros) |
+Valeur |
+

@@ -1,0 +1,3 @@
+[project]
+name = "x"
+catala_opts = ["--no-typing"]

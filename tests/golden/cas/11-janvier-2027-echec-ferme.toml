@@ -1,0 +1,95 @@
+# Cas 11 : ETAM 35 h, 2 500 €/mois, paie de janvier 2027 (date_fait_generateur 2027-01-31), calculée à l'instant
+# 2026-12-19T15:00:00Z. Vérifie l'échec fermé de la résolution (ADR-0009, README de paie-moteur : « aucune valeur
+# par défaut ») : un paramètre requis par le pipeline n'a pas de valeur dont l'effet couvre le 31/01/2027.
+#
+# Sources (consultées le 2026-12-19) : section Pipeline de crates/paie-moteur/README.md (liste des paramètres
+# résolus), referentiel/ et tests/golden/referentiel-complement/ (fusionnés comme le décrit le README du complément).
+#
+# Paramètres cités par le pipeline pour ce cas (ETAM, horaire, sans heure supplémentaire, ni arrêt, ni congés),
+# et la valeur qui couvre le 31/01/2027 (saisie au plus tard le 2026-12-19T15:00:00Z) :
+#   étape 9  : pmss → pmss-0002 (4 075) ; duree-legale-mensuelle → duree-legale-mensuelle-0001 (ouverte)
+#   étape 10 : maladie-employeur-0001, vieillesse-plafonnee-salarie-0001, vieillesse-plafonnee-employeur-0001,
+#              vieillesse-deplafonnee-salarie-0001, vieillesse-deplafonnee-employeur-0001,
+#              allocations-familiales-employeur-0001, csa-employeur-0001, fnal-employeur-0001 (moins_de_50),
+#              chomage-employeur-0001, ags-employeur-0001, contribution-dialogue-social-0001,
+#              versement-mobilite-0008 (commune 75108), at-mp-taux (surcharge du cas, 0,009),
+#              aa-t1-salarie-0002, aa-t1-employeur-0002, aa-t2-salarie-0002, aa-t2-employeur-0002,
+#              aa-ceg-t1-salarie-0002, aa-ceg-t1-employeur-0002, aa-ceg-t2-salarie-0002, aa-ceg-t2-employeur-0002,
+#              aa-cet-salarie-0002, aa-cet-employeur-0002 (valeurs 2027 saisies),
+#              apec-salarie-0001 et apec-employeur-0001 (effet 2027-01-01 ; les valeurs golden-apec-*-2026 du
+#              complément s'arrêtent au 31/12/2026), golden-apec-limite-pass (ouverte), aa-t1-limite-pass-0001,
+#              aa-t2-limite-pass-0001, plafond-chomage-ags-multiple-pass-0001, csg-deductible-0001,
+#              csg-non-deductible-0001, crds-0001, csg-abattement-0001, csg-abattement-limite-pass-0001
+#   étape 11 : rgdu-smic-reference-horaire → AUCUNE valeur : rgdu-smic-reference-horaire-0001 (12,02 €) a pour
+#              effet 2026-01-01 → 2026-12-31 et le SMIC de référence 2027 n'est pas saisi ;
+#              rgdu-heures-annuelles-reference-0001, rgdu-tmin-0001, rgdu-tdelta-0001, rgdu-p-0001,
+#              rgdu-seuil-sortie-multiple-smic-0001, rgdu-at-mp-taux-imputable-max-0001,
+#              rgdu-part-retraite-complementaire-imputable-0001 (toutes ouvertes)
+#   étape 12 : hs-reduction-salariale-taux-max-0001, hs-deduction-forfaitaire-patronale-0001,
+#              hs-exoneration-ir-plafond-0001 (ouvertes ; même si le cas n'a pas d'heure supplémentaire)
+#   étape 14 : pas-taux-non-personnalise-0001 (métropole, effet 2026-05-01, ouverte) ; pas-abattement-contrats-courts-0001
+# Non cités pour ce cas : rgdu-forfait-jours-reference (forfait jours seulement), paramètres de maintien et de
+# congés (ni arrêt ni congés), smic-horaire (apprenti seulement).
+# Paramètres du référentiel qui s'arrêtent aussi au 31/12/2026 mais que le pipeline ne cite pas : aa-taux-appel,
+# aa-taux-contractuel-t1, aa-taux-contractuel-t2, aa-repartition-employeur, plafond-horaire-ss, avantages en nature.
+# Résultat : un seul identifiant absent. DOUTE signalé : la forme de l'identifiant (sans domaine, comme dans le
+# fichier : « rgdu-smic-reference-horaire », plutôt que « allegements/rgdu-smic-reference-horaire »).
+
+[cas]
+description = "ETAM en janvier 2027 : SMIC de référence RGDU 2027 absent, échec fermé de la résolution"
+connu_a = "2026-12-19T15:00:00Z"
+at_mp_taux = "0.009"
+
+[entree]
+periode = "2027-01"
+date_fait_generateur = "2027-01-31"
+[entree.dossier]
+idcc = "1486"
+categorie_effectif = "moins_de_50"
+categorie_effectif_heures_supplementaires = "20_et_plus"
+regularisation_rgdu = "progressive"
+[entree.etablissement]
+commune = "75108"
+territoire = "metropole"
+assujetti_versement_mobilite = true
+[entree.salarie]
+anciennete_annees = 3
+taux_pas = "0.05"
+option_taux_non_personnalise = false
+[entree.contrat]
+statut = "etam"
+modalite = 1
+date_debut = "2024-01-02"
+salaire_base_mensuel = "2500.00"
+temps_travail = { type = "heures", heures_mensuelles = "151.67", temps_partiel = false, proratiser_plafond = false }
+assujetti_assurance_chomage = true
+contrat_court_premiers_mois = false
+[entree.variables]
+unites_theoriques_mois = "140"
+absences = []
+heures_supplementaires = []
+primes = []
+versements_non_soumis = "0.00"
+autres_retenues = "0.00"
+[entree.cumuls]
+remuneration = "0.00"
+plafond = "0.00"
+tranche_1 = "0.00"
+tranche_2 = "0.00"
+chomage = "0.00"
+apec = "0.00"
+# CET cumulée (ANI Agirc-Arrco art. 32 et 37 ; BOSS Bulletin Q14) : rémunération cumulée 0.00 ≤ plafond cumulé 0.00, donc 0 = 0.00
+cet = "0.00"
+# Revenus d'activité soumis à la CSG : la rémunération cumulée (aucun apprenti) ; part dans la limite
+# de 4 plafonds (BOSS Assiette § 290) = min(0.00, 4 × 0.00) = 0.00
+revenus_csg = "0.00"
+csg_dans_la_limite = "0.00"
+smic_rgdu = "0.00"
+reduction_rgdu = "0.00"
+heures_supplementaires_exonerees = "0.00"
+net_imposable = "0.00"
+prelevement_source = "0.00"
+
+[attendu]
+erreur = "parametres_absents"
+parametres_absents = ["rgdu-smic-reference-horaire"]

@@ -1,0 +1,195 @@
+# Cas 07 : ETAM 35 h, 2 600 €/mois, prise de 5 jours ouvrés de congés payés (du lundi 12 au vendredi 16/10/2026).
+# Période de référence 01/06/2025–31/05/2026 : 12 × 2 600 € + prime exceptionnelle de 6 000 € versée en décembre 2025
+# = 37 200 € (variable importante, hors année civile 2026 : elle ne touche pas les cumuls 2026). Droit : 25 jours
+# ouvrés (30 ouvrables), aucun arrêt pendant la période.
+# Maintien (L. 3141-24 II), valorisé comme une absence (unités réelles) : octobre 2026 = 22 jours ouvrés × 7 h = 154 h ;
+# 5 jours = 35 h ; maintien = arrondi(2 600 × 35 / 154) = arrondi(590.9090909091…) = 590.91.
+# Vérifie : le dixième (744,00 €) l'emporte sur le maintien ; lignes absence_conges_payes et indemnite_conges_payes ;
+# les congés ne modifient pas le SMIC de référence de la RGDU (README, étape 11) ; cumuls janvier–septembre.
+#
+# Sources (consultées le 2026-12-19) : spécification du pipeline crates/paie-moteur/README.md ; règles Catala
+# regles/legal/{arrondis,assiettes,cotisations,rgdu,heures_supplementaires,nets,pas}.catala_fr,
+# regles/conges/conges_payes.catala_fr, regles/syntec/syntec_maintien_maladie.catala_fr ; paramètres
+# referentiel/ et tests/golden/referentiel-complement/ lus à la date d'effet (dernier jour du mois) et à
+# l'instant 2026-12-19T15:00:00Z. Taux AT/MP 0,9 % : valeur FICTIVE de l'établissement (surcharge).
+# Commune 75108 (Paris 8e) : versement mobilité 3,2 % (versement-mobilite-0008).
+# Arrondis : centime le plus proche, demi-centime s'éloignant de zéro (Arrondis.arrondi_centime_plus_proche,
+# Arrondis.montant_au_taux) ; coefficient RGDU au dix-millième (D. 241-7 II), base^1,75 calculée à 10⁻⁷⁰ près.
+# Tous les montants sont calculés à la main (fractions exactes), indépendamment du moteur.
+#
+# Cumuls d'entrée : mois antérieurs recalculés un par un avec les mêmes règles (mêmes paramètres 2026) :
+#   01/2026 : brut 2600.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0.1536, RGDU du mois 399.36, net imposable 2132.23, PAS 127.93
+#   02/2026 : brut 2600.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0.1536, RGDU du mois 399.36, net imposable 2132.23, PAS 127.93
+#   03/2026 : brut 2600.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0.1536, RGDU du mois 399.36, net imposable 2132.23, PAS 127.93
+#   04/2026 : brut 2600.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0.1536, RGDU du mois 399.36, net imposable 2132.23, PAS 127.93
+#   05/2026 : brut 2600.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0.1536, RGDU du mois 399.36, net imposable 2132.23, PAS 127.93
+#   06/2026 : brut 2600.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0.1536, RGDU du mois 399.36, net imposable 2132.23, PAS 127.93
+#   07/2026 : brut 2600.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0.1536, RGDU du mois 399.36, net imposable 2132.23, PAS 127.93
+#   08/2026 : brut 2600.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0.1536, RGDU du mois 399.36, net imposable 2132.23, PAS 127.93
+#   09/2026 : brut 2600.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0.1536, RGDU du mois 399.36, net imposable 2132.23, PAS 127.93
+#
+# == Étapes 1 à 8 : éléments de salaire et brut (README, Pipeline) ==
+# 1. salaire_base = 2600.00
+# 3. congés pris (IndemniteConges, regles/conges/conges_payes.catala_fr) : dixième = arrondi((37200.00 + 0.00 × 0,8 [conges-prise-en-compte-arrets-non-professionnels-0001]) × 0,1 [conges-indemnite-fraction-0001] × 5 / 25) = arrondi(744) = 744.00
+#    maintien = 590.91 ; maintien ≤ dixième : indemnité = dixième = 744.00
+#    ligne absence_conges_payes = −remuneration_maintien = -590.91 ; ligne indemnite_conges_payes = 744.00
+# 8. brut = (2600.00) + (-590.91) + (744.00) = 2753.09
+#
+# == Étape 9 : PlafondPeriode (regles/legal/assiettes.catala_fr) ==
+#    PMSS = 4005.00 [securite-sociale/pmss, pmss-0001] ; jours d'emploi 01/10 au 31/10 = 31 / 31 jours du mois
+#    plafond = arrondi(4005.00 × 31/31 × 1) = arrondi(4005) = 4005.00
+#
+# == Étape 10 : CotisationsLegales (regles/legal/cotisations.catala_fr) ==
+#    tranche 1 (aa-t1-limite-pass-0001 = 1) : cumul rémunération 26153.09, cumul plafond 40050.00, bornes [0 ; 1] plafonds = [0.00 ; 40050.00] ; assiette cumulée = 26153.09 ; assiette du mois = 26153.09 − 23400.00 = 2753.09
+#    tranche 2 (aa-t1-limite-pass-0001 = 1, aa-t2-limite-pass-0001 = 8) : cumul rémunération 26153.09, cumul plafond 40050.00, bornes [1 ; 8] plafonds = [40050.00 ; 320400.00] ; assiette cumulée = 0.00 ; assiette du mois = 0.00 − 0.00 = 0.00
+#    assiette chômage (plafond-chomage-ags-multiple-pass-0001 = 4) : cumul rémunération 26153.09, cumul plafond 40050.00, bornes [0 ; 4] plafonds = [0.00 ; 160200.00] ; assiette cumulée = 26153.09 ; assiette du mois = 26153.09 − 23400.00 = 2753.09
+#    assiette APEC (golden-apec-limite-pass = 4) : cumul rémunération 26153.09, cumul plafond 40050.00, bornes [0 ; 4] plafonds = [0.00 ; 160200.00] ; assiette cumulée = 26153.09 ; assiette du mois = 26153.09 − 23400.00 = 2753.09
+#    maladie : employeur 2753.09 × 0.13 [maladie-employeur-0001] = 357.9017 → 357.90
+#    vieillesse_plafonnee : salarié 2753.09 × 0.069 [vieillesse-plafonnee-salarie-0001] = 189.96321 → 189.96 ; employeur 2753.09 × 0.0855 [vieillesse-plafonnee-employeur-0001] = 235.389195 → 235.39
+#    vieillesse_deplafonnee : salarié 2753.09 × 0.004 [vieillesse-deplafonnee-salarie-0001] = 11.01236 → 11.01 ; employeur 2753.09 × 0.0211 [vieillesse-deplafonnee-employeur-0001] = 58.090199 → 58.09
+#    allocations_familiales : employeur 2753.09 × 0.0525 [allocations-familiales-employeur-0001] = 144.537225 → 144.54
+#    accidents_du_travail : employeur 2753.09 × 0.009 [at-mp-taux, surcharge établissement du cas] = 24.77781 → 24.78
+#    csa : employeur 2753.09 × 0.003 [csa-employeur-0001] = 8.25927 → 8.26
+#    fnal : employeur 2753.09 × 0.001 [fnal-employeur-0001 ; assiette tranche 1 (< 50 salariés)] = 2.75309 → 2.75
+#    chomage : employeur 2753.09 × 0.04 [chomage-employeur-0001] = 110.1236 → 110.12
+#    ags : employeur 2753.09 × 0.0025 [ags-employeur-0001] = 6.882725 → 6.88
+#    dialogue_social : employeur 2753.09 × 0.00016 [contribution-dialogue-social-0001] = 0.4404944 → 0.44
+#    versement_mobilite : employeur 2753.09 × 0.032 [versement-mobilite-0008, commune 75108] = 88.09888 → 88.10
+#    retraite_t1 : salarié 2753.09 × 0.0315 [aa-t1-salarie-0001] = 86.722335 → 86.72 ; employeur 2753.09 × 0.0472 [aa-t1-employeur-0001] = 129.945848 → 129.95
+#    ceg_t1 : salarié 2753.09 × 0.0086 [aa-ceg-t1-salarie-0001] = 23.676574 → 23.68 ; employeur 2753.09 × 0.0129 [aa-ceg-t1-employeur-0001] = 35.514861 → 35.51
+#    CET non due : brut 2753.09 ≤ plafond de la période 4005.00
+#    assiette CSG/CRDS : réduction = arrondi(min(2753.09, 4005.00 × 4 [csg-abattement-limite-pass-0001] = 16020.00) × 0,0175 [csg-abattement-0001]) = arrondi(48.179075) = 48.18 ; assiette = 2753.09 − 48.18 = 2704.91
+#    csg_deductible = 2704.91 × 0,068 [csg-deductible-0001] = 183.93388 → 183.93
+#    csg_non_deductible = 2704.91 × 0,024 [csg-non-deductible-0001] = 64.91784 → 64.92
+#    crds = 2704.91 × 0,005 [crds-0001] = 13.52455 → 13.52
+#    total cotisations salariales (hors CSG/CRDS) = 311.37 ; total cotisations patronales = 1202.71
+#
+# == Étape 11 : RGDU (regles/legal/rgdu.catala_fr : SmicReferenceMois, CoefficientRgdu, RgduMois, VentilationRgdu) ==
+#    rapport_duree = min(1, 151.67 / (1820 [rgdu-heures-annuelles-reference-0001] / 12 = 151.6666666667…)) = 1
+#    rémunération affectée due = salaire de base 2600.00 − retenues d'absence 0.00 + indemnité complémentaire 0.00 = 2600.00 ; si présent = 2600.00 ; rapport_presence = 1
+#    smic_mois = arrondi(12,02 [rgdu-smic-reference-horaire-0001] × (151.6666666667… × 1 × 1 + 0 h sup.)) = arrondi(1823.0333333333…) = 1823.03
+#    somme_taux_effectifs = 0,13 + 0,0855 + 0,0211 + 0,0525 + FNAL 0.001 + CSA 0,003 + min(AT/MP 0.009, 0,0049 [rgdu-at-mp-taux-imputable-max-0001]) + min(0,0472 + 0,0129, 0,0601 [rgdu-part-retraite-complementaire-imputable-0001]) + chômage 0,04 = 0.3981
+#    Tmin = 0,02 [rgdu-tmin-0001] ; Tdelta = 0.3781 [rgdu-tdelta-0001] ; Tmin + Tdelta = 0.3981 ≤ somme_taux_effectifs, donc Tdelta retenu = 0.3781 ; valeur maximale = 0.3981
+#    RgduMois : mode progressive, dernier mois = non ; cumuls antérieurs : rémunération 23400.00, SMIC 16407.27, réduction 3594.24
+#    coefficient cumulé : base = ½ × (3 × 18230.30 / 26153.09 − 1) = 0.545591553426383… ; base^1,75 [rgdu-p-0001] = 0.346352531935871… ; Tmin + Tdelta × base^1,75 = 0.150955892325… ; arrondi au dix-millième = 0.151 ; min(valeur maximale 0.3981, 0.151) = 0.151
+#    réduction cumulée = arrondi(26153.09 × 0.151) = arrondi(3949.11659) = 3949.12
+#    réduction du mois = 3949.12 − 3594.24 = 354.88
+#    VentilationRgdu : somme_taux_urssaf = 0.3981 − 0.0601 = 0.338 ; part Urssaf = arrondi(354.88 × 0.338 / 0.3981) = arrondi(301.3047977895…) = 301.30 ; part retraite complémentaire = 354.88 − (301.30) = 53.58
+#
+# == Étapes 13 à 15 : Nets (regles/legal/nets.catala_fr) et PrelevementSource (regles/legal/pas.catala_fr) ==
+#    cotisations salariales dues = 311.37 − réduction HS 0.00 = 311.37 ; total retenues = 311.37 + 183.93 + 64.92 + 13.52 = 573.74
+#    net à payer avant impôt = 2753.09 − 573.74 = 2179.35 ; montant net social = 2179.35 (aucune cotisation facultative ni somme hors brut)
+#    net imposable = 2753.09 − 311.37 − CSG déductible 183.93 − HS exonérées 0.00 = 2257.79
+#    PAS : taux personnalisé 0.06
+#    PAS = arrondi(2257.79 × 0.06) = arrondi(135.4674) = 135.47
+#    net à payer = 2179.35 − 135.47 + 0.00 − 0.00 = 2043.88
+#    total part patronale = cotisations 1202.71 − RGDU 354.88 − déduction HS 0.00 = 847.83 ; coût employeur = 2753.09 + 847.83 = 3600.92
+
+[cas]
+description = "ETAM, 5 jours de congés payés en octobre 2026, la règle du dixième l'emporte"
+connu_a = "2026-12-19T15:00:00Z"
+at_mp_taux = "0.009"
+
+[entree]
+periode = "2026-10"
+date_fait_generateur = "2026-10-31"
+[entree.dossier]
+idcc = "1486"
+categorie_effectif = "moins_de_50"
+categorie_effectif_heures_supplementaires = "20_et_plus"
+regularisation_rgdu = "progressive"
+[entree.etablissement]
+commune = "75108"
+territoire = "metropole"
+assujetti_versement_mobilite = true
+[entree.salarie]
+anciennete_annees = 6
+taux_pas = "0.06"
+option_taux_non_personnalise = false
+[entree.contrat]
+statut = "etam"
+modalite = 1
+date_debut = "2020-02-03"
+salaire_base_mensuel = "2600.00"
+temps_travail = { type = "heures", heures_mensuelles = "151.67", temps_partiel = false, proratiser_plafond = false }
+assujetti_assurance_chomage = true
+contrat_court_premiers_mois = false
+[entree.variables]
+unites_theoriques_mois = "154"
+absences = []
+heures_supplementaires = []
+primes = []
+versements_non_soumis = "0.00"
+autres_retenues = "0.00"
+[entree.variables.conges_pris]
+jours = "5"
+jours_droit = "25"
+remuneration_reference = "37200.00"
+remuneration_arrets_non_professionnels = "0.00"
+remuneration_maintien = "590.91"
+[entree.cumuls]
+remuneration = "23400.00"
+plafond = "36045.00"
+tranche_1 = "23400.00"
+tranche_2 = "0.00"
+chomage = "23400.00"
+apec = "23400.00"
+# CET cumulée (ANI Agirc-Arrco art. 32 et 37 ; BOSS Bulletin Q14) : rémunération cumulée 23400.00 ≤ plafond cumulé 36045.00, donc 0 = 0.00
+cet = "0.00"
+# Revenus d'activité soumis à la CSG : la rémunération cumulée (aucun apprenti) ; part dans la limite
+# de 4 plafonds (BOSS Assiette § 290) = min(23400.00, 4 × 36045.00) = 23400.00
+revenus_csg = "23400.00"
+csg_dans_la_limite = "23400.00"
+smic_rgdu = "16407.27"
+reduction_rgdu = "3594.24"
+heures_supplementaires_exonerees = "0.00"
+net_imposable = "19190.07"
+prelevement_source = "1151.37"
+
+[attendu]
+emissible = false
+brut = "2753.09"
+total_retenues_salariales = "573.74"
+total_part_patronale = "847.83"
+cout_employeur = "3600.92"
+net_a_payer_avant_impot = "2179.35"
+montant_net_social = "2179.35"
+net_imposable = "2257.79"
+pas = "135.47"
+net_a_payer = "2043.88"
+coefficient_rgdu = "0.1510"
+plafond_periode = "4005.00"
+[attendu.lignes]
+salaire_base = { gain = "2600.00" }
+absence_conges_payes = { gain = "-590.91" }
+indemnite_conges_payes = { gain = "744.00" }
+maladie = { part_patronale = "357.90" }
+vieillesse_plafonnee = { retenue_salariale = "189.96", part_patronale = "235.39" }
+vieillesse_deplafonnee = { retenue_salariale = "11.01", part_patronale = "58.09" }
+allocations_familiales = { part_patronale = "144.54" }
+accidents_du_travail = { part_patronale = "24.78" }
+csa = { part_patronale = "8.26" }
+fnal = { part_patronale = "2.75" }
+chomage = { part_patronale = "110.12" }
+ags = { part_patronale = "6.88" }
+dialogue_social = { part_patronale = "0.44" }
+versement_mobilite = { part_patronale = "88.10" }
+retraite_t1 = { retenue_salariale = "86.72", part_patronale = "129.95" }
+ceg_t1 = { retenue_salariale = "23.68", part_patronale = "35.51" }
+csg_deductible = { retenue_salariale = "183.93" }
+csg_non_deductible = { retenue_salariale = "64.92" }
+crds = { retenue_salariale = "13.52" }
+rgdu_urssaf = { part_patronale = "-301.30" }
+rgdu_retraite_complementaire = { part_patronale = "-53.58" }
+[attendu.cumuls]
+remuneration = "26153.09"
+plafond = "40050.00"
+tranche_1 = "26153.09"
+tranche_2 = "0.00"
+chomage = "26153.09"
+apec = "26153.09"
+smic_rgdu = "18230.30"
+reduction_rgdu = "3949.12"
+heures_supplementaires_exonerees = "0.00"
+net_imposable = "21447.86"
+prelevement_source = "1286.84"

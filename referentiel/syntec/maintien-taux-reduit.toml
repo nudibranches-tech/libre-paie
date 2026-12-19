@@ -1,0 +1,29 @@
+identifiant = "maintien-taux-reduit"
+libelle = "Syntec, maintien de salaire : part de la rémunération maintenue à taux réduit (80 %)"
+type = "decimal"
+unite = "taux"
+portee = "conventionnel"
+surchargeable_par = ["tenant"]
+dimensions = ["idcc"]
+
+[[valeur]]
+id = "maintien-taux-reduit-0001"
+cle = { idcc = "1486" }
+effet_debut = 2023-05-01
+publie_le = 2023-04-28
+saisi_le = 2026-12-19T14:00:00Z
+saisi_par = "agent:i6-referentiel"
+valeur = "0.8"
+[valeur.source]
+reference = "CCN Syntec (IDCC 1486), art. 9.2, rédaction issue de l'avenant n° 2 du 27/10/2022 à l'avenant n° 46 (« Modifications de la convention collective », KALITEXT000047006904, art. 33), étendu par arrêté du 05/04/2023 (JORFTEXT000047501709, JO du 28/04/2023)"
+url = "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000047513889"
+consulte_le = 2026-12-18
+
+# referentiel/syntec/maintien-taux-reduit.toml : CCN Syntec art. 9.2, avenant n° 2 du 27/10/2022, arrêté d'extension JO 28/04/2023 ; KALI
+# Source : https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000047513889
+[[validation]]
+valeur_id = "maintien-taux-reduit-0001"
+relu_par = "agent:revue-juridique-r49"
+relu_le = 2026-12-19
+primaire = true
+avis = "conforme"

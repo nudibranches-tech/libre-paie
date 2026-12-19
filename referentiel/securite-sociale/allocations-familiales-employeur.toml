@@ -1,0 +1,28 @@
+identifiant = "allocations-familiales-employeur"
+libelle = "Cotisation d'allocations familiales, taux plein employeur (le taux réduit de 3,45 % a été supprimé au 01/01/2026, sauf exonérations spécifiques)"
+type = "decimal"
+unite = "taux"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "allocations-familiales-employeur-0001"
+cle = {}
+effet_debut = 2026-01-01
+publie_le = 2026-11-30
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "0.0525"
+[valeur.source]
+reference = "BOSS, Table des paramètres, données générales (fichier CSV du 30/11/2026), code COT_AF_SS_METROP"
+url = "https://www.boss.gouv.fr/portail/accueil/table-des-parametres.html"
+consulte_le = 2026-12-18
+
+# Source : https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/taux-cotisations-secteur-prive.html — recoupé avec le CSV BOSS du 30/11/2026 quand le code existe
+[[validation]]
+valeur_id = "allocations-familiales-employeur-0001"
+relu_par = "agent:revue-juridique-r26"
+relu_le = 2026-12-18
+primaire = true
+avis = "conforme"

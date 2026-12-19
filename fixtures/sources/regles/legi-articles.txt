@@ -1,0 +1,726 @@
+# Source : DILA, base LEGI (Licence Ouverte 2.0). Archive Freemium_legi_global_20261108-140000 et mises à jour quotidiennes LEGI_20261108 à LEGI_20261218-213518, téléchargées le 19/12/2026 depuis https://echanges.dila.gouv.fr/OPENDATA/LEGI/. Extraction et mise en texte par fixtures/sources/regles/outils/.
+
+# Code de la sécurité sociale (LEGITEXT000006073189)
+#### L136-1 | LEGIARTI000033712581 [VIGUEUR ; en vigueur du 2018-01-01 au 2999-01-01]
+Il est institué une contribution sociale sur les revenus d'activité et sur les revenus de remplacement à laquelle sont assujettis :
+1° Les personnes physiques qui sont à la fois considérées comme domiciliées en France pour l'établissement de l'impôt sur le revenu et à la charge, à quelque titre que ce soit, d'un régime obligatoire français d'assurance maladie ;
+2° Les agents de l'Etat, des collectivités locales et de leurs établissements publics à caractère administratif qui exercent leurs fonctions ou sont chargés de mission hors de France, dans la mesure où leur rémunération est imposable en France et où ils sont à la charge, à quelque titre que ce soit, d'un régime obligatoire français d'assurance maladie.
+Cette contribution est due pour les périodes au titre desquelles les revenus mentionnés au premier alinéa sont attribués.
+
+#### L136-1-1 | LEGIARTI000055004433 [VIGUEUR ; en vigueur du 2026-10-22 au 2999-01-01]
+I. - La contribution prévue à l'article L. 136-1 est due sur toutes les sommes, ainsi que les avantages et accessoires en nature ou en argent qui y sont associés, dus en contrepartie ou à l'occasion d'un travail, d'une activité ou de l'exercice d'un mandat ou d'une fonction élective, quelles qu'en soient la dénomination ainsi que la qualité de celui qui les attribue, que cette attribution soit directe ou indirecte.
+Ne constituent pas un revenu d'activité les remboursements effectués au titre de frais professionnels correspondant dans les conditions et limites fixées par arrêté des ministres chargés de la sécurité sociale et du budget à des charges de caractère spécial inhérentes à la fonction ou à l'emploi des travailleurs salariés ou assimilés que ceux-ci supportent lors de l'accomplissement de leurs missions.
+II. - L'assiette de la contribution inclut notamment :
+1° Les revenus professionnels des travailleurs indépendants, dans les conditions définies par les articles L. 136-3 et L. 136-4 ;
+2° Les revenus des artistes-auteurs mentionnés au troisième alinéa de l'article L. 382-3 ;
+3° a) L'indemnité parlementaire et l'indemnité de fonction prévues aux articles 1er et 2 de l'ordonnance n° 58-1210 du 13 décembre 1958 portant loi organique relative à l'indemnité des membres du Parlement, l'indemnité de résidence, ainsi que, la plus élevée d'entre elles ne pouvant être supérieure de plus de la moitié à ce montant, les indemnités de fonction complémentaires versées, au même titre, en vertu d'une décision prise par le bureau desdites assemblées, à certains de leurs membres exerçant des fonctions particulières ;
+b) Les indemnités versées aux représentants français au Parlement européen dans les conditions prévues à l'article 1er de la loi n° 79-563 du 6 juillet 1979 relative à l'indemnité des représentants au Parlement européen et aux indemnités versées à ses membres par le Parlement européen ;
+c) La rémunération et les indemnités par jour de présence versées aux membres du Conseil économique, social et environnemental en application de l'article 22 de l'ordonnance n° 58-1360 du 29 décembre 1958 portant loi organique relative au Conseil économique et social ainsi que l'indemnité versée au Président et aux membres du Conseil constitutionnel en application de l'article 6 de l'ordonnance n° 58-1067 du 7 novembre 1958 portant loi organique sur le Conseil constitutionnel ;
+d) Les indemnités versées par les collectivités locales, leurs groupements ou leurs établissements publics aux élus municipaux, cantonaux et régionaux ;
+e) Les allocations versées à l'issue des mandats locaux par le fonds mentionné par l'article L. 1621-2 du code général des collectivités territoriales ;
+4° (Abrogé)
+5° Les avantages mentionnés au I et au II de l'article 80 bis du code général des impôts lorsque ces derniers sont imposés à l'impôt sur le revenu suivant les règles de droit commun des traitements et salaires ;
+6° La garantie de ressources des travailleurs handicapés prévue à l'article L. 243-4 du code de l'action sociale et des familles ;
+7° La rémunération des apprentis mentionnée à l'article L. 6221-1 du code du travail pour la part excédant 50 % du salaire minimum de croissance.
+III. - Par dérogation au I, sont exclus de l'assiette de la contribution mentionnée à l'article L. 136-1 les revenus suivants :
+1° a) (Abrogé).
+b) La fraction de la gratification versée aux personnes mentionnées aux a, b et f du 2° de l'article L. 412-8 du présent code et aux 1° et 8° du II de l'article L. 751-1 du code rural et de la pêche maritime, qui n'excède pas, au titre d'un mois civil, le produit d'un pourcentage, fixé par décret, du plafond horaire défini en application du premier alinéa de l'article L. 241-3 du présent code et du nombre d'heures de stage effectuées au cours du mois considéré. Les dispositions de l'article L. 131-7 ne sont pas applicables ;
+c) La rémunération des stagiaires de la formation professionnelle mentionnée à l'article L. 6341-1 et à l'article L. 6341-7 du code du travail ;
+d) L'allocation de formation mentionnée à l'article L. 6321-10 du même code ;
+e) Un pourcentage fixé par décret de la rémunération versée aux personnes mentionnées à l'article L. 382-33, qui ne peut excéder 40 % de cette rémunération ;
+f) L'allocation en faveur des lycéens de la voie professionnelle dans le cadre de la valorisation des périodes de formation en milieu professionnel ;
+2° a) Les cotisations mises à la charge des employeurs dues auprès des régimes obligatoires de sécurité sociale ;
+b) Les contributions mises à la charge des employeurs en application d'une disposition législative ou réglementaire ou d'un accord national interprofessionnel mentionné à l'article L. 921-4 du présent code, destinées au financement des régimes de retraite complémentaire mentionnés au chapitre 1er du titre 2 du livre 9 ou versées en couverture d'engagements de retraite complémentaire souscrits antérieurement à l'adhésion des employeurs aux institutions mettant en œuvre les régimes institués en application de l'article L. 921-4 ;
+c) Les contributions mises à la charge des employeurs en application du 1° de l'article L. 5422-9 du code du travail destinées au financement du régime d'assurance chômage, ainsi que les contributions à la formation professionnelle mentionnées aux 2° à 4° du I de l'article L. 6131-1 du même code, mises à la charge des employeurs, destinées au financement des organismes mentionnés à l'article L. 6332-1 du même code ;
+d) La part des cotisations salariales prise en charge par l'employeur dans les conditions prévues aux articles L. 241-3-1 et L. 241-3-2 du présent code ;
+e) Les versements des employeurs consacrés au financement des régimes de retraite et qui sont assujettis aux contributions mentionnées aux articles L. 137-11 et L. 137-11-2 du présent code ;
+f) La participation des employeurs à l'effort de construction, prévue par l'article L. 313-1 du code de la construction et de l'habitation ;
+g) Le versement destiné au financement des services de mobilité, prévu par les articles L. 2333-64, L. 2531-2 et L. 5722-7 du code général des collectivités territoriales ;
+h) La contribution des employeurs au financement mutualisé des organisations syndicales de salariés et des organisations professionnelles d'employeurs, prévue par l'article L. 2135-15-1 du code du travail ;
+3° a) L'avantage salarial correspondant à la valeur, à leur date d'acquisition, des actions attribuées dans les conditions définies aux articles L. 225-197-1 à L. 225-197-5, L. 22-10-59 et L. 22-10-60 du code de commerce, dans la limite annuelle prévue par le I de l'article 80 quaterdecies du code général des impôts ;
+a bis) Le gain net mentionné au premier alinéa du II de l'article 163 bis H du code général des impôts ainsi que la fraction de ce gain qui excède la limite déterminée dans les conditions définies au même premier alinéa ;
+b) L'indemnisation mentionnée au II de l'article L. 225-270 du code de commerce versée en cas de dissolution de la société coopérative de main-d'œuvre ou, le cas échéant, la valeur des actions attribuées à ce titre ;
+c) Les avantages d'actionnariat attribués aux salariés dans le cadre des dispositions de la loi n° 80-834 du 24 octobre 1980 créant une distribution d'actions en faveur des salariés des entreprises industrielles et commerciales ;
+d) Les rémunérations mentionnées aux articles L. 225-44 et L. 225-85 du code de commerce perçues par les administrateurs et membres des conseils de surveillance de sociétés anonymes et des sociétés d'exercice libéral à forme anonyme ; celles-ci sont assujetties à la contribution mentionnée à l'article L. 136-6 du présent code au titre des revenus de capitaux mobiliers ;
+e) L'avantage salarial défini au I de l'article 163 bis G du code général des impôts ;
+4° a) Les sommes consacrées par les employeurs pour l'acquisition de titres-restaurant dans les conditions prévues au 19° de l'article 81 du code général des impôts ;
+b) L'avantage résultant pour le bénévole de la contribution de l'association au financement de chèques-repas en application de l'article 12 de la loi n° 2006-586 du 23 mai 2006 relative à l'engagement éducatif ;
+c) L'aide financière du comité social et économique de l'entreprise ou celle de l'entreprise destinée au financement d'activités de services à la personne mentionnées aux articles L. 7233-4 et L. 7233-5 du code du travail ;
+d) L'avantage résultant de la prise en charge obligatoire par l'employeur des frais de transports publics dans les conditions prévues à l'article L. 3261-2 du même code ;
+e) L'avantage résultant de la prise en charge par l'employeur des frais de carburant ou des frais exposés pour l'alimentation de véhicules électriques engagés par les salariés dans les conditions prévues à l'article L. 3261-3 du même code et des frais mentionnés à l'article L. 3261-3-1 du même code, dans les limites fixées par décret ainsi que l'avantage mentionné au c du même 19° ter, dans la limite fixée par décret ;
+f) Afin de favoriser le développement du sport en entreprise, les avantages que représentent pour ses salariés la mise à disposition par l'employeur d'équipements sportifs à usage collectif et le financement de prestations sportives à destination de l'ensemble de ses salariés, dans des conditions et limites prévues par décret ;
+5° a) Indépendamment de leur assujettissement à l'impôt sur le revenu, les indemnités versées à l'occasion de la rupture du contrat de travail, dans la limite du plus petit des montants suivants :
+-le montant prévu par la convention collective de branche, l'accord professionnel ou interprofessionnel ou la loi si ce dernier est le plus élevé, ou, en l'absence de montant légal ou conventionnel pour le motif concerné, le montant de l'indemnité légale ou conventionnelle de licenciement ;
+-le montant fixé en application du 7° du II de l'article L. 242-1 du présent code.
+Toutefois, les indemnités versées à l'occasion de la rupture du contrat de travail d'un montant supérieur à dix fois le plafond annuel défini par l'article L. 241-3 sont intégralement assujetties ;
+b) Les indemnités versées à l'occasion de la cessation forcée de leurs fonctions aux mandataires sociaux, dirigeants et personnes mentionnées à l'article 80 ter du code général des impôts, qui ne sont pas imposables en application de l'article 80 duodecies du même code, dans la limite d'un montant égal à deux fois la valeur annuelle du plafond mentionné à l'article L. 241-3 du présent code. Toutefois, les indemnités versées à l'occasion de la cessation forcée des fonctions d'un montant supérieur à cinq fois le plafond annuel défini par l'article L. 241-3 sont intégralement assujetties. Pour l'appréciation des seuils et plafonds du présent alinéa, il est fait masse, le cas échéant, des indemnités mentionnées au a du présent 5° ;
+5° bis Dans la limite de deux fois le montant annuel du plafond mentionné à l'article L. 241-3 du présent code, les indemnités spécifiques de rupture conventionnelle versées aux fonctionnaires, aux personnels affiliés au régime de retraite institué en application du décret n° 2004-1056 du 5 octobre 2004 relatif au régime des pensions des ouvriers des établissements industriels de l'Etat et aux agents contractuels de droit public en application des I et III de l'article 72 de la loi n° 2019-828 du 6 août 2019 de transformation de la fonction publique.
+Les indemnités d'un montant supérieur à dix fois le plafond annuel mentionné à l'article L. 241-3 sont intégralement assujetties.
+6° a) L'indemnité mentionnée à l'article 11 de la loi n° 96-370 du 3 mai 1996 relative au développement du volontariat dans les corps de sapeurs-pompiers ;
+b) Les prestations de subsistance, d'équipement et de logement ainsi que l'indemnité forfaitaire d'entretien allouées, en application de l'article L. 104 du code du service national, au personnel accomplissant le service national actif dans le service de la coopération ou dans le service de l'aide technique ;
+c) L'indemnité mensuelle et l'indemnité supplémentaire versées dans le cadre de l'accomplissement d'un volontariat international en application de l'article L. 122-12 du même code ;
+d) L'indemnité versée dans le cadre d'un contrat de volontariat de solidarité internationale en application de l'article 7 de la loi n° 2005-159 du 23 février 2005 relative au contrat de volontariat de solidarité internationale ;
+e) L'indemnité versée dans le cadre de la recherche médicale dans les conditions prévues à l'article L. 1121-11 du code de la santé publique ;
+f) Les prestations mentionnées aux articles L. 325-1 et L. 325-2 du code rural et de la pêche maritime dans le cadre de l'entraide entre agriculteurs ;
+7° Les revenus d'activité versés à des bénéficiaires redevables de la cotisation mentionnée au deuxième alinéa du IV de l'article L. 380-3-1 du présent code.
+8° Dans la limite du seuil de revente à perte, tel que défini à l'article L. 442-5 du code de commerce, les réductions tarifaires jusqu'à 50 % du prix de vente public normal, toutes taxes comprises, dont bénéficient les salariés sur les produits initialement destinés à la vente mais qui ne peuvent pas ou ne peuvent plus être vendus par l'entreprise qui les emploie ou par toute entreprise du groupe auquel ils appartiennent, le groupe étant entendu au sens de l'article L. 2331-1 du code du travail.
+
+#### L136-2 | LEGIARTI000042683568 [VIGUEUR ; en vigueur du 2020-12-16 au 2999-01-01]
+I.-Pour le calcul de l'assiette de la contribution prévue à l'article L. 136-1 du présent code, les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 % pour leur montant inférieur à quatre fois la valeur du plafond mentionné à l'article L. 241-3 :
+1° Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1, de ceux perçus par les travailleurs indépendants assujettis dans les conditions prévues aux articles L. 136-3 et L. 136-4, et des indemnités perçues à l'occasion d'un mandat ou d'une fonction élective ;
+2° Les revenus d'activité assimilés fiscalement à des traitements et salaires des artistes-auteurs mentionnées à l'article L. 382-1 ;
+3° Les allocations et avantages mentionnés au a du 1° du II de l'article L. 136-8.
+II.-La contribution est établie sur l'assiette correspondant aux cotisations forfaitaires applicables aux catégories de salariés ou assimilés visées par les décrets pris en application de l'article L. 242-4-4, dans leur rédaction en vigueur à la date de publication de la dernière loi de financement de la sécurité sociale.
+
+#### L136-8 | LEGIARTI000054336623 [VIGUEUR ; en vigueur du 2026-06-27 au 2999-01-01]
+I.-Le taux des contributions sociales est fixé :
+1° A 9,2 % pour la contribution sociale mentionnée à l'article L. 136-1 ;
+2° A 10,6 % pour les contributions sociales mentionnées aux articles L. 136-6 et L. 136-7 ;
+3° A 7,2 % pour la contribution sociale mentionnée au I de l'article L. 136-7-1.
+II.-Par dérogation au I :
+1° Sont assujettis à la contribution au taux de 6,2 % :
+a) Les allocations de chômage et les avantages mentionnés au 2° de l'article L. 131-2 ;
+b) Les indemnités journalières et allocations versées par les organismes de sécurité sociale ou, pour leur compte, par les employeurs, à l'occasion de la maladie, de la maternité ou de la paternité et de l'accueil et de l'adoption de l'enfant et du congé supplémentaire de naissance, des accidents du travail et des maladies professionnelles ;
+c) Les allocations mentionnées aux articles L. 168-1 et L. 168-8 ;
+2° Sont assujetties à la contribution au taux de 8,3 % les pensions de retraite, et les pensions d'invalidité.
+III.-Par dérogation aux I, II et III bis, sont assujettis à la contribution sociale au taux de 3,8 % les revenus mentionnés au 1° et au premier alinéa du 4° du II de l'article L. 136-1-2 des personnes :
+1° D'une part, dont les revenus définis au IV de l'article 1417 du code général des impôts perçus l'avant-dernière année excèdent 11 128 € pour la première part de quotient familial, majorés de 2 971 € pour chaque demi-part supplémentaire. Pour la Martinique, la Guadeloupe et La Réunion, les montants des revenus sont fixés à 13 167 € pour la première part, majorés de 3 268 € pour la première demi-part et 2 971 € pour chaque demi-part supplémentaire à compter de la deuxième. Pour la Guyane et Mayotte, ces montants sont fixés, respectivement, à 13 768 €, 3 417 € et 2 971 € ;
+2° D'autre part, dont les revenus définis au IV de l'article 1417 du code général des impôts perçus l'avant-dernière ou l'antépénultième année sont inférieurs ou égaux à 14 548 € pour la première part de quotient familial, majorés de 3 884 € pour chaque demi-part supplémentaire. Pour la Martinique, la Guadeloupe et La Réunion, les montants des revenus sont fixés à 15 915 € pour la première part, majorés de 4 271 € pour la première demi-part et 3 884 € pour chaque demi-part supplémentaire à compter de la deuxième. Pour la Guyane et Mayotte, ces montants sont fixés, respectivement, à 16 672 €, 4 467 € et 3 884 €.
+III bis.-Par dérogation aux I et II, sont assujettis à la contribution sociale au taux de 6,6 % les revenus mentionnés au 1° du II de l'article L. 136-1-2 perçus par les personnes dont les revenus de l'avant-dernière année, définis au IV de l'article 1417 du code général des impôts :
+1° D'une part, excèdent 14 548 € pour la première part de quotient familial, majorés de 3 884 € pour chaque demi-part supplémentaire. Pour la Martinique, la Guadeloupe et La Réunion, les montants des revenus sont fixés à 15 915 € pour la première part, majorés de 4 271 € pour la première demi-part et 3 884 € pour chaque demi-part supplémentaire à compter de la deuxième. Pour la Guyane et Mayotte, ces montants sont fixés, respectivement, à 16 672 €, 4 467 € et 3 884 € ;
+2° D'autre part, sont inférieurs à 22 580 € pour la première part de quotient familial, majorés de 6 028 € pour chaque demi-part supplémentaire.
+III ter.-Les seuils mentionnés aux III et III bis sont revalorisés au 1er janvier de chaque année, conformément à l'évolution en moyenne annuelle des prix à la consommation, hors tabac, constatée pour l'avant-dernière année et arrondis à l'euro le plus proche, la fraction d'euro égale à 0,50 étant comptée pour 1.
+IV.-Par dérogation au I, sont assujettis à la contribution sociale au taux de 9,2 % :
+1° Les revenus mentionnés au a du I de l'article L. 136-6 ;
+2° Les plus-values mentionnées au 2° du I de l'article L. 136-7 ;
+3° Les intérêts et primes mentionnés au 1° du II du même article L. 136-7, les intérêts mentionnés au 2° du même II et les primes mentionnées au 2° bis dudit II ;
+4° Les produits mentionnés au 3° du même II ;
+5° Les produits, rentes viagères et rentes d'épargne mentionnés au 4° du même II.
+IV bis. - Par dérogation au I, sont assujetties à la contribution sociale au taux de 25 % les sommes mentionnées au a du II de l'article L. 136-6 qui sont soumises à l'impôt sur le revenu en application de l'article 1649 quater-0 B bis du code général des impôts.
+V.-Abrogé
+VI.-1. L'Agence centrale des organismes de sécurité sociale est chargée de centraliser et de répartir le produit de la contribution mentionnée au présent chapitre, dans les conditions prévues au présent article et à l'article L. 131-8.
+2. Il en est de même pour les produits recouvrés simultanément aux contributions mentionnées aux articles L. 136-6 et L. 136-7 et pour les produits mentionnés aux I et III de l'article 18 de l'ordonnance n° 96-50 du 24 janvier 1996 précitée.
+3. Pour l'application du présent VI, le montant global des contributions et prélèvements sociaux mentionnés à l'article L. 138-21 qui est reversé par l'Etat à l'agence est réparti entre les affectataires de ces contributions et prélèvements au prorata des taux des contributions et prélèvements qui leur sont affectés à la date de leur fait générateur.
+
+#### L137-40 | LEGIARTI000042675240 [VIGUEUR ; en vigueur du 2021-01-01 au 2999-01-01]
+Est instituée une contribution de solidarité pour l'autonomie au taux de 0,3 %, due par les employeurs privés et publics. Cette contribution a la même assiette que les cotisations patronales d'assurance maladie affectées au financement des régimes de base de l'assurance maladie.
+Elle est recouvrée dans les mêmes conditions et sous les mêmes garanties que les cotisations mentionnées au premier alinéa.
+
+#### L241-3 | LEGIARTI000051289018 [VIGUEUR ; en vigueur du 2026-01-01 au 2999-01-01]
+La couverture des charges de l'assurance vieillesse et de l'assurance veuvage est, indépendamment des contributions de l'Etat prévues par les dispositions législatives et réglementaires en vigueur, assurée par une contribution de la branche mentionnée au 3° de l'article L. 200-2 dans les conditions fixées par l'article L. 222-2-1, par une contribution de la branche Accidents du travail et maladies professionnelles couvrant les dépenses supplémentaires engendrées par les départs en retraite à l'âge fixé en application de l'article L. 351-1-4 et les dépenses supplémentaires engendrées par les départs en retraite mentionnées au 3° du I de l'article L. 4163-7 du code du travail et par des cotisations assises sur les revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette des cotisations définie à l'article L. 242-1 perçus par les travailleurs salariés ou assimilés, dans la limite d'un plafond fixé annuellement et revalorisé en fonction de l'évolution générale des salaires dans des conditions prévues par décret. Le montant du plafond, qui ne peut être inférieur à celui de l'année précédente, est arrêté par le ministre chargé de la sécurité sociale.
+Ces cotisations dont le taux est fixé par décret, sont pour partie à la charge de l'employeur et pour partie à la charge du salarié.
+La couverture des charges de l'assurance vieillesse et de l'assurance veuvage est également assurée par des cotisations à la charge des employeurs et des salariés et assises sur la totalité des revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette des cotisations définie à l'article L. 242-1 perçus par les travailleurs salariés ou assimilés. Le taux de ces cotisations est fixé par décret.
+La couverture des charges de l'assurance vieillesse et de l'assurance veuvage est également assurée par :
+1° Le produit des contributions mentionnées aux articles L. 137-10, L. 137-11, L. 137-11-1, L. 137-11-2, L. 137-12, L. 137-15 et L. 137-30 du présent code ;
+2° Les sommes issues de l'application du livre III de la troisième partie du code du travail et reçues en consignation par la Caisse des dépôts et consignations ou résultant de la liquidation des parts de fonds communs de placement par les organismes gestionnaires, des titres émis par des sociétés d'investissement à capital variable, des actions émises par les sociétés créées par les salariés en vue de la reprise de leur entreprise ou des actions ou coupures d'action de l'entreprise et n'ayant fait l'objet de la part des ayants droit d'aucune opération ou réclamation depuis trente ans ;
+3° Les sommes versées par les employeurs au titre de l'article L. 2242-5-1 du même code ;
+4° Les sommes acquises à l'Etat en application du 5° de l'article L. 1126-1 du code général de la propriété des personnes publiques ;
+5° Le produit des parts fixes des redevances dues au titre de l'utilisation des fréquences 1 900-1 980 mégahertz et 2 110-2 170 mégahertz attribuées pour l'exploitation d'un réseau mobile en métropole en application du code des postes et des communications électroniques ;
+6° Une fraction égale à 35 % du produit de l'ensemble des parts variables des redevances payées chaque année au titre de l'utilisation des fréquences 880-915 mégahertz, 925-960 mégahertz, 1 710-1 785 mégahertz, 1 805-1 880 mégahertz, 1 900-1 980 mégahertz et 2 110-2 170 mégahertz attribuées pour l'exploitation d'un réseau mobile en métropole en application du code des postes et des communications électroniques ;
+7° Une contribution des régimes de retraite complémentaire mentionnés à l'article L. 921-4 du présent code, dont le montant est fixé par une convention entre ces régimes et le régime général approuvée par arrêté conjoint des ministres chargés de la sécurité sociale, du travail et du budget, pour participer à l'équilibre des régimes spéciaux mis en extinction. A défaut de fixation par une telle convention, au 30 juin de l'exercice en cours, de la contribution due par les régimes de retraite complémentaire pour tenir compte des conséquences financières, pour chacun des organismes, de la fermeture des régimes spéciaux mentionnés aux a à f du 3° de l'article L. 134-3, un décret fixe le montant de la contribution due au titre de cet exercice ;
+8° Les sommes versées par l'Etat pour l'équilibre des régimes de retraite mentionnés au même 3°.
+Le recouvrement des cotisations mentionnées au présent article est assuré pour le compte de la caisse nationale d'assurance vieillesse par les unions de recouvrement. Le contrôle et le contentieux du recouvrement sont également exercés par ces unions.
+
+#### L241-5 | LEGIARTI000037947554 [VIGUEUR ; en vigueur du 2019-01-01 au 2999-01-01]
+Les cotisations dues au titre des accidents du travail et des maladies professionnelles sont à la charge exclusive des employeurs. Elles sont assises sur les revenus d'activité des salariés tels qu'ils sont pris en compte pour la détermination de l'assiette des cotisations définie à l'article L. 242-1.
+Les cotisations dues au titre des accidents du travail et des maladies professionnelles ne peuvent faire l'objet d'une exonération totale, y compris lorsque celle-ci ne porte que sur une partie de la rémunération. La réduction mentionnée au III de l'article L. 241-10 et à l'article L. 241-13 peut s'imputer sur ces cotisations, sans pouvoir excéder un taux fixé par arrêté ministériel dans la limite du taux applicable à une entreprise où aucun accident du travail ou maladie professionnelle n'est jamais survenu.
+Les ressources de la branche Accidents du travail et maladies professionnelles sont en outre constituées par le produit de la pénalité prévue à l'article L. 4163-2 du code du travail.
+
+#### L241-6 | LEGIARTI000038834567 [VIGUEUR ; en vigueur du 2019-09-01 au 2999-01-01]
+Les charges de prestations familiales, à l'exception de l'allocation de logement familiale prévue au a du 2° de l'article L. 821-1 du code de la construction et de l'habitation, dont bénéficient les salariés et les non-salariés des professions agricoles et non agricoles ainsi que la population non active, ainsi que les charges afférentes à la gestion et au service de ces prestations, sont couvertes par des cotisations, contributions et autres ressources centralisées par la Caisse nationale des allocations familiales, qui suit l'exécution de toutes les dépenses.
+Les cotisations, contributions et autres ressources mentionnées au premier alinéa comprennent :
+1° Des cotisations assises sur les revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette des cotisations définie à l'article L. 242-1 perçus par les salariés des professions non agricoles et agricoles. Ces cotisations sont intégralement à la charge de l'employeur.
+2° Des cotisations dues par les travailleurs indépendants des professions non agricoles ;
+3° Des cotisations dues par les personnes non salariées des professions agricoles ;
+4° une fraction du produit des contributions sociales mentionnées aux articles L. 136-1, L. 136-6, L. 136-7, et L. 136-7-1 du présent code dans les conditions fixées à l'article L. 131-8 ;
+5° (Abrogé) ;
+6° La taxe exceptionnelle sur les sommes placées sur la réserve de capitalisation des entreprises d'assurance ;
+7° Le prélèvement résultant de l'aménagement des règles d'imposition aux prélèvements sociaux de la part en euros des contrats d'assurance vie multisupports ;
+8° Le produit des impôts et taxes mentionnés à l'article L. 131-8 du présent code, dans les conditions fixées par ce même article.
+
+#### L241-13 | LEGIARTI000053280526 [ABROGE_DIFF ; en vigueur du 2026-01-01 au 2028-01-01]
+I.-Font l'objet d'une réduction dégressive les cotisations à la charge de l'employeur dues au titre des assurances sociales et des allocations familiales, les cotisations dues au titre des accidents du travail et des maladies professionnelles, à hauteur du taux fixé par l'arrêté mentionné à la seconde phrase du deuxième alinéa de l'article L. 241-5, les contributions mentionnées à l'article L. 813-4 du code de la construction et de l'habitation, les cotisations à la charge de l'employeur dues au titre des régimes de retraite complémentaire légalement obligatoires mentionnés à l'article L. 921-4 du présent code ou créés par la loi, la contribution prévue à l'article L. 137-40 du présent code et les contributions à la charge de l'employeur dues au titre de l'assurance chômage prévues au 1° de l'article L. 5422-9 du code du travail, à hauteur d'un taux ne tenant pas compte de l'application des deuxième à dernier alinéas de l'article L. 5422-12 du même code.
+II.-Cette réduction s'applique aux cotisations et contributions mentionnées au I du présent article dues sur les revenus d'activité pris en compte pour la détermination de l'assiette des cotisations définie à l'article L. 242-1 du présent code, majorés le cas échéant du montant de la prime de partage de la valeur prévue à l'article 1 er de la loi n° 2022-1158 du 16 août 2022 portant mesures d'urgence pour la protection du pouvoir d'achat, versés :
+1° Aux salariés pour lesquels l'employeur est soumis à l'obligation prévue à l'article L. 5422-13 du code du travail, à l'exception des revenus versés par les particuliers employeurs ;
+2° Aux salariés des entreprises mentionnées aux 3°, 6° et 7° de l'article L. 5424-1 du même code qui ne sont pas affiliés à un régime spécial mentionné à la section 1 du chapitre I er du titre I er du livre VII du présent code, y compris les employeurs qui ne sont pas soumis à l'obligation mentionnée au 1° du présent II ;
+3° Aux salariés affiliés aux régimes spéciaux de sécurité sociale des marins, des mines et des clercs et employés de notaires ;
+4° Aux apprentis pour lesquels l'employeur n'est pas éligible à l'exonération prévue à l'article L. 6227-8-1 du code du travail.
+La réduction s'applique aux revenus d'activités mentionnés au premier alinéa du présent II qui sont inférieurs à un montant fixé par décret. Ce montant est compris entre le salaire minimum de croissance applicable au 1 er janvier 2024 majoré de 200 % et le salaire minimum de croissance en vigueur majoré de 200 %.
+III.-Le montant de la réduction est calculé chaque année civile, pour chaque salarié et pour chaque contrat de travail, selon des modalités fixées par décret. Il est égal au produit des revenus d'activité de l'année mentionnés au I et d'un coefficient.
+Ce coefficient est déterminé par application d'une formule fixée par décret. Il est fonction du rapport entre les revenus d'activité de l'année tels qu'ils sont pris en comptepour la détermination de l'assiette des cotisations définie au quatrième alinéa du présent III, majorés le cas échéant du montant de la prime de partage de la valeur mentionné au I, et le salaire minimum de croissance calculé pour un an sur la base de la durée légale du travail augmentée, le cas échéant, du nombre d'heures complémentaires ou supplémentaires, sans prise en compte des majorations auxquelles elles donnent lieu. Pour les salariés qui ne sont pas employés à temps plein ou qui ne sont pas employés sur toute l'année, le salaire minimum de croissance pris en compte est celui qui correspond à la durée de travail prévue au contrat au titre de la période pendant laquelle ils sont présents dans l'entreprise.
+La valeur maximale du coefficient est fixée par décret, dans la limite de la somme des taux des cotisations et contributions incluses dans le périmètre de la réduction, tels qu'ils sont définis au I du présent article. La valeur du coefficient décroît en fonction du rapport mentionné au deuxième alinéa du présent III et devient nulle lorsque la rémunération mentionnée au quatrième alinéa du présent III atteint le montant fixé par décret prévu au I.
+La rémunération prise en compte pour la détermination du coefficient est celle définie à l'article L. 242-1, majorée le cas échéant du montant de la prime de partage de la valeur mentionnée au I du présent article. Toutefois, elle ne tient compte des déductions au titre de frais professionnels calculées forfaitairement en pourcentage de cette rémunération que dans des limites et conditions fixées par arrêté.
+Un décret précise les modalités de calcul de la réduction dans le cas des salariés dont le contrat de travail est suspendu avec maintien de tout ou partie de la rémunération.
+III bis.-Par dérogation au III du présent article, le coefficient mentionné au même III est calculé en fonction du salaire minimum national professionnel des salariés sans qualification applicable à l'entreprise, au sens du 4° du II de l'article L. 2261-22 du code du travail, dans la limite du montant du salaire minimum de croissance applicable.
+Cette dérogation s'applique aux entreprises qui relèvent d'une branche pour laquelle le salaire minimum national professionnel des salariés sans qualification, au sens du même 4°, est inférieur au salaire minimum de croissance en vigueur durant toute l'année civile précédant celle du mois civil au titre duquel le montant de la réduction est calculé et pour lesquelles aucun accord d'entreprise ni aucune décision unilatérale de l'employeur n'a prévu, au cours de ladite année civile, des salaires supérieurs au salaire minimum de croissance applicable.
+Le présent III bis n'est pas applicable aux entreprises pour lesquelles le montant de la réduction est inférieur en cas de non-application de cette dérogation.
+Les conditions d'application du présent III bis, notamment dans le cas des entreprises relevant de plusieurs branches ou de plusieurs conventions collectives, sont déterminées par décret.
+IV.-Le rapport ou le coefficient mentionné au deuxième alinéa du III est corrigé, dans des conditions fixées par décret, d'un facteur déterminé en fonction des stipulations légales ou conventionnelles applicables :
+1° Aux salariés soumis à un régime d'heures d'équivalences payées à un taux majoré en application d'une convention ou d'un accord collectif étendu en vigueur au 1er janvier 2010 ;
+2° Aux salariés auxquels l'employeur est tenu de verser une indemnité compensatrice de congé payé en application de l'article L. 1251-19 du code du travail ;
+3° Aux salariés des professions dans lesquelles le paiement des congés et des charges sur les indemnités de congés est mutualisé entre les employeurs affiliés aux caisses de congés mentionnées à l'article L. 3141-32 du même code. La réduction prévue au présent article n'est pas applicable aux cotisations dues par ces caisses au titre de ces indemnités.
+V.-Les modalités selon lesquelles les cotisations dues au titre des rémunérations versées au cours d'un mois civil tiennent compte de cette réduction ainsi que les modalités de régularisation du différentiel éventuel entre la somme des montants de la réduction appliquée au cours de l'année et le montant calculé pour l'année sont précisées par décret.
+VI.-Le bénéfice des dispositions du présent article est cumulable avec les déductions forfaitaires prévues aux articles L. 241-18 et L. 241-18-1.
+Le bénéfice des dispositions du présent article ne peut être cumulé, à l'exception du cas prévus à l'alinéa précédent, avec celui d'une autre exonération totale ou partielle de cotisations patronales ou l'application de taux spécifiques, d'assiettes ou de montants forfaitaires de cotisations.
+VII.-Le montant de la réduction est imputé, lors de leur paiement, sur les cotisations et contributions mentionnées au I déclarées, d'une part, aux organismes de recouvrement mentionnés aux articles L. 213-1 et L. 752-4 et, d'autre part, aux institutions mentionnées à l'article L. 922-4 du présent code et à l'article L. 6527-2 du code des transports en fonction de la part que représente le taux de ces cotisations et contributions, tel que retenu pour l'établissement de la réduction, dans la valeur maximale fixée par le décret mentionné au troisième alinéa du III du présent article.
+Pour les salariés expatriés mentionnés au a de l'article L. 5427-1 du code du travail et les salariés mentionnés au e du même article L. 5427-1, le montant de la réduction s'impute en outre, selon les mêmes règles, sur les cotisations recouvrées par l'institution mentionnée à l'article L. 5312-1 du même code.
+Pour les salariés mentionnés à l'article L. 133-9 du présent code, le montant de la réduction s'impute en outre, selon les mêmes règles, sur les cotisations recouvrées par l'organisme de recouvrement habilité par l'Etat en application du même article L. 133-9.
+VIII.-Le présent article est applicable à Mayotte sous réserve des adaptations suivantes :
+1° Les cotisations et contributions mentionnées au I s'entendent comme celles, le cas échéant, applicables à Mayotte et sont prises en considération pour leur taux également applicable ;
+2° Pour la réduction applicable au titre de l'année 2026, le montant mentionné au dernier alinéa du II ne peut être inférieur au salaire minimum de croissance en vigueur majoré de 60 %. Pour les réductions applicables au titre de chacune des années 2027 à 2035, ce montant est réévalué au 1er janvier de chaque année. A compter du 1er janvier 2036, il est égal au montant mentionné au I ;
+3° Les références au salaire minimum de croissance s'entendent comme des références au salaire minimum de croissance applicable à Mayotte.
+
+#### L241-17 | LEGIARTI000037947458 [VIGUEUR ; en vigueur du 2019-01-01 au 2999-01-01]
+I.-Ouvrent droit à une réduction des cotisations salariales d'origine légale mentionnées à l'article L. 241-3 :
+1° Les rémunérations versées aux salariés au titre des heures supplémentaires de travail définies aux articles L. 3121-28 à L. 3121-39 du code du travail et, pour les salariés ayant conclu la convention de forfait en heures sur l'année prévue au deuxième alinéa de l'article L. 3121-56 du même code, des heures effectuées au delà de 1 607 heures ;
+2° Les rémunérations versées au titre des heures mentionnées au troisième alinéa de l'article L. 3123-2 du même code ;
+3° Les rémunérations versées au titre des heures supplémentaires mentionnées à l'article L. 3121-41 du même code, à l'exception des heures effectuées en-deçà de 1 607 heures lorsque la durée annuelle fixée par l'accord mentionné au même article L. 3121-41 est inférieure à ce niveau ;
+4° La majoration de rémunération versée aux salariés ayant conclu la convention de forfait en jours sur l'année prévue à l'article L. 3121-58 du même code, en contrepartie de leur renonciation, au delà de la limite du nombre de jours fixée en application du 3° du I de l'article L. 3121-64 du même code, à des jours de repos dans les conditions prévues à l'article L. 3121-59 du même code ;
+5° Les rémunérations versées aux salariés à temps partiel au titre des heures complémentaires de travail accomplies en application des articles L. 3123-8, L. 3123-9, L. 3123-20 et L. 3123-21, du dernier alinéa de l'article L. 3123-22 et des articles L. 3123-28 et L. 3123-29 du même code ;
+6° Les rémunérations versées aux salariés des particuliers employeurs au titre des heures supplémentaires qu'ils réalisent ;
+7° Les rémunérations versées aux assistants maternels définis à l'article L. 421-1 du code de l'action sociale et des familles au titre des heures supplémentaires qu'ils accomplissent au delà d'une durée hebdomadaire de quarante-cinq heures, ainsi que les salaires qui leur sont versés au titre des heures complémentaires accomplies au sens de la convention collective nationale qui leur est applicable ;
+8° Les rémunérations versées aux autres salariés dont la durée du travail ne relève pas des dispositions du titre II du livre Ier de la troisième partie du code du travail ou du chapitre III du titre Ier du livre VII du code rural et de la pêche maritime au titre des heures supplémentaires ou complémentaires de travail qu'ils effectuent ou, dans le cadre de conventions de forfait en jours sur l'année, les salaires versés en contrepartie des jours de repos auxquels les salariés auront renoncé au delà du plafond de deux cent dix-huit jours.
+II.-Le montant de la réduction, prévue au I, de cotisations salariales d'origine légale mentionnées à l'article L. 241-3 du présent code est égal au produit d'un taux fixé par décret et des rémunérations mentionnées au même I, dans la limite des cotisations d'origine légale et conventionnelle dont le salarié est redevable au titre des heures concernées. La réduction est imputée sur le montant des cotisations salariales d'origine légale mentionnées à l'article L. 241-3 dues pour chaque salarié concerné au titre de l'ensemble de sa rémunération définie à l'article L. 242-1 pour les périodes au titre desquelles elle est attribuée et ne peut dépasser ce montant.
+III.-Les I et II sont également applicables, selon des modalités prévues par décret :
+1° Aux éléments de rémunération versés aux agents publics titulaires et non titulaires au titre des heures supplémentaires qu'ils réalisent ou du temps de travail additionnel effectif ;
+2° A la rémunération des heures supplémentaires ou complémentaires effectuées par les salariés relevant des régimes spéciaux mentionnés à l'article L. 711-1.
+IV.-La réduction prévue au I s'applique :
+1° Aux rémunérations mentionnées au même I et, en ce qui concerne la majoration salariale correspondante, dans la limite :
+a) Des taux prévus par la convention ou l'accord collectif applicable mentionné au I de l'article L. 3121-33 du code du travail s'agissant des heures supplémentaires et à l'article L. 3123-21 ou au dernier alinéa de l'article L. 3123-22 du même code s'agissant des heures complémentaires ;
+b) A défaut d'une telle convention ou d'un tel accord :
+-pour les heures supplémentaires, des taux de 25 % ou de 50 % prévus, selon les cas, à l'article L. 3121-36 du même code ;
+-pour les heures complémentaires, des taux de 10 % ou de 25 % prévus, selon les cas, au dernier alinéa de l'article L. 3123-22 ou à l'article L. 3123-29 du même code ;
+2° Aux éléments de rémunération mentionnés au 1° du III du présent article dans la limite des dispositions applicables aux agents concernés.
+V.-Les dispositions du présent article ne sont pas applicables lorsque les salaires ou éléments de rémunération qui y sont mentionnés se substituent à d'autres éléments de rémunération au sens de l'article L. 242-1, à moins qu'un délai de douze mois ne se soit écoulé entre le dernier versement de l'élément de rémunération en tout ou partie supprimé et le premier versement des salaires ou éléments de rémunération précités.
+VI.-Le cumul de la réduction prévue au présent article avec l'application d'une exonération totale ou partielle de cotisations salariales de sécurité sociale ou avec l'application de taux réduits, d'assiettes ou de montants forfaitaires de cotisations ne peut être autorisé, dans la limite mentionnée au II, que dans des conditions fixées par décret, compte tenu du niveau des cotisations dont sont redevables les salariés concernés.
+
+#### L241-18 | LEGIARTI000038610232 [VIGUEUR ; en vigueur du 2020-01-01 au 2999-01-01]
+I.-Dans les entreprises employant moins de vingt salariés, toute heure supplémentaire effectuée par les salariés mentionnés au II de l'article L. 241-13 ouvre droit à une déduction forfaitaire des cotisations patronales à hauteur d'un montant fixé par décret.
+La réduction s'applique au titre des heures mentionnées aux 1° à 3° du I de l'article L. 241-17.
+II.-Dans les mêmes entreprises, une déduction forfaitaire égale à sept fois le montant défini au I est également applicable pour chaque jour de repos auquel renonce un salarié relevant d'une convention de forfait en jours sur l'année, au-delà du plafond de deux cent dix-huit jours mentionné au 3° du I de l'article L. 3121-64 du code du travail, dans les conditions prévues à l'article L. 3121-59 du même code.
+III.-Les déductions mentionnées aux I et II sont imputées sur les sommes dues par les employeurs aux organismes de recouvrement mentionnés aux articles L. 213-1 du présent code et L. 725-3 du code rural et de la pêche maritime pour chaque salarié concerné au titre de l'ensemble de sa rémunération versée au moment du paiement de cette durée de travail supplémentaire et ne peuvent dépasser ce montant.
+IV.-Les déductions mentionnées aux I et II sont cumulables avec des exonérations de cotisations patronales de sécurité sociale dans la limite des cotisations patronales de sécurité sociale, ainsi que des contributions patronales recouvrées suivant les mêmes règles, restant dues par l'employeur au titre de l'ensemble de la rémunération du salarié concerné.
+Les I et II sont applicables sous réserve du respect par l'employeur des dispositions légales et conventionnelles relatives à la durée du travail et sous réserve que l'heure supplémentaire effectuée fasse l'objet d'une rémunération au moins égale à celle d'une heure non majorée.
+Ils ne sont pas applicables lorsque ces revenus d'activité se substituent à des sommes soumises à cotisations de sécurité sociale en application du premier alinéa de l'article L. 242-1 du présent code, à moins qu'un délai de douze mois ne se soit écoulé entre le dernier versement de l'élément de rémunération en tout ou partie supprimé et le premier versement des revenus mentionnés aux I et II du présent article.
+Le bénéfice des déductions mentionnées aux I et II du présent article est subordonné au respect du règlement (UE) n° 1407/2013 de la Commission, du 18 décembre 2013, relatif à l'application des articles 107 et 108 du traité sur le fonctionnement de l'Union européenne aux aides de minimis.
+V.-Le bénéfice des déductions mentionnées aux I et II est subordonné, pour l'employeur, à la mise à la disposition des agents chargés du contrôle mentionnés à l'article L. 243-7 du présent code et à l'article L. 724-7 du code rural et de la pêche maritime d'un document en vue du contrôle de l'application du présent article.
+V bis.-Abrogé.
+VI.-Un décret fixe les modalités d'application du présent article ainsi que les modalités selon lesquelles les heures supplémentaires effectuées par les salariés affiliés au régime général dont la durée du travail ne relève pas du titre II du livre Ier de la troisième partie du code du travail ou du chapitre III du titre Ier du livre VII du code rural et de la pêche maritime ouvrent droit aux déductions mentionnées au présent article.
+
+#### L241-18-1 | LEGIARTI000053278678 [VIGUEUR ; en vigueur du 2025-12-31 au 2999-01-01]
+I. - Dans les entreprises dont l'effectif comprend au moins vingt salariés, toute heure supplémentaire effectuée à compter du 1er octobre 2022 par les salariés mentionnés au II de l'article L. 241-13 du code de la sécurité sociale ouvre droit à une déduction forfaitaire des cotisations patronales, à hauteur d'un montant fixé par décret.
+La réduction s'applique au titre des heures mentionnées aux 1° à 3° du I de l'article L. 241-17 du même code.
+II. - Dans les mêmes entreprises, une déduction forfaitaire égale à sept fois le montant défini au I du présent article est également applicable pour chaque jour de repos auquel renonce un salarié relevant d'une convention de forfait en jours sur l'année, au-delà de la limite mentionnée au 3° du I de l'article L. 3121-64 du code du travail, dans les conditions prévues à l'article L. 3121-59 du même code.
+III. - Les déductions mentionnées aux I et II du présent article sont imputées sur les sommes dues par les employeurs aux organismes de recouvrement mentionnés à l'article L. 213-1 du code de la sécurité sociale et à l'article L. 725-3 du code rural et de la pêche maritime pour chaque salarié concerné au titre de l'ensemble de sa rémunération versée au moment du paiement de cette durée de travail supplémentaire et ne peuvent dépasser ce montant.
+IV. - Les déductions mentionnées aux I et II du présent article sont cumulables avec des exonérations de cotisations patronales de sécurité sociale dans la limite du montant des cotisations patronales de sécurité sociale et des contributions patronales recouvrées suivant les mêmes règles, restant dues par l'employeur au titre de l'ensemble de la rémunération du salarié concerné.
+Les mêmes I et II sont applicables sous réserve du respect par l'employeur des dispositions légales et conventionnelles relatives à la durée du travail et sous réserve que l'heure supplémentaire effectuée fasse l'objet d'une rémunération au moins égale à celle d'une heure non majorée.
+Ils ne sont pas applicables lorsque ces revenus d'activité se substituent à des sommes soumises à cotisations de sécurité sociale en application du I de l'article L. 242-1 du code de la sécurité sociale, à moins qu'un délai de douze mois ne se soit écoulé entre le dernier versement de l'élément de rémunération en tout ou partie supprimé et le premier versement des revenus mentionnés aux I et II du présent article.
+Le bénéfice des déductions mentionnées aux mêmes I et II est subordonné au respect du règlement (UE) n° 1407/2013 de la Commission du 18 décembre 2013 relatif à l'application des articles 107 et 108 du traité sur le fonctionnement de l'Union européenne aux aides de minimis.
+V. - Le bénéfice des déductions mentionnées aux I et II est subordonné, pour l'employeur, à la mise à la disposition des agents chargés du contrôle mentionnés à l'article L. 243-7 du code de la sécurité sociale et à l'article L. 724-7 du code rural et de la pêche maritime d'un document en vue du contrôle de l'application du présent article.
+VI. - Un décret fixe les modalités d'application du présent article ainsi que les modalités selon lesquelles les heures supplémentaires effectuées par les salariés affiliés au régime général dont la durée du travail ne relève pas du titre II du livre Ier de la troisième partie du code du travail ou du chapitre III du titre Ier du livre VII du code rural et de la pêche maritime ouvrent droit aux déductions mentionnées au présent article.
+VII. - Le présent article est applicable à Mayotte et à Saint-Pierre-et-Miquelon.
+
+#### R242-2 | LEGIARTI000039222466 [VIGUEUR ; en vigueur du 2020-01-01 au 2999-01-01]
+I. – Les cotisations d'assurance vieillesse mentionnées au premier alinéa de l'article L. 241-3 et au a du 1° du II de l'article L. 741-9 du code rural et de la pêche maritime sont calculées chaque mois, dans la limite de la valeur mensuelle du plafond mentionné au même alinéa.
+Le plafond retenu pour chaque paie est ajusté prorata temporis, en fonction de la périodicité de la paie, pour les salariés mentionnés aux articles L. 3242-3 et L. 7313-7 du code du travail et à hauteur de 50 % pour les salariés mentionnés à l'article L. 3242-4 du même code.
+Lorsque le contrat de travail d'un salarié ne couvre pas l'intégralité des périodes mentionnées aux deux précédents alinéas, les plafonds mentionnés aux mêmes alinéas sont réduits à due proportion du nombre de jours de la période pendant laquelle les personnes sont employées.
+Le plafond est également réduit :
+– pour tenir compte des périodes d'activités partielles indemnisées dans les conditions fixées à l'article L. 5122-1 du code du travail, en cas d'intempéries, indemnisées dans les conditions fixées par les articles L. 5424-6 et suivants du code du travail ainsi que des périodes d'absence pour congés payés, lorsque les indemnités correspondantes sont versées à l'assuré par une caisse de congés payés créée en application de l'article L. 3141-30 du même code ;
+– pour tenir compte de périodes d'absence n'ayant pas donné lieu à rémunération.
+Pour les salariés mentionnés à l'article L. 3123-1 du code du travail autres que ceux mentionnés à l'article L. 242-10, l'employeur est en droit de corriger le plafond, sans pouvoir augmenter sa valeur mensuelle, à due proportion de la durée de travail inscrite à leur contrat de travail au titre de la période où ils sont présents dans l'entreprise, majorée du nombre d'heures complémentaires au sens des articles L. 3123-8, L. 3123-20, L. 3123-21 et L. 3123-28 du code du travail effectuées au cours de la période mentionnée aux deux premiers alinéas, rapportée à celle correspondant à la plus courte des durées mentionnées au 1° de l'article L. 3123-1 du code du travail.
+II. – Les cotisations calculées dans la limite d'un plafond annuel sont régularisées chaque mois.
+L'employeur fait masse, à chaque échéance de cotisations, des sommes dues au titre des périodes de travail comprises entre cette échéance et le premier jour de l'année ou le jour de l'embauche, si elle est postérieure, et calcule les cotisations sur la partie de cette masse qui ne dépasse pas la somme des plafonds périodiques applicables à ces mêmes périodes.
+La différence éventuelle, entre le montant des cotisations ainsi déterminé et le montant de celles qui ont été précédemment versées, fait l'objet d'un versement complémentaire.
+Ce complément est versé aux échéances prévues, selon le cas, à l'article R. 243-6, à l'article R. 243-6-1 ou à l'article R. 243-7.
+III.-Les dispositions du présent article ne sont pas applicables aux travailleurs à domicile mentionnés au 1° de l'article L. 311-3, ni aux assurés pour lesquels des cotisations forfaitaires sont fixées.
+
+#### R323-11 | LEGIARTI000043356691 [VIGUEUR ; en vigueur du 2021-04-14 au 2999-01-01]
+La caisse primaire de l'assurance maladie n'est pas fondée à suspendre le service de l'indemnité journalière lorsque l'employeur maintient à l'assuré, en cas de maladie, tout ou partie de son salaire ou des avantages en nature, soit en vertu d'un contrat individuel ou collectif de travail, soit en vertu des usages, soit de sa propre initiative.
+Toutefois, lorsque le salaire est maintenu en totalité, l'employeur est subrogé de plein droit à l'assuré, quelles que soient les clauses du contrat, dans les droits de celui-ci aux indemnités journalières qui lui sont dues.
+Lorsque, en vertu d'un contrat individuel ou collectif de travail, le salaire est maintenu en totalité ou en partie sous déduction des indemnités journalières, l'employeur qui paie tout ou partie du salaire pendant la période de maladie sans opérer cette déduction est subrogé de plein droit à l'assuré dans ses droits aux indemnités journalières pour la période considérée, à condition que le salaire maintenu au cours de cette période soit au moins égal au montant des indemnités dues pour la même période.
+Dans les autres cas, l'employeur est seulement fondé à poursuivre auprès de l'assuré le recouvrement de la somme correspondant aux indemnités journalières, dans la limite du salaire maintenu pendant la même période.
+L'employeur et l'assuré qui se sont mis d'accord pour le maintien d'avantages en nature en cas de maladie, peuvent en informer la caisse et demander le versement par elle à l'employeur de la partie de l'indemnité journalière correspondant à la valeur des avantages maintenus.
+
+#### R844-1 | LEGIARTI000055199086 [VIGUEUR ; en vigueur du 2026-12-06 au 2999-01-01]
+I.- Ont le caractère de revenus professionnels ou en tiennent lieu en application du 1° de l'article L. 842-4 :
+1° L'ensemble des revenus tirés d'une activité salariée ou non salariée ;
+2° Les revenus tirés de stages de formation professionnelle ;
+3° La rémunération perçue dans le cadre d'un volontariat dans les armées mentionné à l'article L. 4132-11 du code de la défense ;
+4° L'aide légale ou conventionnelle aux salariés en chômage partiel ;
+5° Les indemnités perçues à l'occasion des congés légaux de maternité, de paternité ou d'adoption et du congé supplémentaire de naissance ;
+6° Les indemnités journalières de sécurité sociale de base et complémentaires, perçues en cas d'incapacité physique médicalement constatée de continuer ou de reprendre le travail, d'accident du travail ou de maladie professionnelle pendant une durée qui ne peut excéder trois mois à compter de l'arrêt de travail ;
+7° La rémunération garantie perçue par les travailleurs handicapés admis dans un établissement ou un service d'aide par le travail ;
+8° La rémunération perçue dans le cadre d'une action ayant pour objet l'adaptation à la vie active, prévue à l'article R. 345-3 du code de l'action sociale et des familles ;
+9° (Abrogé)
+10° Les sommes perçues au titre de leur participation à un travail destiné à leur insertion sociale par les personnes accueillies dans les organismes d'accueil communautaire et d'activités solidaires mentionnés à l'article L. 265-1 du code de l'action sociale et des familles.
+II.-Les revenus professionnels mentionnés au I, à l'exception des revenus tirés d'une activité non salariée mentionnés au 1° du I et définis aux articles R. 845-1 et R. 845-2, sont pris en compte pour un montant égal à la différence entre :
+1° D'une part, les montants, pour leur valeur brute, correspondant aux sommes, ainsi qu'aux avantages et accessoires, le cas échéant en nature, qui y sont associés, dus en contrepartie ou à l'occasion d'un travail, d'une activité ou de l'exercice d'un mandat ou d'une fonction élective, ainsi qu'aux sommes destinées à compenser la perte de revenu d'activité, quelle qu'en soit la dénomination et les modalités de versement, à l'exception de la contribution des employeurs aux chèques-vacances prévue à l'article L. 411-1 du code du tourisme et au financement des activités et prestations prévues à l'article L. 7233-4 du code du travail ;
+2° D'autre part, le montant des cotisations et contributions sociales à la charge du bénéficiaire des revenus mentionnés au I instituées ou rendues obligatoires par des dispositions législatives ou réglementaires, ainsi que les montants correspondant au financement par le salarié des garanties collectives mentionnées à l'article L. 911-1.
+
+#### D241-6 | LEGIARTI000055077218 [VIGUEUR ; en vigueur du 2026-11-11 au 2999-01-01]
+I. - Pour l'application du III bis de l'article L. 241-13 du code de la sécurité sociale, un arrêté conjoint des ministres chargés du travail et de la sécurité sociale fixe chaque année, au plus tard le 31 janvier :
+1° La liste des branches professionnelle ainsi que, le cas échéant, leur champ territorial d'application, pour lesquelles le montant du salaire minimum national professionnel des salariés sans qualification au sens du 4° du II de l'article L. 2261-22 du code du travail a été inférieur, durant toute l'année civile précédente, au montant du salaire minimum de croissance en vigueur ;
+2° Le montant à retenir, pour son calcul au titre de l'année en cours, au numérateur du coefficient mentionné au III de l'article L. 241-13 du code de la sécurité sociale, correspondant au montant annuel brut du salaire minimum national professionnel mentionné au 1° divisé par 1 820, pour chacune des branches figurant sur la liste.
+II. - Le salaire minimum national professionnel mentionné au I correspond au montant, du salaire minimum professionnel des salariés sans qualification, au sens du 4° de l'article L. 2261-22 du code du travail, fixé par l'accord collectif de branche en vigueur, conclu au niveau national ou territorial, même s'il n'a pas été étendu.
+Lorsque l'accord collectif de branche conclu au niveau national ou territorial fixe à la fois un montant annuel, mensuel et horaire pour le salaire minimum professionnel, le montant annuel, est pris en compte. Lorsqu'il fixe à la fois un montant mensuel et un montant horaire, le montant mensuel est pris en compte.
+Lorsqu'il fixe plusieurs montants de salaire minimum professionnel pour les salariés sans qualification, le montant le plus élevé est pris en compte.
+Lorsqu'il ne fixe pas de montant de salaire minimum professionnel pour les salariés sans qualification, le montant de salaire minimum fixé pour le niveau de qualification le plus bas existant dans la branche est pris en compte.
+Lorsqu'il fixe des montants de salaire minimum professionnel pour les salariés sans qualification en fonction des champs territoriaux couverts par l'accord, le montant de salaire minimum mentionné au I est apprécié pour chacun des champs territoriaux.
+Le montant du salaire minimum national professionnel défini dans les conditions prévues aux alinéas précédents est rapporté à la durée légale de travail pour vérifier s'il est au moins égal à la valeur du SMIC prise en compte sur la même base.
+III. - Le montant déterminé conformément au II est établi par l'administration sur la base du dernier accord collectif de branche déposé conformément aux dispositions des articles L. 2231-6 et D. 2231-3 du code du travail.
+IV. - L'arrêté mentionné au I fait l'objet d'une rectification au plus tard le 30 novembre de chaque année afin que soient retirées de la liste les branches professionnelle en tenant compte, le cas échéant, de leur champ territorial d'application, pour lesquelles le montant du salaire minimum national professionnel des salariés sans qualification au sens du 4° du II de l'article L. 2261-22 du code du travail aura été revalorisé, entre le 1er janvier et le 31 octobre de l'année, au moins au niveau du salaire minimum interprofessionnel de croissance en vigueur au 1er janvier de l'année précédente.
+
+#### D241-7 | LEGIARTI000055077174 [VIGUEUR ; en vigueur du 2026-11-11 au 2999-01-01]
+I. - Le montant prévu au dernier alinéa du II de l'article L. 241-13 est fixé à trois fois le montant du salaire minimum de croissance applicable au 1er janvier 2026.
+II. - Le coefficient prévu au deuxième alinéa du III de l'article L. 241-13 est déterminé par application de la formule suivante :
+Coefficient = Tmin + (Tdelta × [(1/2) × (3 × salaire minimum calculé pour un an / rémunération annuelle brute - 1)] P)
+Où :
+- la valeur maximale du coefficient est égale à la somme des valeurs Tmin et Tdelta ;
+- les valeurs “Tmin”et “Tdelta”sont définies dans les conditions fixées au III ;
+- - sous réserve de l'application des dispositions du II bis, le “salaire minimum calculé pour un an” correspond au montant annuel brut applicable au 1er janvier 2026 du salaire minimum de croissance prévu par l'article L. 3231-2 du code du travail ;
+- la “rémunération annuelle brute” correspond au montant annuel de la rémunération définie selon les modalités prévues au III de l'article L. 241-13 ;
+- la valeur P est fixée à 1,75.
+Le résultat obtenu par application de cette formule est arrondi à quatre décimales, au dix millième le plus proche. Il est pris en compte pour les valeurs maximales mentionnées au III s'il est supérieur à celles-ci.
+II bis. - Dans les entreprises relevant d'une ou de plusieurs branches, et le cas échéant implantées dans le champ territorial, figurant sur la liste fixée par l'arrêté mentionné au IV de l'article D. 241-6, et pour lesquelles aucun accord d'entreprise ni aucune décision unilatérale de l'employeur n'a prévu, entre le 1er janvier de l'année civile précédente et le 31 octobre de l'année en cours, que les salaires minimaux soient supérieurs au salaire minimum de croissance en vigueur au 1er janvier de l'année civile précédente, le salaire minimum calculé pour un an mentionné au II est égal au montant du salaire minimum mentionné au III bis de l'article L. 241-13 tel que fixé par l'arrêté prévu à cet article, pour une durée de travail égale à la durée légale. Si l'entreprise relève de plusieurs branches, le montant à retenir est égal au plus élevé des montants fixés par l'arrêté applicable à chacune de ces branches.
+Par dérogation, lorsque l'entreprise adhérente à une organisation professionnelle d'employeurs reconnue représentative au niveau professionnel fait valoir une recommandation patronale émise par cette organisation entre le 1er janvier de l'année civile précédente et le 31 octobre de l'année en cours, fixant un salaire minimum supérieur au montant du salaire minimum de croissance en vigueur au 1er janvier de l'année civile précédente, ou lorsque l'entreprise relève de plusieurs branches dont au moins une ne figure pas sur la liste fixée par l'arrêté mentionné à l'alinéa précédent, le salaire minimum calculé pour un an à retenir demeure celui défini au II.
+Les dispositions du présent II bis ne s'appliquent pas à une entreprise qui ne relève d'aucun accord collectif de branche conclu au niveau national ou territorial en vigueur avant le 31 décembre de la dernière année civile.
+III. - Pour les revenus d'activité dus par les employeurs redevables de la contribution mentionnée à l'article L. 813-4 du code de la construction et de l'habitat au taux prévu au 1° de l'article L. 813-5 du même code :
+- Tmin = 0,0200 ;
+- Tdelta = 0,3781 ;
+- Pour les revenus d'activité dus par les employeurs redevables de cette même contribution au taux prévu au 2° de l'article L. 813-5 :
+- Tmin = 0,0200 ;
+- Tdelta = 0,3821.
+Lorsque la somme des taux des cotisations et contributions effectivement à la charge de l'employeur est inférieure à la somme des valeurs Tmin et Tdelta, la valeur Tdelta est réduite jusqu'à ce que ces deux sommes soient égales. Pour l'application de cette règle, il n'est pas tenu compte de l'application des deuxième à dernier alinéas de l'article L. 5422-12 du code du travail.
+IV. - Sous réserve des dispositions prévues aux alinéas suivants, la valeur annuelle du salaire minimum à retenir dans la formule prévue au II est égale à 1 820 fois le montant horaire du salaire minimum ou à la somme de douze fractions identiques correspondant à sa valeur multipliée par les 52/12 de la durée légale hebdomadaire. Le cas échéant, elle est majorée du produit du nombre d'heures supplémentaires mentionnées aux 1° à 3° du I de l'article L. 241-17 du code de la sécurité sociale et complémentaires au sens des articles L. 3123-8, L. 3123-9, L. 3123-20 et L. 3123-28 du code du travail rémunérées au cours de l'année par le montant horaire du salaire minimum.
+Pour les salariés dont la rémunération contractuelle est fixée sur une base inférieure à la durée légale ainsi que pour les salariés n'entrant pas dans le champ d'application de l'article L. 3242-1 du code du travail autres que ceux mentionnés au deuxième alinéa du V, le montant du salaire minimum annuel ainsi déterminé est corrigé à proportion de la durée de travail, hors heures supplémentaires mentionnées aux 1° à 3° du I de l'article L. 241-17 du code de la sécurité sociale et complémentaires au sens des articles L. 3123-8, L. 3123-9, L. 3123-20 et L. 3123-28 du code du travail, inscrite à leur contrat de travail au titre de la période où ils sont présents dans l'entreprise et rapportée à celle correspondant à la durée légale du travail.
+Pour les salariés dont la durée de travail est fixée en jours conformément au 3° du I de l'article L. 3121-64 du code du travail, dans le cas où ce nombre est inférieur à 218, le montant du salaire minimum annuel ainsi déterminé est corrigé du rapport entre le nombre de jours travaillés et la durée légale du travail de 218 jours.
+En cas de suspension du contrat de travail avec paiement intégral de la rémunération brute du salarié, la fraction du montant du salaire minimum à retenir pour le mois où le contrat est suspendu est prise en compte pour sa valeur déterminée dans les conditions fixées aux premier à troisième alinéas du présent IV.
+Pour les salariés entrant dans le champ d'application de l'article L. 3242-1 du code du travail qui ne sont pas présents toute l'année ou dont le contrat de travail est suspendu sans paiement de la rémunération ou avec paiement partiel de celle-ci par l'employeur, ou pour les salariés n'entrant pas dans le champ d'application de cet article L. 3242-1 et dont le contrat de travail est suspendu avec paiement partiel de la rémunération, ainsi que pour les salariés mentionnés au deuxième alinéa du V, la fraction du montant du salaire minimum à retenir pour le mois où a lieu l'absence est corrigée selon le rapport entre les revenus d'activité, tels qu'ils sont pris en compte pour la détermination de l'assiette des cotisations définie à l'article L. 242-1, dus et ceux qui auraient été dus si le salarié avait été présent tout le mois, hors éléments de rémunération qui ne sont pas affectés par l'absence. L'affectation par l'absence au sens du présent alinéa s'entend d'une proratisation strictement proportionnelle au temps d'absence.
+V. - Pour les salariés en contrat de travail temporaire mis à disposition au cours d'une année auprès de plusieurs entreprises utilisatrices, le coefficient mentionné au I est déterminé pour chaque mission.
+Les dispositions du précédent alinéa ne s'appliquent pas aux salariés intérimaires titulaires d'un contrat de travail à durée indéterminée n'entrant pas dans le champ d'application de l'article L. 3242-1 du code du travail et ouvrant droit à une garantie minimale mensuelle au moins égale pour un temps plein à 151,67 fois le montant horaire du salaire minimum de croissance, en application des dispositions d'une convention de branche ou d'un accord professionnel ou interprofessionnel étendu.
+Pour les salariés en contrat à durée déterminée auprès d'un même employeur, le coefficient mentionné au II est déterminé pour chaque contrat.
+VI. - A.- Le montant de la réduction prévue à l'article L. 241-13 est imputé par l'employeur sur les cotisations et contributions mentionnées au I de cet article, de la manière suivante :
+- sur les cotisations et contributions déclarées aux organismes de recouvrement mentionnés aux articles L. 213-1 et L. 752-4, en appliquant un coefficient égal au rapport entre la somme des taux de ces cotisations et contributions, le cas échéant dans les limites résultant des dispositions du troisième alinéa du III, et la valeur maximale du coefficient mentionnée aux premier et deuxième alinéas du III. Par exception, pour les employeurs des salariés mentionnés à l'avant dernier alinéa du VII de l'article L. 241-13, le montant de la réduction est imputé par l'employeur sur les cotisations recouvrées par l'institution mentionnée à l'article L. 5312-1 du code du travail en appliquant un coefficient égal au rapport entre le taux de ces cotisations et la valeur T mentionnée au I ;
+- sur les cotisations déclarées aux institutions mentionnées à l'article L. 922-4 pour la part complémentaire.
+B. - Par exception au A, pour les employeurs des salariés mentionnés au dernier alinéa du VII de l'article L. 241-13, le montant de la réduction est imputé en totalité sur les cotisations recouvrées par l'organisme de recouvrement habilité par l'Etat en application de l'article L. 133-9.
+
+#### D241-8 | LEGIARTI000054252229 [VIGUEUR ; en vigueur du 2026-06-15 au 2999-01-01]
+Le montant de la réduction prévue à l'article L. 241-13 appliquée par anticipation aux cotisations dues au titre des rémunérations versées au cours d'un mois civil est égal au produit de la rémunération mensuelle par le coefficient mentionné au II de l'article D. 241-7 calculé selon les modalités prévues au même article, à l'exception du montant du salaire minimum à retenir et de la rémunération qui sont pris en compte pour un mois.
+
+#### D241-9 | LEGIARTI000026406988 [VIGUEUR ; en vigueur du 2012-09-24 au 2999-01-01]
+Les cotisations dues au titre du dernier mois ou du dernier trimestre de l'année tiennent compte, le cas échéant, de la régularisation du différentiel entre la somme des montants de la réduction mentionnée à l'article L. 241-13 appliquée par anticipation pour les mois précédents de l'année et le montant de cette réduction calculée pour l'année. En cas de cessation du contrat de travail en cours d'année, la régularisation s'opère sur les cotisations dues au titre du dernier mois ou trimestre d'emploi.
+Une régularisation progressive des cotisations peut être opérée en cours d'année, d'un versement à l'autre, en faisant masse, à chaque échéance, des éléments nécessaires au calcul de la réduction sur la période écoulée depuis le premier jour de l'année ou à dater de l'embauche si elle est postérieure.
+
+#### D241-21 | LEGIARTI000038056813 [VIGUEUR ; en vigueur du 2019-01-01 au 2999-01-01]
+Le taux de la réduction de cotisations salariales prévue à l'article L. 241-17 est égal à la somme des taux de chacune des cotisations d'assurance vieillesse d'origine légale et conventionnelle rendue obligatoire par la loi effectivement à la charge du salarié, dans la limite de 11,31 %.
+
+#### D241-24 | LEGIARTI000051434562 [VIGUEUR ; en vigueur du 2025-04-07 au 2999-01-01]
+I.-Le montant de la déduction forfaitaire des cotisations patronales prévue au I de l'article L. 241-18 est fixé à 1,50 €.
+II.-Le montant de la déduction forfaitaire des cotisations patronales prévue au I de l'article L. 241-18-1 est fixé à 0,50 €.
+III.-Pour bénéficier des dispositions des articles L. 241-18 et L. 241-18-1, l'employeur doit s'assurer que le montant de la déduction forfaitaire des cotisations patronales et des autres aides entrant dans le champ du règlement communautaire mentionné aux IV des articles L. 241-18 et L. 241-18-1 n'excède pas, sur une période de trois exercices fiscaux dont l'exercice en cours, le plafond fixé par ledit règlement.
+
+#### D242-3 | LEGIARTI000036679615 [VIGUEUR ; en vigueur du 2018-03-08 au 2999-01-01]
+Le taux de la cotisation des assurances sociales affectée aux risques maladie, maternité, invalidité et décès est fixé à 13 % à la charge de l'employeur, sur la totalité des rémunérations ou gains de l'intéressé.
+Toutefois, pour les personnes mentionnées à l'article L. 131-9, le taux de la cotisation à la charge du salarié ou assimilé est fixé à 5,50 %. Le taux de cotisation à la charge de l'employeur est le taux fixé au premier alinéa du présent article.
+
+#### D242-4 | LEGIARTI000053302465 [VIGUEUR ; en vigueur du 2026-01-01 au 2999-01-01]
+Le taux de la cotisation des assurances vieillesse et veuvage est fixé comme indiqué dans le tableau suivant :
+Rémunérations versées |
+SUR LA PART
+de la rémunération dans la limite du plafond
+prévu au premier alinéa de l'article L. 241-3 |
+SUR LA TOTALITÉ
+de la rémunération |
+Employeur |
+Salarié |
+Employeur |
+Salarié |
+A compter du 1er janvier 2026 |
+8,55 % |
+6,9 % |
+2,11 % |
+0,40 % |
+
+# Code du travail (LEGITEXT000006072050)
+#### L1226-1 | LEGIARTI000054331868 [VIGUEUR ; en vigueur du 2026-06-27 au 2999-01-01]
+Tout salarié ayant une année d'ancienneté dans l'entreprise bénéficie, en cas d'absence au travail justifiée par l'incapacité résultant de maladie ou d'accident constaté par certificat médical et contre-visite s'il y a lieu, d'une indemnité complémentaire à l'allocation journalière prévue à l'article L. 321-1 du code de la sécurité sociale, à condition :
+1° D'avoir justifié dans les quarante-huit heures de cette incapacité, sauf si le salarié fait partie des personnes mentionnées à l'article L. 169-1 du même code ;
+2° D'être pris en charge par la sécurité sociale ;
+3° D'être soigné sur le territoire français ou dans l'un des autres Etats membres de la Communauté européenne ou dans l'un des autres Etats partie à l'accord sur l'Espace économique européen.
+Ces dispositions ne s'appliquent pas aux salariés travaillant à domicile, aux salariés saisonniers, aux salariés intermittents et aux salariés temporaires.
+Ces dispositions ne s'appliquent pas en cas de fraude avérée du salarié afin d'obtenir le versement des indemnités journalières mentionnées à l'article L. 321-1 dudit code ou au 2° de l'article L. 431-1 du même code dont l'employeur a été informé en application du VI de l'article L. 114-9 du même code.
+Un décret en Conseil d'Etat détermine les formes et conditions de la contre-visite mentionnée au premier alinéa du présent article.
+Le taux, les délais et les modalités de calcul de l'indemnité complémentaire sont déterminés par voie réglementaire.
+
+#### L2135-15-1 | LEGIARTI000051179031 [VIGUEUR ; en vigueur du 2025-02-16 au 2999-01-01]
+I.-Est affectée à l'association mentionnée à l'article L. 2135-15 une contribution des employeurs mentionnés à l'article L. 2111-1. Cette contribution est assise sur les rémunérations versées aux salariés mentionnés au même article L. 2111-1 et comprises dans l'assiette des cotisations de sécurité sociale définie à l'article L. 242-1 du code de la sécurité sociale et à l'article L. 741-10 du code rural et de la pêche maritime. Son taux est fixé par un accord conclu entre les organisations représentatives des salariés et des employeurs au niveau national et interprofessionnel et agréé par le ministre chargé du travail ou, à défaut d'un tel accord ou de son agrément, par décret. Ce taux ne peut être ni supérieur à 0,02 %, ni inférieur à 0,014 %.
+L'association verse au fonds paritaire mentionné à l'article L. 2135-9 du présent code une subvention, dans la limite de la contribution perçue pour le financement de sa mission de service public dans les conditions prévues à la présente section.
+II.-La contribution mentionnée au I du présent article est recouvrée et contrôlée, selon les règles et sous les garanties et sanctions applicables au recouvrement des cotisations du régime général de sécurité sociale assises sur les rémunérations, par les organismes mentionnés aux articles L. 213-1 et L. 752-4 du code de la sécurité sociale et à l'article L. 723-1 du code rural et de la pêche maritime, selon des modalités précisées par voie réglementaire.
+
+#### L3141-3 | LEGIARTI000033020826 [VIGUEUR ; en vigueur du 2016-08-10 au 2999-01-01]
+Le salarié a droit à un congé de deux jours et demi ouvrables par mois de travail effectif chez le même employeur.
+La durée totale du congé exigible ne peut excéder trente jours ouvrables.
+
+#### L3141-4 | LEGIARTI000033020822 [VIGUEUR ; en vigueur du 2016-08-10 au 2999-01-01]
+Sont assimilées à un mois de travail effectif pour la détermination de la durée du congé les périodes équivalentes à quatre semaines ou vingt-quatre jours de travail.
+
+#### L3141-5 | LEGIARTI000053153300 [VIGUEUR ; en vigueur du 2025-12-24 au 2999-01-01]
+Sont considérées comme périodes de travail effectif pour la détermination de la durée du congé :
+1° Les périodes de congé payé ;
+2° Les périodes de congé de maternité, de paternité et d'accueil de l'enfant et d'adoption ;
+3° Les contreparties obligatoires sous forme de repos prévues aux articles L. 3121-30, L. 3121-33 et L. 3121-38 ;
+4° Les jours de repos accordés au titre de l'accord collectif conclu en application de l'article L. 3121-44 ;
+5° Les périodes pendant lesquelles l'exécution du contrat de travail est suspendue pour cause d'accident du travail ou de maladie professionnelle ;
+6° Les périodes pendant lesquelles un salarié se trouve maintenu ou rappelé au service national à un titre quelconque ;
+7° Les périodes pendant lesquelles l'exécution du contrat de travail est suspendue pour cause d'arrêt de travail lié à un accident ou une maladie n'ayant pas un caractère professionnel ;
+8° Les périodes, dans les limites fixées au dernier alinéa de l'article L. 3142-88, pendant lesquelles l'exécution du contrat de travail est suspendue pour cause d'exercice d'un mandat électif local dans les conditions prévues aux articles L. 3142-83 à L. 3142-87.
+
+#### L3141-5-1 | LEGIARTI000049459068 [VIGUEUR ; en vigueur du 2024-04-24 au 2999-01-01]
+Par dérogation au premier alinéa de l'article L. 3141-3, la durée du congé auquel le salarié a droit au titre des périodes mentionnées au 7° de l'article L. 3141-5 est de deux jours ouvrables par mois, dans la limite d'une attribution, à ce titre, de vingt-quatre jours ouvrables par période de référence mentionnée à l'article L. 3141-10.
+
+#### L3141-7 | LEGIARTI000033020801 [VIGUEUR ; en vigueur du 2016-08-10 au 2999-01-01]
+Lorsque le nombre de jours ouvrables calculé conformément aux articles L. 3141-3 et L. 3141-6 n'est pas un nombre entier, la durée du congé est portée au nombre entier immédiatement supérieur.
+
+#### L3141-13 | LEGIARTI000033020772 [VIGUEUR ; en vigueur du 2016-08-10 au 2999-01-01]
+Les congés sont pris dans une période qui comprend dans tous les cas la période du 1er mai au 31 octobre de chaque année.
+
+#### L3141-19-1 | LEGIARTI000049459071 [VIGUEUR ; en vigueur du 2024-04-24 au 2999-01-01]
+Lorsqu'un salarié est dans l'impossibilité, pour cause de maladie ou d'accident, de prendre au cours de la période de prise de congés tout ou partie des congés qu'il a acquis, il bénéficie d'une période de report de quinze mois afin de pouvoir les utiliser.
+Cette période débute à la date à laquelle le salarié reçoit, après sa reprise du travail, les informations prévues à l'article L. 3141-19-3.
+
+#### L3141-19-3 | LEGIARTI000049459075 [VIGUEUR ; en vigueur du 2024-04-24 au 2999-01-01]
+Au terme d'une période d'arrêt de travail pour cause de maladie ou d'accident, l'employeur porte à la connaissance du salarié, dans le mois qui suit la reprise du travail, les informations suivantes, par tout moyen conférant date certaine à leur réception, notamment au moyen du bulletin de paie :
+1° Le nombre de jours de congé dont il dispose ;
+2° La date jusqu'à laquelle ces jours de congé peuvent être pris.
+
+#### L3141-23 | LEGIARTI000033020705 [VIGUEUR ; en vigueur du 2016-08-10 au 2999-01-01]
+A défaut de stipulation dans la convention ou l'accord conclu en application de l'article L. 3141-22 :
+1° La fraction continue d'au moins douze jours ouvrables est attribuée pendant la période du 1er mai au 31 octobre de chaque année ;
+2° Le fractionnement des congés au delà du douzième jour est effectué dans les conditions suivantes :
+a) Les jours restant dus en application du second alinéa de l'article L. 3141-19 peuvent être accordés en une ou plusieurs fois en dehors de la période du 1er mai au 31 octobre de chaque année ;
+b) Deux jours ouvrables de congé supplémentaire sont attribués lorsque le nombre de jours de congé pris en dehors de cette période est au moins égal à six et un seul lorsque ce nombre est compris entre trois et cinq jours. Les jours de congé principal dus au delà de vingt-quatre jours ouvrables ne sont pas pris en compte pour l'ouverture du droit à ce supplément.
+Il peut être dérogé au présent article après accord individuel du salarié.
+
+#### L3141-24 | LEGIARTI000049461568 [VIGUEUR ; en vigueur du 2024-04-24 au 2999-01-01]
+I.-Le congé annuel prévu à l'article L. 3141-3 ouvre droit à une indemnité égale au dixième de la rémunération brute totale perçue par le salarié au cours de la période de référence.
+Pour la détermination de la rémunération brute totale, il est tenu compte :
+1° De l'indemnité de congé de l'année précédente ;
+2° Des indemnités afférentes à la contrepartie obligatoire sous forme de repos prévues aux articles L. 3121-30, L. 3121-33 et L. 3121-38 ;
+3° Des périodes assimilées à un temps de travail par l'article L. 3141-4 et par les 1° à 6° de l'article L. 3141-5 qui sont considérées comme ayant donné lieu à rémunération en fonction de l'horaire de travail de l'établissement ;
+4° Des périodes assimilées à un temps de travail par le 7° du même article L. 3141-5 qui sont considérées comme ayant donné lieu à rémunération en fonction de l'horaire de travail de l'établissement, dans la limite d'une prise en compte à 80 % de la rémunération associée à ces périodes.
+Lorsque la durée du congé est différente de celle prévue à l'article L. 3141-3, l'indemnité est calculée selon les règles fixées au présent I et proportionnellement à la durée du congé effectivement dû.
+II.-Toutefois, l'indemnité prévue au I du présent article ne peut être inférieure au montant de la rémunération qui aurait été perçue pendant la période de congé si le salarié avait continué à travailler.
+Cette rémunération, sous réserve du respect des dispositions légales, est calculée en fonction :
+1° Du salaire gagné dû pour la période précédant le congé ;
+2° De la durée du travail effectif de l'établissement.
+III.-Un arrêté du ministre chargé du travail détermine les modalités d'application du présent article dans les professions mentionnées à l'article L. 3141-32.
+
+#### L3141-28 | LEGIARTI000033020681 [VIGUEUR ; en vigueur du 2016-08-10 au 2999-01-01]
+Lorsque le contrat de travail est rompu avant que le salarié ait pu bénéficier de la totalité du congé auquel il avait droit, il reçoit, pour la fraction de congé dont il n'a pas bénéficié, une indemnité compensatrice de congé déterminée d'après les articles L. 3141-24 à L. 3141-27.
+L'indemnité est due que cette rupture résulte du fait du salarié ou du fait de l'employeur.
+Cette indemnité est également due aux ayants droit du salarié dont le décès survient avant qu'il ait pris son congé annuel payé. L'indemnité est versée à ceux des ayants droit qui auraient qualité pour obtenir le paiement des salaires arriérés.
+
+#### L3253-18 | LEGIARTI000018767219 [VIGUEUR ; en vigueur du 2008-05-01 au 2999-01-01]
+L'assurance est financée par des cotisations des employeurs assises sur les rémunérations servant de base au calcul des contributions au régime d'assurance-chômage.
+Le recouvrement, le contrôle de ces cotisations et leur contentieux suivent les règles prévues à l'article L. 5422-16.
+
+#### L5422-9 | LEGIARTI000038951969 [VIGUEUR ; en vigueur du 2019-08-23 au 2999-01-01]
+L'allocation d'assurance et l'allocation des travailleurs indépendants prévue à la section 4 du chapitre IV du présent titre sont financées par :
+1° Des contributions des employeurs ;
+2° Le cas échéant, des contributions des salariés relevant des professions de la production cinématographique, de l'audiovisuel ou du spectacle mentionnées à la section 3 du même chapitre IV ;
+3° Le cas échéant, des contributions de salariés expatriés qui adhèrent individuellement au régime d'assurance et dont l'employeur ne relève pas du champ d'application de l'article L. 5422-13 ;
+4° Le cas échéant, des contributions des salariés, à l'exception des salariés expatriés, relevant de l'extension du champ d'application des accords mentionnés à l'article L. 5422-20 hors du territoire national ;
+5° Les impositions de toute nature qui sont affectées en tout ou partie à l'organisme mentionné au premier alinéa de l'article L. 5427-1, notamment pour le financement de l'allocation des travailleurs indépendants.
+Les contributions mentionnées aux 1° à 3° sont assises sur les rémunérations brutes dans la limite d'un plafond.
+Toutefois, l'assiette des contributions peut être forfaitaire pour les catégories de salariés pour lesquelles les cotisations à un régime de base de sécurité sociale sont ou peuvent être calculées sur une assiette forfaitaire.
+
+#### L6243-2 | LEGIARTI000051284811 [VIGUEUR ; en vigueur du 2025-03-01 au 2999-01-01]
+L'apprenti est exonéré de la totalité des cotisations salariales d'origine légale et conventionnelle pour la part de sa rémunération inférieure ou égale à un plafond fixé par décret. Ce plafond ne peut excéder 50 % du salaire minimum de croissance.
+
+#### D1226-1 | LEGIARTI000018537770 [VIGUEUR ; en vigueur du 2008-05-01 au 2999-01-01]
+L'indemnité complémentaire prévue à l'article L. 1226-1 est calculée selon les modalités suivantes :
+1° Pendant les trente premiers jours,90 % de la rémunération brute que le salarié aurait perçue s'il avait continué à travailler ;
+2° Pendant les trente jours suivants, deux tiers de cette même rémunération.
+
+#### D1226-2 | LEGIARTI000019225871 [VIGUEUR ; en vigueur du 2008-07-20 au 2999-01-01]
+Les durées d'indemnisation sont augmentées de dix jours par période entière de cinq ans d'ancienneté en plus de la durée d'une année requise à l'article L. 1226-1, sans que chacune d'elle puisse dépasser quatre-vingt-dix jours.
+
+#### D1226-3 | LEGIARTI000019225874 [VIGUEUR ; en vigueur du 2008-07-20 au 2999-01-01]
+Lors de chaque arrêt de travail, les durées d'indemnisation courent à compter du premier jour d'absence si celle-ci est consécutive à un accident du travail ou à une maladie professionnelle, à l'exclusion des accidents de trajet.
+Toutefois, dans tous les autres cas, le délai d'indemnisation court au-delà de sept jours d'absence.
+
+#### D1226-4 | LEGIARTI000018537764 [VIGUEUR ; en vigueur du 2008-05-01 au 2999-01-01]
+Pour le calcul des indemnités dues au titre d'une période de paie, il est tenu compte des indemnités déjà perçues par l'intéressé durant les douze mois antérieurs, de telle sorte que si plusieurs absences pour maladie ou accident ont été indemnisées au cours de ces douze mois, la durée totale d'indemnisation ne dépasse pas celle applicable en application des articles D. 1226-1 et D. 1226-2.
+
+#### D1226-5 | LEGIARTI000018537762 [VIGUEUR ; en vigueur du 2008-05-01 au 2999-01-01]
+Sont déduites de l'indemnité complémentaire les allocations que le salarié perçoit de la sécurité sociale et des régimes complémentaires de prévoyance, mais en ne retenant dans ce dernier cas que la part des prestations résultant des versements de l'employeur.
+
+#### R3243-1 | LEGIARTI000048841718 [VIGUEUR ; en vigueur du 2024-01-01 au 2999-01-01]
+Le bulletin de paie prévu à l'article L. 3243-2 comporte :
+1° Le nom et l'adresse de l'employeur ainsi que, le cas échéant, la désignation de l'établissement dont dépend le salarié ;
+2° Le numéro de la nomenclature d'activité mentionnée au 1° de l'article R. 123-223 du code de commerce caractérisant l'activité de l'établissement d'emploi ainsi que, pour les employeurs inscrits au répertoire national des entreprises et des établissements, le numéro d'inscription de l'employeur au répertoire national mentionné à l'article R. 123-220 du même code ;
+3° S'il y a lieu, l'intitulé de la convention collective de branche applicable au salarié ou, à défaut, la référence au code du travail pour les dispositions relatives à la durée des congés payés du salarié et à la durée des délais de préavis en cas de cessation de la relation de travail ;
+4° Le nom et l'emploi du salarié ainsi que sa position dans la classification conventionnelle qui lui est applicable. La position du salarié est notamment définie par le niveau ou le coefficient hiérarchique qui lui est attribué ;
+5° La période et le nombre d'heures de travail auxquels se rapporte le salaire en distinguant, s'il y a lieu, les heures payées au taux normal et celles qui comportent une majoration pour heures supplémentaires ou pour toute autre cause et en mentionnant le ou les taux appliqués aux heures correspondantes :
+a) La nature et le volume du forfait auquel se rapporte le salaire des salariés dont la rémunération est déterminée sur la base d'un forfait hebdomadaire ou mensuel en heures, d'un forfait annuel en heures ou en jours ;
+b) L'indication de la nature de la base de calcul du salaire lorsque, par exception, cette base de calcul n'est pas la durée du travail ;
+6° La nature et le montant des accessoires de salaire soumis aux cotisations salariales et patronales ;
+7° Le montant de la rémunération brute du salarié ;
+8° a) Le montant et l'assiette des cotisations et contributions d'origine légale et conventionnelle à la charge de l'employeur et du salarié avant déduction des exonérations et exemptions mentionnées au 13° ainsi que, pour les cotisations et contributions d'origine légale et conventionnelle à la charge du salarié, leurs taux ;
+b) La nature et le montant des versements et retenues autres que celles mentionnées au a effectués sur la période, notamment au titre de la prise en charge des frais de transport public ou de frais de transports personnels ;
+9° L'assiette, le taux et le montant de la retenue à la source prévue au 1° du 2 de l'article 204 A du code général des impôts ainsi que la somme qui aurait été versée au salarié en l'absence de retenue à la source ;
+9° bis Le montant des revenus professionnels versés par l'employeur, tel qu'il est défini au II de l'article R. 844-1 du code de la sécurité sociale ;
+10° Le montant de la somme effectivement reçue par le salarié ;
+11° La date de paiement de cette somme ;
+12° Les dates de congé et le montant de l'indemnité correspondante, lorsqu'une période de congé annuel est comprise dans la période de paie considérée ;
+13° Le montant total des exonérations et exemptions de cotisations et contributions sociales qui figurent dans l'annexe mentionnée au 5° du III de l'article LO 111-4 du code de la sécurité sociale, appliquées à la rémunération mentionnée au 7° ;
+14° Le montant total versé par l'employeur, c'est-à-dire la somme de la rémunération mentionnée au 7° et des cotisations et contributions à la charge de l'employeur mentionnées au a du 8°, déduction faite des exonérations et exemptions des mêmes cotisations et contributions mentionnées au 13° ;
+15° La mention de la rubrique dédiée au bulletin de paie sur le portail www. service-public. fr ;
+16° En cas d'activité partielle :
+a) Le nombre d'heures indemnisées ;
+b) Le taux appliqué pour le calcul de l'indemnité mentionnée à l'article R. 5122-18 ;
+c) Les sommes versées au salarié au titre de la période considérée.
+
+#### D6243-5 | LEGIARTI000051400212 [VIGUEUR ; en vigueur du 2025-03-31 au 2999-01-01]
+Le plafond mentionné à l'article L. 6243-2 est égal à 50 % du salaire minimum de croissance en vigueur au titre du mois considéré.
+
+# Code général des impôts (LEGITEXT000006069577)
+#### 81 bis | LEGIARTI000029236245 [VIGUEUR ; en vigueur du 2014-07-12 au 2999-01-01]
+Les salaires versés aux apprentis munis d'un contrat répondant aux conditions posées par le code du travail ainsi que la gratification mentionnée à l'article L. 124-6 du code de l'éducation versée aux stagiaires lors d'un stage ou d'une période de formation en milieu professionnel sont exonérés de l'impôt sur le revenu dans la limite du montant annuel du salaire minimum de croissance. Cette disposition s'applique à l'apprenti ou au stagiaire personnellement imposable ou au contribuable qui l'a à sa charge.
+
+#### 81 quater | LEGIARTI000046195916 [VIGUEUR ; en vigueur du 2022-08-18 au 2999-01-01]
+I.- Sont exonérés de l'impôt sur le revenu les rémunérations, les majorations et les éléments de rémunérations mentionnés aux I et III de l'article L. 241-17 du code de la sécurité sociale, dans les conditions et limites fixées au même article L. 241-17 et dans une limite annuelle égale à 7 500 €.
+II.-(Abrogé).
+III.- Le bénéfice de l'exonération prévue au présent article est subordonné au respect de la condition prévue au V de l'article L. 241-17 du code de la sécurité sociale.
+
+#### 83 | LEGIARTI000054373766 [VIGUEUR ; en vigueur du 2026-07-01 au 2999-01-01]
+Le montant net du revenu imposable est déterminé en déduisant du montant brut des sommes payées et des avantages en argent ou en nature accordés :
+1° Les cotisations de sécurité sociale, y compris :
+a) Les cotisations d'assurance vieillesse versées en exercice des facultés de rachat prévues aux articles L. 351-14-1 du code de la sécurité sociale, L. 9 bis du code des pensions civiles et militaires de retraite, ainsi que celles prévues par des dispositions réglementaires ayant le même objet prises sur le fondement de l'article L. 711-1 du code de la sécurité sociale ;
+b) Les cotisations versées aux régimes de retraite complémentaire mentionnés au chapitre Ier du titre II du livre IX du code de la sécurité sociale ;
+c) Les cotisations au régime public de retraite additionnel obligatoire institué par l'article 76 de la loi n° 2003-775 du 21 août 2003 portant réforme des retraites ;
+1° 0 bis Les cotisations versées conformément aux dispositions du règlement CEE n° 1408/71 du Conseil du 14 juin 1971 relatif à l'application des régimes de sécurité sociale aux travailleurs salariés et aux membres de leur famille qui se déplacent à l'intérieur de la Communauté ou conformément aux stipulations d'une convention ou d'un accord international relatif à l'application des régimes de sécurité sociale ;
+1° bis (Abrogé)
+1° ter (Abrogé à compter de l'entrée en vigueur de la loi n° 2002-73 du 17 janvier 2002).
+1° quater Les cotisations ou primes versées aux régimes de prévoyance complémentaire obligatoires et collectifs, au sens du sixième alinéa de l'article L. 242-1 du code de la sécurité sociale, à condition, lorsque ces cotisations ou primes financent des garanties portant sur le remboursement ou l'indemnisation de frais occasionnés par une maladie, une maternité ou un accident, que ces garanties respectent les conditions mentionnées à l'article L. 871-1 du code de la sécurité sociale. Il en va de même des cotisations ou primes versées par les employeurs publics et leurs agents aux contrats collectifs de protection sociale complémentaire pour lesquels la souscription des agents est rendue obligatoire en application d'un accord prévu à l'article L. 827-2 du code général de la fonction publique ou en application de l'arrêté mentionné au II de l'article L. 4123-3 du code de la défense.
+Les cotisations ou les primes mentionnées au premier alinéa s'entendent, s'agissant des cotisations à la charge de l'employeur, de celles correspondant à des garanties autres que celles portant sur le remboursement ou l'indemnisation de frais occasionnés par une maladie, une maternité ou un accident.
+Les cotisations à la charge de l'employeur correspondant à des garanties portant sur le remboursement ou l'indemnisation de frais occasionnés par une maladie, une maternité ou un accident sont ajoutées à la rémunération prise en compte pour la détermination des bases d'imposition.
+Les cotisations ou les primes déductibles en application des premier et deuxième alinéas le sont dans la limite d'un montant égal à la somme de 5 % du montant annuel du plafond mentionné à l'article L. 241-3 du code de la sécurité sociale et de 2 % de la rémunération annuelle brute, sans que le total ainsi obtenu puisse excéder 2 % de huit fois le montant annuel du plafond précité. En cas d'excédent, celui-ci est ajouté à la rémunération.
+2° Les cotisations ou primes versées aux régimes de retraite supplémentaire, y compris ceux gérés par une institution mentionnée à l'article L. 370-1 du code des assurances pour les contrats mentionnés à l'article L. 143-1 dudit code lorsqu'ils ont pour objet l'acquisition et la jouissance de droits viagers, auxquels le salarié est affilié à titre obligatoire, les cotisations versées, à compter du 1er janvier 1993, à titre obligatoire au régime de prévoyance des joueurs professionnels de football institué par la charte du football professionnel ainsi que les cotisations versées, à compter du 1er janvier 2026, par les joueurs professionnels de rugby au titre du pécule de reconversion institué par la convention collective du rugby professionnel.
+Il en va de même des versements mentionnés au 3° de l'article L. 224-2 du code monétaire et financier dans un plan d'épargne retraite mentionné à l'article L. 224-13 ou à l'article L. 224-23 du même code.
+Les versements mentionnés aux alinéas précédents sont déductibles dans la limite, y compris les versements de l'employeur, de 8 % de la rémunération annuelle brute retenue à concurrence de huit fois le montant annuel du plafond mentionné à l'article L. 241-3 du code de la sécurité sociale. En cas d'excédent, celui-ci est ajouté à la rémunération ;
+La limite mentionnée au troisième alinéa est réduite, le cas échéant, des sommes versées aux plans d'épargne retraite qui sont exonérées en application du 18° de l'article 81 ;
+2°-0 bis (Abrogé) ;
+2°-0 ter Dans les limites prévues au quatrième alinéa du 1° quater, les cotisations versées aux régimes de prévoyance complémentaire et, dans les limites prévues aux troisième et dernier alinéas du 2°, les cotisations versées aux régimes de retraite complémentaire répondant aux conditions fixées à l'article 3 de la directive 98/49/ CE du Conseil du 29 juin 1998 relative à la sauvegarde des droits à pension complémentaire des travailleurs salariés et non salariés qui se déplacent à l'intérieur de la Communauté ou à celles prévues par les conventions ou accords internationaux de sécurité sociale, auxquels les personnes désignées au 1 du I de l'article 155 B étaient affiliées ès qualités dans un autre Etat avant leur prise de fonctions en France. Les cotisations sont déductibles jusqu'au 31 décembre de la huitième année suivant celle de leur prise de fonctions ;
+2°-0 quater La contribution prévue à l'article L. 137-11-1 du code de la sécurité sociale dans la limite de la fraction acquittée au titre des premiers 1 000 € de rente mensuelle ;
+2° bis Les contributions versées par les salariés en application des dispositions de l'article L. 5422-9 du code du travail et destinées à financer le régime d'assurance des travailleurs privés d'emploi ;
+2° ter (Abrogé).
+2° quater (Abrogé).
+2° quinquies (Abrogé).
+3° Les frais inhérents à la fonction ou à l'emploi lorsqu'ils ne sont pas couverts par des allocations spéciales.
+La déduction à effectuer du chef des frais professionnels est calculée forfaitairement en fonction du revenu brut, après défalcation des cotisations, contributions et intérêts mentionnés aux 1° à 2° ter ; elle est fixée à 10 % du montant de ce revenu. Elle est limitée à 14 555 € pour l'imposition des rémunérations perçues en 2025 ; chaque année, le plafond retenu pour l'imposition des revenus de l'année précédente est relevé dans la même proportion que la limite supérieure de la première tranche du barème de l'impôt sur le revenu.
+Le montant de la déduction forfaitaire pour frais professionnels ne peut être inférieur à 509 €, sans pouvoir excéder le montant brut des traitements et salaires. Cette disposition s'applique séparément aux rémunérations perçues par chaque membre du foyer fiscal désigné aux 1 et 3 de l'article 6.
+La somme figurant au troisième alinéa est révisée chaque année dans la même proportion que la limite supérieure de la première tranche du barème de l'impôt sur le revenu.
+Les bénéficiaires de traitements et salaires sont également admis à justifier du montant de leurs frais réels, soit dans la déclaration visée à l'article 170, soit sous forme de réclamation adressée au service des impôts dans le délai prévu aux articles R* 196-1 et R* 196-3 du livre des procédures fiscales. Le montant des frais réels à prendre en compte au titre de l'acquisition des immeubles, des véhicules et autres biens dont la durée d'utilisation est supérieure à un an s'entend de la dépréciation que ces biens ont subie au cours de l'année d'imposition.
+Sont assimilées à des frais professionnels réels les dépenses exposées en vue de l'obtention d'un diplôme ou d'une qualification professionnelle dans la perspective d'une insertion ou d'une conversion professionnelle par les personnes tirant un revenu de la pratique d'un sport.
+Les frais de déplacement de moins de quarante kilomètres entre le domicile et le lieu de travail sont admis, sur justificatifs, au titre des frais professionnels réels. Lorsque la distance est supérieure, la déduction admise porte sur les quarante premiers kilomètres, sauf circonstances particulières notamment liées à l'emploi justifiant une prise en compte complète. Les frais de déplacement mentionnés au présent alinéa engagés par un passager au titre du partage des frais dans le cadre d'un covoiturage défini à l'article L. 3132-1 du code des transports sont admis, sur justificatifs, au titre des frais professionnels réels.
+Lorsque les bénéficiaires de traitements et salaires optent pour le régime des frais réels, l'évaluation des frais de déplacement, autres que les frais de péage, de garage ou de parking et d'intérêts annuels afférents à l'achat à crédit du véhicule utilisé, peut s'effectuer sur le fondement d'un barème forfaitaire fixé par arrêté du ministre chargé du budget en fonction de la puissance administrative du véhicule, retenue dans la limite maximale de sept chevaux, du type de motorisation du véhicule, et de la distance annuelle parcourue.
+Lorsque les bénéficiaires mentionnés au huitième alinéa ne font pas application dudit barème, les frais réels déductibles, autres que les frais de péage, de garage ou de parking et d'intérêts annuels afférents à l'achat à crédit du véhicule utilisé, ne peuvent excéder le montant qui serait admis en déduction en application du barème précité, à distance parcourue identique, pour un véhicule de la puissance administrative maximale retenue par le barème.
+Les frais, droits et intérêts d'emprunt versés pour acquérir ou souscrire des parts ou des actions d'une société ayant une activité industrielle, commerciale, artisanale, agricole ou libérale dans laquelle le salarié ou le dirigeant exerce son activité professionnelle principale sont admis, sur justificatifs, au titre des frais professionnels réels dès lors que ces dépenses sont utiles à l'acquisition ou à la conservation de ses revenus. Les intérêts admis en déduction sont ceux qui correspondent à la part de l'emprunt dont le montant est proportionné à la rémunération annuelle perçue ou escomptée au moment où l'emprunt est contracté. La rémunération prise en compte s'entend des revenus mentionnés à l'article 79 et imposés sur le fondement de cet article. La fraction des versements effectués au titre des souscriptions ou acquisitions de titres donnant lieu aux réductions d'impôt prévues aux articles 199 terdecies-0 A, 199 terdecies-0 AB ou 199 terdecies-0 B, ainsi que les souscriptions et acquisitions de titres figurant dans un plan d'épargne en actions défini à l'article 163 quinquies D ou dans un plan d'épargne salariale prévu au titre III du livre III de la troisième partie du code du travail, ne peuvent donner lieu à aucune déduction d'intérêts d'emprunt.
+
+#### 154 quinquies | LEGIARTI000054336634 [VIGUEUR ; en vigueur du 2026-06-27 au 2999-01-01]
+I. – Pour la détermination des bases d'imposition à l'impôt sur le revenu, la contribution prévue à l'article L. 136-1 du code de la sécurité sociale au titre des revenus d'activité et de remplacement ou celle afférente aux revenus mentionnés au 4° du I de l'article L. 136-7 du code précité est, à hauteur de 6,8 points ou, pour les revenus mentionnés au II de l'article L. 136-8 du même code, à hauteur de 3,8 points lorsqu'elle est prélevée au taux de 3,8 % ou 6,2 %, à hauteur de 4,2 points lorsqu'elle est prélevée au taux de 6,6 % et à hauteur de 5,9 points lorsqu'elle est prélevée au taux de 8,3 %, admise en déduction du montant brut des sommes payées et des avantages en nature ou en argent accordés, ou du bénéfice imposable, au titre desquels la contribution a été acquittée. La contribution due sur l'avantage mentionné au I de l'article 80 bis ainsi que sur l'avantage mentionné au I de l'article 80 quaterdecies lorsque ce dernier est imposé à l'impôt sur le revenu selon les règles de droit commun des traitements et salaires est admise en déduction du revenu imposable de l'année de son paiement.
+II. – La contribution afférente aux revenus mentionnés aux a à e et f du I et au II de l'article L. 136-6 du code de la sécurité sociale ainsi qu'aux premier alinéa et 1° du I de l'article L. 136-7 du même code, imposés dans les conditions prévues à l'article 197 du présent code, est admise en déduction du revenu imposable de l'année de son paiement, à hauteur de 6,8 points.
+La contribution est déductible, dans les conditions et pour la part définies au premier alinéa du présent II, à hauteur du rapport entre le montant du revenu soumis à l'impôt sur le revenu et le montant de ce même revenu soumis à la contribution pour :
+a) Les gains mentionnés à l'article 150-0 A qui bénéficient de l'abattement prévu au 1 quater de l'article 150-0 D ou de l'abattement fixe prévu au 1 du I de l'article 150-0 D ter ;
+b) Les avantages salariaux mentionnés au I de l'article 80 quaterdecies qui bénéficient des abattements prévus aux 1 ter ou 1 quater de l'article 150-0 D, dans sa rédaction antérieure au 1er janvier 2018, de l'abattement fixe prévu au 1 du I de l'article 150-0 D ter ou de l'abattement de 50 % prévu au 3 de l'article 200 A.
+Par dérogation au premier alinéa du présent II, la contribution afférente aux sommes mentionnées au a du II de l'article L. 136-6 du code de la sécurité sociale qui sont soumises à l'impôt sur le revenu en application de l'article 1649 quater-0 B bis du présent code n'est pas admise en déduction du revenu imposable.
+
+#### 204 F | LEGIARTI000036354271 [VIGUEUR ; en vigueur du 2019-01-01 au 2999-01-01]
+L'assiette de la retenue à la source prévue au 1° du 2 de l'article 204 A sur les revenus mentionnés à l'article 204 B est constituée du montant net imposable à l'impôt sur le revenu des sommes versées et des avantages accordés, avant application de l'article 80 sexies, de la deuxième phrase du premier alinéa du 1° de l'article 81, du 3° de l'article 83 et des deuxième et dernier alinéas du a du 5 de l'article 158.
+
+#### 204 H | LEGIARTI000054373568 [VIGUEUR ; en vigueur du 2026-07-01 au 2999-01-01]
+I. – 1. L'administration fiscale calcule pour chaque foyer fiscal le taux prévu à l'article 204 E. Il est égal au rapport entre le montant de l'impôt sur le revenu du foyer fiscal afférent aux revenus mentionnés au 1 de l'article 204 A, sous déduction des crédits d'impôt correspondant à ces revenus prévus par les conventions fiscales internationales, et ces mêmes revenus pour leurs montants déterminés dans les conditions mentionnées à l'article 204 F et à l'article 204 G, à l'exception des 6° et 7° du 2 et du 4 du même article 204 G.
+Pour le calcul du premier terme du numérateur, l'impôt sur le revenu résultant de l'application des règles prévues aux 1 à 4 du I de l'article 197 ou, le cas échéant, à l'article 197 A est multiplié par le rapport entre les montants nets imposables des revenus mentionnés au 1 de l'article 204 A, les déficits étant retenus pour une valeur nulle, et le revenu net imposable au barème progressif de l'impôt sur le revenu, hors déficits, charges et abattements déductibles du revenu global.
+2. L'impôt sur le revenu et les revenus pris en compte mentionnés au 1 sont ceux de l'avant-dernière année pour le calcul du taux relatif aux versements de l'acompte acquittés et aux retenues à la source effectuées entre le 1er janvier et le 31 août de l'année au cours de laquelle le contribuable dispose des revenus ou réalise les bénéfices, et ceux de l'année précédente pour le calcul du taux relatif aux versements de l'acompte acquittés et aux retenues à la source effectuées entre le 1er septembre et le 31 décembre.
+Toutefois, dans le cas où l'impôt sur le revenu de l'avant-dernière année ou de la dernière année n'a pu être établi, l'impôt sur le revenu et les revenus pris en compte pour le calcul du taux sont ceux de la dernière année pour laquelle l'impôt a été établi à la date du calcul de l'acompte par l'administration ou de la transmission du taux au débiteur des revenus en application du 4, sans que cette année ne puisse être antérieure à l'antépénultième année par rapport à l'année de prélèvement.
+3. Le taux est arrondi à la décimale la plus proche. La fraction de décimale égale à 0,50 est comptée pour un.
+4. Le taux, assorti des calculs qui l'ont déterminé, est communiqué au contribuable par l'administration fiscale. Celle-ci transmet le taux au débiteur mentionné au 1° du 2 de l'article 204 A.
+II. – Par dérogation au I, le taux prévu à l'article 204 E est nul pour les contribuables qui remplissent cumulativement les deux conditions suivantes :
+1° L'impôt sur le revenu, avant imputation du prélèvement prévu à l'article 204 A, mis en recouvrement au titre des revenus des deux dernières années d'imposition connues est nul ;
+2° Le montant des revenus, au sens du 1° du IV de l'article 1417, de la dernière année d'imposition connue est inférieur à 29 310 € par part de quotient familial.
+Pour l'appréciation de la condition prévue au 1° du présent II, les crédits d'impôt prévus au A et au 3 du E du II de l'article 60 de la loi n° 2016-1917 du 29 décembre 2016 de finances pour 2017 ne sont pas pris en compte.
+Le montant des revenus prévu au 2° du présent II est indexé chaque année comme la limite supérieure de la première tranche du barème de l'impôt sur le revenu.
+III. – 1. Lorsque le débiteur ne dispose pas d'un taux calculé par l'administration fiscale ou lorsque l'année dont les revenus ont servi de base au calcul du taux est antérieure à l'antépénultième année par rapport à l'année de prélèvement, il est appliqué un taux proportionnel fixé dans les conditions suivantes :
+a) Pour les contribuables autres que ceux mentionnés aux b et c du présent 1 :
+Base mensuelle de prélèvement |
+Taux proportionnel |
+Inférieure à 1 635 € |
+0 % |
+Supérieure ou égale à 1 635 € et inférieure à 1 698 € |
+0,5 % |
+Supérieure ou égale à 1 698 € et inférieure à 1 807 € |
+1,3 % |
+Supérieure ou égale à 1 807 € et inférieure à 1 928 € |
+2,1 % |
+Supérieure ou égale à 1 928 € et inférieure à 2 060 € |
+2,9 % |
+Supérieure ou égale à 2 060 € et inférieure à 2 170 € |
+3,5 % |
+Supérieure ou égale à 2 170 € et inférieure à 2 315 € |
+4,1 % |
+Supérieure ou égale à 2 315 € et inférieure à 2 738 € |
+5,3 % |
+Supérieure ou égale à 2 738 € et inférieure à 3 135 € |
+7,5 % |
+Supérieure ou égale à 3 135 € et inférieure à 3 571 € |
+9,9 % |
+Supérieure ou égale à 3 571 € et inférieure à 4 019 € |
+11,9 % |
+Supérieure ou égale à 4 019 € et inférieure à 4 690 € |
+13,8 % |
+Supérieure ou égale à 4 690 € et inférieure à 5 624 € |
+15,8 % |
+Supérieure ou égale à 5 624 € et inférieure à 7 037 € |
+17,9 % |
+Supérieure ou égale à 7 037 € et inférieure à 8 789 € |
+20 % |
+Supérieure ou égale à 8 789 € et inférieure à 12 200 € |
+24 % |
+Supérieure ou égale à 12 200 € et inférieure à 16 523 € |
+28 % |
+Supérieure ou égale à 16 523 € et inférieure à 25 937 € |
+33 % |
+Supérieure ou égale à 25 937 € et inférieure à 55 558 € |
+38 % |
+Supérieure ou égale à 55 558 € |
+43 % |
+b) Pour les contribuables domiciliés en Guadeloupe, à La Réunion et en Martinique :
+Base mensuelle de prélèvement |
+Taux proportionnel |
+Inférieure à 1 875 € |
+0 % |
+Supérieure ou égale à 1 875 € et inférieure à 1 989 € |
+0,5 % |
+Supérieure ou égale à 1 989 € et inférieure à 2 191 € |
+1,3 % |
+Supérieure ou égale à 2 191 € et inférieure à 2 392 € |
+2,1 % |
+Supérieure ou égale à 2 392 € et inférieure à 2 642 € |
+2,9 % |
+Supérieure ou égale à 2 642 € et inférieure à 2 786 € |
+3,5 % |
+Supérieure ou égale à 2 786 € et inférieure à 2 881 € |
+4,1 % |
+Supérieure ou égale à 2 881 € et inférieure à 3 170 € |
+5,3 % |
+Supérieure ou égale à 3 170 € et inférieure à 3 920 € |
+7,5 % |
+Supérieure ou égale à 3 920 € et inférieure à 5 016 € |
+9,9 % |
+Supérieure ou égale à 5 016 € et inférieure à 5 697 € |
+11,9 % |
+Supérieure ou égale à 5 697 € et inférieure à 6 599 € |
+13,8 % |
+Supérieure ou égale à 6 599 € et inférieure à 7 907 € |
+15,8 % |
+Supérieure ou égale à 7 907 € et inférieure à 8 789 € |
+17,9 % |
+Supérieure ou égale à 8 789 € et inférieure à 9 989 € |
+20 % |
+Supérieure ou égale à 9 989 € et inférieure à 13 738 € |
+24 % |
+Supérieure ou égale à 13 738 € et inférieure à 18 253 € |
+28 % |
+Supérieure ou égale à 18 253 € et inférieure à 27 858 € |
+33 % |
+Supérieure ou égale à 27 858 € et inférieure à 60 893 € |
+38 % |
+Supérieure ou égale à 60 893 € |
+43 % |
+c) Pour les contribuables domiciliés en Guyane et à Mayotte :
+Base mensuelle de prélèvement |
+Taux proportionnel |
+Inférieure à 2 008 € |
+0 % |
+Supérieure ou égale à 2 008 € et inférieure à 2 170 € |
+0,5 % |
+Supérieure ou égale à 2 170 € et inférieure à 2 420 € |
+1,3 % |
+Supérieure ou égale à 2 420 € et inférieure à 2 728 € |
+2,1 % |
+Supérieure ou égale à 2 728 € et inférieure à 2 833 € |
+2,9 % |
+Supérieure ou égale à 2 833 € et inférieure à 2 930 € |
+3,5 % |
+Supérieure ou égale à 2 930 € et inférieure à 3 026 € |
+4,1 % |
+Supérieure ou égale à 3 026 € et inférieure à 3 362 € |
+5,3 % |
+Supérieure ou égale à 3 362 € et inférieure à 4 639 € |
+7,5 % |
+Supérieure ou égale à 4 639 € et inférieure à 6 005 € |
+9,9 % |
+Supérieure ou égale à 6 005 € et inférieure à 6 772 € |
+11,9 % |
+Supérieure ou égale à 6 772 € et inférieure à 7 858 € |
+13,8 % |
+Supérieure ou égale à 7 858 € et inférieure à 8 644 € |
+15,8 % |
+Supérieure ou égale à 8 644 € et inférieure à 9 577 € |
+17,9 % |
+Supérieure ou égale à 9 577 € et inférieure à 11 115 € |
+20 % |
+Supérieure ou égale à 11 115 € et inférieure à 14 953 € |
+24 % |
+Supérieure ou égale à 14 953 € et inférieure à 19 020 € |
+28 % |
+Supérieure ou égale à 19 020 € et inférieure à 30 482 € |
+33 % |
+Supérieure ou égale à 30 482 € et inférieure à 64 341 € |
+38 % |
+Supérieure ou égale à 64 341 € |
+43 % |
+d) Les limites des tranches des grilles prévues aux a à c sont réduites ou augmentées proportionnellement à la période à laquelle se rapporte le calcul de l'acompte mentionné à l'article 204 C ou proportionnellement à la périodicité usuelle de versement de la rémunération principale, telle qu'elle résulte de la loi, des conventions collectives et accords collectifs, des contrats ou des usages, par le débiteur des revenus mentionnés à l'article 204 B. Toutefois, le débiteur des revenus de remplacement peut effectuer cette réduction ou cette augmentation des tranches proportionnellement à la période à laquelle se rapporte le versement.
+Pour les salaires versés au titre d'un contrat à durée déterminée ou d'un contrat de mission dont le terme initial n'excède pas deux mois ou, s'il s'agit d'un contrat à terme imprécis, dont la durée minimale n'excède pas deux mois, les grilles prévues aux a à c s'appliquent, dans la limite des deux premiers mois d'embauche, aux versements effectués au titre ou au cours d'un mois après un abattement égal à la moitié du montant mensuel du salaire minimum de croissance et sans procéder aux ajustements prévus au premier alinéa du présent d.
+Pour les revenus mentionnés au même article 204 C, les grilles prévues aux a à c du présent 1 s'appliquent à ces revenus majorés de 11 %.
+e) (Abrogé)
+2. Par dérogation au I du présent article, le taux prévu au 1 du présent III est également applicable aux revenus des personnes rattachées, au sens des 2° et 3° du 3 de l'article 6, ou à charge, au sens des articles 196 et 196 A bis, au titre de la dernière année pour laquelle l'impôt a été établi.
+IV. – 1. Sur option du contribuable, le taux mentionné au III du présent article est appliqué aux traitements et salaires soumis à la retenue à la source prévue au 1° du 2 de l'article 204 A.
+L'option peut être exercée à tout moment auprès de l'administration fiscale et est mise en œuvre au plus tard le troisième mois qui suit celui de la demande. Elle est tacitement reconduite, sauf dénonciation dans les trente jours qui suivent la communication au contribuable d'un nouveau taux de prélèvement.
+2. Lorsque le montant de la retenue à la source résultant de l'application de ce taux est inférieur à celui qui aurait résulté de l'application du taux prévu, selon le cas, au I du présent article, à l'article 204 I, à l'article 204 J ou à l'article 204 M, le contribuable acquitte un complément de retenue à la source égal à la différence entre ces deux montants.
+Ce complément est calculé et versé par le contribuable au plus tard le dernier jour du mois suivant celui de la perception du revenu selon les modalités prévues aux 4 et 6 de l'article 1663 C et à l'article 1680 A.
+A défaut de paiement, le recouvrement du complément de retenue à la source est assuré et poursuivi selon les mêmes modalités et sous les mêmes garanties et sûretés que l'impôt sur le revenu. Le rôle d'impôt sur le revenu servant de base au calcul du taux de retenue qui aurait dû être appliqué à défaut d'option vaut titre exécutoire en vue de l'exercice des poursuites consécutives à son non-paiement.
+
+# Code de la construction et de l'habitation (LEGITEXT000006074096)
+#### L813-5 | LEGIARTI000038839912 [VIGUEUR ; en vigueur du 2020-01-01 au 2999-01-01]
+Cette contribution est calculée selon les cas :
+1° Par application d'un taux de 0,1 % sur la part des revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette des cotisations patronales d'assurance maladie affectées au financement des régimes de base de l'assurance maladie et perçus par les assurés dans la limite du plafond mentionné au premier alinéa de l'article L. 241-3 du code de la sécurité sociale, pour les employeurs occupant moins de cinquante salariés et pour les employeurs occupés aux activités mentionnées aux 1° à 4° de l'article L. 722-1 du code rural et de la pêche maritime et les coopératives mentionnées à l'article L. 521-1 du même code ;
+2° Pour les autres employeurs, par application d'un taux de 0,5 % sur les revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette des cotisations patronales d'assurance maladie affectées au financement des régimes de base de l'assurance maladie.
+
+# Code général des collectivités territoriales (LEGITEXT000006070633)
+#### L2333-64 | LEGIARTI000042913444 [VIGUEUR ; en vigueur du 2020-12-31 au 2999-01-01]
+I. – En dehors de la région d'Ile-de-France, les personnes physiques ou morales, publiques ou privées, à l'exception des fondations et associations reconnues d'utilité publique à but non lucratif dont l'activité est de caractère social et des associations intermédiaires, peuvent être assujetties à un versement destiné au financement des services de mobilité lorsqu'elles emploient au moins onze salariés :
+1° Dans une commune ou une communauté urbaine dont la population est supérieure à 10 000 habitants ou, dans les deux cas, lorsque la population est inférieure à 10 000 habitants et que le territoire comprend une ou plusieurs communes classées communes touristiques au sens de l'article L. 133-11 du code du tourisme ;
+2° Dans le ressort d'un établissement public de coopération intercommunale compétent pour l'organisation de la mobilité, lorsque la population de l'ensemble des communes membres de l'établissement atteint le seuil indiqué ;
+3° Dans le ressort d'une métropole ou de la métropole de Lyon, sous réserve des dispositions prévues à l'article L. 5722-7-1.
+Pour l'application du présent I, l'effectif salarié employé dans chacune des zones où est institué le versement destiné au financement des services de mobilité et le franchissement du seuil de onze salariés sont décomptés selon les modalités prévues à l'article L. 130-1 du code de la sécurité sociale.
+II à IV. – (Abrogés).
+
+#### L2333-65 | LEGIARTI000039802327 [VIGUEUR ; en vigueur du 2019-12-27 au 2999-01-01]
+L'assiette du versement destiné au financement des services de mobilité est constituée des revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette des cotisations d'assurance maladie mises à la charge des employeurs et affectées au financement des régimes de base de l'assurance maladie. Le versement est recouvré dans les mêmes conditions et sous les mêmes garanties que lesdites cotisations.
+
+# Code du travail (LEGITEXT000006072050)
+#### L3141-19-2 | LEGIARTI000049459073 [VIGUEUR ; en vigueur du 2024-04-24 au 2999-01-01]
+Par dérogation au second alinéa de l'article L. 3141-19-1, lorsque les congés ont été acquis au cours des périodes mentionnées aux 5° ou 7° de l'article L. 3141-5, la période de report débute à la date à laquelle s'achève la période de référence au titre de laquelle ces congés ont été acquis si, à cette date, le contrat de travail est suspendu depuis au moins un an en raison de la maladie ou de l'accident.
+Dans ce cas, lors de la reprise du travail, la période de report, si elle n'a pas expiré, est suspendue jusqu'à ce que le salarié ait reçu les informations prévues à l'article L. 3141-19-3.
+
+# Code de la sécurité sociale (LEGITEXT000006073189)
+#### R323-1 | LEGIARTI000054856818 [VIGUEUR ; en vigueur du 2026-09-19 au 2999-01-01]
+Pour l'application de l'article L. 323-1 :
+1°) le point de départ de l'indemnité journalière définie par de l'article L. 321-1 est le quatrième jour de l'incapacité de travail. Ce délai ne s'applique, pour la période pendant laquelle l'indemnité journalière peut être servie, qu'au premier des arrêts de travail dus à une même affection donnant lieu à application de la procédure prévue à l'article L. 324-1 ;
+2° Pour les affections donnant lieu à l'application de la procédure prévue à l'article L. 324-1 :
+a) Lorsque la participation de l'assuré est limitée ou supprimée en application des 3° et 4° de l'article L. 160-14, la durée maximale de la période pendant laquelle l'indemnité journalière peut être servie, mentionnée au premier alinéa de l'article L. 323-1, est fixée à trois ans, et la durée de reprise du travail au-delà de laquelle le délai de trois ans court à nouveau, mentionnée au 1° du même article, est fixée à un an ;
+b) Lorsque la participation de l'assuré n'est pas limitée ou supprimée en application des 3° et 4° de l'article L. 160-14, la durée maximale de la période pendant laquelle l'indemnité journalière peut être servie, mentionnée au premier alinéa de l'article L. 323-1, est fixée à un an, et la durée de reprise du travail au-delà de laquelle le délai d'un an court à nouveau, mentionnée au 1° du même article, est fixée à un an.
+3°) le nombre maximal d'indemnités journalières mentionné au 2° de l'article L. 323-1, que peut recevoir l'assuré pour une période quelconque de trois ans, est fixé à 360.
+

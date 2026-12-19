@@ -1,0 +1,13 @@
+[package]
+name = "paie-stockage"
+description = "Accès aux données : PostgreSQL, isolation par tenant, registre chaîné."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

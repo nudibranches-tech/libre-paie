@@ -1,0 +1,8 @@
+[project]
+name = "x"
+
+[[rule]]
+backend = "ocaml"
+in_exts = ["x"]
+out_exts = ["y"]
+commandline = ["true"]

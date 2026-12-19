@@ -1,0 +1,198 @@
+> Module Syntec_modalites
+
+> Usage de Arrondis
+
+# Syntec : éligibilité aux modalités 2 et 3 du temps de travail
+
+Accord national du 22 juin 1999 relatif à la durée du travail (Syntec),
+chapitre II, modifié par l'avenant du 1er avril 2014 et l'avenant n° 2 du
+13 décembre 2022.
+
+Source des textes : base KALI, lue via `@socialgouv/kali-data` 3.540.0 le
+18/12/2026. Non relue sur Légifrance.
+
+Ce module vérifie seulement les **conditions de classification et de
+rémunération**. Les autres conditions (autonomie réelle, convention
+individuelle écrite, accord d'entreprise, suivi de la charge de travail) sont
+hors de Catala et doivent être attestées par l'employeur.
+
+## Déclarations
+
+```catala-metadata
+déclaration énumération Categorie:
+  -- Etam
+  -- IngenieurCadre
+
+déclaration énumération Position:
+  -- P1_1
+  -- P1_2
+  -- P2_1
+  -- P2_2
+  -- P2_3
+  -- P3_1
+  -- P3_2
+  -- P3_3
+
+déclaration rang_position contenu entier
+  dépend de position contenu Position
+  égal à
+    selon position sous forme
+    -- P1_1 : 1
+    -- P1_2 : 2
+    -- P2_1 : 3
+    -- P2_2 : 4
+    -- P2_3 : 5
+    -- P3_1 : 6
+    -- P3_2 : 7
+    -- P3_3 : 8
+
+déclaration champ d'application EligibiliteModalites:
+  entrée categorie contenu Categorie
+  entrée position contenu Position
+  entrée mandataire_social contenu booléen
+  # Un accord d'entreprise ouvre la modalité 2 à d'autres catégories (art. 3)
+  entrée accord_entreprise_modalite_2 contenu booléen
+  entrée remuneration_annuelle contenu argent
+  # syntec/minimum-conventionnel du coefficient, mensuel
+  entrée minimum_conventionnel contenu argent
+  # securite-sociale/pass
+  entrée pass contenu argent
+  # syntec/modalite-2-seuil-pass
+  entrée modalite_2_seuil_pass contenu décimal
+  # syntec/modalite-2-seuil-minimum-pourcentage
+  entrée modalite_2_seuil_minimum_pourcentage contenu décimal
+  # syntec/modalite-3-seuil-pass-multiple
+  entrée modalite_3_seuil_pass_multiple contenu décimal
+  # syntec/modalite-3-seuil-position-3-1-et-plus
+  entrée modalite_3_seuil_position_3_1_et_plus contenu décimal
+  # syntec/modalite-3-seuil-position-2-3
+  entrée modalite_3_seuil_position_2_3 contenu décimal
+  # Nombre de jours du forfait défini en entreprise (convention de forfait)
+  entrée jours_forfait_entreprise contenu décimal
+  # syntec/modalite-3-jours-annuels (218 jours)
+  entrée modalite_3_jours_annuels contenu décimal
+  interne rapport_forfait_jours contenu décimal
+
+  interne minimum_annuel contenu décimal
+  interne coefficient_modalite_3 contenu décimal
+  résultat seuil_modalite_2 contenu argent
+  résultat champ_modalite_2 contenu booléen
+  résultat eligible_modalite_2 contenu booléen
+  résultat seuil_modalite_3 contenu argent
+  résultat champ_modalite_3 contenu booléen
+  résultat eligible_modalite_3 contenu booléen
+```
+
+## Modalité 2 : réalisation de missions
+
+### Accord du 22 juin 1999, chapitre II, article 3 | KALIARTI000005851638
+
+Ces modalités s'appliquent aux salariés non concernés par les modalités
+standard ou les réalisations de missions avec autonomie complète. Tous les
+ingénieurs et cadres sont a priori concernés, à condition que leur
+rémunération soit au moins égale au plafond de la sécurité sociale. De plus,
+en fonction de l'activité de l'entreprise, un accord d'entreprise doit
+préciser les conditions dans lesquelles d'autres catégories de personnel
+peuvent disposer de ces modalités de gestion. [...]
+
+Le personnel ainsi autorisé à dépasser l'horaire habituel dans la limite de
+10 % doit bénéficier d'une rémunération annuelle au moins égale à 115 % du
+minimum conventionnel de sa catégorie.
+
+Lecture retenue : la rémunération **annuelle** est comparée au plafond
+**annuel** (PASS) et à 115 % du minimum mensuel × 12. **Non validé** :
+(1) le texte dit « plafond de la sécurité sociale » sans dire annuel ;
+(2) pour les catégories ouvertes par accord d'entreprise, la condition du
+plafond est-elle requise ? Elle est appliquée ici aux seuls ingénieurs et
+cadres, comme le texte l'écrit ; (3) l'assiette de la rémunération
+(primes, variable) n'est pas définie par le texte.
+
+```catala
+champ d'application EligibiliteModalites:
+  définition minimum_annuel égal à
+    (décimal de minimum_conventionnel) * (décimal de 12)
+
+  étiquette seuil_m2_minimum
+  définition seuil_modalite_2 égal à
+    Arrondis.arrondi_centime_plus_proche de
+      (minimum_annuel * modalite_2_seuil_minimum_pourcentage)
+
+  exception seuil_m2_minimum
+  définition seuil_modalite_2
+  sous condition categorie = Categorie.IngenieurCadre
+  conséquence égal à
+    Argent.max de
+      (Arrondis.arrondi_centime_plus_proche de
+        (minimum_annuel * modalite_2_seuil_minimum_pourcentage)),
+      (Arrondis.montant_au_taux de pass, modalite_2_seuil_pass)
+
+  définition champ_modalite_2 égal à
+    categorie = Categorie.IngenieurCadre ou accord_entreprise_modalite_2
+
+  définition eligible_modalite_2 égal à
+    champ_modalite_2 et remuneration_annuelle >= seuil_modalite_2
+```
+
+## Modalité 3 : réalisation de missions avec autonomie complète (forfait jours)
+
+### Accord du 22 juin 1999, chapitre II, article 4.1 | KALIARTI000049764136
+
+[...] Ils relèvent au minimum de la position 2.3 de la grille de
+classification des cadres de la convention collective nationale ou
+bénéficient d'une rémunération annuelle supérieure à 2 fois le plafond annuel
+de la sécurité sociale ou sont mandataires sociaux.
+
+### Accord du 22 juin 1999, chapitre II, article 4.4 | KALIARTI000049764138
+
+Le personnel ainsi concerné doit bénéficier d'une rémunération annuelle au
+moins égale à 120 % du minimum conventionnel de sa catégorie sur la base d'un
+forfait annuel de 218 jours travaillés ou sur la base du forfait défini en
+entreprise.
+
+Par dérogation au paragraphe précédent, le personnel classé en position 2.3
+de la grille de classification des cadres doit bénéficier d'une rémunération
+annuelle au moins égale à 122 % du minimum conventionnel de sa catégorie sur
+la base d'un forfait annuel de 218 jours travaillés ou sur la base du forfait
+défini en entreprise.
+
+Chaque année, l'employeur est tenu de vérifier que la rémunération annuelle
+versée au salarié est au moins égale à, selon le cas, à 120 % ou 122 % du
+minimum conventionnel de son coefficient. [...]
+
+Le champ (4.1) se lit : cadre de position 2.3 au moins, **ou** rémunération
+annuelle strictement supérieure à 2 PASS, **ou** mandataire social. La
+condition de rémunération (4.4) s'applique à tous : 120 %, ou 122 % pour un
+cadre en position 2.3 (exception de Catala). Pour un forfait réduit défini en
+entreprise, le seuil est proratisé : jours du forfait de l'entreprise / 218,
+au plus 1 (`rapport_forfait_jours`). **Non validé** :
+la proratisation du seuil pour un forfait réduit est une lecture de « ou sur
+la base du forfait défini en entreprise ».
+
+```catala
+champ d'application EligibiliteModalites:
+  étiquette coefficient_general
+  définition coefficient_modalite_3 égal à modalite_3_seuil_position_3_1_et_plus
+
+  exception coefficient_general
+  définition coefficient_modalite_3
+  sous condition
+    categorie = Categorie.IngenieurCadre et position = Position.P2_3
+  conséquence égal à modalite_3_seuil_position_2_3
+
+  définition rapport_forfait_jours égal à
+    Décimal.min de (décimal de 1), (jours_forfait_entreprise / modalite_3_jours_annuels)
+
+  définition seuil_modalite_3 égal à
+    Arrondis.arrondi_centime_plus_proche de
+      (minimum_annuel * coefficient_modalite_3 * rapport_forfait_jours)
+
+  définition champ_modalite_3 égal à
+    (categorie = Categorie.IngenieurCadre
+      et rang_position de position >= rang_position de Position.P2_3)
+    ou (décimal de remuneration_annuelle)
+       > (décimal de pass) * modalite_3_seuil_pass_multiple
+    ou mandataire_social
+
+  définition eligible_modalite_3 égal à
+    champ_modalite_3 et remuneration_annuelle >= seuil_modalite_3
+```

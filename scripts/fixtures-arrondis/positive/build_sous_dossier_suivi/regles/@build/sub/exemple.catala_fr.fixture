@@ -1,0 +1,16 @@
+> Module Exemple
+
+Fixture : sous-dossier de _build suivi par git (clerk le compile avec include_dirs).
+
+```catala-metadata
+déclaration champ d'application Calcul:
+  entrée assiette contenu argent
+  entrée taux contenu décimal
+  résultat montant contenu argent
+```
+
+```catala
+champ d'application Calcul:
+  définition montant égal à
+    assiette * taux
+```

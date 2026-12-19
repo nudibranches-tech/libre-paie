@@ -1,0 +1,183 @@
+# Source : DILA, base KALI (Licence Ouverte 2.0), via le paquet @socialgouv/kali-data 3.540.0 (Apache-2.0), publié le 15/12/2026, téléchargé le 18/12/2026. Extraction par fixtures/sources/regles/outils/extrait_kali.py.
+
+#### art. 5.1 | KALIARTI000047513845 | VIGUEUR_ETEN | Titre 5 Congés
+1. Congés payés
+Tout salarié ayant au moins 1 an de présence continue dans l'entreprise à la fin de la période ouvrant droit aux congés payés a droit à 25 jours ouvrés de congés payés (correspondant à 30 jours ouvrables).
+Conformément à l'article L. 3141-12 du code du travail, les congés payés peuvent être pris dès l'embauche, tout en tenant compte de la période de prise des congés payés, de l'ordre des départs et des règles de fractionnement des congés payés applicables dans l'entreprise.
+En conséquence, lorsque le salarié n'a pas une année de présence à la fin de la période ouvrant droit aux congés payés, il a droit à un congé calculé au prorata sur la base de 25 jours ouvrés par an (correspondant à 30 jours ouvrables).
+Les salariés ayant des enfants à charge peuvent bénéficier de congés payés supplémentaires dans les conditions de l'article L. 3141-8 du code du travail.
+2. Congés d'ancienneté
+Des congés payés supplémentaires sont octroyés aux salariés en fonction de leur ancienneté dans l'entreprise.
+La durée des congés d'ancienneté est formulée en jours ouvrés (lundis, mardis, mercredis, jeudis et vendredis non fériés et non chômés).
+En fonction de l'ancienneté acquise à la date d'ouverture de la période de prise des congés payés applicable dans l'entreprise, soit le 1er mai à défaut de stipulation différente, il est accordé :
+– après une période de 5 années d'ancienneté : 1 jour ouvré supplémentaire ;
+– après une période de 10 années d'ancienneté : 2 jours ouvrés supplémentaires ;
+– après une période de 15 années d'ancienneté : 3 jours ouvrés supplémentaires ;
+– après une période de 20 années d'ancienneté : 4 jours ouvrés supplémentaires.
+Les congés d'ancienneté sont accordés indépendamment de l'application des stipulations relatives aux congés pour événements familiaux.
+3. Congés de fractionnement
+Lorsqu'une partie des congés payés, à l'exclusion de la cinquième semaine, est prise en dehors de la période du 1er mai au 31 octobre, des jours de congés payés supplémentaires sont attribués comme suit :
+– lorsque le nombre de jours ouvrés de congés payés pris en dehors de cette période est au moins égal à 5 : 2 jours ouvrés de congés payés supplémentaires ;
+– lorsque le nombre de jours ouvrés de congés payés pris en dehors de cette période est égal à 3 ou 4 : 1 jour ouvré de congés payés supplémentaire.
+La mise en œuvre du fractionnement des congés payés doit faire l'objet d'un accord d'entreprise ou d'un accord entre l'employeur et le salarié concerné.
+L'accord du salarié n'est pas requis lorsque le fractionnement des congés payés est dû à la fermeture de l'entreprise.
+Un accord d'entreprise ou d'établissement peut adapter ou supprimer le droit aux congés de fractionnement. À défaut d'accord d'entreprise ou d'établissement, la renonciation aux congés de fractionnement doit faire l'objet d'un accord individuel écrit entre l'employeur et le salarié concerné.
+4. Rappel en cours de congés payés
+À titre de compensation, les salariés rappelés au cours de leurs congés payés ont droit à 2 jours de congés payés supplémentaires et au remboursement des frais occasionnés par ce rappel sur présentation des justificatifs.
+
+#### art. 5.5 | KALIARTI000047513853 | VIGUEUR_ETEN | Titre 5 Congés
+Sont considérées comme temps de travail effectif pour la détermination de la durée des congés payés :
+– les périodes de congés payés ;
+– les périodes de congé maternité, de paternité, d'accueil de l'enfant et d'adoption ;
+– les contreparties obligatoires sous forme de repos octroyées en contrepartie des heures supplémentaires effectuées au-delà du contingent annuel ;
+– les jours de repos accordés au titre d'un accord d'aménagement du temps de travail sur une période supérieure à la semaine ;
+– les périodes, dans la limite d'une durée ininterrompue d'un an, pendant lesquelles l'exécution du contrat de travail est suspendue pour cause d'accident du travail ou de maladie professionnelle ;
+– les absences pour événements familiaux telles que définies à l'article 5.7 de la convention collective ;
+– les temps de formation professionnelle sur le temps de travail ;
+– les congés de formation économique, sociale et syndicale ;
+– les périodes d'arrêt pour maladie ou accident lorsqu'elles donnent lieu à maintien du salaire par l'employeur en application de la convention collective ;
+– les absences exceptionnelles pour l'exercice du droit syndical prévues à l'article 2.1 de la convention collective.
+Les congés payés acquis non pris en raison de l'absence du salarié à la date prévue de départ en congés pour l'un des motifs cités ci-dessus, ne sont pas perdus. L'employeur devra accorder au salarié une nouvelle période de congés, que ce soit durant la période de prise de congés en cours ou au-delà. En cas de rupture du contrat de travail, le salarié a droit à l'indemnité compensatrice correspondante.
+En cas d'absence pour maladie, d'origine professionnelle ou non, le salarié a droit à la prise effective des congés payés au moment de son retour.
+Les salariés de retour d'un congé maternité ou d'un congé d'adoption ont droit à la prise effective de leurs congés payés, quelle que soit la période de congés payés retenue pour les salariés de l'entreprise.
+(1) Article étendu sous réserve du respect des dispositions de l'article L. 3141-5 du code du travail.  
+(Arrêté du 5 avril 2023 - art. 1)
+
+#### art. 5.6 | KALIARTI000047513858 | VIGUEUR_ETEN | Titre 5 Congés
+L'indemnité de congés payés est égale au dizième de la rémunération perçue par le salarié au cours de la période de référence, sans pouvoir être inférieure à la rémunération qui aurait été perçue pendant la période des congés payés pour un horaire normal de travail.
+
+#### art. 7.1 | KALIARTI000049764147 | VIGUEUR_ETEN | Titre 7 Rémunération
+Le salaire est basé sur la durée légale ou conventionnelle du travail.
+Les salaires minimaux hiérarchiques excluent :
+– les primes d'assiduité, de participation et d'intéressement ;
+– les primes et gratifications de caractère exceptionnel ;
+– les remboursements de frais ;
+– les indemnités en cas de déplacement ou détachement ;
+– la rémunération des heures supplémentaires et complémentaires ;
+– l'indemnité compensatrice de congés payés.
+Les salaires minimaux hiérarchiques incluent les avantages en nature évalués d'un commun accord et mentionnés dans le contrat de travail.
+Pour établir si le salarié reçoit au moins le minimum le concernant, les avantages prévus ci-dessus doivent être intégrés dans la rémunération annuelle dont 1/12 ne doit, en aucun cas, être inférieur à ce minimum.
+La rémunération mensuelle ne sera pas inférieure à 95 % du salaire minimal hiérarchique mensuel ou à 92 % en cas d'existence d'un 13e mois. En cas de départ en cours d'année d'un salarié ayant une rémunération mensuelle inférieure au salaire minimal hiérarchique, l'entreprise complétera la rémunération perçue afin qu'elle corresponde au moins au salaire minimal hiérarchique sur la période de présence.
+Les salaires minimaux hiérarchiques sont examinés une fois par an par la commission paritaire permanente de négociation et d'interprétation (CPPNI) de la branche, au plus tard le 30 juin. Elle est précédée, au plus tard 15 jours à l'avance, de l'envoi, par les organisations professionnelles d'employeurs aux organisations syndicales de salariés, des informations exigées par la loi.
+Les salaires minimaux hiérarchiques des ETAM sont déterminés selon la formule suivante :
+Salaire minimal hiérarchique = base fixe + (valeur du point ETAM × coefficient de la position)
+Les salaires minimaux hiérarchiques relatifs à chaque emploi des ingénieurs et cadres sont déterminés par l'application aux coefficients hiérarchiques des valeurs du point de rémunération correspondantes.
+
+#### art. 7.3 | KALIARTI000044253107 | VIGUEUR_ETEN | Titre 7 Rémunération
+L'employeur réserve chaque année l'équivalent d'au moins 10 % de la masse globale des indemnités de congés payés acquis prévus par la convention collective, au paiement d'une prime de vacances à tous les salariés de l'entreprise. (1)
+Dans le respect du principe d'égalité de traitement, et à titre indicatif, la répartition du montant global de la prime entre les salariés peut se faire, au choix de l'entreprise ou par accord d'entreprise :
+– soit de façon égalitaire entre les salariés ;
+– soit au prorata du salaire, avec, le cas échéant, une majoration pour enfant à charge ;
+– soit par la majoration de 10 % de l'indemnité de congés payés versée à chaque salarié ;
+– soit, en cas d'embauche ou de départ de l'entreprise en cours d'année ou pour les salariés en contrat de travail à durée déterminée, au prorata du temps de présence dans l'entreprise sur la période de référence.
+Toutes primes ou gratifications versées à l'ensemble des salariés en cours d'année à divers titres et quelle qu'en soit la nature, peuvent être considérées comme primes de vacances à condition qu'elles soient au moins égales aux 10 % prévus au présent article et qu'une partie soit versée pendant la période située entre le 1er mai et le 31 octobre. (1)
+En revanche, ne peuvent se substituer au paiement de la prime de vacances :
+– un 13e mois ;
+– l'indemnité de précarité des enquêteurs vacataires prévue par l'article 53 de l'accord de branche du 16 décembre 1991   (annexe 4) ;
+– une prime d'objectifs prévue par le contrat de travail.
+(1) Le 1er et le 3e alinéas de l'article 7.3 sont étendus sous réserve du respect des dispositions des articles L. 2253-1 à L. 2253-3 du code du travail tels qu'interprétés par la décision du Conseil d'Etat du 13 décembre 2021. 
+(Arrêté du 5 avril 2023 - art. 1)
+
+#### art. 9.2 | KALIARTI000047513889 | VIGUEUR_ETEN | Titre 9 Maladie, accidents, parentalité
+En cas de maladie ou d'accident, professionnel ou non, constaté par certificat médical, l'employeur verse au salarié, dans les conditions décrites au paragraphe 1 ci-dessous, les allocations maladie nécessaires pour compléter : 
+– les indemnités journalières de sécurité sociale ; 
+– les allocations versées, le cas échéant par un régime de prévoyance. 
+L'employeur appliquera sur ces indemnités ou prestations les contributions sociales et impositions de toute nature applicables. 
+En tout état de cause, l'employeur complète les sommes versées au salarié malade ou accidenté jusqu'à concurrence de ce que celui-ci aurait perçu, net de toute cotisation, en cas de travail à temps plein ou à temps partiel, non compris les primes et gratifications. 
+1. Conditions et durée d'indemnisation de l'incapacité temporaire de travail 
+Dans le cas de l'incapacité par suite d'accident du travail ou de maladie professionnelle, le droit au versement d'une allocation maladie par l'employeur est acquis dès le premier jour de présence dans l'entreprise. Dans les autres cas de maladie ou d'accident, ce droit est acquis après un an d'ancienneté. 
+L'allocation maladie permettant le maintien du salaire est due dès le premier jour d'absence pour maladie ou accident dûment constaté par certificat médical. 
+Le droit au versement de l'allocation maladie versée par l'employeur en complément des indemnités journalières de Sécurité sociale est garanti pour toute absence pour maladie ou accident d'origine professionnelle ou non, d'une durée consécutive ou non de 90 jours au maximum, sur une période de 12 mois consécutifs. 
+Au-delà de 90 jours consécutifs d'absence (s) pour maladie ou accident, le relais des garanties sera assuré aux conditions prévues par l'accord de branche du 27 mars 1997 modifié relatif à la prévoyance. 
+2.   Calcul du montant de l'allocation maladie 
+Le versement de l'allocation maladie ne peut en aucun cas conduire le salarié à recevoir un montant supérieur à la rémunération nette qui aurait été perçue s'il avait travaillé. 
+ETAM 
+– ayant plus d'un an d'ancienneté et moins de 5 ans d'ancienneté : 30 jours à 100 % du salaire brut et les 60 jours suivants : 80 % du salaire brut ; 
+– ayant plus de 5 ans d'ancienneté : 60 jours à 100 % du salaire brut et les 30 jours suivants : 80 % du salaire brut. 
+Ingénieurs et cadres 
+– ayant plus d'un an d'ancienneté : 90 jours à 100 % du salaire brut. 
+Si l'ancienneté fixée par l'un des alinéas précédents est atteinte par le salarié au cours de sa maladie, il reçoit, à partir du moment où cette ancienneté est atteinte, l'allocation ou la fraction d'allocation fixée par la nouvelle ancienneté pour chacun des jours de maladie restant à courir. 
+(1) L'article 9.2 est étendu sous réserve du respect des articles L. 1226-1 et D. 1226-1 et D. 1226-2 du code du travail, relatifs au maintien de salaire dont le montant et la durée sont conditionnés à l'ancienneté. 
+(Arrêté du 5 avril 2023-art. 1)
+
+#### art. 3 (1) | KALIARTI000005851638 | VIGUEUR_ETEN | Réalisation de missions
+Ces modalités s'appliquent aux salariés non concernés par les modalités standard ou les réalisations de missions avec autonomie complète. Tous les ingénieurs et cadres sont a priori concernés, à condition que leur rémunération soit au moins égale au plafond de la sécurité sociale. De plus, en fonction de l'activité de l'entreprise, un accord d'entreprise doit préciser les conditions dans lesquelles d'autres catégories de personnel peuvent disposer de ces modalités de gestion.
+Compte tenu de la nature des tâches accomplies (responsabilités particulières d'expertise technique ou de gestion qui ne peuvent s'arrêter à heure fixe, utilisation d'outils de haute technologie mis en commun, coordination de travaux effectués par des collaborateurs travaillant aux mêmes tâches...), le personnel concerné, tout en disposant d'une autonomie moindre par rapport aux collaborateurs définis à l'article 3, ne peut suivre strictement un horaire prédéfini. La comptabilisation du temps de travail de ces collaborateurs dans le respect des dispositions légales se fera également en jours, avec un contrôle du temps de travail opéré annuellement (chapitre III).
+Les appointements de ces salariés englobent les variations horaires éventuellement accomplies dans une limite dont la valeur est au maximum de 10 % pour un horaire hebdomadaire de 35 heures.
+La rémunération mensuelle du salarié n'est pas affectée par ces variations.
+Les dépassements significatifs du temps de travail, commandés par l'employeur, au-delà de cette limite, représentant des tranches exceptionnelles d'activité de 3,5 heures, sont enregistrés en suractivité. Le compte de temps disponible peut être utilisé pour enregistrer ces suractivités qui ont vocation à être compensées par des sous-activités (récupérations, intercontrats...) par demi-journée dans le cadre de la gestion annuelle retenue.
+Ces salariés ne peuvent travailler plus de 219 jours pour l'entreprise, compte non tenu des éventuels jours d'ancienneté conventionnels. Le compte de temps disponible peut être utilisé pour enregistrer les jours accordés aux salariés concernés par ces modalités. Toutefois, ce chiffre de 219 jours pourra être abaissé par accord d'entreprise ou d'établissement, négocié dans le cadre de l'article L. 132-19 du code du travail.
+Le personnel ainsi autorisé à dépasser l'horaire habituel dans la limite de 10 % doit bénéficier d'une rémunération annuelle au moins égale à 115 % du minimum conventionnel de sa catégorie.
+L'adoption de ces modalités de gestion du temps de travail ne peut entraîner une baisse du salaire brut de base en vigueur à la date de ce choix.
+(1) Article étendu sous réserve que les cadres bénéficient d'une réduction effective de leur durée de travail en application du paragraphe I de l'article L. 212-15-3 du code du travail (arrêté du 10 novembre 2000, art. 1er).
+
+#### art. 4.1 | KALIARTI000049764136 | VIGUEUR_ETEN | Champ d'application
+Peuvent être soumis au présent article 4 les personnels exerçant des responsabilités de management élargi ou des missions commerciales, de consultant ou accomplissant des tâches de conception ou de création, de conduite et de supervision de travaux, disposant d'une large autonomie, de liberté et d'indépendance dans l'organisation et la gestion de leur temps de travail pour exécuter les missions qui leur sont confiées.
+Les salariés ainsi concernés doivent bénéficier de dispositions adaptées en matière de durée du travail ; ils sont autorisés, en raison de l'autonomie dont ils disposent, à dépasser ou à réduire la durée conventionnelle de travail dans le cadre du respect de la législation en vigueur. La rémunération mensuelle du salarié n'est pas affectée par ces variations.
+Pour pouvoir relever de ces modalités, les salariés concernés doivent obligatoirement disposer de la plus large autonomie d'initiative et assumer la responsabilité pleine et entière du temps qu'ils consacrent à l'accomplissement de leur mission caractérisant la mesure réelle de leur contribution à l'entreprise. Ils doivent donc disposer d'une grande latitude dans leur organisation de travail et la gestion de leur temps.
+Ils relèvent au minimum de la position 2.3 de la grille de classification des cadres de la convention collective nationale ou bénéficient d'une rémunération annuelle supérieure à 2 fois le plafond annuel de la sécurité sociale ou sont mandataires sociaux.
+
+#### art. 4.4 | KALIARTI000049764138 | VIGUEUR_ETEN | Rémunération
+Le personnel ainsi concerné doit bénéficier d'une rémunération annuelle au moins égale à 120 % du minimum conventionnel de sa catégorie sur la base d'un forfait annuel de 218 jours travaillés ou sur la base du forfait défini en entreprise.
+Par dérogation au paragraphe précédent, le personnel classé en position 2.3 de la grille de classification des cadres doit bénéficier d'une rémunération annuelle au moins égale à 122 % du minimum conventionnel de sa catégorie sur la base d'un forfait annuel de 218 jours travaillés ou sur la base du forfait défini en entreprise.
+Chaque année, l'employeur est tenu de vérifier que la rémunération annuelle versée au salarié est au moins égale à, selon le cas, à 120 % ou 122 % du minimum conventionnel de son coefficient.
+La rémunération mensuelle du salarié est lissée sur la période annuelle de référence quel que soit le nombre de jours travaillés au cours du mois, conformément aux dispositions légales et réglementaires.
+L'adoption de cette modalité de gestion du temps de travail ne peut entraîner une baisse du salaire brut en vigueur à la date de ce choix.
+Lorsqu'un salarié ayant conclu une convention de forfait en jours perçoit une rémunération manifestement sans rapport avec les sujétions qui lui sont imposées, il peut, nonobstant toute clause contraire, conventionnelle ou contractuelle, saisir le juge judiciaire afin que lui soit allouée une indemnité calculée en fonction du préjudice subi, eu égard notamment au niveau du salaire pratiqué dans l'entreprise et correspondant à sa qualification conformément aux dispositions légales.
+
+#### art. 1er | KALIARTI000050228703 | VIGUEUR_ETEN | Accord du 26 juin 2024 relatif aux salaires minimaux (Annexe III)
+Les salaires minimaux hiérarchiques mensuels bruts sont fixés en annexe au présent accord. Cette annexe est susceptible d'évoluer par accord de branche à la suite des négociations annuelles obligatoires.
+Les salaires minimaux hiérarchiques sont examinés 1 fois par an par la commission paritaire permanente de négociation et d'interprétation (CPPNI) de la branche, au plus tard le 30 juin. Elle est précédée, au plus tard 15 jours à l'avance, de l'envoi, par les organisations professionnelles d'employeurs aux organisations syndicales de salariés, des informations exigées par la loi.
+Les éléments de salaire pris en compte dans le salaire minimum hiérarchique de la branche ainsi que les modalités de versement sont définis à l'article 7.1 de la convention collective.
+
+#### art. 3 | KALIARTI000050228709 | VIGUEUR_ETEN | Accord du 26 juin 2024 relatif aux salaires minimaux (Annexe III)
+Champ d'application
+Le présent accord s'applique aux entreprises de la branche des bureaux d'études techniques, des cabinets d'ingénieurs-conseils et des sociétés de conseils (IDCC 1486).
+Date d'effet. Durée de l'accord
+Le présent accord est conclu pour une durée indéterminée. Il prend effet le premier jour du mois civil suivant la date de publication de l'arrêté d'extension au Journal officiel et au plus tôt le 1er janvier 2025.
+Le présent accord annule et remplace tout accord de branche ayant pour objet de fixer des valeurs de salaires minimaux hiérarchiques précédemment conclu dans le champ d'application de la convention collective nationale des bureaux d'études techniques, cabinets d'ingénieurs-conseils et sociétés de conseils.
+Le présent accord est annexé à la convention collective nationale de la branche des bureaux d'études techniques, des cabinets d'ingénieurs-conseils et des sociétés de conseils (Annexe III – Salaires minimaux de branche). Par conséquent, le glossaire du texte de base de la convention collective est modifié, la grille des rémunérations minimales brutes des chargés d'enquête est annexée à l'annexe IV « Enquêteurs », et les deux derniers paragraphes de l'article 7.1 de la convention collective sont supprimés.
+Primauté de l'accord
+Conformément à l'article L. 2253-1 du code du travail, les entreprises garantissent un salaire effectif au moins égal au montant du salaire minimal hiérarchique correspondant à leur classification tel que déterminé par le présent accord.
+Cette obligation s'applique également aux entreprises ayant conclu, avant ou après la date d'entrée en vigueur du présent accord, un accord collectif ayant le même objet, sauf si celui-ci contient des garanties au moins équivalentes.
+Conditions de révision de l'accord
+Le présent accord pourra faire l'objet d'une révision conformément aux articles L. 2261-7 et suivants du code du travail.
+Toute demande de révision sera obligatoirement accompagnée d'une proposition de rédaction nouvelle. Celle-ci sera notifiée par lettre recommandée avec accusé de réception à chacune des autres parties signataires.
+Le plus rapidement possible et, au plus tard, dans un délai de 3 mois à partir de la réception par l'ensemble des parties de cette lettre, les parties devront s'être rencontrées en vue de la conclusion éventuelle d'un avenant de révision.
+Cet accord sera soumis aux règles de validité et de publicité en vigueur au jour de sa signature.
+Conditions de dénonciation de l'accord
+Le présent accord peut être dénoncé, partiellement ou en totalité, par l'un ou l'ensemble des signataires employeurs ou salariés après un préavis minimal de 3 mois. Ce préavis devra être donné à toutes les organisations signataires du présent accord par lettre recommandée avec accusé de réception, sous peine de nullité.
+La partie qui dénonce l'accord peut accompagner sa notification d'un nouveau projet, conformément au sous-titre « Conditions de révision de l'accord » ci-dessus.
+Dépôt et extension de l'accord
+Le présent accord fera l'objet d'une demande d'extension par la partie la plus diligente auprès du ministère du Travail dans les conditions prévues à l'article L. 2261-24 du code du travail.
+Conditions d'adhésion à l'accord
+Peuvent adhérer au présent accord toute organisation syndicale de salariés représentative dans le champ d'application de la convention collective des bureaux d'études techniques, des cabinets d'ingénieurs-conseils et des sociétés de conseils ainsi que toute organisation syndicale ou association d'employeurs ou des employeurs pris individuellement, conformément aux articles L. 2261-3 et L. 2261-4 du code du travail.
+Stipulations spécifiques aux entreprises de moins de 50 salariés
+Les stipulations du présent accord relatives aux salaires minimaux de branche permettant une régulation économique équitable entre toutes les entreprises de la branche s'appliquent indistinctement à tous les salariés des entreprises relevant de la convention collective des bureaux d'études techniques, des cabinets d'ingénieurs-conseils et des sociétés de conseils, quel que soit leur effectif (art. L. 2261-23-1 du code du travail). Certaines stipulations découlant d'obligations légales concernent néanmoins les seules entreprises de 50 salariés et plus.
+
+#### art. None | KALIARTI000050228718 | VIGUEUR_ETEN | Annexe
+Annexe
+Salaires minimaux des «  ETAM  »
+Position | Coefficient | Salaires minimaux | 
+1.1 | 240 | 1 815 € | 
+1.2 | 250 | 1 845 € | 
+2.1 | 275 | 1 875 € | 
+2.2 | 310 | 1 905 € | 
+2.3 | 355 | 2 045 € | 
+3.1 | 400 | 2 185 € | 
+3.2 | 450 | 2 340 € | 
+3.3 | 500 | 2 490 € | 
+À l'occasion du prochain cycle de négociation sur les salaires minimaux devant s'ouvrir en 2025, en application de l'article 7.1 de la convention collective, les organisations professionnelles s'engagent à présenter une proposition d'augmentation des salaires minimaux de la grille des ETAM de 20 euros par mois.
+Salaires minimaux des « Ingénieurs et cadres  »
+Position | Coefficient | Salaires minimaux | 
+1.1 | 95 | 2 135 € | 
+1.2 | 100 | 2 240 € | 
+2.1 | 105 | 2 315 € | 
+2.1 | 115 | 2 530 € | 
+2.2 | 130 | 2 850 € | 
+2.3 | 150 | 3 275 € | 
+3.1 | 170 | 3 650 € | 
+3.2 | 210 | 4 495 € | 
+3.3 | 270 | 5 755 € | 
+À l'occasion du prochain cycle de négociation sur les salaires minimaux devant s'ouvrir en 2025, en application de l'article 7.1 de la convention collective, les organisations professionnelles s'engagent à présenter une proposition d'augmentation des salaires minimaux de la grille des ingénieurs et cadres (IC) de 20 euros par mois.
+

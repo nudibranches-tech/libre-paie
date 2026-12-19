@@ -1,0 +1,274 @@
+# Catalogue DSN P27V01 : données factuelles (codes, types, longueurs, formats, cardinalités) relevées dans les tableurs du GIP-MDS, sans texte recopié
+# Référence : cahier technique NEODeS CT2027.1.3 du 06/11/2026 (page net-entreprises.fr « norme et documentation DSN »)
+# Tableur datatypes : dsn-datatypes-CT2027.xlsx, norme P27V01, révision 20261203, description 2027.1.0.5, sha256 c3a25368ecfec05295c64501d15d7797c0f8b8f8d324bfd390be124e12d5ab2a
+# Tableau des usages : dsn-tableau-des-usages-CT2027.1.xlsx, sha256 311d42b780f46fb46cb7fc19acb93db0163a8929918c78bd6c72703f067b0c3a
+# Capturé le 2026-12-18. Fichier généré par outils/extraire_catalogue.py : ne pas modifier à la main.
+# Cardinalités : min/max ('*' = non borné) du bloc dans son parent.
+
+[[bloc]]
+id = "S10.G00.00"
+libelle = "Envoi"
+parent = "DSN"
+min = 1
+max = "1"
+perimetre = "demande"
+source = "entête/pied du message"
+
+[[bloc]]
+id = "S10.G00.01"
+libelle = "Émetteur de l'envoi"
+parent = "S10.G00.00"
+min = 1
+max = "1"
+perimetre = "demande"
+source = "feuille Blocks"
+
+[[bloc]]
+id = "S10.G00.02"
+libelle = "Contact de l'émetteur"
+parent = "S10.G00.00"
+min = 1
+max = "1"
+perimetre = "demande"
+source = "feuille Blocks"
+
+[[bloc]]
+id = "S20.G00.05"
+libelle = "Déclaration"
+parent = "DSN"
+min = 1
+max = "*"
+perimetre = "demande"
+source = "entête/pied du message (cardinalité de la déclaration : à confirmer, voir README)"
+
+[[bloc]]
+id = "S21.G00.06"
+libelle = "Entreprise"
+parent = "S20.G00.05"
+min = 1
+max = "1"
+perimetre = "demande"
+source = "feuille Blocks"
+
+[[bloc]]
+id = "S21.G00.11"
+libelle = "Établissement"
+parent = "S21.G00.06"
+min = 1
+max = "1"
+perimetre = "demande"
+source = "feuille Blocks"
+
+[[bloc]]
+id = "S21.G00.30"
+libelle = "Salarié"
+parent = "S21.G00.11"
+min = 0
+max = "*"
+perimetre = "demande"
+source = "feuille Blocks"
+
+[[bloc]]
+id = "S21.G00.40"
+libelle = "Contrat"
+parent = "S21.G00.30"
+min = 1
+max = "*"
+perimetre = "demande"
+source = "feuille Blocks"
+
+[[bloc]]
+id = "S21.G00.50"
+libelle = "Versement au salarié"
+parent = "S21.G00.30"
+min = 1
+max = "*"
+perimetre = "demande"
+source = "feuille Blocks"
+
+[[bloc]]
+id = "S21.G00.51"
+libelle = "Rémunération"
+parent = "S21.G00.50"
+min = 1
+max = "*"
+perimetre = "demande"
+source = "feuille Blocks"
+
+[[bloc]]
+id = "S21.G00.54"
+libelle = "Autre élément de revenu brut"
+parent = "S21.G00.50"
+min = 0
+max = "*"
+perimetre = "demande"
+source = "feuille Blocks"
+
+[[bloc]]
+id = "S21.G00.58"
+libelle = "Élément de revenu calculé en net"
+parent = "S21.G00.50"
+min = 0
+max = "*"
+perimetre = "demande"
+source = "feuille Blocks"
+
+[[bloc]]
+id = "S21.G00.60"
+libelle = "Arrêt de travail"
+parent = "S21.G00.40"
+min = 0
+max = "*"
+perimetre = "demande"
+source = "feuille Blocks"
+
+[[bloc]]
+id = "S21.G00.65"
+libelle = "Autre suspension du contrat"
+parent = "S21.G00.40"
+min = 0
+max = "*"
+perimetre = "demande"
+source = "feuille Blocks"
+
+[[bloc]]
+id = "S21.G00.70"
+libelle = "Affiliation prévoyance du salarié"
+parent = "S21.G00.40"
+min = 0
+max = "*"
+perimetre = "demande"
+source = "feuille Blocks"
+
+[[bloc]]
+id = "S21.G00.71"
+libelle = "Retraite complémentaire"
+parent = "S21.G00.40"
+min = 1
+max = "*"
+perimetre = "demande"
+source = "feuille Blocks"
+
+[[bloc]]
+id = "S21.G00.78"
+libelle = "Base de cotisation"
+parent = "S21.G00.50"
+min = 0
+max = "*"
+perimetre = "demande"
+source = "feuille Blocks"
+
+[[bloc]]
+id = "S21.G00.79"
+libelle = "Composant de base"
+parent = "S21.G00.78"
+min = 0
+max = "*"
+perimetre = "demande"
+source = "feuille Blocks"
+
+[[bloc]]
+id = "S21.G00.81"
+libelle = "Cotisation individuelle"
+parent = "S21.G00.78"
+min = 0
+max = "*"
+perimetre = "demande"
+source = "feuille Blocks"
+
+[[bloc]]
+id = "S21.G00.85"
+libelle = "Lieu de travail"
+parent = "S20.G00.05"
+min = 0
+max = "*"
+perimetre = "demande"
+source = "feuille Blocks"
+
+[[bloc]]
+id = "S21.G00.86"
+libelle = "Ancienneté"
+parent = "S21.G00.30"
+min = 0
+max = "*"
+perimetre = "demande"
+source = "feuille Blocks"
+
+[[bloc]]
+id = "S90.G00.90"
+libelle = "Totaux de l'envoi"
+parent = "DSN"
+min = 1
+max = "1"
+perimetre = "demande"
+source = "entête/pied du message"
+
+[[bloc]]
+id = "S21.G00.15"
+libelle = "Adhésion prévoyance de l'établissement"
+parent = "S21.G00.11"
+min = 0
+max = "*"
+perimetre = "ajout"
+justification_ajout = "adhésion prévoyance de l'établissement (référencée par S21.G00.70.013)"
+source = "feuille Blocks"
+
+[[bloc]]
+id = "S21.G00.20"
+libelle = "Versement à un organisme"
+parent = "S21.G00.11"
+min = 0
+max = "*"
+perimetre = "ajout"
+justification_ajout = "versement organisme de protection sociale (paiement des cotisations)"
+source = "feuille Blocks"
+
+[[bloc]]
+id = "S21.G00.22"
+libelle = "Bordereau de cotisations"
+parent = "S21.G00.11"
+min = 0
+max = "*"
+perimetre = "ajout"
+justification_ajout = "bordereau de cotisation due (cotisations agrégées Urssaf)"
+source = "feuille Blocks"
+
+[[bloc]]
+id = "S21.G00.23"
+libelle = "Cotisation agrégée"
+parent = "S21.G00.22"
+min = 0
+max = "*"
+perimetre = "ajout"
+justification_ajout = "cotisation agrégée (cotisations agrégées Urssaf)"
+source = "feuille Blocks"
+
+[[bloc]]
+id = "S21.G00.52"
+libelle = "Prime ou indemnité"
+parent = "S21.G00.50"
+min = 0
+max = "*"
+perimetre = "ajout"
+justification_ajout = "prime, gratification et indemnité"
+source = "feuille Blocks"
+
+[[bloc]]
+id = "S21.G00.53"
+libelle = "Mesure d'activité"
+parent = "S21.G00.51"
+min = 0
+max = "*"
+perimetre = "ajout"
+justification_ajout = "activité (mesures d'activité rattachées à la rémunération)"
+source = "feuille Blocks"
+
+[[bloc]]
+id = "S21.G00.55"
+libelle = "Part de versement"
+parent = "S21.G00.20"
+min = 0
+max = "*"
+perimetre = "ajout"
+justification_ajout = "composant de versement"
+source = "feuille Blocks"

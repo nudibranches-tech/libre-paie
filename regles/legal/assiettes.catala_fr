@@ -1,0 +1,283 @@
+> Module Assiettes
+
+> Usage de Arrondis
+
+# Assiettes des cotisations : plafond de la sécurité sociale et tranches
+
+Ce module calcule les assiettes qui servent à toutes les cotisations :
+
+- le plafond de la sécurité sociale **de la période**, proratisé à l'entrée,
+  à la sortie et, sur option, pour le temps partiel ;
+- les assiettes **plafonnées** (tranche 1, tranche 2, limite de quatre
+  plafonds), calculées sur les **cumuls** de l'année ;
+- l'assiette de la CSG et de la CRDS, avec la réduction forfaitaire pour
+  frais professionnels.
+
+Aucun montant réglementaire n'est écrit ici : la valeur du plafond, le nombre
+de plafonds et les taux sont des entrées (ADR-0009). Les calculs sont faits en
+décimal exact ; le passage à l'argent se fait par la fonction nommée
+`Arrondis.arrondi_centime_plus_proche` (ADR-0008).
+
+Source des textes : base LEGI de la DILA (données ouvertes, Licence Ouverte
+2.0 ; voir `fixtures/sources/regles/`), à jour au 18/12/2026 (Légifrance
+refuse les robots). Texte non relu sur Légifrance : `primaire = false`.
+
+## Déclarations
+
+```catala-metadata
+déclaration champ d'application PlafondPeriode:
+  # securite-sociale/pmss
+  entrée pmss contenu argent
+  entrée premier_jour_du_mois contenu date
+  entrée dernier_jour_du_mois contenu date
+  entrée date_debut_contrat contenu date
+  entrée date_fin_contrat contenu optionnel de date
+  entrée temps_partiel contenu booléen
+  # Option de l'employeur : « l'employeur est en droit de corriger le plafond »
+  entrée option_proratisation_temps_partiel contenu booléen
+  # Heures par mois inscrites au contrat
+  entrée duree_contractuelle_mensuelle contenu décimal
+  entrée heures_complementaires contenu décimal
+  # Horaire collectif mensuel de l'établissement ou durée conventionnelle,
+  # s'il en existe une (sinon Absent)
+  entrée horaire_collectif_mensuel contenu optionnel de décimal
+  # smic/duree-legale-mensuelle
+  entrée duree_legale_mensuelle contenu décimal
+  interne duree_temps_plein_mensuelle contenu décimal
+  # Jours calendaires de la période d'emploi couverts par une absence qui n'a
+  # donné lieu à aucune rémunération (journées entières)
+  entrée jours_absence_non_remuneree contenu décimal
+
+  interne jours_du_mois contenu décimal
+  interne debut_emploi contenu date
+  interne fin_emploi contenu date
+  interne jours_d_emploi contenu décimal
+  résultat rapport_presence contenu décimal
+  interne rapport_remunere contenu décimal
+  interne rapport_temps_partiel contenu décimal
+  résultat plafond contenu argent
+
+déclaration champ d'application AssietteCumulee:
+  entrée cumul_remuneration_anterieure contenu argent
+  entrée remuneration_periode contenu argent
+  entrée cumul_plafond_anterieur contenu argent
+  entrée plafond_periode contenu argent
+  # Bornes de la tranche, en nombre de plafonds : 0 et 1 pour la tranche 1,
+  # 1 et 8 pour la tranche 2, 0 et 4 pour la limite de quatre plafonds.
+  entrée borne_basse_en_plafonds contenu décimal
+  entrée borne_haute_en_plafonds contenu décimal
+  entrée cumul_assiette_anterieure contenu argent
+
+  interne cumul_remuneration contenu décimal
+  interne cumul_plafond contenu décimal
+  résultat assiette_cumulee contenu argent
+  résultat assiette_periode contenu argent
+
+déclaration champ d'application AssietteCsgCrds:
+  entrée revenus_activite contenu argent
+  entrée elements_sans_reduction contenu argent
+  # Part du mois des revenus d'activité dans la limite de quatre plafonds,
+  # régularisée sur les cumuls (résultat de AssietteCumulee)
+  entrée revenus_dans_la_limite contenu argent
+  # csg-crds/csg-abattement
+  entrée csg_abattement contenu décimal
+
+  résultat reduction_frais_professionnels contenu argent
+  résultat assiette contenu argent
+```
+
+## Code de la sécurité sociale
+
+### Article R242-2 | LEGIARTI000039222466
+
+I. – Les cotisations d'assurance vieillesse mentionnées au premier alinéa de
+l'article L. 241-3 et au a du 1° du II de l'article L. 741-9 du code rural et
+de la pêche maritime sont calculées chaque mois, dans la limite de la valeur
+mensuelle du plafond mentionné au même alinéa.
+
+Le plafond retenu pour chaque paie est ajusté prorata temporis, en fonction de
+la périodicité de la paie, pour les salariés mentionnés aux articles L. 3242-3
+et L. 7313-7 du code du travail et à hauteur de 50 % pour les salariés
+mentionnés à l'article L. 3242-4 du même code.
+
+Lorsque le contrat de travail d'un salarié ne couvre pas l'intégralité des
+périodes mentionnées aux deux précédents alinéas, les plafonds mentionnés aux
+mêmes alinéas sont réduits à due proportion du nombre de jours de la période
+pendant laquelle les personnes sont employées.
+
+Le moteur ne gère que la paie **mensuelle**. La proportion est calculée en
+jours calendaires : jours d'emploi dans le mois sur jours du mois.
+
+```catala
+champ d'application PlafondPeriode:
+  définition jours_du_mois égal à
+    ((dernier_jour_du_mois - premier_jour_du_mois) / 1 jour) + décimal de 1
+
+  définition debut_emploi égal à
+    Date.max de premier_jour_du_mois, date_debut_contrat
+
+  définition fin_emploi égal à
+    selon date_fin_contrat sous forme
+    -- Présent contenu fin : Date.min de dernier_jour_du_mois, fin
+    -- Absent : dernier_jour_du_mois
+
+  définition jours_d_emploi égal à
+    si fin_emploi < debut_emploi alors décimal de 0
+    sinon ((fin_emploi - debut_emploi) / 1 jour) + décimal de 1
+
+  définition rapport_presence égal à jours_d_emploi / jours_du_mois
+
+  assertion date_debut_contrat <= dernier_jour_du_mois
+  assertion premier_jour_du_mois <= dernier_jour_du_mois
+```
+
+Le plafond est également réduit :
+– pour tenir compte des périodes d'activités partielles indemnisées dans les
+conditions fixées à l'article L. 5122-1 du code du travail, en cas
+d'intempéries, [...] ainsi que des périodes d'absence pour congés payés,
+lorsque les indemnités correspondantes sont versées à l'assuré par une caisse
+de congés payés [...] ;
+– pour tenir compte de périodes d'absence n'ayant pas donné lieu à
+rémunération.
+
+**Absence n'ayant pas donné lieu à rémunération** : le BOSS (Assiette générale,
+§ 840 à 900, consulté le 19/12/2026) applique la même règle qu'à l'entrée et à
+la sortie : réduction de date à date, en jours calendaires, par journée
+entière ; un maintien de salaire même partiel n'est pas une absence non
+rémunérée (exemple qui suit le § 900 : maladie indemnisée par les seules
+IJSS). Le nombre de jours est une entrée ; il ne peut pas dépasser les jours
+d'emploi. **Non validé** : source secondaire d'interprétation (BOSS), le texte
+ne fixe pas la méthode.
+
+**Non formalisé** : la réduction pour activité partielle. Le moteur ne
+calcule pas l'activité partielle.
+
+Pour les salariés mentionnés à l'article L. 3123-1 du code du travail autres
+que ceux mentionnés à l'article L. 242-10, l'employeur est en droit de corriger
+le plafond, sans pouvoir augmenter sa valeur mensuelle, à due proportion de la
+durée de travail inscrite à leur contrat de travail au titre de la période où
+ils sont présents dans l'entreprise, majorée du nombre d'heures
+complémentaires au sens des articles L. 3123-8, L. 3123-20, L. 3123-21 et
+L. 3123-28 du code du travail effectuées au cours de la période mentionnée aux
+deux premiers alinéas, rapportée à celle correspondant à la plus courte des
+durées mentionnées au 1° de l'article L. 3123-1 du code du travail.
+
+Le droit commun cède ici devant une exception : la correction pour temps
+partiel est une **option** de l'employeur.
+
+La durée de référence est « la plus courte des durées mentionnées au 1° de
+l'article L. 3123-1 » : la durée légale, ou la durée conventionnelle ou de
+l'établissement si elle est inférieure. Le défaut légal est appliqué ici, en
+Catala : sans horaire collectif, c'est la durée légale mensuelle du
+référentiel. Elle ne peut pas augmenter le
+plafond, d'où le rapport limité à 1.
+
+Le plafond de la période est arrondi **une seule fois**, au centime le plus
+proche, après application des deux proportions. **Non validé** : aucun texte
+lu ne fixe l'arrondi du plafond proratisé.
+
+```catala
+champ d'application PlafondPeriode:
+  définition duree_temps_plein_mensuelle égal à
+    selon horaire_collectif_mensuel sous forme
+    -- Présent contenu horaire : Décimal.min de horaire, duree_legale_mensuelle
+    -- Absent : duree_legale_mensuelle
+
+  étiquette temps_plein
+  définition rapport_temps_partiel égal à décimal de 1
+
+  exception temps_plein
+  définition rapport_temps_partiel
+  sous condition temps_partiel et option_proratisation_temps_partiel
+  conséquence égal à
+    Décimal.min de
+      (décimal de 1),
+      ((duree_contractuelle_mensuelle + heures_complementaires)
+        / duree_temps_plein_mensuelle)
+
+  définition rapport_remunere égal à
+    (jours_d_emploi - jours_absence_non_remuneree) / jours_du_mois
+
+  assertion jours_absence_non_remuneree >= décimal de 0
+  assertion jours_absence_non_remuneree <= jours_d_emploi
+
+  définition plafond égal à
+    Arrondis.arrondi_centime_plus_proche de
+      ((décimal de pmss) * rapport_remunere * rapport_temps_partiel)
+```
+
+II. – Les cotisations calculées dans la limite d'un plafond annuel sont
+régularisées chaque mois.
+
+L'employeur fait masse, à chaque échéance de cotisations, des sommes dues au
+titre des périodes de travail comprises entre cette échéance et le premier jour
+de l'année ou le jour de l'embauche, si elle est postérieure, et calcule les
+cotisations sur la partie de cette masse qui ne dépasse pas la somme des
+plafonds périodiques applicables à ces mêmes périodes.
+
+La différence éventuelle, entre le montant des cotisations ainsi déterminé et
+le montant de celles qui ont été précédemment versées, fait l'objet d'un
+versement complémentaire.
+
+La même méthode « de masse » sert pour toutes les tranches : tranche 1
+(zéro à un plafond), tranche 2 (un à huit plafonds, retraite complémentaire)
+et limite de quatre plafonds (assurance chômage, AGS, APEC). Pour la tranche 1
+de la sécurité sociale, c'est le texte ci-dessus. Pour les autres tranches,
+la régularisation progressive vient des règles de l'Agirc-Arrco et de
+l'Unédic, qui ne sont pas lues ici : **non validé** pour ces tranches.
+
+```catala
+champ d'application AssietteCumulee:
+  définition cumul_remuneration égal à
+    décimal de (cumul_remuneration_anterieure + remuneration_periode)
+
+  définition cumul_plafond égal à
+    décimal de (cumul_plafond_anterieur + plafond_periode)
+
+  définition assiette_cumulee égal à
+    soit borne_basse égal à cumul_plafond * borne_basse_en_plafonds dans
+    soit borne_haute égal à cumul_plafond * borne_haute_en_plafonds dans
+    Arrondis.arrondi_centime_plus_proche de
+      ((Décimal.min de borne_haute, (Décimal.max de borne_basse, cumul_remuneration))
+        - borne_basse)
+
+  définition assiette_periode égal à
+    assiette_cumulee - cumul_assiette_anterieure
+
+  assertion borne_basse_en_plafonds >= décimal de 0
+  assertion borne_haute_en_plafonds >= borne_basse_en_plafonds
+```
+
+### Article L136-2 | LEGIARTI000042683568
+
+I.-Pour le calcul de l'assiette de la contribution prévue à l'article L. 136-1
+du présent code, les revenus bruts suivants bénéficient d'une réduction
+représentative de frais professionnels fixée à 1,75 % pour leur montant
+inférieur à quatre fois la valeur du plafond mentionné à l'article L. 241-3 :
+
+1° Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article
+L. 242-1, de ceux perçus par les travailleurs indépendants assujettis dans les
+conditions prévues aux articles L. 136-3 et L. 136-4, et des indemnités perçues
+à l'occasion d'un mandat ou d'une fonction élective ; [...]
+
+Le taux (1,75 %) est une entrée. La limite de quatre plafonds suit les règles
+du plafond de l'assurance vieillesse, donc la proratisation et la
+régularisation sur les cumuls de l'année (BOSS, Assiette générale, § 290,
+consulté le 19/12/2026 : « les règles de calcul du plafond sont les mêmes que
+celles applicables pour […] l'assurance vieillesse ») : la part du mois dans
+la limite est calculée par `AssietteCumulee` (bornes 0 et
+`csg-crds/csg-abattement-limite-pass` plafonds) et fournie ici. Elle peut être
+négative (régularisation d'un mois antérieur). La CRDS a la même assiette
+(article 14 de l'ordonnance n° 96-50, non lu ici). Les éléments qui
+n'ouvrent pas droit à la réduction (contributions patronales de prévoyance et
+de retraite supplémentaire, entre autres) sont fournis à part.
+
+```catala
+champ d'application AssietteCsgCrds:
+  définition reduction_frais_professionnels égal à
+    Arrondis.arrondi_centime_plus_proche de
+      ((décimal de revenus_dans_la_limite) * csg_abattement)
+
+  définition assiette égal à
+    revenus_activite - reduction_frais_professionnels + elements_sans_reduction
+```

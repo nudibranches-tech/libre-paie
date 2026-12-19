@@ -1,0 +1,230 @@
+# CONTRADICTION NON TRANCHÉE : syntec.fr (classification ETAM, avenant n° 45) liste 1.1 = 230, 1.2 = 240, 1.3 = 250, alors que la grille salariale de l'accord de 2024 a 8 lignes ETAM (1.1 = 240, 1.2 = 250). Les coefficients ci-dessous suivent la grille salariale ; voir l'issue ouverte.
+# Aucune revalorisation 2026 ou 2027 publiée au 18/12/2026 (« salaires minimaux 2027 » à l'ordre du jour de la CPPNI du 27/05/2026).
+identifiant = "minimum-conventionnel"
+libelle = "Salaire minimum conventionnel mensuel brut Syntec pour 35 h (151,67 h), par catégorie (ETAM ou IC), position et coefficient. Aucune formule « point + partie fixe » (supprimée par l'accord du 26/06/2024). Le SMIC prévaut s'il est supérieur"
+type = "decimal"
+unite = "euro_par_mois"
+portee = "conventionnel"
+surchargeable_par = []
+dimensions = ["idcc", "categorie", "position", "coefficient"]
+
+[[valeur]]
+id = "minimum-conventionnel-0001"
+cle = { idcc = "1486", categorie = "ETAM", position = "1.1", coefficient = "240" }
+effet_debut = 2025-01-01
+publie_le = 2024-11-27
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "1815"
+[valeur.source]
+reference = "Accord du 26 juin 2024 relatif aux salaires minima de la CCN Syntec (IDCC 1486), annexe III, étendu par arrêté du 8 novembre 2024 (JO du 27/11/2024), applicable au 01/01/2025. Valeurs relevées sur juristique.org (source secondaire) ; texte de l'accord non lu"
+url = "https://www.juristique.org/conventionnel/salaires-syntec-2025"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "minimum-conventionnel-0002"
+cle = { idcc = "1486", categorie = "ETAM", position = "1.2", coefficient = "250" }
+effet_debut = 2025-01-01
+publie_le = 2024-11-27
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "1845"
+[valeur.source]
+reference = "Accord du 26 juin 2024 relatif aux salaires minima de la CCN Syntec (IDCC 1486), annexe III, étendu par arrêté du 8 novembre 2024 (JO du 27/11/2024), applicable au 01/01/2025. Valeurs relevées sur juristique.org (source secondaire) ; texte de l'accord non lu"
+url = "https://www.juristique.org/conventionnel/salaires-syntec-2025"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "minimum-conventionnel-0003"
+cle = { idcc = "1486", categorie = "ETAM", position = "2.1", coefficient = "275" }
+effet_debut = 2025-01-01
+publie_le = 2024-11-27
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "1875"
+[valeur.source]
+reference = "Accord du 26 juin 2024 relatif aux salaires minima de la CCN Syntec (IDCC 1486), annexe III, étendu par arrêté du 8 novembre 2024 (JO du 27/11/2024), applicable au 01/01/2025. Valeurs relevées sur juristique.org (source secondaire) ; texte de l'accord non lu"
+url = "https://www.juristique.org/conventionnel/salaires-syntec-2025"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "minimum-conventionnel-0004"
+cle = { idcc = "1486", categorie = "ETAM", position = "2.2", coefficient = "310" }
+effet_debut = 2025-01-01
+publie_le = 2024-11-27
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "1905"
+[valeur.source]
+reference = "Accord du 26 juin 2024 relatif aux salaires minima de la CCN Syntec (IDCC 1486), annexe III, étendu par arrêté du 8 novembre 2024 (JO du 27/11/2024), applicable au 01/01/2025. Valeurs relevées sur juristique.org (source secondaire) ; texte de l'accord non lu"
+url = "https://www.juristique.org/conventionnel/salaires-syntec-2025"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "minimum-conventionnel-0005"
+cle = { idcc = "1486", categorie = "ETAM", position = "2.3", coefficient = "355" }
+effet_debut = 2025-01-01
+publie_le = 2024-11-27
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "2045"
+[valeur.source]
+reference = "Accord du 26 juin 2024 relatif aux salaires minima de la CCN Syntec (IDCC 1486), annexe III, étendu par arrêté du 8 novembre 2024 (JO du 27/11/2024), applicable au 01/01/2025. Valeurs relevées sur juristique.org (source secondaire) ; texte de l'accord non lu"
+url = "https://www.juristique.org/conventionnel/salaires-syntec-2025"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "minimum-conventionnel-0006"
+cle = { idcc = "1486", categorie = "ETAM", position = "3.1", coefficient = "400" }
+effet_debut = 2025-01-01
+publie_le = 2024-11-27
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "2185"
+[valeur.source]
+reference = "Accord du 26 juin 2024 relatif aux salaires minima de la CCN Syntec (IDCC 1486), annexe III, étendu par arrêté du 8 novembre 2024 (JO du 27/11/2024), applicable au 01/01/2025. Valeurs relevées sur juristique.org (source secondaire) ; texte de l'accord non lu"
+url = "https://www.juristique.org/conventionnel/salaires-syntec-2025"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "minimum-conventionnel-0007"
+cle = { idcc = "1486", categorie = "ETAM", position = "3.2", coefficient = "450" }
+effet_debut = 2025-01-01
+publie_le = 2024-11-27
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "2340"
+[valeur.source]
+reference = "Accord du 26 juin 2024 relatif aux salaires minima de la CCN Syntec (IDCC 1486), annexe III, étendu par arrêté du 8 novembre 2024 (JO du 27/11/2024), applicable au 01/01/2025. Valeurs relevées sur juristique.org (source secondaire) ; texte de l'accord non lu"
+url = "https://www.juristique.org/conventionnel/salaires-syntec-2025"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "minimum-conventionnel-0008"
+cle = { idcc = "1486", categorie = "ETAM", position = "3.3", coefficient = "500" }
+effet_debut = 2025-01-01
+publie_le = 2024-11-27
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "2490"
+[valeur.source]
+reference = "Accord du 26 juin 2024 relatif aux salaires minima de la CCN Syntec (IDCC 1486), annexe III, étendu par arrêté du 8 novembre 2024 (JO du 27/11/2024), applicable au 01/01/2025. Valeurs relevées sur juristique.org (source secondaire) ; texte de l'accord non lu"
+url = "https://www.juristique.org/conventionnel/salaires-syntec-2025"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "minimum-conventionnel-0009"
+cle = { idcc = "1486", categorie = "IC", position = "1.1", coefficient = "95" }
+effet_debut = 2025-01-01
+publie_le = 2024-11-27
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "2135"
+[valeur.source]
+reference = "Accord du 26 juin 2024 relatif aux salaires minima de la CCN Syntec (IDCC 1486), annexe III, étendu par arrêté du 8 novembre 2024 (JO du 27/11/2024), applicable au 01/01/2025. Valeurs relevées sur juristique.org (source secondaire) ; texte de l'accord non lu"
+url = "https://www.juristique.org/conventionnel/salaires-syntec-2025"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "minimum-conventionnel-0010"
+cle = { idcc = "1486", categorie = "IC", position = "1.2", coefficient = "100" }
+effet_debut = 2025-01-01
+publie_le = 2024-11-27
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "2240"
+[valeur.source]
+reference = "Accord du 26 juin 2024 relatif aux salaires minima de la CCN Syntec (IDCC 1486), annexe III, étendu par arrêté du 8 novembre 2024 (JO du 27/11/2024), applicable au 01/01/2025. Valeurs relevées sur juristique.org (source secondaire) ; texte de l'accord non lu"
+url = "https://www.juristique.org/conventionnel/salaires-syntec-2025"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "minimum-conventionnel-0011"
+cle = { idcc = "1486", categorie = "IC", position = "2.1", coefficient = "105" }
+effet_debut = 2025-01-01
+publie_le = 2024-11-27
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "2315"
+[valeur.source]
+reference = "Accord du 26 juin 2024 relatif aux salaires minima de la CCN Syntec (IDCC 1486), annexe III, étendu par arrêté du 8 novembre 2024 (JO du 27/11/2024), applicable au 01/01/2025. Valeurs relevées sur juristique.org (source secondaire) ; texte de l'accord non lu"
+url = "https://www.juristique.org/conventionnel/salaires-syntec-2025"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "minimum-conventionnel-0012"
+cle = { idcc = "1486", categorie = "IC", position = "2.1", coefficient = "115" }
+effet_debut = 2025-01-01
+publie_le = 2024-11-27
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "2530"
+[valeur.source]
+reference = "Accord du 26 juin 2024 relatif aux salaires minima de la CCN Syntec (IDCC 1486), annexe III, étendu par arrêté du 8 novembre 2024 (JO du 27/11/2024), applicable au 01/01/2025. Valeurs relevées sur juristique.org (source secondaire) ; texte de l'accord non lu"
+url = "https://www.juristique.org/conventionnel/salaires-syntec-2025"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "minimum-conventionnel-0013"
+cle = { idcc = "1486", categorie = "IC", position = "2.2", coefficient = "130" }
+effet_debut = 2025-01-01
+publie_le = 2024-11-27
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "2850"
+[valeur.source]
+reference = "Accord du 26 juin 2024 relatif aux salaires minima de la CCN Syntec (IDCC 1486), annexe III, étendu par arrêté du 8 novembre 2024 (JO du 27/11/2024), applicable au 01/01/2025. Valeurs relevées sur juristique.org (source secondaire) ; texte de l'accord non lu"
+url = "https://www.juristique.org/conventionnel/salaires-syntec-2025"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "minimum-conventionnel-0014"
+cle = { idcc = "1486", categorie = "IC", position = "2.3", coefficient = "150" }
+effet_debut = 2025-01-01
+publie_le = 2024-11-27
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "3275"
+[valeur.source]
+reference = "Accord du 26 juin 2024 relatif aux salaires minima de la CCN Syntec (IDCC 1486), annexe III, étendu par arrêté du 8 novembre 2024 (JO du 27/11/2024), applicable au 01/01/2025. Valeurs relevées sur juristique.org (source secondaire) ; texte de l'accord non lu"
+url = "https://www.juristique.org/conventionnel/salaires-syntec-2025"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "minimum-conventionnel-0015"
+cle = { idcc = "1486", categorie = "IC", position = "3.1", coefficient = "170" }
+effet_debut = 2025-01-01
+publie_le = 2024-11-27
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "3650"
+[valeur.source]
+reference = "Accord du 26 juin 2024 relatif aux salaires minima de la CCN Syntec (IDCC 1486), annexe III, étendu par arrêté du 8 novembre 2024 (JO du 27/11/2024), applicable au 01/01/2025. Valeurs relevées sur juristique.org (source secondaire) ; texte de l'accord non lu"
+url = "https://www.juristique.org/conventionnel/salaires-syntec-2025"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "minimum-conventionnel-0016"
+cle = { idcc = "1486", categorie = "IC", position = "3.2", coefficient = "210" }
+effet_debut = 2025-01-01
+publie_le = 2024-11-27
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "4495"
+[valeur.source]
+reference = "Accord du 26 juin 2024 relatif aux salaires minima de la CCN Syntec (IDCC 1486), annexe III, étendu par arrêté du 8 novembre 2024 (JO du 27/11/2024), applicable au 01/01/2025. Valeurs relevées sur juristique.org (source secondaire) ; texte de l'accord non lu"
+url = "https://www.juristique.org/conventionnel/salaires-syntec-2025"
+consulte_le = 2026-12-18
+
+[[valeur]]
+id = "minimum-conventionnel-0017"
+cle = { idcc = "1486", categorie = "IC", position = "3.3", coefficient = "270" }
+effet_debut = 2025-01-01
+publie_le = 2024-11-27
+saisi_le = 2026-12-18T21:00:00Z
+saisi_par = "agent:i5"
+valeur = "5755"
+[valeur.source]
+reference = "Accord du 26 juin 2024 relatif aux salaires minima de la CCN Syntec (IDCC 1486), annexe III, étendu par arrêté du 8 novembre 2024 (JO du 27/11/2024), applicable au 01/01/2025. Valeurs relevées sur juristique.org (source secondaire) ; texte de l'accord non lu"
+url = "https://www.juristique.org/conventionnel/salaires-syntec-2025"
+consulte_le = 2026-12-18

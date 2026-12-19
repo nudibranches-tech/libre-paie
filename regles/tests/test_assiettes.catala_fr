@@ -1,0 +1,391 @@
+# Tests : assiettes (module `Assiettes`)
+
+> Usage de Assiettes
+
+Valeurs de test : plafond mensuel de la sécurité sociale 2027 = 4 075 €
+(arrêté du 18/11/2026, cité par une recherche préalable,
+source secondaire, consultée le 18/12/2026). Ce n'est qu'une donnée
+d'entrée de test : la règle ne dépend pas de sa valeur.
+
+Chaque résultat attendu est calculé à la main ci-dessous, jamais recopié de la
+sortie de Catala.
+
+## Plafond de la période (R. 242-2 I CSS)
+
+### Entrée le 15 janvier 2027
+
+Jours d'emploi : du 15 au 31 janvier, soit 31 − 15 + 1 = 17 jours sur 31.
+Plafond : 4 075 × 17 / 31 = 69 275 / 31 = 2 234,677 4… → **2 234,68 €**.
+
+```catala
+#[test]
+déclaration champ d'application TestPlafondEntreeEnCoursDeMois:
+  résultat r contenu Assiettes.PlafondPeriode
+
+champ d'application TestPlafondEntreeEnCoursDeMois:
+  définition r égal à
+    résultat de Assiettes.PlafondPeriode avec {
+      -- pmss: 4 075 €
+      -- premier_jour_du_mois: |2027-01-01|
+      -- dernier_jour_du_mois: |2027-01-31|
+      -- date_debut_contrat: |2027-01-15|
+      -- date_fin_contrat: Absent
+      -- temps_partiel: faux
+      -- option_proratisation_temps_partiel: faux
+      -- duree_contractuelle_mensuelle: 151,67
+      -- heures_complementaires: 0,0
+      -- horaire_collectif_mensuel: Absent
+      -- duree_legale_mensuelle: 151,67
+      -- jours_absence_non_remuneree: 0,0
+    }
+  assertion r.plafond = 2 234,68 €
+```
+
+### Sortie le 10 février 2027
+
+Jours d'emploi : du 1er au 10 février, soit 10 jours sur 28.
+Plafond : 4 075 × 10 / 28 = 40 750 / 28 = 1 455,357 1… → **1 455,36 €**.
+
+```catala
+#[test]
+déclaration champ d'application TestPlafondSortieEnCoursDeMois:
+  résultat r contenu Assiettes.PlafondPeriode
+
+champ d'application TestPlafondSortieEnCoursDeMois:
+  définition r égal à
+    résultat de Assiettes.PlafondPeriode avec {
+      -- pmss: 4 075 €
+      -- premier_jour_du_mois: |2027-02-01|
+      -- dernier_jour_du_mois: |2027-02-28|
+      -- date_debut_contrat: |2025-06-01|
+      -- date_fin_contrat: Présent contenu |2027-02-10|
+      -- temps_partiel: faux
+      -- option_proratisation_temps_partiel: faux
+      -- duree_contractuelle_mensuelle: 151,67
+      -- heures_complementaires: 0,0
+      -- horaire_collectif_mensuel: Absent
+      -- duree_legale_mensuelle: 151,67
+      -- jours_absence_non_remuneree: 0,0
+    }
+  assertion r.plafond = 1 455,36 €
+```
+
+### Temps partiel à 104 heures par mois, avec et sans l'option
+
+24 heures par semaine, soit 104 heures par mois (24 × 52 / 12). Durée à
+temps plein : 151,67 heures.
+
+Avec l'option : 4 075 × 104 / 151,67 = 423 800 / 151,67 = 2 794,224 3…
+→ **2 794,22 €**. Sans l'option : le plafond reste **4 075 €**.
+
+```catala
+#[test]
+déclaration champ d'application TestPlafondTempsPartiel:
+  résultat avec_option contenu Assiettes.PlafondPeriode
+  résultat sans_option contenu Assiettes.PlafondPeriode
+
+champ d'application TestPlafondTempsPartiel:
+  définition avec_option égal à
+    résultat de Assiettes.PlafondPeriode avec {
+      -- pmss: 4 075 €
+      -- premier_jour_du_mois: |2027-03-01|
+      -- dernier_jour_du_mois: |2027-03-31|
+      -- date_debut_contrat: |2026-01-01|
+      -- date_fin_contrat: Absent
+      -- temps_partiel: vrai
+      -- option_proratisation_temps_partiel: vrai
+      -- duree_contractuelle_mensuelle: 104,0
+      -- heures_complementaires: 0,0
+      -- horaire_collectif_mensuel: Absent
+      -- duree_legale_mensuelle: 151,67
+      -- jours_absence_non_remuneree: 0,0
+    }
+  définition sans_option égal à
+    résultat de Assiettes.PlafondPeriode avec {
+      -- pmss: 4 075 €
+      -- premier_jour_du_mois: |2027-03-01|
+      -- dernier_jour_du_mois: |2027-03-31|
+      -- date_debut_contrat: |2026-01-01|
+      -- date_fin_contrat: Absent
+      -- temps_partiel: vrai
+      -- option_proratisation_temps_partiel: faux
+      -- duree_contractuelle_mensuelle: 104,0
+      -- heures_complementaires: 0,0
+      -- horaire_collectif_mensuel: Absent
+      -- duree_legale_mensuelle: 151,67
+      -- jours_absence_non_remuneree: 0,0
+    }
+  assertion avec_option.plafond = 2 794,22 €
+  assertion sans_option.plafond = 4 075 €
+```
+
+### Temps partiel avec heures complémentaires : jamais au-dessus du plafond mensuel
+
+140 heures au contrat et 20 heures complémentaires : (140 + 20) / 151,67 > 1.
+Le texte interdit d'augmenter la valeur mensuelle : **4 075 €**.
+
+Entrée le 15 janvier et temps partiel à 104 heures avec l'option : les deux
+proportions se multiplient. 4 075 × (17 / 31) × (104 / 151,67)
+= 7 204 600 / 4 701,77 = 1 532,317 7… → **1 532,32 €**.
+
+```catala
+#[test]
+déclaration champ d'application TestPlafondTempsPartielBornes:
+  résultat heures_complementaires contenu Assiettes.PlafondPeriode
+  résultat entree_et_temps_partiel contenu Assiettes.PlafondPeriode
+
+champ d'application TestPlafondTempsPartielBornes:
+  définition heures_complementaires égal à
+    résultat de Assiettes.PlafondPeriode avec {
+      -- pmss: 4 075 €
+      -- premier_jour_du_mois: |2027-03-01|
+      -- dernier_jour_du_mois: |2027-03-31|
+      -- date_debut_contrat: |2026-01-01|
+      -- date_fin_contrat: Absent
+      -- temps_partiel: vrai
+      -- option_proratisation_temps_partiel: vrai
+      -- duree_contractuelle_mensuelle: 140,0
+      -- heures_complementaires: 20,0
+      -- horaire_collectif_mensuel: Absent
+      -- duree_legale_mensuelle: 151,67
+      -- jours_absence_non_remuneree: 0,0
+    }
+  définition entree_et_temps_partiel égal à
+    résultat de Assiettes.PlafondPeriode avec {
+      -- pmss: 4 075 €
+      -- premier_jour_du_mois: |2027-01-01|
+      -- dernier_jour_du_mois: |2027-01-31|
+      -- date_debut_contrat: |2027-01-15|
+      -- date_fin_contrat: Absent
+      -- temps_partiel: vrai
+      -- option_proratisation_temps_partiel: vrai
+      -- duree_contractuelle_mensuelle: 104,0
+      -- heures_complementaires: 0,0
+      -- horaire_collectif_mensuel: Absent
+      -- duree_legale_mensuelle: 151,67
+      -- jours_absence_non_remuneree: 0,0
+    }
+  assertion heures_complementaires.plafond = 4 075 €
+  assertion entree_et_temps_partiel.plafond = 1 532,32 €
+```
+
+### Absence non rémunérée de dix jours en novembre
+
+Arrêt maladie du 11 au 20 novembre 2027, indemnisé par les seules IJSS (aucun
+maintien) : 10 jours calendaires sans rémunération sur 30 (BOSS, Assiette
+générale, § 840 à 900, consulté le 19/12/2026 : réduction de date à date, en
+jours calendaires, par journée entière). Plafond : 4 075 × (30 − 10) / 30
+= 81 500 / 30 = 2 716,666 6… → **2 716,67 €**. Le rapport de présence (entrée
+et sortie) reste 1.
+
+```catala
+#[test]
+déclaration champ d'application TestPlafondAbsenceNonRemuneree:
+  résultat r contenu Assiettes.PlafondPeriode
+
+champ d'application TestPlafondAbsenceNonRemuneree:
+  définition r égal à
+    résultat de Assiettes.PlafondPeriode avec {
+      -- pmss: 4 075 €
+      -- premier_jour_du_mois: |2027-11-01|
+      -- dernier_jour_du_mois: |2027-11-30|
+      -- date_debut_contrat: |2025-06-01|
+      -- date_fin_contrat: Absent
+      -- temps_partiel: faux
+      -- option_proratisation_temps_partiel: faux
+      -- duree_contractuelle_mensuelle: 151,67
+      -- heures_complementaires: 0,0
+      -- horaire_collectif_mensuel: Absent
+      -- duree_legale_mensuelle: 151,67
+      -- jours_absence_non_remuneree: 10,0
+    }
+  assertion r.plafond = 2 716,67 €
+  assertion r.rapport_presence = 1,0
+```
+
+## Tranches sur les cumuls (R. 242-2 II CSS)
+
+### Salaire au-dessus du plafond, premier mois de l'année
+
+Brut 5 000 €, plafond 4 075 €, aucun cumul antérieur.
+Tranche 1 : min(5 000, 4 075) = **4 075 €**.
+Tranche 2 (1 à 8 plafonds) : min(32 600, max(4 075, 5 000)) − 4 075 = **925 €**.
+
+```catala
+#[test]
+déclaration champ d'application TestTranchesAuDessusDuPlafond:
+  résultat t1 contenu Assiettes.AssietteCumulee
+  résultat t2 contenu Assiettes.AssietteCumulee
+
+champ d'application TestTranchesAuDessusDuPlafond:
+  définition t1 égal à
+    résultat de Assiettes.AssietteCumulee avec {
+      -- cumul_remuneration_anterieure: 0 €
+      -- remuneration_periode: 5 000 €
+      -- cumul_plafond_anterieur: 0 €
+      -- plafond_periode: 4 075 €
+      -- borne_basse_en_plafonds: 0,0
+      -- borne_haute_en_plafonds: 1,0
+      -- cumul_assiette_anterieure: 0 €
+    }
+  définition t2 égal à
+    résultat de Assiettes.AssietteCumulee avec {
+      -- cumul_remuneration_anterieure: 0 €
+      -- remuneration_periode: 5 000 €
+      -- cumul_plafond_anterieur: 0 €
+      -- plafond_periode: 4 075 €
+      -- borne_basse_en_plafonds: 1,0
+      -- borne_haute_en_plafonds: 8,0
+      -- cumul_assiette_anterieure: 0 €
+    }
+  assertion t1.assiette_periode = 4 075 €
+  assertion t2.assiette_periode = 925 €
+```
+
+### Régularisation progressive : un mois bas puis un mois haut
+
+Janvier : brut 3 000 €, tranche 1 de janvier = 3 000 €.
+Février : brut 5 000 €. Cumul des rémunérations 8 000 €, cumul des plafonds
+8 150 €. Tranche 1 cumulée : min(8 150, 8 000) = 8 000 €. Tranche 1 de
+février : 8 000 − 3 000 = **5 000 €** (au-dessus du plafond du mois, grâce à la
+masse). Tranche 2 de février : max(8 150, 8 000) − 8 150 − 0 = **0 €**.
+
+```catala
+#[test]
+déclaration champ d'application TestRegularisationProgressive:
+  résultat t1 contenu Assiettes.AssietteCumulee
+  résultat t2 contenu Assiettes.AssietteCumulee
+
+champ d'application TestRegularisationProgressive:
+  définition t1 égal à
+    résultat de Assiettes.AssietteCumulee avec {
+      -- cumul_remuneration_anterieure: 3 000 €
+      -- remuneration_periode: 5 000 €
+      -- cumul_plafond_anterieur: 4 075 €
+      -- plafond_periode: 4 075 €
+      -- borne_basse_en_plafonds: 0,0
+      -- borne_haute_en_plafonds: 1,0
+      -- cumul_assiette_anterieure: 3 000 €
+    }
+  définition t2 égal à
+    résultat de Assiettes.AssietteCumulee avec {
+      -- cumul_remuneration_anterieure: 3 000 €
+      -- remuneration_periode: 5 000 €
+      -- cumul_plafond_anterieur: 4 075 €
+      -- plafond_periode: 4 075 €
+      -- borne_basse_en_plafonds: 1,0
+      -- borne_haute_en_plafonds: 8,0
+      -- cumul_assiette_anterieure: 0 €
+    }
+  assertion t1.assiette_cumulee = 8 000 €
+  assertion t1.assiette_periode = 5 000 €
+  assertion t2.assiette_periode = 0 €
+```
+
+### Limite de quatre plafonds
+
+Brut 20 000 €, premier mois : min(4 × 4 075, 20 000) = **16 300 €**.
+
+```catala
+#[test]
+déclaration champ d'application TestQuatrePlafonds:
+  résultat r contenu Assiettes.AssietteCumulee
+
+champ d'application TestQuatrePlafonds:
+  définition r égal à
+    résultat de Assiettes.AssietteCumulee avec {
+      -- cumul_remuneration_anterieure: 0 €
+      -- remuneration_periode: 20 000 €
+      -- cumul_plafond_anterieur: 0 €
+      -- plafond_periode: 4 075 €
+      -- borne_basse_en_plafonds: 0,0
+      -- borne_haute_en_plafonds: 4,0
+      -- cumul_assiette_anterieure: 0 €
+    }
+  assertion r.assiette_periode = 16 300 €
+```
+
+## Assiette CSG et CRDS (L. 136-2 CSS)
+
+Taux de réduction 1,75 % et limite de 4 plafonds : valeurs du texte de
+L. 136-2 I (LEGIARTI000042683568), passées en entrée.
+
+Brut 3 000 € et 30 € d'éléments sans réduction : réduction 3 000 × 1,75 %
+= **52,50 €** ; assiette 3 000 − 52,50 + 30 = **2 977,50 €**.
+
+Brut 20 000 € en janvier : la part dans la limite de 4 plafonds, calculée sur
+les cumuls par `AssietteCumulee` (voir le test précédent), vaut
+4 × 4 075 = 16 300 € ; la réduction ne porte que sur elle, soit
+16 300 × 1,75 % = **285,25 €** ; assiette 20 000 − 285,25 = **19 714,75 €**.
+
+```catala
+#[test]
+déclaration champ d'application TestAssietteCsg:
+  résultat normal contenu Assiettes.AssietteCsgCrds
+  résultat au_dela_quatre_plafonds contenu Assiettes.AssietteCsgCrds
+
+champ d'application TestAssietteCsg:
+  définition normal égal à
+    résultat de Assiettes.AssietteCsgCrds avec {
+      -- revenus_activite: 3 000 €
+      -- elements_sans_reduction: 30 €
+      -- revenus_dans_la_limite: 3 000 €
+      -- csg_abattement: 1,75 %
+    }
+  définition au_dela_quatre_plafonds égal à
+    résultat de Assiettes.AssietteCsgCrds avec {
+      -- revenus_activite: 20 000 €
+      -- elements_sans_reduction: 0 €
+      -- revenus_dans_la_limite: 16 300 €
+      -- csg_abattement: 1,75 %
+    }
+  assertion normal.reduction_frais_professionnels = 52,50 €
+  assertion normal.assiette = 2 977,50 €
+  assertion au_dela_quatre_plafonds.reduction_frais_professionnels = 285,25 €
+  assertion au_dela_quatre_plafonds.assiette = 19 714,75 €
+```
+
+## Durée de référence à temps plein (L. 3123-1 1°, R. 242-2 I)
+
+La durée de référence est la plus courte entre la durée légale (151,67 h)
+et l'horaire collectif ou conventionnel, s'il existe. Temps partiel à 104 h,
+option de proratisation :
+
+- horaire collectif de 140 h : 4 075 × 104 / 140 = 3 027,142 8… →
+  **3 027,14 €** ;
+- horaire collectif de 160 h (au-dessus de la durée légale) : la durée légale
+  s'applique, 4 075 × 104 / 151,67 → **2 794,22 €** ;
+- pas d'horaire collectif : durée légale, **2 794,22 €**.
+
+```catala
+#[test]
+déclaration champ d'application TestDureeTempsPlein:
+  interne plafond contenu Assiettes.PlafondPeriode
+    dépend de collectif contenu optionnel de décimal
+  résultat collectif_inferieur contenu argent
+  résultat collectif_superieur contenu argent
+  résultat sans_collectif contenu argent
+
+champ d'application TestDureeTempsPlein:
+  définition plafond de collectif égal à
+    résultat de Assiettes.PlafondPeriode avec {
+      -- pmss: 4 075 €
+      -- premier_jour_du_mois: |2027-03-01|
+      -- dernier_jour_du_mois: |2027-03-31|
+      -- date_debut_contrat: |2026-01-01|
+      -- date_fin_contrat: Absent
+      -- temps_partiel: vrai
+      -- option_proratisation_temps_partiel: vrai
+      -- duree_contractuelle_mensuelle: 104,0
+      -- heures_complementaires: 0,0
+      -- horaire_collectif_mensuel: collectif
+      -- duree_legale_mensuelle: 151,67
+      -- jours_absence_non_remuneree: 0,0
+    }
+  définition collectif_inferieur égal à (plafond de Présent contenu 140,0).plafond
+  définition collectif_superieur égal à (plafond de Présent contenu 160,0).plafond
+  définition sans_collectif égal à (plafond de Absent).plafond
+  assertion collectif_inferieur = 3 027,14 €
+  assertion collectif_superieur = 2 794,22 €
+  assertion sans_collectif = 2 794,22 €
+```
