@@ -588,6 +588,32 @@ fn dsn_generation_cdi_marque_court_refuse() {
     }
 }
 
+/// Barème hors métropole (types 23 et 33 de S21.G00.50.007) : aucune entrée de la table, la DSN
+/// est refusée. Contrôle positif : le même salarié au barème de métropole passe.
+#[test]
+fn dsn_generation_bareme_hors_metropole_refuse() {
+    let r = referentiel();
+    let norme = Norme::p27v01().unwrap();
+    let table = Correspondance::p27v01(&norme).unwrap();
+    let etam = [commun::paie_du_cas(&r, "02-etam-35h-au-smic")];
+    assert!(generer(&norme, &table, &r, &entree(&etam), &etam).is_ok());
+    for territoire in ["antilles_reunion", "guyane_mayotte"] {
+        let paies = [commun::paie_du_cas_modifiee(
+            &r,
+            "02-etam-35h-au-smic",
+            |x| {
+                x.etablissement.territoire = territoire.to_owned();
+            },
+        )];
+        assert_eq!(paies[0].bulletin().pas.type_taux, "non_personnalise");
+        let refus = generer(&norme, &table, &r, &entree(&paies), &paies);
+        assert!(
+            matches!(&refus, Err(ErreurGeneration::NonDeclarable { motif, .. }) if motif.contains("type de taux PAS")),
+            "{territoire} : {refus:?}"
+        );
+    }
+}
+
 /// Toute entrée de barème (type de taux sans identifiant) doit porter sa liste fermée de natures
 /// de contrat : sans elle, la table est refusée au chargement. Contrôle positif : la table
 /// livrée se charge.
