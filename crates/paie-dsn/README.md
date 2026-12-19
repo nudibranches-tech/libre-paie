@@ -38,6 +38,11 @@ let rapport = valider(&norme, &octets);             // anomalies + contrôles no
   (01 + 02) ; fichiers figés dans `fixtures/dsn/generees/`, **0 anomalie avec DSN-Val 2027.1.0.6**
   (relevé local du 2026-12-19, voir son README). Déterminisme et isolation de deux dossiers
   (`tenant_dsn_deux_dossiers_en_parallele`).
+- Montant net versé (`S21.G00.50.004`) : net fiscal moins CSG non déductible et CRDS, avant
+  prélèvement à la source (définition de la rubrique, expression de la table) ; attendu
+  indépendant `regle_dsn_montant_net_verse_avant_pas`. Refus si le bulletin porte un élément que
+  la définition ne place pas (versement non soumis, autre retenue, élément du net fiscal hors
+  définition) ou si le revenu est intégralement non imposable.
 - Entrée réduite à `paie_moteur::BulletinScelle` : déclarer un `Bulletin` nu, un couple entrées + bulletin, un sceau désérialisé, construit ou rendu émissible ne compile pas (doctests `compile_fail` de `generateur.rs`).
 - API de production réduite à `generer` : modèle, assemblage et écriture privés ; code d'envoi
   choisi par le générateur, jamais par l'entrée ; `DsnGeneree` non constructible (doctests

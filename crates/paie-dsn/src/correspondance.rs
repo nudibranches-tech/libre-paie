@@ -261,6 +261,26 @@ pub struct EntreePas {
     pub note: Option<String>,
 }
 
+/// Versement individu (S21.G00.50).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EntreeVersement {
+    /// Montant net versé (S21.G00.50.004) : somme de grandeurs du bulletin, selon la définition
+    /// de la rubrique. Le générateur refuse le bulletin si ce montant diffère du net à payer avant
+    /// impôt (élément que la définition ne place pas) ou si le net à payer n'est pas ce net moins
+    /// le prélèvement à la source (versement non soumis, autre retenue).
+    pub net_verse: Vec<String>,
+    /// Statut.
+    pub statut: Statut,
+    /// Confiance.
+    pub confiance: Confiance,
+    /// Sources.
+    pub sources: Vec<String>,
+    /// Note.
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
 /// Unité de mesure.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -371,6 +391,8 @@ pub struct Correspondance {
     pub envoi: EntreeEnvoi,
     /// Règles Urssaf.
     pub urssaf: EntreeUrssaf,
+    /// Versement individu (S21.G00.50).
+    pub versement: EntreeVersement,
     /// Ventilations déclaratives.
     #[serde(rename = "ventilation", default)]
     pub ventilations: Vec<Ventilation>,
@@ -898,6 +920,24 @@ impl Correspondance {
         };
         source_connue(&c.envoi.sources, "envoi")?;
         source_connue(&c.urssaf.sources, "urssaf")?;
+        source_connue(&c.versement.sources, "versement")?;
+        ensure!(
+            !c.versement.net_verse.is_empty(),
+            TableSnafu {
+                motif: "versement : montant net versé sans grandeur".to_owned()
+            }
+        );
+        for g in &c.versement.net_verse {
+            let (_, g) = lire_grandeur(g)?;
+            if let Grandeur::Ligne(r, _) = g {
+                ensure!(
+                    exactes.contains(&r),
+                    TableSnafu {
+                        motif: format!("versement : ligne {r} non reconnue")
+                    }
+                );
+            }
+        }
         ensure!(
             enumeration("S10.G00.00.005", &c.envoi.code_essai)
                 && enumeration("S10.G00.00.005", &c.envoi.code_reel)

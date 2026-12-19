@@ -462,6 +462,100 @@ fn dsn_generation_contrat_court_au_bareme_refuse() {
     );
 }
 
+/// Valeur d'une rubrique, dans l'ordre du fichier.
+fn valeurs(octets: &[u8], id: &str) -> Vec<String> {
+    paie_dsn::physique::lire(octets)
+        .unwrap()
+        .into_iter()
+        .filter(|l| l.rubrique == id)
+        .map(|l| l.valeur)
+        .collect()
+}
+
+/// Montant net versé (S21.G00.50.004). Source : cahier technique DSN CT2027.1.3 (norme P27V01,
+/// daté du 2026-10-28), bloc S21.G00.50, définition de la rubrique, consultée le 2026-12-19 : la
+/// rémunération nette fiscale (S21.G00.50.002), moins la CSG non déductible, moins la CRDS, moins
+/// la part patronale « frais de santé » réintégrée dans la base fiscale ; le prélèvement à la
+/// source n'est pas déduit.
+///
+/// Attendus calculés à la main, hors du moteur, à partir des taux 2026 (CSG non déductible
+/// 2,40 % et CRDS 0,50 %, sur 98,25 % du brut ; arrondi au centime le plus proche par ligne) et
+/// du net fiscal recalculé par la revue juridique indépendante :
+/// - cadre au forfait jours, brut 5 500,00, taux PAS transmis 11,20 % : assiette CSG/CRDS
+///   5 500,00 × 98,25 % = 5 403,75 ; CSG non déductible 5 403,75 × 2,40 % = 129,69 ; CRDS
+///   5 403,75 × 0,50 % = 27,0188, soit 27,02 ; net fiscal 4 519,25 ; net versé
+///   4 519,25 − 129,69 − 27,02 = 4 362,54 (et non 4 362,54 − 506,16 de PAS = 3 856,38) ;
+/// - ETAM à 35 heures, brut 1 897,39, barème à taux nul : assiette 1 864,19 ; CSG non
+///   déductible 44,7406, soit 44,74 ; CRDS 9,3210, soit 9,32 ; net fiscal 1 556,03 ; net versé
+///   1 556,03 − 44,74 − 9,32 = 1 501,97.
+#[test]
+fn regle_dsn_montant_net_verse_avant_pas() {
+    let r = referentiel();
+    let norme = Norme::p27v01().unwrap();
+    let table = Correspondance::p27v01(&norme).unwrap();
+    for (cas, net_fiscal, pas, net_verse) in [
+        (
+            "01-cadre-forfait-jours-au-dessus-du-plafond",
+            "4519.25",
+            "506.16",
+            "4362.54",
+        ),
+        ("02-etam-35h-au-smic", "1556.03", "0.00", "1501.97"),
+    ] {
+        let paies = [commun::paie_du_cas(&r, cas)];
+        let dsn = generer(&norme, &table, &r, &entree(&paies), &paies).unwrap();
+        assert_eq!(
+            valeurs(dsn.octets(), "S21.G00.50.002"),
+            [net_fiscal],
+            "{cas}"
+        );
+        assert_eq!(valeurs(dsn.octets(), "S21.G00.50.009"), [pas], "{cas}");
+        assert_eq!(
+            valeurs(dsn.octets(), "S21.G00.50.004"),
+            [net_verse],
+            "{cas}"
+        );
+    }
+}
+
+/// Un versement non soumis ou une autre retenue modifie le net à payer sans que la définition
+/// de S21.G00.50.004 dise où le placer : la DSN est refusée, jamais émise avec un montant choisi
+/// par défaut. Contrôle positif : le même salarié sans ces éléments passe.
+#[test]
+fn dsn_net_verse_versement_non_soumis_ou_autre_retenue_refuse() {
+    let r = referentiel();
+    let norme = Norme::p27v01().unwrap();
+    let table = Correspondance::p27v01(&norme).unwrap();
+    let etam = [commun::paie_du_cas(&r, "02-etam-35h-au-smic")];
+    assert!(generer(&norme, &table, &r, &entree(&etam), &etam).is_ok());
+    for (quoi, modifier) in [
+        (
+            "versement non soumis",
+            (|x: &mut paie_moteur::EntreesBulletin| {
+                x.variables.versements_non_soumis = paie_types::Montant::depuis_centimes(10_000);
+            }) as fn(&mut paie_moteur::EntreesBulletin),
+        ),
+        ("autre retenue", |x: &mut paie_moteur::EntreesBulletin| {
+            x.variables.autres_retenues = paie_types::Montant::depuis_centimes(10_000);
+        }),
+    ] {
+        let paies = [commun::paie_du_cas_modifiee(
+            &r,
+            "02-etam-35h-au-smic",
+            modifier,
+        )];
+        assert_ne!(
+            paies[0].bulletin().net_a_payer,
+            etam[0].bulletin().net_a_payer
+        );
+        let refus = generer(&norme, &table, &r, &entree(&paies), &paies);
+        assert!(
+            matches!(&refus, Err(ErreurGeneration::NonDeclarable { motif, .. }) if motif.contains("S21.G00.50.004")),
+            "{quoi} : {refus:?}"
+        );
+    }
+}
+
 /// Valeur ajoutée à un paramètre du référentiel des tests (nouvelle entrée datée, connue avant
 /// l'instant de lecture de la déclaration).
 fn nouvelle_valeur(id: &str, effet: &str, valeur: &str) -> String {

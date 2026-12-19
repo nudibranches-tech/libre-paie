@@ -18,7 +18,8 @@ Les montants sont ceux du moteur ; les codes viennent de la table
 les taux de ventilation (CTP 100, 635 et 430) viennent de `referentiel/securite-sociale/`, eux
 aussi non validés. Ces fichiers sont des **instantanés du générateur** : seuls les cas recalculés à
 la main par la revue juridique (cotisations du salarié ETAM, agrégats de `deux-salaries-2026-12`)
-ont un attendu indépendant.
+ont un attendu indépendant, ainsi que le montant net versé (`S21.G00.50.004`) du cadre et de
+l'ETAM (test `regle_dsn_montant_net_verse_avant_pas`).
 
 ## Limites connues
 - Données déclaratives libres, non liées à la paie scellée : heures rémunérées
@@ -44,6 +45,7 @@ identifiants à réemployer dans un cas valide.
 ## Oracle DSN-Val (local, hors CI)
 DSN-Val 2027.1.0.6, mode batch `-nc`, relancé le 2026-12-19 après le rattachement de l'activité à
 la rémunération 002, le lieu de naissance en toutes lettres, l'identifiant PAS réservé au type 01
-et la lecture des taux de ventilation dans le référentiel : **0 anomalie** sur les huit fichiers
+la lecture des taux de ventilation dans le référentiel et le montant net versé avant prélèvement
+à la source : **0 anomalie** sur les huit fichiers
 (procédure : `docs/dsn/depot.md`, §3). Le relevé par fichier (empreinte, nombre d'anomalies) est
 joint à la PR.

@@ -88,6 +88,21 @@ confiance = "primaire"
 sources = ["S3"]
 note = "guide v5.2, § 6.2"
 
+# Montant net versé (S21.G00.50.004), d'après la définition de la rubrique (cahier CT2027.1.3,
+# bloc S21.G00.50, consulté le 2026-12-19) : la rémunération nette fiscale, moins la CSG non
+# déductible, moins la CRDS, moins la part patronale « frais de santé » réintégrée dans la base
+# fiscale ; le prélèvement à la source n'est pas déduit. Le moteur ne produit aucune part
+# patronale de santé : un bulletin qui en porterait une s'écarte du net à payer avant impôt et
+# est refusé par le générateur, de même qu'un versement non soumis ou une autre retenue (place
+# dans la rubrique non tranchée). Le cas d'un revenu intégralement non imposable (autre formule
+# de la définition) est refusé.
+[versement]
+net_verse = ["net_imposable", "-csg_non_deductible.salarial", "-crds.salarial"]
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S1"]
+note = "définition de S21.G00.50.004 ; le PAS n'est pas déduit"
+
 # Ventilations : depuis 2026, la cotisation maladie et la cotisation d'allocations familiales du
 # bulletin se déclarent en deux parts, la part principale sous le CTP 100 et le complément sous les
 # CTP 635 (code 907) et 430 (code 102). Les deux taux sont des PARAMÈTRES DATÉS du référentiel

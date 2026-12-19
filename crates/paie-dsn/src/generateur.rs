@@ -945,6 +945,27 @@ impl Generation<'_> {
             });
         }
 
+        // Montant net versé (S21.G00.50.004).
+        noter_statut(
+            &mut self.avertissements,
+            self.table.versement.statut,
+            "versement",
+            "S21.G00.50.004",
+        );
+        let net_verse = self
+            .table
+            .evaluer(b, &self.table.versement.net_verse, &ventiles)?;
+        verifier_net_verse(
+            &NetsDuBulletin {
+                net_imposable: b.net_imposable,
+                net_avant_impot: b.net_a_payer_avant_impot,
+                pas: b.pas.montant,
+                net_a_payer: b.net_a_payer,
+            },
+            net_verse,
+        )
+        .map_err(|motif| refus(motif.to_owned()))?;
+
         // PAS.
         let territoire = p.entrees().etablissement.territoire.as_str();
         let type_pas = self
@@ -1163,7 +1184,7 @@ impl Generation<'_> {
                 premier: VersementIndividu {
                     date: s.date_versement,
                     net_fiscal: b.net_imposable,
-                    net_verse: b.net_a_payer,
+                    net_verse,
                     taux_pas,
                     type_taux_pas: type_pas.code.clone(),
                     identifiant_taux_pas: s.identifiant_taux_pas.clone(),
@@ -1187,6 +1208,51 @@ impl Generation<'_> {
                 .collect(),
         })
     }
+}
+
+/// Nets du bulletin lus par les contrôles du montant net versé.
+struct NetsDuBulletin {
+    net_imposable: Montant,
+    net_avant_impot: Montant,
+    pas: Montant,
+    net_a_payer: Montant,
+}
+
+/// Contrôles du montant net versé (S21.G00.50.004) calculé selon la table : la définition de la
+/// rubrique (cahier CT2027.1.3, bloc S21.G00.50) part de la rémunération nette fiscale et n'en
+/// déduit que la CSG non déductible, la CRDS et la part patronale « frais de santé » réintégrée ;
+/// le prélèvement à la source n'est pas déduit. Échec fermé :
+/// - revenu intégralement non imposable (net fiscal nul ou négatif) : la définition prévoit une
+///   autre formule, non prise en charge ;
+/// - montant différent du net à payer avant impôt : le net fiscal porte un élément que la
+///   définition ne place pas (part patronale de santé, cotisation non déductible, exonération) ;
+/// - net à payer différent du net avant impôt moins le prélèvement à la source : versement non
+///   soumis ou autre retenue, dont la place dans la rubrique n'est pas tranchée.
+fn verifier_net_verse(b: &NetsDuBulletin, net_verse: Montant) -> Result<(), &'static str> {
+    if b.net_imposable <= Montant::ZERO {
+        return Err(
+            "montant net versé (S21.G00.50.004) : revenu intégralement non imposable, non pris en \
+             charge",
+        );
+    }
+    if net_verse != b.net_avant_impot {
+        return Err(
+            "montant net versé (S21.G00.50.004) : le net fiscal porte un élément que la \
+             définition ne place pas (part patronale de santé, cotisation non déductible, \
+             exonération)",
+        );
+    }
+    let attendu = b
+        .net_avant_impot
+        .soustraire(b.pas)
+        .map_err(|_| "montant net versé (S21.G00.50.004) : dépassement de capacité")?;
+    if b.net_a_payer != attendu {
+        return Err(
+            "montant net versé (S21.G00.50.004) : versement non soumis ou autre retenue, place \
+             dans la rubrique non tranchée",
+        );
+    }
+    Ok(())
 }
 
 /// Nombre maximal de décimales d'un taux de cotisation individuelle (S21.G00.81.007, type
@@ -1779,5 +1845,35 @@ mod tests {
             generer_avec(&norme, &table, &r, &e, &paies, |_| false),
             Err(ErreurGeneration::NonDeclarable { .. })
         ));
+    }
+
+    /// Chaque refus du montant net versé (S21.G00.50.004), avec son contrôle positif. Montants
+    /// fictifs en centimes, choisis pour isoler chaque cas.
+    #[test]
+    fn dsn_net_verse_refus_hors_definition() {
+        let m = Montant::depuis_centimes;
+        let ok = NetsDuBulletin {
+            net_imposable: m(451_925),
+            net_avant_impot: m(436_254),
+            pas: m(50_616),
+            net_a_payer: m(385_638),
+        };
+        assert_eq!(verifier_net_verse(&ok, m(436_254)), Ok(()));
+        // Élément du net fiscal que la définition ne place pas.
+        assert!(verifier_net_verse(&ok, m(436_255)).is_err());
+        // Versement non soumis ou autre retenue.
+        let retenue = NetsDuBulletin {
+            net_a_payer: m(385_637),
+            ..ok
+        };
+        assert!(verifier_net_verse(&retenue, m(436_254)).is_err());
+        // Revenu intégralement non imposable.
+        let non_imposable = NetsDuBulletin {
+            net_imposable: Montant::ZERO,
+            net_avant_impot: Montant::ZERO,
+            pas: Montant::ZERO,
+            net_a_payer: Montant::ZERO,
+        };
+        assert!(verifier_net_verse(&non_imposable, Montant::ZERO).is_err());
     }
 }
