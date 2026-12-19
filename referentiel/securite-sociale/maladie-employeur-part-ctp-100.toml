@@ -3,6 +3,9 @@
 # (ADR-0010). Valeur DÉDUITE, écrite dans aucune source : taux du bulletin moins le complément,
 # recoupée avec le taux déplafonné du CTP 100 de la table Urssaf des codes types de personnel. Non
 # validée (aucune [[validation]]).
+# `publie_le` n'est la date d'aucune publication de cette valeur, qui n'est publiée nulle part :
+# c'est la date de la source la plus récente utilisée pour la déduire (mise à jour de la table des
+# CTP), convention des valeurs déduites décrite dans referentiel/README.md.
 identifiant = "maladie-employeur-part-ctp-100"
 libelle = "Cotisation maladie employeur : part déclarée en DSN sous le CTP 100 (cotisations agrégées) ; le reste du taux du bulletin va sous le CTP 635 (complément)"
 type = "decimal"
