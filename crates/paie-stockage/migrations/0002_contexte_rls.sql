@@ -128,8 +128,10 @@ GRANT SELECT ON dossier TO lp_execution;
 GRANT UPDATE (raison_sociale) ON dossier TO lp_execution;
 GRANT SELECT, INSERT ON etablissement TO lp_execution;
 GRANT SELECT, INSERT ON salarie TO lp_execution;
-GRANT UPDATE (etablissement_id, matricule, nom_chiffre, prenoms_chiffre, nir_chiffre, iban_chiffre)
-    ON salarie TO lp_execution;
+-- Aucune colonne chiffrée n'est modifiable : remettre un ancien chiffré valide (même dossier,
+-- table, colonne et ligne) passerait le déchiffrement. Avant d'ouvrir ce droit, versionner la
+-- donnée dans les données associées (ADR-0015).
+GRANT UPDATE (etablissement_id, matricule) ON salarie TO lp_execution;
 -- Clé de dossier : lecture seule pour l'application. La création passe par la fonction
 -- creer_cle_dossier (0003), qui refuse si une clé existe déjà ; la destruction
 -- (effacement RGPD) est réservée à lp_administration.
