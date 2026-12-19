@@ -14,7 +14,7 @@ const REFERENTIEL_PAR_DEFAUT: &str = "referentiel";
 /// Adresse d'écoute du serveur quand la commande n'en reçoit pas (boucle locale).
 const ADRESSE_PAR_DEFAUT: &str = "127.0.0.1:8080";
 
-const USAGE: &str = "usage :\n  libre-paie serveur [--adresse hôte:port] [--referentiel chemin] [--hote hôte:port]... [--demonstration-sans-authentification]\n  libre-paie referentiel verifier [chemin] [--statuts]\n  libre-paie referentiel resoudre <identifiant> --effet AAAA-MM-JJ --connu <instant RFC 3339> [--cle dimension=valeur]... [--racine chemin]\n";
+const USAGE: &str = "usage :\n  libre-paie serveur [--adresse hôte:port] [--referentiel chemin] [--hote hôte:port]... [--annuaire fichier.toml]\n  libre-paie referentiel verifier [chemin] [--statuts]\n  libre-paie referentiel resoudre <identifiant> --effet AAAA-MM-JJ --connu <instant RFC 3339> [--cle dimension=valeur]... [--racine chemin]\n";
 
 /// Exécute la commande `args` (sans le nom du programme) ; écrit sur `sortie` et `erreur`.
 pub(crate) fn execute(args: &[String], sortie: &mut dyn Write, erreur: &mut dyn Write) -> ExitCode {
@@ -23,7 +23,7 @@ pub(crate) fn execute(args: &[String], sortie: &mut dyn Write, erreur: &mut dyn 
         [] => {
             writeln!(sortie, "libre-paie {}", env!("CARGO_PKG_VERSION")).map(|()| ExitCode::SUCCESS)
         }
-        ["serveur", reste @ ..] => serveur(reste, erreur),
+        ["serveur", reste @ ..] => serveur(reste, &|v| std::env::var(v).ok(), erreur),
         ["referentiel", "verifier", reste @ ..] => verifier(reste, sortie, erreur),
         ["referentiel", "resoudre", reste @ ..] => resoudre(reste, sortie, erreur),
         _ => writeln!(erreur, "commande inconnue.\n{USAGE}").map(|()| ExitCode::from(2)),
@@ -31,22 +31,24 @@ pub(crate) fn execute(args: &[String], sortie: &mut dyn Write, erreur: &mut dyn 
     resultat.unwrap_or(ExitCode::FAILURE)
 }
 
-/// `serveur [--adresse hôte:port] [--referentiel chemin]` : sert l'interface de démonstration
-/// (données fictives) jusqu'à Ctrl-C. Code 2 si l'usage est invalide, 1 si le démarrage échoue.
-fn serveur(args: &[&str], erreur: &mut dyn Write) -> std::io::Result<ExitCode> {
+/// `serveur [--adresse hôte:port] [--referentiel chemin] [--hote hôte:port]... [--annuaire f]` :
+/// sert l'interface jusqu'à Ctrl-C. L'OIDC se configure par l'environnement (`lire`). Code 2 si
+/// l'usage est invalide, 1 si le démarrage échoue (OIDC partiel ou non validé, exposition refusée).
+fn serveur(
+    args: &[&str],
+    lire: &dyn Fn(&str) -> Option<String>,
+    erreur: &mut dyn Write,
+) -> std::io::Result<ExitCode> {
     let (mut adresse, mut racine) = (ADRESSE_PAR_DEFAUT, REFERENTIEL_PAR_DEFAUT);
     let mut hotes = Vec::new();
-    let mut demonstration = false;
+    let mut annuaire = lire("LIBRE_PAIE_ANNUAIRE_FILE").map(std::path::PathBuf::from);
     let mut it = args.iter();
     while let Some(a) = it.next() {
-        if *a == crate::serveur::garde::DRAPEAU_EXPOSITION {
-            demonstration = true;
-            continue;
-        }
         match (*a, it.next()) {
             ("--adresse", Some(v)) => adresse = v,
             ("--referentiel", Some(v)) => racine = v,
             ("--hote", Some(v)) => hotes.push((*v).to_owned()),
+            ("--annuaire", Some(v)) => annuaire = Some(std::path::PathBuf::from(v)),
             (autre, _) => {
                 writeln!(erreur, "argument inattendu : {autre}\n{USAGE}")?;
                 return Ok(ExitCode::from(2));
@@ -57,21 +59,34 @@ fn serveur(args: &[&str], erreur: &mut dyn Write) -> std::io::Result<ExitCode> {
         writeln!(erreur, "--adresse : hôte:port attendu, reçu {adresse:?}")?;
         return Ok(ExitCode::from(2));
     };
-    if let Err(e) = crate::serveur::garde::verifier_exposition(adresse, demonstration) {
+    let oidc = match crate::serveur::auth::config::lire_config(lire) {
+        Ok(c) => c,
+        Err(e) => {
+            writeln!(erreur, "ERREUR {e}")?;
+            return Ok(ExitCode::FAILURE);
+        }
+    };
+    if let Err(e) = crate::serveur::garde::verifier_exposition(adresse, oidc.is_some()) {
         writeln!(erreur, "ERREUR {e}")?;
         return Ok(ExitCode::FAILURE);
     }
-    if demonstration && !adresse.ip().is_loopback() {
-        writeln!(
-            erreur,
-            "AVERTISSEMENT : serveur exposé sur {adresse} SANS AUTHENTIFICATION (démonstration) ; aucune donnée réelle."
-        )?;
-    }
+    let mode = if oidc.is_some() {
+        "authentification OIDC"
+    } else {
+        "démonstration locale sans connexion"
+    };
     writeln!(
         erreur,
-        "libre-paie : interface de démonstration sur http://{adresse}/"
+        "libre-paie : interface sur http://{adresse}/ ({mode})"
     )?;
-    match crate::serveur::lancer(adresse, Path::new(racine), &hotes, demonstration) {
+    let lancement = crate::serveur::Lancement {
+        adresse,
+        referentiel: Path::new(racine).to_path_buf(),
+        hotes,
+        oidc,
+        annuaire,
+    };
+    match crate::serveur::lancer(lancement) {
         Ok(()) => Ok(ExitCode::SUCCESS),
         Err(e) => {
             writeln!(erreur, "ERREUR {e}")?;

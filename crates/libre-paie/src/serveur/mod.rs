@@ -2,17 +2,18 @@
 //!
 //! - Données : un [`Depot`] (trait), en mémoire aujourd'hui ([`memoire::DepotMemoire`]).
 //! - Calculs : [`calcul::Calculateur`], bordure qui appelle `paie-moteur` et `paie-bulletin`.
-//! - Session : [`session::authentifier`], point d'insertion d'OIDC (TODO : authentification OIDC).
+//! - Authentification : [`auth`] (OIDC, sessions côté serveur, autorisations, CSRF, audit). Un
+//!   handler n'obtient un [`Tenant`] que par [`auth::Session::autoriser`].
 //! - Aucune ressource externe : polices et htmx sont servis par ce serveur, et la politique de
 //!   sécurité du contenu (`default-src 'self'`) interdit au navigateur d'en charger d'autres.
 
+pub(crate) mod auth;
 pub(crate) mod calcul;
 pub(crate) mod demo;
 pub(crate) mod depot;
 pub(crate) mod format;
 pub(crate) mod garde;
 pub(crate) mod memoire;
-pub(crate) mod session;
 pub(crate) mod statique;
 pub(crate) mod vues;
 
@@ -20,7 +21,6 @@ pub(crate) mod vues;
 mod tests;
 
 use std::net::SocketAddr;
-use std::path::Path;
 use std::sync::Arc;
 
 use axum::Router;
@@ -31,9 +31,10 @@ use axum::response::{Html, IntoResponse, Redirect, Response};
 use axum::routing::{get, post};
 use maud::Html as Markup;
 
+use auth::autorisation::{Action, Refus};
+use auth::{Authentification, RefusAcces, Session};
 use calcul::{Calculateur, Issue};
 use depot::{Cycle, Depot, ErreurDepot, Tenant};
-use session::{Role, Session, SessionFixe};
 use vues::Contexte;
 
 /// Politique de sécurité du contenu : rien d'autre que ce serveur.
@@ -46,8 +47,6 @@ pub(crate) struct Etat<D> {
     pub(crate) depot: D,
     /// La bordure de calcul.
     pub(crate) calculateur: Calculateur,
-    /// Mode démonstration exposé hors boucle locale, sans authentification : bandeau d'alerte.
-    pub(crate) exposee_sans_authentification: bool,
 }
 
 type Partage<D> = Arc<Etat<D>>;
@@ -61,6 +60,8 @@ pub(crate) enum Echec {
     Conflit(String),
     /// Erreur interne (rendu du PDF…).
     Interne(String),
+    /// Refus des autorisations ou journal d'audit indisponible.
+    Acces(RefusAcces),
 }
 
 impl From<ErreurDepot> for Echec {
@@ -70,11 +71,18 @@ impl From<ErreurDepot> for Echec {
 }
 
 /// Réponse d'erreur : le contexte peut manquer si le cabinet lui-même est illisible.
-struct Erreur(Option<Contexte>, Echec);
+struct Erreur(Box<(Option<Contexte>, Echec)>);
+
+impl Erreur {
+    fn new(ctx: Option<Contexte>, e: Echec) -> Self {
+        Self(Box::new((ctx, e)))
+    }
+}
 
 impl IntoResponse for Erreur {
     fn into_response(self) -> Response {
-        let (statut, titre, message) = match &self.1 {
+        let (ctx, echec) = *self.0;
+        let (statut, titre, message) = match &echec {
             Echec::Depot(ErreurDepot::Introuvable { quoi }) => (
                 StatusCode::NOT_FOUND,
                 "Page introuvable",
@@ -91,8 +99,24 @@ impl IntoResponse for Erreur {
                 "Erreur interne",
                 m.clone(),
             ),
+            // Hors périmètre : exactement comme une donnée inexistante.
+            Echec::Acces(RefusAcces::Refus(Refus::HorsPerimetre)) => (
+                StatusCode::NOT_FOUND,
+                "Page introuvable",
+                "Rien ici pour votre compte.".to_owned(),
+            ),
+            Echec::Acces(RefusAcces::Refus(Refus::ActionInterdite)) => (
+                StatusCode::FORBIDDEN,
+                "Accès refusé",
+                "Votre rôle ne permet pas cette action.".to_owned(),
+            ),
+            Echec::Acces(RefusAcces::Journal) => (
+                StatusCode::SERVICE_UNAVAILABLE,
+                "Journal indisponible",
+                "Le journal d'audit est indisponible : action refusée. Réessayez.".to_owned(),
+            ),
         };
-        match self.0 {
+        match ctx {
             Some(ctx) => (
                 statut,
                 Html(vues::erreur(&ctx, titre, &message).into_string()),
@@ -109,22 +133,35 @@ fn html(m: &Markup) -> Response {
     Html(m.clone().into_string()).into_response()
 }
 
-async fn contexte<D: Depot>(e: &Etat<D>, s: &Session) -> Result<Contexte, Erreur> {
+/// Autorise `action` et prépare l'en-tête de page. Seul chemin vers le [`Tenant`].
+async fn autoriser<D: Depot>(
+    e: &Etat<D>,
+    s: &Session,
+    action: Action<'_>,
+) -> Result<(Contexte, Tenant), Erreur> {
+    let t = s
+        .autoriser(action)
+        .await
+        .map_err(|r| Erreur::new(None, Echec::Acces(r)))?;
     let cabinet = e
         .depot
-        .cabinet(&s.tenant)
+        .cabinet(&t)
         .await
-        .map_err(|x| Erreur(None, x.into()))?;
-    Ok(Contexte {
-        cabinet,
-        utilisateur: s.utilisateur.clone(),
-        role: s.role.libelle(),
-        exposee_sans_authentification: e.exposee_sans_authentification,
-    })
+        .map_err(|x| Erreur::new(None, x.into()))?;
+    Ok((
+        Contexte {
+            cabinet,
+            utilisateur: s.nom.clone(),
+            role: s.role(),
+            csrf: s.csrf.clone(),
+            oidc: s.oidc,
+        },
+        t,
+    ))
 }
 
 fn echec(ctx: &Contexte) -> impl Fn(ErreurDepot) -> Erreur + '_ {
-    move |e| Erreur(Some(ctx.clone()), e.into())
+    move |e| Erreur::new(Some(ctx.clone()), e.into())
 }
 
 /// `GET /` : écran 01.
@@ -133,8 +170,13 @@ async fn ecran_cabinet<D: Depot>(
     Extension(s): Extension<Session>,
     Query(filtre): Query<vues::cabinet::Filtre>,
 ) -> Reponse {
-    let ctx = contexte(&e, &s).await?;
-    let t = &s.tenant;
+    if let Some(accueil) = s.accueil()
+        && !s.peut_lister()
+    {
+        return Ok(Redirect::to(&accueil).into_response());
+    }
+    let (ctx, t) = autoriser(&e, &s, Action::ListerDossiers).await?;
+    let t = &t;
     let mut lignes = Vec::new();
     for d in e.depot.dossiers(t).await.map_err(echec(&ctx))? {
         let salaries = e.depot.salaries(t, &d.code).await.map_err(echec(&ctx))?;
@@ -156,17 +198,9 @@ async fn ecran_dossier<D: Depot>(
     Chemin(code): Chemin<String>,
     Query(filtre): Query<vues::dossier::FiltreSalaries>,
 ) -> Reponse {
-    let ctx = contexte(&e, &s).await?;
-    let d = e
-        .depot
-        .dossier(&s.tenant, &code)
-        .await
-        .map_err(echec(&ctx))?;
-    let salaries = e
-        .depot
-        .salaries(&s.tenant, &code)
-        .await
-        .map_err(echec(&ctx))?;
+    let (ctx, t) = autoriser(&e, &s, Action::LireDossier { dossier: &code }).await?;
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
+    let salaries = e.depot.salaries(&t, &code).await.map_err(echec(&ctx))?;
     let bilan = e.calculateur.bilan(&d, salaries.clone());
     Ok(html(&vues::dossier::vue(
         &ctx, &d, &salaries, &bilan, &filtre,
@@ -179,22 +213,22 @@ async fn ecran_salarie<D: Depot>(
     Extension(s): Extension<Session>,
     Chemin((code, matricule)): Chemin<(String, String)>,
 ) -> Reponse {
-    let ctx = contexte(&e, &s).await?;
-    let d = e
-        .depot
-        .dossier(&s.tenant, &code)
-        .await
-        .map_err(echec(&ctx))?;
+    let (ctx, t) = autoriser(
+        &e,
+        &s,
+        Action::LireSalarie {
+            dossier: &code,
+            salarie: &matricule,
+        },
+    )
+    .await?;
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
     let sal = e
         .depot
-        .salarie(&s.tenant, &code, &matricule)
+        .salarie(&t, &code, &matricule)
         .await
         .map_err(echec(&ctx))?;
-    let salaries = e
-        .depot
-        .salaries(&s.tenant, &code)
-        .await
-        .map_err(echec(&ctx))?;
+    let salaries = e.depot.salaries(&t, &code).await.map_err(echec(&ctx))?;
     let bilan = e.calculateur.bilan(&d, salaries);
     Ok(html(&vues::salarie::vue(&ctx, &d, &sal, &bilan)))
 }
@@ -205,17 +239,9 @@ async fn ecran_variables<D: Depot>(
     Extension(s): Extension<Session>,
     Chemin(code): Chemin<String>,
 ) -> Reponse {
-    let ctx = contexte(&e, &s).await?;
-    let d = e
-        .depot
-        .dossier(&s.tenant, &code)
-        .await
-        .map_err(echec(&ctx))?;
-    let salaries = e
-        .depot
-        .salaries(&s.tenant, &code)
-        .await
-        .map_err(echec(&ctx))?;
+    let (ctx, t) = autoriser(&e, &s, Action::LireDossier { dossier: &code }).await?;
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
+    let salaries = e.depot.salaries(&t, &code).await.map_err(echec(&ctx))?;
     let bilan = e.calculateur.bilan(&d, salaries.clone());
     Ok(html(&vues::variables::vue(&ctx, &d, &salaries, &bilan)))
 }
@@ -226,20 +252,24 @@ async fn confirmer<D: Depot>(
     Extension(s): Extension<Session>,
     Chemin((code, matricule)): Chemin<(String, String)>,
 ) -> Reponse {
-    let ctx = contexte(&e, &s).await?;
-    let d = e
-        .depot
-        .dossier(&s.tenant, &code)
-        .await
-        .map_err(echec(&ctx))?;
+    let (ctx, t) = autoriser(
+        &e,
+        &s,
+        Action::ConfirmerVariables {
+            dossier: &code,
+            salarie: &matricule,
+        },
+    )
+    .await?;
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
     if d.cycle != Cycle::Saisie {
-        return Err(Erreur(
+        return Err(Erreur::new(
             Some(ctx),
             Echec::Conflit("La saisie est close : la paie est déjà calculée.".to_owned()),
         ));
     }
     e.depot
-        .confirmer_variables(&s.tenant, &code, &matricule)
+        .confirmer_variables(&t, &code, &matricule)
         .await
         .map_err(echec(&ctx))?;
     Ok(Redirect::to(&format!("/dossiers/{code}/variables")).into_response())
@@ -251,15 +281,11 @@ async fn lancer_calcul<D: Depot>(
     Extension(s): Extension<Session>,
     Chemin(code): Chemin<String>,
 ) -> Reponse {
-    let ctx = contexte(&e, &s).await?;
-    let salaries = e
-        .depot
-        .salaries(&s.tenant, &code)
-        .await
-        .map_err(echec(&ctx))?;
+    let (ctx, t) = autoriser(&e, &s, Action::LancerCalcul { dossier: &code }).await?;
+    let salaries = e.depot.salaries(&t, &code).await.map_err(echec(&ctx))?;
     let manquants = salaries.iter().filter(|x| !x.variables_confirmees).count();
     if manquants > 0 {
-        return Err(Erreur(
+        return Err(Erreur::new(
             Some(ctx),
             Echec::Conflit(format!(
                 "Calcul refusé : {manquants} salarié(s) sans confirmation de la saisie du mois."
@@ -267,7 +293,7 @@ async fn lancer_calcul<D: Depot>(
         ));
     }
     e.depot
-        .changer_cycle(&s.tenant, &code, Cycle::Calcule)
+        .changer_cycle(&t, &code, Cycle::Calcule)
         .await
         .map_err(echec(&ctx))?;
     Ok(Redirect::to(&format!("/dossiers/{code}/controle")).into_response())
@@ -280,17 +306,9 @@ async fn ecran_controle<D: Depot>(
     Chemin(code): Chemin<String>,
     Query(choix): Query<vues::controle::Choix>,
 ) -> Reponse {
-    let ctx = contexte(&e, &s).await?;
-    let d = e
-        .depot
-        .dossier(&s.tenant, &code)
-        .await
-        .map_err(echec(&ctx))?;
-    let salaries = e
-        .depot
-        .salaries(&s.tenant, &code)
-        .await
-        .map_err(echec(&ctx))?;
+    let (ctx, t) = autoriser(&e, &s, Action::LireDossier { dossier: &code }).await?;
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
+    let salaries = e.depot.salaries(&t, &code).await.map_err(echec(&ctx))?;
     let bilan = e.calculateur.bilan(&d, salaries);
     Ok(html(&vues::controle::vue(
         &ctx,
@@ -303,26 +321,21 @@ async fn ecran_controle<D: Depot>(
 
 async fn calcul_salarie<D: Depot>(
     e: &Etat<D>,
-    s: &Session,
+    t: &Tenant,
     ctx: &Contexte,
     code: &str,
     matricule: &str,
 ) -> Result<(depot::Dossier, depot::Salarie, calcul::Bilan, Issue), Erreur> {
-    let d = e.depot.dossier(&s.tenant, code).await.map_err(echec(ctx))?;
+    let d = e.depot.dossier(t, code).await.map_err(echec(ctx))?;
     let sal = e
         .depot
-        .salarie(&s.tenant, code, matricule)
+        .salarie(t, code, matricule)
         .await
         .map_err(echec(ctx))?;
-    let salaries = e
-        .depot
-        .salaries(&s.tenant, code)
-        .await
-        .map_err(echec(ctx))?;
+    let salaries = e.depot.salaries(t, code).await.map_err(echec(ctx))?;
     let bilan = e.calculateur.bilan(&d, salaries);
     if d.cycle == Cycle::Saisie {
-        return Err(Erreur(
-            Some(ctx.clone()),
+        return Err(Erreur::new(Some(ctx.clone()),
             Echec::Conflit(
                 "Pas de bulletin : la paie du mois n'est pas encore calculée. Terminez la saisie des variables."
                     .to_owned(),
@@ -339,8 +352,16 @@ async fn ecran_bulletin<D: Depot>(
     Extension(s): Extension<Session>,
     Chemin((code, matricule)): Chemin<(String, String)>,
 ) -> Reponse {
-    let ctx = contexte(&e, &s).await?;
-    let (d, sal, bilan, issue) = calcul_salarie(&e, &s, &ctx, &code, &matricule).await?;
+    let (ctx, t) = autoriser(
+        &e,
+        &s,
+        Action::LireBulletin {
+            dossier: &code,
+            salarie: &matricule,
+        },
+    )
+    .await?;
+    let (d, sal, bilan, issue) = calcul_salarie(&e, &t, &ctx, &code, &matricule).await?;
     match issue {
         Issue::Calcule(c) => Ok(html(&vues::bulletin::vue(
             &ctx,
@@ -349,7 +370,7 @@ async fn ecran_bulletin<D: Depot>(
             &bilan,
             &c.clarifie,
         ))),
-        Issue::Refuse { etape, motif } => Err(Erreur(
+        Issue::Refuse { etape, motif } => Err(Erreur::new(
             Some(ctx),
             Echec::Conflit(format!(
                 "Pas de bulletin pour {} : calcul refusé à l'étape « {etape} ». {motif}",
@@ -365,14 +386,22 @@ async fn bulletin_pdf<D: Depot>(
     Extension(s): Extension<Session>,
     Chemin((code, matricule)): Chemin<(String, String)>,
 ) -> Reponse {
-    let ctx = contexte(&e, &s).await?;
-    let (_, sal, _, issue) = calcul_salarie(&e, &s, &ctx, &code, &matricule).await?;
+    let (ctx, t) = autoriser(
+        &e,
+        &s,
+        Action::LireBulletin {
+            dossier: &code,
+            salarie: &matricule,
+        },
+    )
+    .await?;
+    let (_, sal, _, issue) = calcul_salarie(&e, &t, &ctx, &code, &matricule).await?;
     match issue {
         Issue::Calcule(c) => {
             let octets = c
                 .clarifie
                 .pdf()
-                .map_err(|x| Erreur(Some(ctx.clone()), Echec::Interne(x.to_string())))?;
+                .map_err(|x| Erreur::new(Some(ctx.clone()), Echec::Interne(x.to_string())))?;
             let nom = format!(
                 "attachment; filename=\"bulletin-{}-{}-{:02}.pdf\"",
                 sal.matricule,
@@ -388,7 +417,7 @@ async fn bulletin_pdf<D: Depot>(
             )
                 .into_response())
         }
-        Issue::Refuse { etape, motif } => Err(Erreur(
+        Issue::Refuse { etape, motif } => Err(Erreur::new(
             Some(ctx),
             Echec::Conflit(format!(
                 "Pas de PDF : calcul refusé à l'étape « {etape} ». {motif}"
@@ -417,13 +446,21 @@ async fn entetes(requete: Request, suite: Next) -> Response {
     r
 }
 
-/// Le routeur complet, pour un dépôt et une source de session.
+/// Le routeur complet, pour un dépôt et une authentification.
 pub(crate) fn routeur<D: Depot>(
     etat: Etat<D>,
-    session: SessionFixe,
+    auth: Arc<Authentification>,
     garde: garde::Garde,
 ) -> Router {
     let partage: Partage<D> = Arc::new(etat);
+    let deconnexion = Router::new()
+        .route("/auth/deconnexion", post(auth::deconnexion))
+        .with_state(auth.clone());
+    let publiques = Router::new()
+        .route("/auth/connexion", get(auth::connexion))
+        .route("/auth/retour", get(auth::retour))
+        .route("/auth/deconnecte", get(auth::deconnecte))
+        .with_state(auth.clone());
     Router::new()
         .route("/", get(ecran_cabinet::<D>))
         .route("/dossiers/{dossier}", get(ecran_dossier::<D>))
@@ -447,10 +484,9 @@ pub(crate) fn routeur<D: Depot>(
             get(bulletin_pdf::<D>),
         )
         .with_state(partage)
-        .layer(middleware::from_fn_with_state(
-            session,
-            session::authentifier,
-        ))
+        .merge(deconnexion)
+        .layer(middleware::from_fn_with_state(auth, auth::authentifier))
+        .merge(publiques)
         .route("/statique/{*chemin}", get(statique::servir))
         .route("/sante", get(|| async { "ok" }))
         .layer(middleware::from_fn_with_state(
@@ -460,46 +496,125 @@ pub(crate) fn routeur<D: Depot>(
         .layer(middleware::from_fn(entetes))
 }
 
-/// Session de démonstration (TODO : authentification OIDC).
-pub(crate) fn session_demo() -> Result<SessionFixe, demo::ErreurDemo> {
-    Ok(SessionFixe(Session {
-        utilisateur: demo::gestionnaire_demo()?,
-        role: Role::Gestionnaire,
-        tenant: Tenant {
-            cabinet: demo::CABINET_DEMO,
-        },
-    }))
+/// Identifiant de l'utilisateur de la démonstration locale.
+pub(crate) const UTILISATEUR_DEMO: &str = "demo-gestionnaire";
+
+/// Annuaire de la démonstration locale : le gestionnaire fictif du cabinet de démonstration.
+pub(crate) fn annuaire_demo() -> Result<auth::annuaire::AnnuaireMemoire, demo::ErreurDemo> {
+    let a = auth::annuaire::AnnuaireMemoire::vide();
+    if let Some(id) = auth::autorisation::UtilisateurId::nouveau(UTILISATEUR_DEMO) {
+        a.inscrire(
+            "demonstration-locale",
+            UTILISATEUR_DEMO,
+            auth::annuaire::Utilisateur {
+                id,
+                nom: demo::gestionnaire_demo()?,
+                actif: true,
+                habilitations: vec![auth::autorisation::Habilitation::Gestionnaire {
+                    cabinet: demo::CABINET_DEMO,
+                }],
+            },
+        );
+    }
+    Ok(a)
 }
 
-/// Routeur de démonstration : dépôt en mémoire des données fictives, référentiel lu à `racine`.
-pub(crate) fn routeur_demo(racine: &Path, garde: garde::Garde) -> Result<Router, demo::ErreurDemo> {
-    let depot = memoire::DepotMemoire::avec(vec![demo::cabinet_demo()?]);
-    let calculateur = Calculateur::nouveau(demo::referentiel_demo(racine)?);
-    let etat = Etat {
-        depot,
-        calculateur,
-        exposee_sans_authentification: garde.exposee_sans_authentification,
+/// Authentification de la démonstration locale (sans connexion ; boucle locale seulement).
+pub(crate) fn authentification_demo(
+    journal: Arc<dyn auth::audit::Journal>,
+) -> Result<Authentification, String> {
+    let utilisateur = auth::autorisation::UtilisateurId::nouveau(UTILISATEUR_DEMO)
+        .ok_or("identifiant de démonstration invalide")?;
+    let csrf = auth::aleatoire::jeton().map_err(|e| e.to_string())?;
+    Ok(Authentification {
+        mode: auth::Mode::DemonstrationLocale { utilisateur, csrf },
+        annuaire: Arc::new(annuaire_demo().map_err(|e| e.to_string())?),
+        journal,
+        magasin: auth::sessions::Magasin::nouveau().map_err(|e| e.to_string())?,
+        horloge: auth::horloge_systeme(),
+        bruit: auth::audit::LimiteurAnonyme::default(),
+    })
+}
+
+/// Paramètres de lancement du serveur.
+#[derive(Debug)]
+pub(crate) struct Lancement {
+    /// Adresse d'écoute.
+    pub(crate) adresse: SocketAddr,
+    /// Racine du référentiel.
+    pub(crate) referentiel: std::path::PathBuf,
+    /// Hôtes supplémentaires admis.
+    pub(crate) hotes: Vec<String>,
+    /// Configuration OIDC lue dans l'environnement.
+    pub(crate) oidc: Option<auth::config::ConfigOidc>,
+    /// Fichier d'annuaire (exigé avec OIDC).
+    pub(crate) annuaire: Option<std::path::PathBuf>,
+}
+
+/// Prépare l'authentification : OIDC validé (découverte, JWKS) ou démonstration locale. Vérifie
+/// ensuite le garde-fou d'exposition.
+async fn preparer(l: &Lancement) -> Result<(Arc<Authentification>, Vec<String>), String> {
+    let journal: Arc<dyn auth::audit::Journal> = Arc::new(auth::audit::JournalSortie);
+    let mut hotes = l.hotes.clone();
+    let auth = match (&l.oidc, &l.annuaire) {
+        (Some(config), Some(chemin)) => {
+            let texte = std::fs::read_to_string(chemin)
+                .map_err(|e| format!("annuaire {} : {e}", chemin.display()))?;
+            let annuaire =
+                auth::annuaire::AnnuaireMemoire::depuis_toml(&texte).map_err(|e| e.to_string())?;
+            let transport =
+                auth::transport::TransportHttps::nouveau().map_err(|e| e.to_string())?;
+            let horloge = auth::horloge_systeme();
+            let fournisseur = auth::fournisseur::Fournisseur::initialiser(
+                config.clone(),
+                Arc::new(transport),
+                horloge(),
+            )
+            .await
+            .map_err(|e| format!("OIDC non validé au démarrage : {e}"))?;
+            if fournisseur.nombre_de_cles() == 0 {
+                return Err("OIDC non validé au démarrage : JWKS sans clé".to_owned());
+            }
+            hotes.extend(config.hote());
+            Authentification {
+                mode: auth::Mode::Oidc(Arc::new(fournisseur)),
+                annuaire: Arc::new(annuaire),
+                journal,
+                magasin: auth::sessions::Magasin::nouveau().map_err(|e| e.to_string())?,
+                horloge,
+                bruit: auth::audit::LimiteurAnonyme::default(),
+            }
+        }
+        (Some(_), None) => {
+            return Err("OIDC configuré sans annuaire : ajoutez --annuaire <fichier> ou LIBRE_PAIE_ANNUAIRE_FILE.".to_owned());
+        }
+        (None, Some(_)) => {
+            return Err("annuaire fourni sans configuration OIDC.".to_owned());
+        }
+        (None, None) => authentification_demo(journal)?,
     };
-    Ok(routeur(etat, session_demo()?, garde))
+    garde::verifier_exposition(l.adresse, matches!(auth.mode, auth::Mode::Oidc(_)))?;
+    Ok((Arc::new(auth), hotes))
 }
 
-/// `libre-paie serveur` : sert l'interface de démonstration jusqu'à Ctrl-C.
+/// `libre-paie serveur` : sert l'interface jusqu'à Ctrl-C.
 ///
-/// Échec fermé : refus de démarrer hors boucle locale sans le mode démonstration explicite.
-pub(crate) fn lancer(
-    adresse: SocketAddr,
-    referentiel: &Path,
-    hotes: &[String],
-    demonstration: bool,
-) -> Result<(), String> {
-    garde::verifier_exposition(adresse, demonstration)?;
-    let garde = garde::Garde::pour(adresse, hotes, demonstration);
-    let routeur = routeur_demo(referentiel, garde).map_err(|e| e.to_string())?;
+/// Échec fermé : refus de démarrer hors boucle locale si l'OIDC n'est pas configuré et validé.
+pub(crate) fn lancer(l: Lancement) -> Result<(), String> {
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()
         .map_err(|e| format!("démarrage du runtime : {e}"))?;
     runtime.block_on(async move {
+        let (auth, hotes) = preparer(&l).await?;
+        let garde = garde::Garde::pour(l.adresse, &hotes, matches!(auth.mode, auth::Mode::Oidc(_)));
+        let depot =
+            memoire::DepotMemoire::avec(vec![demo::cabinet_demo().map_err(|e| e.to_string())?]);
+        let calculateur = Calculateur::nouveau(
+            demo::referentiel_demo(&l.referentiel).map_err(|e| e.to_string())?,
+        );
+        let routeur = routeur(Etat { depot, calculateur }, auth, garde);
+        let adresse = l.adresse;
         let ecoute = tokio::net::TcpListener::bind(adresse)
             .await
             .map_err(|e| format!("écoute sur {adresse} : {e}"))?;

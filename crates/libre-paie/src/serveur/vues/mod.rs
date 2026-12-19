@@ -28,8 +28,10 @@ pub(crate) struct Contexte {
     pub(crate) utilisateur: String,
     /// Rôle affiché.
     pub(crate) role: &'static str,
-    /// Exposé hors boucle locale sans authentification (mode démonstration explicite).
-    pub(crate) exposee_sans_authentification: bool,
+    /// Jeton CSRF de la session, placé dans chaque formulaire `POST`.
+    pub(crate) csrf: String,
+    /// Session ouverte par OIDC (faux : démonstration locale, sans connexion).
+    pub(crate) oidc: bool,
 }
 
 /// Élément du fil d'Ariane : libellé et lien (le dernier n'a pas de lien).
@@ -75,15 +77,19 @@ pub(crate) fn page(titre: &str, ctx: &Contexte, bandeau: &Bandeau, contenu: &Mar
                             a href="/" { "Dossiers" }
                         }
                         p class="entete__session" { (ctx.role) " : " (ctx.utilisateur) }
-                    }
-                }
-                @if ctx.exposee_sans_authentification {
-                    div class="exposition" role="alert" {
-                        p { "Serveur exposé sans authentification (mode démonstration explicite) : n'y saisissez aucune donnée réelle." }
+                        @if ctx.oidc {
+                            form class="entete__deconnexion" method="post" action="/auth/deconnexion" {
+                                input type="hidden" name="_csrf" value=(ctx.csrf);
+                                button class="bouton bouton--second bouton--petit" type="submit" { "Se déconnecter" }
+                            }
+                        }
                     }
                 }
                 div class="demonstration" role="note" {
-                    p { "Démonstration : données fictives, aucun bulletin n'est émissible. Authentification pas encore en place (OIDC à venir)." }
+                    p {
+                        "Démonstration : données fictives, aucun bulletin n'est émissible."
+                        @if !ctx.oidc { " Session locale sans connexion (boucle locale seulement)." }
+                    }
                 }
                 div class="bandeau" {
                     div class="bandeau__ligne" {
@@ -221,6 +227,34 @@ pub(crate) fn cycle(d: &Dossier, bilan: &Bilan, ecran: &str) -> Markup {
                     span class="etat-etape" { (if calcule { "fermée : bulletins non émissibles" } else { "après le contrôle" }) }
                 }
                 li { "DSN" span class="etat-etape" { "écran 07, pas encore" } }
+            }
+        }
+    }
+}
+
+/// Page hors session (connexion requise ou refusée, déconnexion) : ni cabinet, ni navigation.
+pub(crate) fn page_publique(titre: &str, message: &str, lien: Option<(&str, &str)>) -> Markup {
+    html! {
+        (DOCTYPE)
+        html lang="fr" {
+            head {
+                meta charset="utf-8";
+                meta name="viewport" content="width=device-width, initial-scale=1";
+                title { (titre) " — libre-paie" }
+                link rel="stylesheet" href=(CSS);
+            }
+            body {
+                a class="evitement" href="#contenu" { "Aller au contenu" }
+                header class="entete" {
+                    div class="entete__ligne" {
+                        span class="marque" { span class="marque__para" aria-hidden="true" { "§" } "libre-paie" }
+                    }
+                }
+                main id="contenu" tabindex="-1" class="bandeau__ligne" {
+                    h1 { (titre) }
+                    p { (message) }
+                    @if let Some((href, texte)) = lien { p { a class="bouton" href=(href) { (texte) } } }
+                }
             }
         }
     }

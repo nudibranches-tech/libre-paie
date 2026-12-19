@@ -94,7 +94,7 @@ variable "min_replicas" {
 }
 
 variable "max_replicas" {
-  description = "Réplicas maximum (1 à 5)."
+  description = "Réplicas maximum (1 à 5). Exactement 1 avec `oidc` (précondition) : les sessions et la clé des flux de connexion vivent en mémoire du processus, tant qu'elles ne sont pas en base."
   type        = number
   default     = 1
 
@@ -105,15 +105,36 @@ variable "max_replicas" {
 }
 
 variable "deploy_app" {
-  description = "Déployer le conteneur de l'application. Refusé (précondition) tant que `authentification_activee` est faux : le binaire n'a pas encore d'authentification OIDC."
+  description = "Déployer le conteneur de l'application. Refusé (précondition) tant que `oidc` est nul : le binaire refuse de s'exposer sans authentification OIDC validée au démarrage."
   type        = bool
   default     = false
 }
 
-variable "authentification_activee" {
-  description = "Vrai seulement quand l'authentification OIDC du serveur est livrée et configurée. Aujourd'hui elle n'existe pas : ne pas passer à vrai. Le module ne lance jamais le mode démonstration sans authentification du binaire."
-  type        = bool
-  default     = false
+variable "oidc" {
+  description = <<-EOT
+    Authentification OIDC de l'application. Nul par défaut : le conteneur n'est pas déployé.
+    Le module ne porte que l'URL publique (base de la redirection `/auth/retour`), la politique MFA
+    (valeurs `acr` ou `amr` qui prouvent un second facteur) et le nom du secret qui contient
+    l'annuaire des utilisateurs (monté en fichier). L'émetteur, l'identifiant, les portées et le
+    secret du client (`OIDC_ISSUER_URL`, `OIDC_CLIENT_ID`, `OIDC_SCOPES`, `OIDC_CLIENT_SECRET`)
+    sont fournis au conteneur par la plateforme ou par `external_secrets`, jamais écrits ici.
+  EOT
+  type = object({
+    url_publique    = string
+    mfa_acr         = list(string)
+    mfa_amr         = list(string)
+    annuaire_secret = string
+  })
+  default = null
+
+  validation {
+    condition = var.oidc == null || (
+      startswith(var.oidc.url_publique, "https://")
+      && length(var.oidc.mfa_acr) + length(var.oidc.mfa_amr) > 0
+      && length(var.oidc.annuaire_secret) > 0
+    )
+    error_message = "oidc : URL publique en https, au moins une valeur MFA (acr ou amr), secret d'annuaire nommé."
+  }
 }
 
 variable "expose_to_internet" {

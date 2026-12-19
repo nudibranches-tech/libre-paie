@@ -11,7 +11,7 @@
 )]
 
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 use axum::Router;
 use axum::body::{Body, to_bytes};
@@ -19,19 +19,23 @@ use axum::http::{Method, Request, StatusCode, header};
 use paie_types::CabinetId;
 use tower::ServiceExt;
 
+mod oidc;
+
+use super::auth::annuaire::{AnnuaireMemoire, Utilisateur};
+use super::auth::audit::JournalMemoire;
+use super::auth::autorisation::{Habilitation, UtilisateurId};
+use super::auth::{Authentification, Mode, sessions::Magasin};
 use super::calcul::Calculateur;
-use super::depot::Tenant;
 use super::garde::{Garde, verifier_exposition};
 use super::memoire::DepotMemoire;
-use super::session::{Role, Session, SessionFixe};
 use super::statique::FICHIERS;
-use super::{Etat, demo, routeur, session_demo};
+use super::{Etat, UTILISATEUR_DEMO, demo, routeur};
 
-fn racine() -> PathBuf {
+pub(super) fn racine() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-fn calculateur() -> Calculateur {
+pub(super) fn calculateur() -> Calculateur {
     static C: OnceLock<Calculateur> = OnceLock::new();
     C.get_or_init(|| {
         Calculateur::nouveau(demo::referentiel_demo(&racine().join("referentiel")).unwrap())
@@ -42,8 +46,38 @@ fn calculateur() -> Calculateur {
 /// Hôte servi par les routeurs de test (en-tête `Host` de chaque requête).
 const HOTE: &str = "127.0.0.1:8080";
 
+/// Jeton CSRF de la démonstration locale des tests.
+const CSRF: &str = "csrf-demo-test";
+
 fn garde_locale() -> Garde {
     Garde::pour(HOTE.parse().unwrap(), &[], false)
+}
+
+/// Démonstration locale : le gestionnaire fictif, habilité sur `cabinet`.
+fn auth_locale(cabinet: CabinetId) -> Arc<Authentification> {
+    let annuaire = AnnuaireMemoire::vide();
+    let id = UtilisateurId::nouveau(UTILISATEUR_DEMO).unwrap();
+    annuaire.inscrire(
+        "demonstration-locale",
+        UTILISATEUR_DEMO,
+        Utilisateur {
+            id: id.clone(),
+            nom: "test".to_owned(),
+            actif: true,
+            habilitations: vec![Habilitation::Gestionnaire { cabinet }],
+        },
+    );
+    Arc::new(Authentification {
+        mode: Mode::DemonstrationLocale {
+            utilisateur: id,
+            csrf: CSRF.to_owned(),
+        },
+        annuaire: Arc::new(annuaire),
+        journal: Arc::new(JournalMemoire::default()),
+        magasin: Magasin::nouveau().unwrap(),
+        horloge: Arc::new(|| 0),
+        bruit: crate::serveur::auth::audit::LimiteurAnonyme::default(),
+    })
 }
 
 /// Routeur neuf (dépôt de démonstration neuf), calculs partagés entre les tests.
@@ -53,9 +87,8 @@ fn routeur_neuf() -> Router {
         Etat {
             depot,
             calculateur: calculateur(),
-            exposee_sans_authentification: false,
         },
-        session_demo().unwrap(),
+        auth_locale(demo::CABINET_DEMO),
         garde_locale(),
     )
 }
@@ -87,7 +120,7 @@ async fn requete_brute(
 }
 
 /// Requête d'une page de ce serveur, comme l'enverrait le navigateur (`Host`, et pour une méthode
-/// non sûre `Origin` et `Sec-Fetch-Site: same-origin`).
+/// non sûre `Origin`, `Sec-Fetch-Site: same-origin` et le jeton CSRF de la session).
 async fn requete(
     r: &Router,
     methode: Method,
@@ -101,6 +134,7 @@ async fn requete(
             ("host", HOTE),
             ("origin", &origine),
             ("sec-fetch-site", "same-origin"),
+            ("x-csrf-token", CSRF),
         ]
     };
     requete_brute(r, methode, uri, &entetes).await
@@ -300,13 +334,8 @@ fn routeur_avec_session(cabinet: CabinetId) -> Router {
         Etat {
             depot,
             calculateur: calculateur(),
-            exposee_sans_authentification: false,
         },
-        SessionFixe(Session {
-            utilisateur: "test".to_owned(),
-            role: Role::Gestionnaire,
-            tenant: Tenant { cabinet },
-        }),
+        auth_locale(cabinet),
         garde_locale(),
     )
 }
@@ -638,11 +667,15 @@ fn nom_du_test_golden() {
 // ---------- Garde-fous : exposition, Host, même origine ----------
 
 #[test]
-fn exposition_refusee_hors_boucle_locale_sans_mode_demonstration() {
+fn exposition_refusee_hors_boucle_locale_sans_oidc() {
     for a in ["0.0.0.0:8080", "[::]:8080", "192.0.2.10:8080"] {
         assert!(
             verifier_exposition(a.parse().unwrap(), false).is_err(),
             "{a}"
+        );
+        assert!(
+            verifier_exposition(a.parse().unwrap(), true).is_ok(),
+            "contrôle positif, OIDC validé : {a}"
         );
     }
     for a in ["127.0.0.1:8080", "[::1]:8080"] {
@@ -651,31 +684,6 @@ fn exposition_refusee_hors_boucle_locale_sans_mode_demonstration() {
             "{a}"
         );
     }
-    assert!(verifier_exposition("0.0.0.0:8080".parse().unwrap(), true).is_ok());
-}
-
-#[tokio::test]
-async fn mode_demonstration_expose_affiche_un_bandeau() {
-    let garde = Garde::pour(
-        "0.0.0.0:8080".parse().unwrap(),
-        &["demo.example:8080".to_owned()],
-        true,
-    );
-    assert!(garde.exposee_sans_authentification);
-    let r = routeur(
-        Etat {
-            depot: DepotMemoire::avec(vec![demo::cabinet_demo().unwrap()]),
-            calculateur: calculateur(),
-            exposee_sans_authentification: garde.exposee_sans_authentification,
-        },
-        session_demo().unwrap(),
-        garde,
-    );
-    let (s, _, page) = requete_brute(&r, Method::GET, "/", &[("host", "demo.example:8080")]).await;
-    assert_eq!(s, StatusCode::OK);
-    assert!(page.contains("Serveur exposé sans authentification"));
-    let (_, _, locale_) = requete(&routeur_neuf(), Method::GET, "/").await;
-    assert!(!locale_.contains("Serveur exposé sans authentification"));
 }
 
 #[tokio::test]
@@ -719,8 +727,15 @@ async fn post_d_une_autre_origine_refuse() {
         ],
     ];
     for entetes in refus {
-        let (s, _, _) = requete_brute(&r, Method::POST, uri, entetes).await;
+        // Jeton CSRF valide : seul le contrôle d'origine peut refuser.
+        let mut avec_csrf = entetes.to_vec();
+        avec_csrf.push(("x-csrf-token", CSRF));
+        let (s, _, corps) = requete_brute(&r, Method::POST, uri, &avec_csrf).await;
         assert_eq!(s, StatusCode::FORBIDDEN, "{entetes:?}");
+        assert!(
+            corps.contains("ne vient pas d'une page de ce serveur"),
+            "{corps}"
+        );
     }
     let (_, page) = get(&r, "/dossiers/gamma/variables").await;
     assert!(
@@ -732,7 +747,11 @@ async fn post_d_une_autre_origine_refuse() {
         &r,
         Method::POST,
         uri,
-        &[("host", HOTE), ("origin", "http://127.0.0.1:8080")],
+        &[
+            ("host", HOTE),
+            ("origin", "http://127.0.0.1:8080"),
+            ("x-csrf-token", CSRF),
+        ],
     )
     .await;
     assert_eq!(s, StatusCode::SEE_OTHER);
@@ -740,7 +759,11 @@ async fn post_d_une_autre_origine_refuse() {
         &r,
         Method::POST,
         "/dossiers/gamma/variables/g-0009/confirmer",
-        &[("host", HOTE), ("sec-fetch-site", "same-origin")],
+        &[
+            ("host", HOTE),
+            ("sec-fetch-site", "same-origin"),
+            ("x-csrf-token", CSRF),
+        ],
     )
     .await;
     assert_eq!(s, StatusCode::SEE_OTHER);

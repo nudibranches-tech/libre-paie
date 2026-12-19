@@ -1,7 +1,15 @@
 locals {
-  env_slug = hyperfluid_environment.this.slug
-  app_slug = "libre-paie"
-  kek_path = "/run/secrets/libre-paie/kek"
+  env_slug      = hyperfluid_environment.this.slug
+  app_slug      = "libre-paie"
+  kek_path      = "/run/secrets/libre-paie/kek"
+  annuaire_path = "/run/secrets/libre-paie/annuaire.toml"
+
+  oidc_env = var.oidc == null ? {} : {
+    LIBRE_PAIE_URL_PUBLIQUE  = var.oidc.url_publique
+    LIBRE_PAIE_MFA_ACR       = join(",", var.oidc.mfa_acr)
+    LIBRE_PAIE_MFA_AMR       = join(",", var.oidc.mfa_amr)
+    LIBRE_PAIE_ANNUAIRE_FILE = local.annuaire_path
+  }
 
   # Les identifiants des deux rôles PostgreSQL sont écrits par la plateforme dans
   # le gestionnaire de secrets, sous un chemin déterministe. Le mot de passe ne
@@ -19,6 +27,7 @@ locals {
       LIBRE_PAIE_S3_BUCKET_DOCUMENTS = hyperfluid_bucket.documents.name
       LIBRE_PAIE_S3_BUCKET_ARCHIVES  = hyperfluid_bucket.archives.name
     },
+    local.oidc_env,
     var.extra_env_vars,
   )
 
@@ -209,6 +218,12 @@ data "hyperfluid_secret" "kek" {
   name = var.kek_secret_name
 }
 
+# Annuaire des utilisateurs (identités OIDC et habilitations), créé par l'opérateur.
+data "hyperfluid_secret" "annuaire" {
+  count = var.oidc == null ? 0 : 1
+  name  = var.oidc.annuaire_secret
+}
+
 data "hyperfluid_secret" "external" {
   for_each = var.external_secrets
   name     = each.value
@@ -217,7 +232,7 @@ data "hyperfluid_secret" "external" {
 # --- Application --------------------------------------------------------------
 
 resource "hyperfluid_container_app" "app" {
-  # Échec fermé : pas de conteneur tant que l'authentification OIDC n'existe pas.
+  # Échec fermé : pas de conteneur sans authentification OIDC.
   count = var.deploy_app ? 1 : 0
 
   env          = hyperfluid_environment.this.id
@@ -253,18 +268,29 @@ resource "hyperfluid_container_app" "app" {
     [for name, secret in local.secret_env : { name = name, secret = secret }],
   )
 
-  file_mounts = [
-    {
-      mount_path  = local.kek_path
-      secret_name = data.hyperfluid_secret.kek.name
+  file_mounts = concat(
+    [
+      {
+        mount_path  = local.kek_path
+        secret_name = data.hyperfluid_secret.kek.name
+        mode        = "0400"
+      },
+    ],
+    [for a in data.hyperfluid_secret.annuaire : {
+      mount_path  = local.annuaire_path
+      secret_name = a.name
       mode        = "0400"
-    },
-  ]
+    }],
+  )
 
   lifecycle {
     precondition {
-      condition     = var.authentification_activee
-      error_message = "deploy_app exige authentification_activee : le serveur libre-paie n'a pas encore d'authentification et ne doit pas être déployé."
+      condition     = var.oidc != null
+      error_message = "deploy_app exige oidc : le serveur libre-paie refuse de s'exposer sans authentification OIDC."
+    }
+    precondition {
+      condition     = var.oidc == null || var.max_replicas == 1
+      error_message = "Avec oidc, max_replicas doit valoir 1 : les sessions et la clé des flux de connexion vivent en mémoire du processus. Sur un autre réplica, un retour de connexion échoue et une déconnexion ne ferme pas la session."
     }
     precondition {
       condition     = var.min_replicas <= var.max_replicas
@@ -302,9 +328,9 @@ resource "hyperfluid_service_link" "app_to_db" {
   }
 }
 
-# Le conteneur et son lien vers la base sont devenus conditionnels (`deploy_app`) : un état
-# existant les retrouve à l'index 0. Avec `deploy_app = false`, le plan les détruit : c'est voulu
-# tant que l'authentification OIDC n'existe pas, et le plan se relit avant tout `apply`.
+# Le conteneur et son lien vers la base sont conditionnels (`deploy_app`) : un état existant les
+# retrouve à l'index 0. Avec `deploy_app = false`, le plan les détruit : le plan se relit avant
+# tout `apply`.
 moved {
   from = hyperfluid_container_app.app
   to   = hyperfluid_container_app.app[0]

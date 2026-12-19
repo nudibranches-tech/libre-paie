@@ -14,11 +14,40 @@ use paie_referentiel::time::{Date, OffsetDateTime};
 use paie_types::{CabinetId, Periode};
 use snafu::Snafu;
 
-/// Contexte tenant d'une requête : le cabinet de la session authentifiée.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+use super::auth::autorisation::UtilisateurId;
+
+/// Contexte tenant d'une requête : l'utilisateur authentifié et le cabinet que ses
+/// habilitations désignent pour l'action demandée.
+///
+/// Les handlers n'en obtiennent un que par `Session::autoriser` (module `auth`). Le dépôt
+/// PostgreSQL posera `lp.utilisateur_id` (et `lp.dossier_id`) à chaque transaction : la
+/// RLS revérifie alors, en base, appartenance et mandat.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Tenant {
-    /// Cabinet dont la session peut lire et écrire les données.
-    pub(crate) cabinet: CabinetId,
+    cabinet: CabinetId,
+    utilisateur: UtilisateurId,
+}
+
+impl Tenant {
+    /// Contexte du `cabinet` pour `utilisateur`.
+    pub(in crate::serveur) fn nouveau(cabinet: CabinetId, utilisateur: UtilisateurId) -> Self {
+        Self {
+            cabinet,
+            utilisateur,
+        }
+    }
+
+    /// Cabinet dont la requête peut lire et écrire les données.
+    pub(crate) fn cabinet(&self) -> CabinetId {
+        self.cabinet
+    }
+
+    /// Utilisateur authentifié (contexte `lp.utilisateur_id` de la RLS). Lu par le dépôt
+    /// PostgreSQL ; le dépôt en mémoire est rangé par cabinet seulement.
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(crate) fn utilisateur(&self) -> &UtilisateurId {
+        &self.utilisateur
+    }
 }
 
 /// Erreurs du dépôt.

@@ -15,3 +15,4 @@
 | [0011](ADR-0011-fonctions-ia-internes.md) | Fonctions IA internes : port `LlmBackend`, propositions, barrière mécanique | Proposée ; modèles, propositions et ordre de livraison tranchés |
 | [0012](ADR-0012-serveur-mcp.md) | Serveur MCP de libre-paie | Reportée |
 | [0013](ADR-0013-licence-busl.md) | Licence BUSL 1.1, bascule en AGPL-3.0, CLA | Acceptée |
+| [0014](ADR-0014-authentification-oidc.md) | Authentification OIDC, sessions côté serveur, autorisations par l'annuaire | Proposée |
