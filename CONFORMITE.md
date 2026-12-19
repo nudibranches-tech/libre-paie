@@ -88,7 +88,9 @@ déterministes du cahier vérifiés, correspondance des cotisations non validée
   type. La définition de la rubrique prévoit pourtant une valeur convenue pour un CDD court ou à
   terme imprécis, dont l'usage au barème n'est pas tranché (question « DSN, identifiant du taux PAS
   (S21.G00.50.008) hors du taux transmis par la DGFiP »). Échec fermé en attendant : au barème, un
-  contrat court ou toute nature de contrat autre que le CDI de droit privé (01) refuse la DSN.
+  contrat court ou toute nature de contrat autre que le CDI de droit privé (01) refuse la DSN. Un contrat
+  marqué court avec une nature à durée indéterminée est refusé quel que soit le type de taux, et
+  le barème hors métropole (types 23 et 33) n'a aucune entrée dans la table : refusé.
 - DSN : **aucun CDD ne peut être déclaré**. Le générateur n'émet pas la date de fin prévisionnelle
   (`S21.G00.40.010`), donc le contrôle `S21.G00.40.010/CCH-12` refuse toute DSN qui contient un CDD
   (échec fermé ; issue « DSN : déclarer les CDD (date de fin prévisionnelle S21.G00.40.010) »).
@@ -98,6 +100,24 @@ déterministes du cahier vérifiés, correspondance des cotisations non validée
   sont des entrées libres du générateur, non recoupées avec la paie scellée.
 - DSN : le contrôle natif `S21.G00.53.001/CCH-11` lève une activité sans unité hors d'une
   rémunération 002 ; DSN-Val ne lève rien dans ce cas (lecture plus stricte, assumée).
+- DSN : le cadre au forfait jours n'a aucun bloc activité (`S21.G00.53`), et l'activité de
+  l'ETAM est déclarée sans unité (`S21.G00.53.003` absente). DSN-Val ne lève rien sur ces
+  fichiers ; à traiter avant tout envoi réel.
+- DSN, montant net versé (`S21.G00.50.004`) : calculé selon la définition de la rubrique (cahier
+  CT2027.1.3) : net fiscal, moins CSG non déductible, moins CRDS, moins part patronale « frais de
+  santé » réintégrée ; le prélèvement à la source n'est pas déduit. Test à attendu indépendant
+  `regle_dsn_montant_net_verse_avant_pas` (cadre au PAS non nul, ETAM au PAS nul). Point
+  **ambigu** : la définition ne dit pas où placer un versement non soumis (frais, indemnités
+  journalières subrogées), une autre retenue (acompte, saisie), une cotisation salariale non
+  déductible ni une exonération d'impôt (heures supplémentaires, apprenti). Échec fermé : un
+  bulletin qui en porte un est refusé, de même qu'un revenu intégralement non imposable (question
+  « DSN, montant net versé (S21.G00.50.004) : éléments hors de la définition »).
+- DSN, point **ambigu** : total du bordereau Urssaf (`S21.G00.22.005`) écrit comme la somme des
+  cotisations arrondie à l'euro ; la somme des montants arrondis par CTP diffère d'un euro sur le
+  cadre seul (question « DSN, méthode d'arrondi du total du bordereau Urssaf (S21.G00.22.005) »).
+- Référentiel : la table Urssaf des CTP est sous ODbL 1.0 ; le dépôt n'en reprend que des valeurs
+  isolées sourcées, sans copier la table (question « Référentiel et DSN : licence ODbL des données
+  ouvertes Urssaf (table des CTP, équivalence DI/DA) »).
 - DSN : le validateur natif n'évalue pas 108 contrôles du cahier (tables externes, historique,
   paragraphes éditoriaux, blocs S21.G00.62/66 et S89 absents du catalogue) ; il le dit dans son
   rapport. Écarts avec DSN-Val sur les fixtures : `S21.G00.40.001/SIG-14` (datation, non
