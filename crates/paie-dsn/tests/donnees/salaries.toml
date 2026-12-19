@@ -1,6 +1,7 @@
 # Salariés FICTIFS associés aux bulletins de référence (tests/golden/cas/). Aucune donnée réelle.
 # NIR de la commune 999 de Paris, qui n'existe pas (les arrondissements vont de 101 à 120) :
 # aucun NIR réel ne peut avoir cette forme. Noms et adresses inventés.
+# Lieu de naissance (S21.G00.30.007) : nom de la localité en toutes lettres, jamais un code commune.
 
 [cadre]
 date_versement = "2026-12-31"
@@ -10,7 +11,7 @@ nir = "1900375999001"
 nom = "EXEMPLE"
 prenoms = "ALICE"
 date_naissance = "15031990"
-lieu_naissance = "75056"
+lieu_naissance = "PARIS"
 adresse = { voie = "2 RUE DU MODELE", code_postal = "69001", localite = "LYON" }
 codification_ue = "01"
 departement_naissance = "75"
@@ -52,7 +53,7 @@ nir = "2921175999002"
 nom = "MODELE"
 prenoms = "BASTIEN"
 date_naissance = "22111992"
-lieu_naissance = "75056"
+lieu_naissance = "PARIS"
 adresse = { voie = "3 RUE DE LA FIXTURE", code_postal = "33000", localite = "BORDEAUX" }
 codification_ue = "01"
 departement_naissance = "75"

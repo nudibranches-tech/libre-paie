@@ -260,6 +260,23 @@ fn dsn_generation_bulletin_incoherent_refuse() {
         generer(&norme, &table, &e3, std::slice::from_ref(&base)),
         Err(ErreurGeneration::ValidationNative { .. })
     ));
+    // Lieu de naissance (S21.G00.30.007) donné sous forme de code commune : refus (la rubrique
+    // attend le nom de la localité en toutes lettres, cahier CT2027.1.3 consulté le 2026-12-19).
+    let mut e4 = e.clone();
+    e4.salaries[0].identite.lieu_naissance = Some("75056".to_owned());
+    match generer(&norme, &table, &e4, std::slice::from_ref(&base)) {
+        Err(ErreurGeneration::NonDeclarable { motif, .. }) => {
+            assert!(motif.contains("lieu de naissance"), "{motif}");
+        }
+        autre => panic!("refus attendu, obtenu {autre:?}"),
+    }
+    let texte: String = generer(&norme, &table, &e, std::slice::from_ref(&base))
+        .unwrap()
+        .octets()
+        .iter()
+        .map(|c| char::from(*c))
+        .collect();
+    assert!(texte.contains("S21.G00.30.007,'PARIS'"));
     // Autant de paies que de salariés.
     assert!(matches!(
         generer(&norme, &table, &e, &[base.clone(), base]),

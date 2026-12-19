@@ -328,7 +328,9 @@ pub struct IdentiteEntree {
     pub prenoms: String,
     /// Date de naissance `JJMMAAAA`.
     pub date_naissance: String,
-    /// Lieu de naissance.
+    /// Lieu de naissance (S21.G00.30.007) : **libellé** de la localité de naissance en toutes
+    /// lettres, tel qu'à l'état civil ; jamais un code commune. Une valeur faite de chiffres
+    /// seulement est refusée.
     #[serde(default)]
     pub lieu_naissance: Option<String>,
     /// Adresse.
@@ -1008,6 +1010,16 @@ impl Generation<'_> {
         }
 
         let id = &s.identite;
+        if id
+            .lieu_naissance
+            .as_deref()
+            .is_some_and(|l| !l.is_empty() && l.bytes().all(|o| o.is_ascii_digit()))
+        {
+            return Err(refus(
+                "lieu de naissance : un libellé en toutes lettres est attendu, pas un code"
+                    .to_owned(),
+            ));
+        }
         Ok(Individu {
             nir: id.nir.clone(),
             nom: id.nom.clone(),

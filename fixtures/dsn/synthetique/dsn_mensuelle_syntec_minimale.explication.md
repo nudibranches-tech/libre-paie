@@ -119,7 +119,7 @@ La clé du NIR ne se déclare pas en DSN (13 chiffres seulement).
 | 54 | `S21.G00.30.002` | `EXEMPLE` | Nom de famille fictif. |
 | 55 | `S21.G00.30.004` | `ALICE` | Prénom fictif. |
 | 56 | `S21.G00.30.006` | `15031990` | Date de naissance : l'année et le mois doivent concorder avec le NIR (CCH-11 de `S21.G00.30.006`). |
-| 57 | `S21.G00.30.007` | `75056` | Code commune de naissance (table des communes) : `75056`, sans lien avec la commune `999` du NIR. |
+| 57 | `S21.G00.30.007` | `PARIS` | Lieu de naissance : nom de la localité en toutes lettres (`PARIS`), jamais un code commune (définition de la rubrique, cahier CT2027.1.3). |
 | 58 | `S21.G00.30.008` | `2 RUE DU MODELE` | Adresse fictive (obligatoire avec le code postal). |
 | 59 | `S21.G00.30.009` | `69001` | Code postal. |
 | 60 | `S21.G00.30.010` | `LYON` | Localité. |
@@ -227,7 +227,7 @@ La clé du NIR ne se déclare pas en DSN (13 chiffres seulement).
 | 149 | `S21.G00.30.002` | `MODELE` | Nom de famille fictif. |
 | 150 | `S21.G00.30.004` | `BASTIEN` | Prénom fictif. |
 | 151 | `S21.G00.30.006` | `22111992` | Date de naissance : l'année et le mois doivent concorder avec le NIR (CCH-11 de `S21.G00.30.006`). |
-| 152 | `S21.G00.30.007` | `75056` | Code commune de naissance (table des communes) : `75056`, sans lien avec la commune `999` du NIR. |
+| 152 | `S21.G00.30.007` | `PARIS` | Lieu de naissance : nom de la localité en toutes lettres (`PARIS`), jamais un code commune (définition de la rubrique, cahier CT2027.1.3). |
 | 153 | `S21.G00.30.008` | `3 RUE DE LA FIXTURE` | Adresse fictive (obligatoire avec le code postal). |
 | 154 | `S21.G00.30.009` | `33000` | Code postal. |
 | 155 | `S21.G00.30.010` | `BORDEAUX` | Localité. |

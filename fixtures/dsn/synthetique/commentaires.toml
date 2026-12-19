@@ -114,7 +114,7 @@ La clé du NIR ne se déclare pas en DSN (13 chiffres seulement).
 "S21.G00.30.013" = "Codification UE `01` = France."
 "S21.G00.30.014" = "Département de naissance `75` ; sans `99`, `S21.G00.30.007` est exigé (CCH-11). Le `96` est refusé pour une naissance en 1990 (voir `invalide_departement_inexistant.dsn`)."
 "S21.G00.30.015" = "Code pays de naissance (ISO 3166-1 alpha-2) : `FR`."
-"S21.G00.30.007" = "Code commune de naissance (table des communes) : `75056`, sans lien avec la commune `999` du NIR."
+"S21.G00.30.007" = "Lieu de naissance : nom de la localité en toutes lettres (`PARIS`), jamais un code commune (définition de la rubrique, cahier CT2027.1.3)."
 "S21.G00.40.001" = "Date de début du contrat."
 "S21.G00.40.002" = "Statut conventionnel : `04` autres cadres (cadre), `05` profession intermédiaire (ETAM)."
 "S21.G00.40.003" = "Catégorie retraite complémentaire : `01` cadre, `04` non cadre (CCH-11/16/17 de `S21.G00.40.003`)."
