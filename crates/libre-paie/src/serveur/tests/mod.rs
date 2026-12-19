@@ -74,7 +74,7 @@ fn auth_locale(cabinet: CabinetId) -> Arc<Authentification> {
         },
         annuaire: Arc::new(annuaire),
         journal: Arc::new(JournalMemoire::default()),
-        magasin: Magasin::default(),
+        magasin: Magasin::nouveau().unwrap(),
         horloge: Arc::new(|| 0),
     })
 }

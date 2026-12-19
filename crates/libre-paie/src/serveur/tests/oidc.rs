@@ -116,7 +116,7 @@ async fn banc() -> Banc {
         mode: Mode::Oidc(Arc::new(fournisseur)),
         annuaire: annuaire.clone(),
         journal: journal.clone(),
-        magasin: Magasin::default(),
+        magasin: Magasin::nouveau().unwrap(),
         horloge: Arc::new(move || horloge.load(Ordering::SeqCst)),
     });
     let mut autre = demo::cabinet_demo().unwrap();
@@ -183,8 +183,10 @@ async fn envoyer(
         .uri(uri)
         .header("host", HOTE);
     if !methode.is_safe() {
+        if !extra.iter().any(|(n, _)| *n == "origin") {
+            b = b.header("origin", PUBLIQUE);
+        }
         b = b
-            .header("origin", PUBLIQUE)
             .header("sec-fetch-site", "same-origin")
             .header("content-type", "application/x-www-form-urlencoded");
     }
@@ -1129,4 +1131,19 @@ async fn decouverte_refusee_http_ou_sans_s256() {
                 .is_ok()
         );
     }
+}
+
+// ---------- Non-régression de la revue de sécurité ----------
+
+/// B1 : un anonyme qui ouvre des flux en masse n'empêche pas les autres de se connecter.
+#[tokio::test]
+async fn flux_d_un_tiers_n_empechent_pas_la_connexion() {
+    let b = banc().await;
+    for _ in 0..=crate::serveur::auth::bornes::FLUX_CONSOMMES_MAX {
+        let rep = envoyer(&b.r, Method::GET, "/auth/connexion", &[], None, &[]).await;
+        assert_eq!(rep.statut, StatusCode::SEE_OTHER);
+    }
+    let rep = connecter(&b, "s-gest", Some("mfa")).await;
+    assert_eq!(rep.statut, StatusCode::SEE_OTHER, "{}", rep.corps);
+    assert!(rep.cookie(COOKIE_SESSION).is_some());
 }

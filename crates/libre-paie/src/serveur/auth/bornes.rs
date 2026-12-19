@@ -7,8 +7,10 @@ pub(crate) const DUREE_FLUX: u64 = 600;
 pub(crate) const DUREE_SESSION: u64 = 8 * 3600;
 /// Inactivité maximale d'une session, en secondes.
 pub(crate) const INACTIVITE_MAX: u64 = 1800;
-/// Nombre maximal de flux de connexion en cours.
-pub(crate) const FLUX_MAX: usize = 10_000;
+/// Nombre de flux consommés mémorisés contre le rejeu (au-delà, le plus ancien est évincé).
+pub(crate) const FLUX_CONSOMMES_MAX: usize = 10_000;
+/// Longueur maximale du cookie de flux, en octets.
+pub(crate) const COOKIE_FLUX_MAX: usize = 2048;
 /// Nombre maximal de sessions ouvertes.
 pub(crate) const SESSIONS_MAX: usize = 100_000;
 /// Âge maximal de l'ID token (`iat`) à sa réception, en secondes : il vient d'être émis.

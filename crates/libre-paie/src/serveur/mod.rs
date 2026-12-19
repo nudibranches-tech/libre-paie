@@ -530,7 +530,7 @@ pub(crate) fn authentification_demo(
         mode: auth::Mode::DemonstrationLocale { utilisateur, csrf },
         annuaire: Arc::new(annuaire_demo().map_err(|e| e.to_string())?),
         journal,
-        magasin: auth::sessions::Magasin::default(),
+        magasin: auth::sessions::Magasin::nouveau().map_err(|e| e.to_string())?,
         horloge: auth::horloge_systeme(),
     })
 }
@@ -579,7 +579,7 @@ async fn preparer(l: &Lancement) -> Result<(Arc<Authentification>, Vec<String>),
                 mode: auth::Mode::Oidc(Arc::new(fournisseur)),
                 annuaire: Arc::new(annuaire),
                 journal,
-                magasin: auth::sessions::Magasin::default(),
+                magasin: auth::sessions::Magasin::nouveau().map_err(|e| e.to_string())?,
                 horloge,
             }
         }

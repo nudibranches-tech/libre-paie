@@ -2,7 +2,7 @@
 //! CSRF et journal d'audit.
 //!
 //! ```text
-//! navigateur ──GET /auth/connexion──▶ libre-paie : flux (state, nonce, PKCE) + cookie de flux
+//! navigateur ──GET /auth/connexion──▶ libre-paie : flux (state, nonce, PKCE) chiffré dans le cookie de flux
 //!            ◀──303 vers le fournisseur (code, S256, acr_values)
 //! navigateur ──GET /auth/retour?code&state──▶ libre-paie
 //!            libre-paie ──POST code + vérificateur──▶ point de jeton ──▶ ID token
@@ -42,12 +42,13 @@ use self::annuaire::{Annuaire, Utilisateur};
 use self::audit::{Entree, Evenement, Journal, MotifEchec};
 use self::autorisation::{Action, Habilitation, Refus, UtilisateurId, autoriser};
 use self::fournisseur::{ErreurFournisseur, Fournisseur};
-use self::sessions::{Magasin, SessionOuverte};
+use self::sessions::{Magasin, RefusFlux, SessionOuverte};
 use super::depot::Tenant;
 
 /// Cookie de session.
 pub(crate) const COOKIE_SESSION: &str = "__Host-lp_session";
-/// Cookie qui lie le flux de connexion au navigateur qui l'a ouvert.
+/// Cookie qui porte le flux de connexion, chiffré et authentifié, dans le navigateur qui l'a
+/// ouvert (aucun état côté serveur avant le retour).
 pub(crate) const COOKIE_FLUX: &str = "__Host-lp_flux";
 /// Champ de formulaire du jeton CSRF.
 pub(crate) const CHAMP_CSRF: &str = "_csrf";
@@ -521,7 +522,7 @@ pub(crate) async fn connexion(
     let mut r = redirection(url.as_str());
     r.headers_mut().append(
         header::SET_COOKIE,
-        cookie(COOKIE_FLUX, &ouvert.state, Some(sessions::DUREE_FLUX)),
+        cookie(COOKIE_FLUX, &ouvert.cookie, Some(sessions::DUREE_FLUX)),
     );
     r
 }
@@ -585,12 +586,19 @@ pub(crate) async fn retour(
     let Some(state) = q.get("state") else {
         return refuser(&auth, MotifEchec::FluxInconnu, None, None, None).await;
     };
-    let Some(flux) = auth.magasin.consommer_flux(state, maintenant) else {
-        return refuser(&auth, MotifEchec::FluxInconnu, None, None, None).await;
+    let cookie_flux = lire_cookie(&entetes, COOKIE_FLUX);
+    let flux = match auth
+        .magasin
+        .consommer_flux(cookie_flux.as_deref(), state, maintenant)
+    {
+        Ok(f) => f,
+        Err(RefusFlux::Inconnu) => {
+            return refuser(&auth, MotifEchec::FluxInconnu, None, None, None).await;
+        }
+        Err(RefusFlux::AutreNavigateur) => {
+            return refuser(&auth, MotifEchec::FluxDuNavigateur, None, None, None).await;
+        }
     };
-    if !lire_cookie(&entetes, COOKIE_FLUX).is_some_and(|c| aleatoire::egaux(&c, state)) {
-        return refuser(&auth, MotifEchec::FluxDuNavigateur, None, None, None).await;
-    }
     if q.contains_key("error") {
         return refuser(&auth, MotifEchec::RefusFournisseur, None, None, None).await;
     }
