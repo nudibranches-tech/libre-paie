@@ -81,11 +81,12 @@ fn cause_statut(statut: u16, corps: &[u8]) -> &'static str {
                 .find(|c| **c == e.error)
                 .copied()
         });
-    match (code, statut) {
-        (Some(c), _) => c,
-        (None, 400..=499) => "statut_4xx",
-        (None, 500..=599) => "statut_5xx",
-        (None, _) => "statut_inattendu",
+    let classe = axum::http::StatusCode::from_u16(statut).ok();
+    match code {
+        Some(c) => c,
+        None if classe.is_some_and(|s| s.is_client_error()) => "statut_4xx",
+        None if classe.is_some_and(|s| s.is_server_error()) => "statut_5xx",
+        None => "statut_inattendu",
     }
 }
 
@@ -429,5 +430,23 @@ impl Fournisseur {
             autre => autre,
         }
         .map_err(|motif| ErreurFournisseur::Jeton { motif })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cause_statut_liste_fermee() {
+        for (statut, corps, attendu) in [
+            (400, &br#"{"error":"invalid_grant"}"#[..], "invalid_grant"),
+            (401, br#"{"error":"invalid_client"}"#, "invalid_client"),
+            (400, br#"{"error":"valeur-libre\n"}"#, "statut_4xx"),
+            (503, b"<html>", "statut_5xx"),
+            (302, b"", "statut_inattendu"),
+        ] {
+            assert_eq!(cause_statut(statut, corps), attendu, "{statut}");
+        }
     }
 }
