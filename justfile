@@ -5,7 +5,7 @@ default:
     @just --list
 
 # Tout ce qu'une PR doit passer.
-ci: fmt-check lint test deny taux-en-dur arrondis correspondance referentiel regles-derive deploiement-garde-fous
+ci: fmt-check lint test deny taux-en-dur arrondis correspondance referentiel regles-derive deploiement-garde-fous confidentialite-test
 
 fmt:
     cargo fmt --all
@@ -72,3 +72,12 @@ regles-derive:
 deploiement-garde-fous:
     python3 -I -B scripts/test_garde_fous_deploiement.py
     python3 -I -B scripts/garde_fous_deploiement.py
+
+# Contrôle de confidentialité : la liste des motifs vit hors du dépôt (LP_MOTIFS_CONFIDENTIALITE).
+# La CI ne teste que le contrôle lui-même ; le hook `scripts/hooks/pre-push` l'applique avant tout push
+# (`git config core.hooksPath scripts/hooks`). Sans liste, la recette `confidentialite` ÉCHOUE.
+confidentialite-test:
+    python3 -I -B scripts/test_controle_confidentialite.py
+
+confidentialite:
+    python3 -I -B scripts/controle_confidentialite.py --arbre HEAD
