@@ -295,3 +295,62 @@ async fn tenant_porte_l_utilisateur_et_audit_des_actions() {
     ));
     assert_eq!(e.len(), 2);
 }
+
+/// M1 : un jeton pas encore valide (`nbf` au-delà de la tolérance) est refusé.
+#[test]
+fn nbf_futur_refuse() {
+    let idp = IdpSimule::nouveau(T);
+    for nbf in [T + TOLERANCE + 1, T + 3600] {
+        let r = avec(|r| r["nbf"] = json!(nbf));
+        assert_eq!(
+            verdict(&idp, &r, Signataire::Rsa, T),
+            Err(RefusJeton::PasEncoreValide),
+            "{nbf}"
+        );
+    }
+    let illisible = avec(|r| r["nbf"] = json!("demain"));
+    assert_eq!(
+        verdict(&idp, &illisible, Signataire::Rsa, T),
+        Err(RefusJeton::Format)
+    );
+    for nbf in [json!(T + TOLERANCE), json!(T - 10)] {
+        let r = avec(|r| r["nbf"] = nbf.clone());
+        assert_eq!(
+            verdict(&idp, &r, Signataire::Rsa, T),
+            Ok("sujet-1".to_owned()),
+            "contrôle positif : {nbf}"
+        );
+    }
+}
+
+/// Jetons forgés à la main : `alg` hors liste, signature vide ou factice.
+#[test]
+fn jetons_forges_refuses() {
+    use base64::Engine;
+    let e = base64::engine::general_purpose::URL_SAFE_NO_PAD;
+    let idp = IdpSimule::nouveau(T);
+    let jwks = Jwks::depuis_json(&jwks_json(&idp)).unwrap();
+    let a = Attendus {
+        emetteur: EMETTEUR,
+        client_id: CLIENT,
+        nonce: NONCE,
+        maintenant: T,
+    };
+    for h in [
+        r#"{"alg":"none"}"#,
+        r#"{"alg":"None"}"#,
+        r#"{"alg":"HS256"}"#,
+        r#"{"alg":"RS512"}"#,
+        r#"{"alg":"EdDSA"}"#,
+        r#"{"alg":"RS256","kid":"rsa-1"}"#,
+    ] {
+        for signature in ["", "AAAA"] {
+            let j = format!(
+                "{}.{}.{signature}",
+                e.encode(h),
+                e.encode(base().to_string())
+            );
+            assert!(valider(&j, &jwks, &a).is_err(), "{h} {signature:?}");
+        }
+    }
+}

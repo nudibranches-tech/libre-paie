@@ -6,7 +6,8 @@
 //! - `iss` égal à l'émetteur configuré, octet pour octet ;
 //! - `aud` contient le client ; si plusieurs audiences, `azp` est exigé ; `azp`, s'il est
 //!   présent, désigne le client ;
-//! - `exp` non dépassé, `iat` ni dans le futur ni trop ancien (tolérance d'horloge : 60 s) ;
+//! - `exp` non dépassé, `iat` ni dans le futur ni trop ancien, `nbf` (s'il est présent) atteint
+//!   (tolérance d'horloge : 60 s) ;
 //! - `nonce` égal à celui du flux, comparé en temps constant ;
 //! - `sub` présent.
 //!
@@ -48,6 +49,8 @@ pub(crate) enum RefusJeton {
     Expire,
     /// `iat` dans le futur ou trop ancien.
     Emission,
+    /// `nbf` dans le futur : jeton pas encore valide.
+    PasEncoreValide,
     /// `nonce` absent ou différent de celui du flux.
     Nonce,
     /// `sub` absent ou mal formé.
@@ -66,6 +69,7 @@ impl RefusJeton {
             Self::Audience => "jeton_audience",
             Self::Expire => "jeton_expire",
             Self::Emission => "jeton_emission",
+            Self::PasEncoreValide => "jeton_pas_encore_valide",
             Self::Nonce => "jeton_nonce",
             Self::Sujet => "jeton_sujet",
         }
@@ -201,6 +205,8 @@ struct Revendications {
     exp: u64,
     iat: u64,
     #[serde(default)]
+    nbf: Option<u64>,
+    #[serde(default)]
     nonce: Option<String>,
     #[serde(default)]
     azp: Option<String>,
@@ -281,6 +287,11 @@ pub(crate) fn valider(jeton: &str, jwks: &Jwks, a: &Attendus<'_>) -> Result<Iden
         || r.iat.saturating_add(AGE_MAX).saturating_add(TOLERANCE) < a.maintenant
     {
         return Err(RefusJeton::Emission);
+    }
+    if r.nbf
+        .is_some_and(|nbf| nbf > a.maintenant.saturating_add(TOLERANCE))
+    {
+        return Err(RefusJeton::PasEncoreValide);
     }
     match r.nonce.as_deref() {
         Some(n) if egaux(n, a.nonce) => {}
