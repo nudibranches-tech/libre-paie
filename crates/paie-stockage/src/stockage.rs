@@ -99,19 +99,29 @@ pub(crate) fn options_schema(options: PgConnectOptions, schema: &NomSchema) -> P
 }
 
 /// Remise à zéro de la session à chaque emprunt de connexion : tout ce qu'une session peut
-/// garder d'une transaction à l'autre est jeté.
+/// garder d'un emprunt à l'autre est jeté.
+/// - `ROLLBACK` : une transaction ouverte en SQL brut (`BEGIN` sans validation) et rendue au
+///   pool est annulée, avec ses écritures et ses verrous. Sans lui, l'emprunteur suivant
+///   travaillerait dans cette transaction et validerait l'écriture d'un autre contexte avec la
+///   sienne. Hors transaction, il n'a aucun effet.
 /// - `CLOSE ALL` : un curseur `WITH HOLD` garde, après la validation, les lignes lues dans le
 ///   contexte qui l'a ouvert ; le relire sous un autre contexte les rendrait.
 /// - `UNLISTEN *` et `pg_advisory_unlock_all()` : abonnements et verrous consultatifs de
 ///   session.
-/// - `RESET ALL` : paramètres de session, dont un `lp.*` posé sans `LOCAL` et le rôle courant.
+/// - `RESET ALL` : paramètres de session, dont un `lp.*` posé sans `LOCAL`. Il ne touche ni au
+///   rôle courant ni à l'utilisateur de session.
+/// - `SET SESSION AUTHORIZATION DEFAULT` et `RESET ROLE` : utilisateur de session et rôle
+///   courant reviennent au rôle connecté, même après un `SET ROLE` vers un rôle dont il serait
+///   membre.
 /// - `DISCARD TEMP` et `DISCARD SEQUENCES` : objets temporaires (le rôle conforme n'a pas
 ///   `TEMPORARY`, mais une base peut le lui accorder) et valeurs de séquence en cache.
 ///
-/// C'est `DISCARD ALL` sans `DEALLOCATE ALL` ni `DISCARD PLANS` : les requêtes préparées du
-/// pool sont gardées. Elles ne portent aucune donnée, et la RLS s'applique à chaque exécution.
-const REMISE_A_ZERO: &str = "CLOSE ALL; UNLISTEN *; SELECT pg_catalog.pg_advisory_unlock_all(); \
-     RESET ALL; DISCARD TEMP; DISCARD SEQUENCES";
+/// C'est `DISCARD ALL` précédé de `ROLLBACK` et suivi de `RESET ROLE`, sans `DEALLOCATE ALL`
+/// ni `DISCARD PLANS` : les requêtes préparées du pool sont gardées. Elles ne portent aucune
+/// donnée, et la RLS comme le contexte sont évalués à chaque exécution.
+const REMISE_A_ZERO: &str = "ROLLBACK; CLOSE ALL; UNLISTEN *; \
+     SELECT pg_catalog.pg_advisory_unlock_all(); RESET ALL; SET SESSION AUTHORIZATION DEFAULT; \
+     RESET ROLE; DISCARD TEMP; DISCARD SEQUENCES";
 
 /// Vérifie qu'une connexion rendue au pool ne porte plus aucun contexte de tenant.
 const CONTEXTE_RESIDUEL: &str = "SELECT coalesce(current_setting('lp.utilisateur_id', true), '') = '' \
@@ -122,8 +132,9 @@ impl Stockage {
     /// - à l'ouverture d'une connexion, elle est refusée si elle porte déjà un
     ///   `lp.utilisateur_id` ou un `lp.dossier_id` (par exemple `options=-c lp.…` dans l'URL,
     ///   que `RESET` ne retire pas) ;
-    /// - à chaque emprunt, la session est remise à zéro (curseurs, abonnements, verrous
-    ///   consultatifs, paramètres, objets temporaires : voir `REMISE_A_ZERO`), puis la
+    /// - à chaque emprunt, la session est remise à zéro (transaction ouverte, curseurs,
+    ///   abonnements, verrous consultatifs, paramètres, rôle courant, objets temporaires : voir
+    ///   `REMISE_A_ZERO`), puis la
     ///   connexion est jetée s'il lui reste un `lp.*`.
     #[must_use]
     pub fn options_pool(connexions_max: u32) -> PgPoolOptions {
