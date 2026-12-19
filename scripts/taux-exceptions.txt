@@ -20,4 +20,6 @@ crates/paie-dsn/src/physique.rs:TAILLE_MAX_FICHIER: usize = 64 \* 1024 \* 1024 #
 crates/paie-dsn/src/physique.rs:LONGUEUR_MAX_LIGNE: usize = 256 # longueur maximale d'un enregistrement du format physique DSN (cahier §3.4), norme d'échange, pas un paramètre de paie
 crates/paie-dsn/src/validation/controles/etablissement.rs:if chiffres >= 10 \{ 100 \} else \{ 10 \} # calcul de la clé IBAN (ISO 13616, modulo 97), pas un paramètre réglementaire
 crates/paie-dsn/src/validation/controles/versement.rs:const ECHELLE_TAUX: i128 = 1_000_000 # facteur d'échelle d'un calcul exact en entiers (pourcentage à 10⁻⁴), pas un paramètre réglementaire
+crates/paie-stockage/src/stockage.rs:\b1_000\b # conversion nanosecondes/microsecondes de l'horodatage du registre, pas un paramètre réglementaire
+crates/paie-stockage/src/roles.rs:\b150_000\b # numéro de version de PostgreSQL 15 (server_version_num), pas un paramètre réglementaire
 crates/libre-paie/src/serveur/auth/bornes.rs:^pub\(crate\) const [A-Z_]+: (u64|usize) = [0-9_ *]+;$ # bornes techniques de l'authentification (durées de vie, tailles, longueurs), regroupées et documentées dans ce seul fichier ; rien de réglementaire

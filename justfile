@@ -5,7 +5,7 @@ default:
     @just --list
 
 # Tout ce qu'une PR doit passer.
-ci: fmt-check lint test deny taux-en-dur arrondis correspondance referentiel regles-derive deploiement-garde-fous confidentialite-test
+ci: fmt-check lint test test-pg-si-moteur deny taux-en-dur arrondis correspondance referentiel regles-derive deploiement-garde-fous confidentialite-test
 
 fmt:
     cargo fmt --all
@@ -15,6 +15,7 @@ fmt-check:
 
 lint:
     cargo clippy --workspace --all-targets -- -D warnings
+    cargo clippy -p paie-stockage --all-targets --features test-pg -- -D warnings
 
 test:
     cargo test --workspace
@@ -26,6 +27,18 @@ deny:
     cargo deny check
     cargo deny --manifest-path crates/paie-dsn/fuzz/Cargo.toml check
     cargo check --locked --manifest-path crates/paie-dsn/fuzz/Cargo.toml
+
+# Tests PostgreSQL de paie-stockage (`tenant_*`, `sec_*`) contre un conteneur PostgreSQL jetable,
+# créé et détruit par le harnais, connectés avec les rôles réels. Exige un moteur de conteneurs
+# (docker, ou podman avec LP_TEST_PG_MOTEUR=podman) ; sans lui, la recette ÉCHOUE. Échoue aussi
+# si un conteneur de l'exécution reste après les tests.
+test-pg *ARGS:
+    scripts/test-pg.sh {{ARGS}}
+
+# Les mêmes tests dans `ci` : lancés si un moteur de conteneurs est utilisable, sinon IGNORÉS avec
+# un message explicite (le bac à sable de la CI interne n'a ni réseau ni moteur).
+test-pg-si-moteur:
+    scripts/test-pg.sh --si-moteur
 
 # Aucun taux, plafond, seuil ou barème en dur dans crates/*/src hors tests.
 # Teste d'abord le contrôle lui-même (fixture positive refusée, négative acceptée).
