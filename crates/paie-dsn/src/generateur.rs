@@ -184,8 +184,8 @@ impl From<ErreurCorrespondance> for ErreurGeneration {
 /// Résultat de la génération.
 pub type Resultat<T> = Result<T, ErreurGeneration>;
 
-/// Adresse d'entrée.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+/// Adresse d'entrée : coordonnée, masquée dans un `Debug`.
+#[derive(Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AdresseEntree {
     /// Voie.
@@ -194,6 +194,13 @@ pub struct AdresseEntree {
     pub code_postal: String,
     /// Localité.
     pub localite: String,
+}
+
+impl std::fmt::Debug for AdresseEntree {
+    /// Ni voie, ni code postal, ni localité.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("AdresseEntree(<masquée>)")
+    }
 }
 
 impl From<&AdresseEntree> for Adresse {
@@ -438,7 +445,7 @@ pub struct AncienneteEntree {
 }
 
 /// Salarié : ce que la DSN exige en plus du bulletin.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SalarieEntree {
     /// Identité.
@@ -457,6 +464,23 @@ pub struct SalarieEntree {
     /// Heures rémunérées du mois (S21.G00.53), requises pour un contrat en heures.
     #[serde(default)]
     pub heures_remunerees: Option<String>,
+}
+
+impl std::fmt::Debug for SalarieEntree {
+    /// Identité masquée ; identifiant du taux PAS (donnée fiscale individuelle) masqué.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SalarieEntree")
+            .field("identite", &self.identite)
+            .field("contrat", &self.contrat)
+            .field("anciennetes", &self.anciennetes)
+            .field("date_versement", &self.date_versement)
+            .field(
+                "identifiant_taux_pas",
+                &crate::modele::masque_option(self.identifiant_taux_pas.as_ref()),
+            )
+            .field("heures_remunerees", &self.heures_remunerees)
+            .finish()
+    }
 }
 
 /// Entrée du générateur pour un établissement et un mois.
@@ -1591,8 +1615,10 @@ mod tests {
 
     use super::commun_tests as commun;
 
-    /// Aucun octet du fichier, NIR, nom, prénom, coordonnée, IBAN ni BIC dans un `Debug`
-    /// (checklist de revue, « Vie privée »). Contrôle positif : le fichier les contient bien.
+    /// Aucun octet du fichier, NIR, nom, prénom, date de naissance, coordonnée, IBAN, BIC ni
+    /// identifiant du taux PAS dans un `Debug` (checklist de revue, « Vie privée »), pour chaque
+    /// type qui contient l'une de ces données, formaté seul et dans ses parents. Contrôle positif :
+    /// le fichier contient bien les données personnelles du salarié et du contact.
     #[test]
     fn dsn_debug_sans_donnee_personnelle() {
         let r = commun::referentiel_golden();
@@ -1617,9 +1643,13 @@ mod tests {
             s.identite.nir.as_str(),
             s.identite.nom.as_str(),
             s.identite.prenoms.as_str(),
+            s.identite.date_naissance.as_str(),
             s.identite.adresse.voie.as_str(),
+            s.identite.adresse.code_postal.as_str(),
+            s.identite.adresse.localite.as_str(),
             e.contact.nom.as_str(),
             e.contact.mel.as_str(),
+            e.contact.telephone.as_str(),
         ];
         for v in personnelles {
             assert!(
@@ -1627,6 +1657,10 @@ mod tests {
                 "contrôle positif : {v} absent du fichier"
             );
         }
+        // Identifiant du taux PAS fictif, marqueur reconnaissable (taux transmis par la DGFiP).
+        let marqueur_pas = "987654321012";
+        let mut cadre = modeles["cadre"].clone();
+        cadre.identifiant_taux_pas = Some(marqueur_pas.to_owned());
         // BIC et IBAN fictifs, marqueurs reconnaissables.
         let mut organisme = e.urssaf.clone();
         organisme.bic = Some("MARQUEURBIC".to_owned());
@@ -1644,17 +1678,42 @@ mod tests {
         let construction = construire(&table, &r, &e, &paies, BulletinScelle::verifier).unwrap();
         let lignes = physique::lire(dsn.octets()).unwrap();
         let (message, _) = crate::message::structurer(&norme, &lignes);
+        let etablissement = &construction.dsn.declaration.entreprise.etablissement;
+        let mut individu = etablissement.individus[0].clone();
+        individu.versements.premier.identifiant_taux_pas = Some(marqueur_pas.to_owned());
+        let adresse = crate::modele::Adresse::from(&s.identite.adresse);
         let debug = [
+            // Types publics.
             format!("{dsn:?}"),
             format!("{e:?}"),
+            format!("{s:?}"),
+            format!("{cadre:?}"),
+            format!("{:?}", s.identite),
+            format!("{:?}", s.identite.adresse),
+            format!("{:?}", e.contact),
             format!("{organisme:?}"),
-            format!("{versement:?}"),
-            format!("{:?}", construction.dsn),
             format!("{lignes:?}"),
+            format!("{:?}", lignes[0]),
             format!("{message:?}"),
+            format!("{:?}", dsn.rapport()),
+            // Types internes au modèle.
+            format!("{:?}", construction.dsn),
+            format!("{adresse:?}"),
+            format!("{:?}", construction.dsn.envoi.contact),
+            format!("{versement:?}"),
+            format!("{individu:?}"),
+            format!("{:?}", individu.versements.premier),
         ];
+        assert_eq!(
+            cadre.identifiant_taux_pas.as_deref(),
+            Some(marqueur_pas),
+            "contrôle positif : identifiant du taux PAS présent dans l'entrée"
+        );
         for d in &debug {
-            for v in personnelles.iter().chain(&["MARQUEURBIC", "MARQUEURIBAN"]) {
+            for v in personnelles
+                .iter()
+                .chain(&["MARQUEURBIC", "MARQUEURIBAN", marqueur_pas])
+            {
                 assert!(!d.contains(v), "donnée personnelle dans un Debug : {d}");
                 // Ni sous forme d'octets (`[50, 57, …]`).
                 let octets = format!("{:?}", v.as_bytes());

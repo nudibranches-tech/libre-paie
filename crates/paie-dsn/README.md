@@ -88,3 +88,12 @@ let rapport = valider(&norme, &octets);             // anomalies + contrôles no
   Rattachement des codes 907/102 à un composant de base non tranché.
 - Le sceau lie la paie à ses entrées, pas à l'identité du salarié déclaré : l'appariement
   bulletin ↔ salarié reste par rang.
+- `Debug` masqué pour tout type qui contient un NIR, un nom, une date de naissance, des
+  coordonnées (adresses comprises), un IBAN, un BIC ou l'identifiant du taux PAS. Les
+  types d'entrée dérivent `Deserialize` : une **erreur de désérialisation TOML peut reproduire la
+  ligne fautive** du fichier d'entrée, donc un NIR, un nom ou une adresse. Elle sort de la crate
+  telle quelle : l'appelant ne la journalise jamais ni ne l'affiche sans la réduire à sa position
+  (ligne, colonne) et au nom du champ.
+- `S21.G00.50.008` hors du type de taux 01 : au barème, un contrat court ou une nature de contrat
+  autre que le CDI (01) est refusé (question juridique « DSN, identifiant du taux PAS
+  (S21.G00.50.008) hors du taux transmis par la DGFiP »).

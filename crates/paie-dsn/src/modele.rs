@@ -119,8 +119,8 @@ pub(crate) fn montant(m: Montant) -> String {
     m.to_string().replace(',', ".")
 }
 
-/// Adresse (voie, code postal, localité).
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Adresse (voie, code postal, localité) : coordonnée, masquée dans un `Debug`.
+#[derive(Clone, PartialEq, Eq)]
 pub(crate) struct Adresse {
     /// Numéro, extension, nature et libellé de la voie.
     pub(crate) voie: String,
@@ -317,7 +317,8 @@ pub(crate) struct Individu {
     pub(crate) anciennetes: Vec<Anciennete>,
 }
 
-/// Valeur personnelle remplacée dans un `Debug` (NIR, nom, coordonnées, IBAN, BIC).
+/// Valeur personnelle remplacée dans un `Debug` (NIR, nom, coordonnées, IBAN, BIC, identifiant
+/// du taux PAS).
 pub(crate) const MASQUE: &str = "<masqué>";
 
 /// Présence d'une valeur personnelle facultative, sans la valeur.
@@ -344,6 +345,35 @@ impl std::fmt::Debug for VersementOrganisme {
             .field("bic", &masque_option(self.bic.as_ref()))
             .field("iban", &masque_option(self.iban.as_ref()))
             .field("mode_paiement", &self.mode_paiement)
+            .finish()
+    }
+}
+
+impl std::fmt::Debug for Adresse {
+    /// Ni voie, ni code postal, ni localité.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Adresse(<masquée>)")
+    }
+}
+
+impl std::fmt::Debug for VersementIndividu {
+    /// Identifiant du taux PAS (donnée fiscale individuelle) masqué.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("VersementIndividu")
+            .field("date", &self.date)
+            .field("net_fiscal", &self.net_fiscal)
+            .field("net_verse", &self.net_verse)
+            .field("taux_pas", &self.taux_pas)
+            .field("type_taux_pas", &self.type_taux_pas)
+            .field(
+                "identifiant_taux_pas",
+                &masque_option(self.identifiant_taux_pas.as_ref()),
+            )
+            .field("montant_pas", &self.montant_pas)
+            .field("soumis_pas", &self.soumis_pas)
+            .field("remunerations", &self.remunerations)
+            .field("elements_nets", &self.elements_nets)
+            .field("bases", &self.bases)
             .finish()
     }
 }
@@ -423,7 +453,7 @@ pub(crate) struct RetraiteComplementaire {
 }
 
 /// S21.G00.50 : versement individu.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub(crate) struct VersementIndividu {
     /// .001 date de versement.
     pub(crate) date: Date,
