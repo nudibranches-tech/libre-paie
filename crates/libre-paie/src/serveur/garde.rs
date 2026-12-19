@@ -1,15 +1,14 @@
-//! Garde-fous du serveur tant que l'authentification OIDC n'existe pas. Tous échouent
-//! fermés.
+//! Garde-fous du serveur. Tous échouent fermés.
 //!
-//! - **Exposition** : le serveur refuse de démarrer sur une adresse qui n'est pas une boucle locale,
-//!   sauf avec le drapeau explicite `--demonstration-sans-authentification` (jamais par défaut,
-//!   jamais par variable d'environnement, jamais dans le Terraform). Ce mode affiche un bandeau
-//!   d'alerte sur chaque page.
-//! - **`Host`** : chaque requête doit viser un hôte de la liste blanche (adresse d'écoute, et
-//!   `localhost` pour une boucle locale) ; sinon 421. Cela bloque le rebinding DNS.
+//! - **Exposition** : le serveur n'écoute hors boucle locale que si l'authentification OIDC est
+//!   configurée **et validée au démarrage** (découverte lue, émetteur conforme, JWKS joignable avec
+//!   au moins une clé). Sans OIDC, seule une boucle locale est admise (démonstration locale).
+//! - **`Host`** : chaque requête doit viser un hôte de la liste blanche (adresse d'écoute,
+//!   `localhost` pour une boucle locale, hôte de l'URL publique) ; sinon 421. Cela bloque le
+//!   rebinding DNS.
 //! - **Requêtes non sûres** (`POST`…) : refusées (403) si `Sec-Fetch-Site` n'est pas
 //!   `same-origin`, si `Origin` ne désigne pas l'hôte servi, ou si aucun des deux n'est présent.
-//!   Le jeton CSRF lié à la session viendra avec l'authentification OIDC.
+//!   Le jeton CSRF de la session est vérifié ensuite, par la couche d'authentification.
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -19,34 +18,29 @@ use axum::http::{HeaderMap, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 
-/// Drapeau qui autorise l'écoute hors boucle locale sans authentification (démonstration).
-pub(crate) const DRAPEAU_EXPOSITION: &str = "--demonstration-sans-authentification";
-
 /// Configuration des garde-fous d'une instance.
 #[derive(Debug, Clone)]
 pub(crate) struct Garde {
     /// Valeurs exactes admises pour l'en-tête `Host` (`hôte:port`).
     pub(crate) hotes: Vec<String>,
-    /// Le serveur écoute hors boucle locale sans authentification (mode démonstration explicite).
-    pub(crate) exposee_sans_authentification: bool,
 }
 
-/// Vérifie qu'on peut écouter sur `adresse` : une boucle locale, ou le mode démonstration
-/// explicite. Sans authentification, toute autre adresse est refusée.
-pub(crate) fn verifier_exposition(adresse: SocketAddr, demonstration: bool) -> Result<(), String> {
-    if adresse.ip().is_loopback() || demonstration {
+/// Vérifie qu'on peut écouter sur `adresse` : une boucle locale, ou n'importe quelle adresse si
+/// l'OIDC a été validé au démarrage (`oidc_valide`).
+pub(crate) fn verifier_exposition(adresse: SocketAddr, oidc_valide: bool) -> Result<(), String> {
+    if adresse.ip().is_loopback() || oidc_valide {
         Ok(())
     } else {
         Err(format!(
-            "refus d'écouter sur {adresse} : le serveur n'a pas d'authentification (OIDC à venir). Écoutez sur une boucle locale (127.0.0.1, [::1]) ou, pour une démonstration sans aucune donnée réelle, ajoutez {DRAPEAU_EXPOSITION}."
+            "refus d'écouter sur {adresse} : l'authentification OIDC n'est pas configurée. Écoutez sur une boucle locale (127.0.0.1, [::1]) ou configurez OIDC_ISSUER_URL, OIDC_CLIENT_ID, OIDC_SCOPES, LIBRE_PAIE_URL_PUBLIQUE et LIBRE_PAIE_MFA_ACR ou LIBRE_PAIE_MFA_AMR."
         ))
     }
 }
 
 impl Garde {
     /// Garde-fous d'un serveur qui écoute sur `adresse`, avec les hôtes supplémentaires `hotes`
-    /// (`hôte:port`, par exemple le nom public d'une démonstration).
-    pub(crate) fn pour(adresse: SocketAddr, hotes: &[String], demonstration: bool) -> Self {
+    /// (`hôte[:port]`, par exemple l'hôte de l'URL publique).
+    pub(crate) fn pour(adresse: SocketAddr, hotes: &[String]) -> Self {
         let port = adresse.port();
         let mut liste = vec![adresse.to_string()];
         if adresse.ip().is_loopback() {
@@ -57,10 +51,7 @@ impl Garde {
         liste.extend(hotes.iter().cloned());
         liste.sort();
         liste.dedup();
-        Self {
-            hotes: liste,
-            exposee_sans_authentification: demonstration && !adresse.ip().is_loopback(),
-        }
+        Self { hotes: liste }
     }
 
     /// L'en-tête `Host` est-il dans la liste blanche ?

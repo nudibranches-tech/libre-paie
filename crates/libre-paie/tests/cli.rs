@@ -9,11 +9,31 @@ fn racine_depot() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-fn lance(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_libre-paie"))
-        .args(args)
+/// Variables de configuration OIDC, retirées de l'environnement des tests.
+const VARIABLES_OIDC: [&str; 8] = [
+    "OIDC_ISSUER_URL",
+    "OIDC_CLIENT_ID",
+    "OIDC_CLIENT_SECRET",
+    "OIDC_SCOPES",
+    "LIBRE_PAIE_URL_PUBLIQUE",
+    "LIBRE_PAIE_MFA_ACR",
+    "LIBRE_PAIE_MFA_AMR",
+    "LIBRE_PAIE_ANNUAIRE_FILE",
+];
+
+fn lance_avec(args: &[&str], env: &[(&str, &str)]) -> Output {
+    let mut c = Command::new(env!("CARGO_BIN_EXE_libre-paie"));
+    for v in VARIABLES_OIDC {
+        c.env_remove(v);
+    }
+    c.args(args)
+        .envs(env.iter().copied())
         .output()
         .expect("lancement du binaire")
+}
+
+fn lance(args: &[&str]) -> Output {
+    lance_avec(args, &[])
 }
 
 #[test]
@@ -112,18 +132,35 @@ fn resoudre_echoue_ferme_avant_la_saisie() {
     assert_eq!(resoudre_pmss("2026-12-18T20:00:00Z").status.code(), Some(1));
 }
 
-/// Sans authentification (OIDC à venir), le serveur refuse de démarrer hors boucle locale : il s'arrête
-/// avant d'écouter, avec un code d'échec et un message explicite.
+/// Sans OIDC configuré, le serveur refuse de démarrer hors boucle locale : il s'arrête avant
+/// d'écouter, avec un code d'échec et un message explicite. L'ancien drapeau d'exposition sans
+/// authentification n'existe plus.
 #[test]
-fn serveur_refuse_une_adresse_publique_sans_mode_demonstration() {
+fn serveur_refuse_une_adresse_publique_sans_oidc() {
     for adresse in ["0.0.0.0:0", "[::]:0"] {
         let sortie = lance(&["serveur", "--adresse", adresse]);
         assert_eq!(sortie.status.code(), Some(1), "{adresse}");
         let erreur = String::from_utf8_lossy(&sortie.stderr);
         assert!(erreur.contains("refus d'écouter"), "{adresse} : {erreur}");
-        assert!(
-            erreur.contains("--demonstration-sans-authentification"),
-            "{erreur}"
-        );
+        assert!(erreur.contains("OIDC_ISSUER_URL"), "{erreur}");
     }
+    let sortie = lance(&[
+        "serveur",
+        "--adresse",
+        "0.0.0.0:0",
+        "--demonstration-sans-authentification",
+    ]);
+    assert_eq!(sortie.status.code(), Some(2), "drapeau supprimé");
+}
+
+/// Une configuration OIDC partielle est une erreur de démarrage, jamais un mode dégradé.
+#[test]
+fn serveur_refuse_une_configuration_oidc_partielle() {
+    let sortie = lance_avec(
+        &["serveur", "--adresse", "0.0.0.0:0"],
+        &[("OIDC_ISSUER_URL", "https://idp.example/emetteur")],
+    );
+    assert_eq!(sortie.status.code(), Some(1));
+    let erreur = String::from_utf8_lossy(&sortie.stderr);
+    assert!(erreur.contains("configuration OIDC partielle"), "{erreur}");
 }

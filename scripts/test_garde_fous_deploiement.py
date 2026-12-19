@@ -35,13 +35,25 @@ mutations = {
     "count retiré": (variables, main.replace("count = var.deploy_app ? 1 : 0", ""), {}),
     "précondition retirée": (
         variables,
-        main.replace("condition     = var.authentification_activee", "condition     = true"),
+        main.replace("condition     = var.oidc != null", "condition     = true"),
         {},
     ),
-    "authentification forcée dans un environnement": (
+    "oidc fourni par défaut dans le module": (
+        variables.replace("  default = null\n", '  default = { url_publique = "https://x" }\n', 1),
+        main,
+        {},
+    ),
+    "déploiement forcé dans un environnement": (
         variables,
         main,
-        {"deploy/terraform/envs/recette/main.tf": "  authentification_activee = true\n"},
+        {"deploy/terraform/envs/recette/main.tf": "  deploy_app = true\n"},
+    ),
+    "déploiement par défaut dans un environnement": (
+        variables,
+        main,
+        {
+            "deploy/terraform/envs/recette/variables.tf": 'variable "deploy_app" {\n  type    = bool\n  default = true\n}\n'
+        },
     ),
     "mode démonstration lancé": (
         variables,

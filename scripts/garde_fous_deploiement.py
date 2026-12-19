@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""Garde-fous du déploiement tant que le serveur n'a pas d'authentification (OIDC à venir).
+"""Garde-fous du déploiement : pas d'application sans authentification OIDC.
 
 Le module `deploy/terraform/modules/libre-paie` doit, par construction :
   - ne déployer aucune application par défaut (`deploy_app` faux par défaut, `count` sur le
     conteneur) ;
-  - refuser `deploy_app = true` tant que `authentification_activee` est faux (précondition sur le
-    conteneur) ;
+  - refuser `deploy_app = true` tant que `oidc` est nul (précondition sur le conteneur ; `oidc`
+    nul par défaut) ;
   - ne pas exposer à Internet par défaut (`expose_to_internet` faux par défaut).
-Et aucun fichier Terraform du dépôt ne met `authentification_activee` à vrai ni ne lance le mode
-`--demonstration-sans-authentification`.
+Les environnements du dépôt gardent `deploy_app` faux et `oidc` nul par défaut : l'opérateur les
+règle hors du dépôt. Aucun fichier de `deploy/` ne lance l'ancien mode
+`--demonstration-sans-authentification` (supprimé du binaire).
 
-Contrôle statique du texte HCL : la CI est hors ligne et le provider de la plateforme n'est pas
+Contrôle statique du texte HCL : la CI est hors ligne et le provider Hyperfluid n'est pas
 téléchargeable, donc `tofu test` n'y tourne pas. LIMITE : ce contrôle lit le texte, il ne
 l'évalue pas ; la revue reste le contrôle de fond.
 
@@ -49,9 +50,9 @@ def defaut(variables: str, nom: str) -> str | None:
 
 def controler(variables: str, main: str, autres: dict[str, str]) -> list[str]:
     erreurs = []
-    for nom in ("deploy_app", "authentification_activee", "expose_to_internet"):
-        if defaut(variables, nom) != "false":
-            erreurs.append(f"variable {nom} : défaut attendu false, lu {defaut(variables, nom)!r}")
+    for nom, attendu in (("deploy_app", "false"), ("oidc", "null"), ("expose_to_internet", "false")):
+        if defaut(variables, nom) != attendu:
+            erreurs.append(f"variable {nom} : défaut attendu {attendu}, lu {defaut(variables, nom)!r}")
     app = bloc(main, 'resource "hyperfluid_container_app" "app"')
     if app is None:
         erreurs.append("ressource hyperfluid_container_app.app introuvable")
@@ -64,11 +65,15 @@ def controler(variables: str, main: str, autres: dict[str, str]) -> list[str]:
         while (p := bloc(reste, "precondition")) is not None:
             preconditions.append(p)
             reste = reste[reste.find("precondition") + len("precondition") + len(p) :]
-        if not any(re.search(r"^\s*condition\s*=\s*var\.authentification_activee\s*$", p, re.M) for p in preconditions):
-            erreurs.append("hyperfluid_container_app.app : précondition `condition = var.authentification_activee` absente")
+        if not any(re.search(r"^\s*condition\s*=\s*var\.oidc\s*!=\s*null\s*$", p, re.M) for p in preconditions):
+            erreurs.append("hyperfluid_container_app.app : précondition `condition = var.oidc != null` absente")
     for chemin, texte in autres.items():
-        if re.search(r"authentification_activee\s*=\s*true", texte):
-            erreurs.append(f"{chemin} : authentification_activee = true")
+        if chemin.startswith("deploy/terraform/envs/") and chemin.endswith("variables.tf"):
+            for nom, attendu in (("deploy_app", "false"), ("oidc", "null")):
+                if f'variable "{nom}"' in texte and defaut(texte, nom) != attendu:
+                    erreurs.append(f"{chemin} : {nom} par défaut {defaut(texte, nom)!r}, attendu {attendu}")
+        if re.search(r"^\s*deploy_app\s*=\s*true", texte, re.M):
+            erreurs.append(f"{chemin} : deploy_app = true")
         if DRAPEAU in texte:
             erreurs.append(f"{chemin} : lance {DRAPEAU}")
     return erreurs

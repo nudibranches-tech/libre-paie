@@ -72,7 +72,7 @@ fn resume(s: &Salarie) -> Vec<String> {
 }
 
 /// Ligne d'un salarié (remplacée par htmx après confirmation).
-pub(crate) fn ligne(d: &Dossier, s: &Salarie) -> Markup {
+pub(crate) fn ligne(csrf: &str, d: &Dossier, s: &Salarie) -> Markup {
     let elements = resume(s);
     let id = format!("variables-{}", s.code);
     html! {
@@ -93,6 +93,7 @@ pub(crate) fn ligne(d: &Dossier, s: &Salarie) -> Markup {
                     form method="post" action=(format!("/dossiers/{}/variables/{}/confirmer", d.code, s.code))
                         hx-post=(format!("/dossiers/{}/variables/{}/confirmer", d.code, s.code))
                         hx-target=(format!("#{id}")) hx-select=(format!("#{id}")) hx-swap="outerHTML" {
+                        input type="hidden" name="_csrf" value=(csrf);
                         button class="bouton bouton--petit" type="submit" {
                             "Confirmer la saisie" span class="sr-only" { " de " (s.nom) }
                         }
@@ -167,7 +168,7 @@ pub(crate) fn vue(ctx: &Contexte, d: &Dossier, salaries: &[Salarie], bilan: &Bil
                             th scope="col" { "Saisie" }
                         }
                     }
-                    tbody { @for s in salaries { (ligne(d, s)) } }
+                    tbody { @for s in salaries { (ligne(&ctx.csrf, d, s)) } }
                 }
             }
             p class="note" { "Ajout et modification des variables : pas encore à l'écran. Les éléments affichés sont ceux des bulletins de référence." }
@@ -236,6 +237,7 @@ pub(crate) fn vue(ctx: &Contexte, d: &Dossier, salaries: &[Salarie], bilan: &Bil
             section class="section" aria-labelledby="titre-calcul" {
                 h2 id="titre-calcul" { "Lancer le calcul" }
                 form method="post" action=(format!("/dossiers/{}/calcul", d.code)) {
+                    input type="hidden" name="_csrf" value=(ctx.csrf);
                     @if manquants > 0 {
                         button class="bouton" type="submit" aria-disabled="true" aria-describedby="raison-calcul" {
                             "Calculer la paie de " (format::periode(d.periode))

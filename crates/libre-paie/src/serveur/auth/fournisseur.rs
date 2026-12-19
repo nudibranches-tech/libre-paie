@@ -1,0 +1,288 @@
+//! Fournisseur d'identité : découverte, JWKS en cache, échange du code.
+//!
+//! [`Fournisseur::initialiser`] est appelé **au démarrage** : document de découverte lu et
+//! validé, JWKS joignable avec au moins une clé de signature. Un échec empêche le serveur de
+//! démarrer (garde-fou d'exposition).
+
+use std::sync::{Arc, RwLock};
+
+use serde::Deserialize;
+use snafu::Snafu;
+use url::Url;
+
+use super::config::ConfigOidc;
+use super::jeton::{self, Attendus, Identite, Jwks, RefusJeton};
+use super::transport::{RequeteHttp, Transport};
+
+use super::bornes::DUREE_JWKS;
+/// Intervalle minimal entre deux relectures du JWKS (clé inconnue), en secondes.
+const INTERVALLE_RELECTURE: u64 = 60;
+
+/// Erreur du fournisseur.
+#[derive(Debug, Snafu)]
+#[snafu(visibility(pub(crate)))]
+pub(crate) enum ErreurFournisseur {
+    /// Le fournisseur ne répond pas.
+    #[snafu(display("{source}"))]
+    Injoignable {
+        /// Cause.
+        source: super::transport::ErreurTransport,
+    },
+    /// Réponse refusée.
+    #[snafu(display("réponse du fournisseur refusée : {raison}"))]
+    Reponse {
+        /// Raison.
+        raison: String,
+    },
+    /// ID token refusé.
+    #[snafu(display("ID token refusé : {}", motif.code()))]
+    Jeton {
+        /// Motif.
+        motif: RefusJeton,
+    },
+}
+
+/// Document de découverte, réduit à ce que libre-paie utilise.
+#[derive(Debug, Clone, Deserialize)]
+pub(crate) struct Metadonnees {
+    /// Émetteur.
+    pub(crate) issuer: String,
+    /// Point d'autorisation.
+    pub(crate) authorization_endpoint: Url,
+    /// Point de jeton.
+    pub(crate) token_endpoint: Url,
+    /// JWKS.
+    pub(crate) jwks_uri: Url,
+    /// Point de déconnexion (RP-initiated logout), s'il existe.
+    #[serde(default)]
+    pub(crate) end_session_endpoint: Option<Url>,
+    /// Méthodes PKCE annoncées.
+    #[serde(default)]
+    pub(crate) code_challenge_methods_supported: Option<Vec<String>>,
+}
+
+#[derive(Debug)]
+struct Cache {
+    jwks: Jwks,
+    lu_a: u64,
+}
+
+/// Fournisseur validé au démarrage.
+#[derive(Debug)]
+pub(crate) struct Fournisseur {
+    config: ConfigOidc,
+    meta: Metadonnees,
+    transport: Arc<dyn Transport>,
+    cache: RwLock<Cache>,
+}
+
+fn https(u: &Url, quoi: &str) -> Result<(), ErreurFournisseur> {
+    if u.scheme() == "https" && u.host_str().is_some() {
+        Ok(())
+    } else {
+        Err(ErreurFournisseur::Reponse {
+            raison: format!("{quoi} doit être en https"),
+        })
+    }
+}
+
+async fn lire_json(
+    transport: &dyn Transport,
+    requete: RequeteHttp,
+    quoi: &str,
+) -> Result<Vec<u8>, ErreurFournisseur> {
+    let r = transport
+        .envoyer(requete)
+        .await
+        .map_err(|source| ErreurFournisseur::Injoignable { source })?;
+    if r.statut != axum::http::StatusCode::OK.as_u16() {
+        return Err(ErreurFournisseur::Reponse {
+            raison: format!("{quoi} : statut HTTP {}", r.statut),
+        });
+    }
+    Ok(r.corps)
+}
+
+#[derive(Deserialize)]
+struct ReponseJeton {
+    id_token: String,
+    token_type: String,
+}
+
+impl Fournisseur {
+    /// Lit la découverte et le JWKS, et les valide. `maintenant` : secondes Unix.
+    pub(crate) async fn initialiser(
+        config: ConfigOidc,
+        transport: Arc<dyn Transport>,
+        maintenant: u64,
+    ) -> Result<Self, ErreurFournisseur> {
+        let url = Url::parse(&format!(
+            "{}/.well-known/openid-configuration",
+            config.emetteur.trim_end_matches('/')
+        ))
+        .map_err(|_| ErreurFournisseur::Reponse {
+            raison: "URL de découverte invalide".to_owned(),
+        })?;
+        let corps = lire_json(transport.as_ref(), RequeteHttp::Get(url), "découverte").await?;
+        let meta: Metadonnees =
+            serde_json::from_slice(&corps).map_err(|_| ErreurFournisseur::Reponse {
+                raison: "document de découverte illisible".to_owned(),
+            })?;
+        if meta.issuer != config.emetteur {
+            return Err(ErreurFournisseur::Reponse {
+                raison: "l'émetteur annoncé diffère de l'émetteur configuré".to_owned(),
+            });
+        }
+        https(&meta.authorization_endpoint, "authorization_endpoint")?;
+        https(&meta.token_endpoint, "token_endpoint")?;
+        https(&meta.jwks_uri, "jwks_uri")?;
+        if let Some(u) = &meta.end_session_endpoint {
+            https(u, "end_session_endpoint")?;
+        }
+        if let Some(m) = &meta.code_challenge_methods_supported
+            && !m.iter().any(|x| x == "S256")
+        {
+            return Err(ErreurFournisseur::Reponse {
+                raison: "PKCE S256 non pris en charge".to_owned(),
+            });
+        }
+        let jwks = Self::lire_jwks(transport.as_ref(), &meta.jwks_uri).await?;
+        Ok(Self {
+            config,
+            meta,
+            transport,
+            cache: RwLock::new(Cache {
+                jwks,
+                lu_a: maintenant,
+            }),
+        })
+    }
+
+    async fn lire_jwks(transport: &dyn Transport, url: &Url) -> Result<Jwks, ErreurFournisseur> {
+        let corps = lire_json(transport, RequeteHttp::Get(url.clone()), "JWKS").await?;
+        Jwks::depuis_json(&corps).map_err(|r| ErreurFournisseur::Reponse {
+            raison: r.to_owned(),
+        })
+    }
+
+    /// Configuration.
+    pub(crate) fn config(&self) -> &ConfigOidc {
+        &self.config
+    }
+
+    /// Nombre de clés en cache (contrôle de démarrage).
+    pub(crate) fn nombre_de_cles(&self) -> usize {
+        self.cache.read().map(|c| c.jwks.len()).unwrap_or(0)
+    }
+
+    fn jwks(&self) -> Result<(Jwks, u64), ErreurFournisseur> {
+        self.cache
+            .read()
+            .map(|c| (c.jwks.clone(), c.lu_a))
+            .map_err(|_| ErreurFournisseur::Reponse {
+                raison: "cache JWKS empoisonné".to_owned(),
+            })
+    }
+
+    async fn relire(&self, maintenant: u64) -> Result<Jwks, ErreurFournisseur> {
+        let jwks = Self::lire_jwks(self.transport.as_ref(), &self.meta.jwks_uri).await?;
+        if let Ok(mut c) = self.cache.write() {
+            c.jwks = jwks.clone();
+            c.lu_a = maintenant;
+        }
+        Ok(jwks)
+    }
+
+    /// URL d'autorisation (code + PKCE S256), avec `acr_values` si la politique MFA en donne.
+    pub(crate) fn url_autorisation(&self, state: &str, nonce: &str, defi: &str) -> Url {
+        let mut u = self.meta.authorization_endpoint.clone();
+        {
+            let mut q = u.query_pairs_mut();
+            q.append_pair("response_type", "code")
+                .append_pair("client_id", &self.config.client_id)
+                .append_pair("redirect_uri", &self.config.url_retour())
+                .append_pair("scope", &self.config.portees)
+                .append_pair("state", state)
+                .append_pair("nonce", nonce)
+                .append_pair("code_challenge", defi)
+                .append_pair("code_challenge_method", "S256");
+            if !self.config.mfa.acr.is_empty() {
+                let acr: Vec<&str> = self.config.mfa.acr.iter().map(String::as_str).collect();
+                q.append_pair("acr_values", &acr.join(" "));
+            }
+        }
+        u
+    }
+
+    /// URL de déconnexion chez le fournisseur (RP-initiated logout), si elle existe. Seul
+    /// `client_id` est transmis : aucun jeton ne passe par le navigateur (`id_token_hint` n'est
+    /// pas envoyé ; le fournisseur demande alors confirmation à l'utilisateur).
+    pub(crate) fn url_deconnexion(&self) -> Option<Url> {
+        let mut u = self.meta.end_session_endpoint.clone()?;
+        u.query_pairs_mut()
+            .append_pair("client_id", &self.config.client_id);
+        Some(u)
+    }
+
+    /// Échange `code` contre l'ID token, et le valide. Le jeton d'accès est ignoré et jamais
+    /// conservé.
+    pub(crate) async fn echanger(
+        &self,
+        code: &str,
+        verificateur: &str,
+        nonce: &str,
+        maintenant: u64,
+    ) -> Result<Identite, ErreurFournisseur> {
+        let mut champs = vec![
+            ("grant_type".to_owned(), "authorization_code".to_owned()),
+            ("code".to_owned(), code.to_owned()),
+            ("redirect_uri".to_owned(), self.config.url_retour()),
+            ("code_verifier".to_owned(), verificateur.to_owned()),
+            ("client_id".to_owned(), self.config.client_id.clone()),
+        ];
+        if let Some(s) = &self.config.client_secret {
+            champs.push(("client_secret".to_owned(), s.exposer().to_owned()));
+        }
+        let corps = lire_json(
+            self.transport.as_ref(),
+            RequeteHttp::Formulaire {
+                url: self.meta.token_endpoint.clone(),
+                champs,
+            },
+            "point de jeton",
+        )
+        .await?;
+        let r: ReponseJeton =
+            serde_json::from_slice(&corps).map_err(|_| ErreurFournisseur::Reponse {
+                raison: "réponse du point de jeton illisible".to_owned(),
+            })?;
+        if !r.token_type.eq_ignore_ascii_case("bearer") {
+            return Err(ErreurFournisseur::Reponse {
+                raison: "type de jeton inattendu".to_owned(),
+            });
+        }
+        let attendus = Attendus {
+            emetteur: &self.config.emetteur,
+            client_id: &self.config.client_id,
+            nonce,
+            maintenant,
+        };
+        let (mut jwks, mut lu_a) = self.jwks()?;
+        if maintenant.saturating_sub(lu_a) >= DUREE_JWKS {
+            // Cache périmé : relu avant usage, pour qu'une clé retirée cesse d'être acceptée.
+            jwks = self.relire(maintenant).await?;
+            lu_a = maintenant;
+        }
+        match jeton::valider(&r.id_token, &jwks, &attendus) {
+            Err(RefusJeton::CleInconnue)
+                if maintenant.saturating_sub(lu_a) >= INTERVALLE_RELECTURE =>
+            {
+                // Rotation des clés chez le fournisseur : une relecture, au plus une par minute.
+                let jwks = self.relire(maintenant).await?;
+                jeton::valider(&r.id_token, &jwks, &attendus)
+            }
+            autre => autre,
+        }
+        .map_err(|motif| ErreurFournisseur::Jeton { motif })
+    }
+}
