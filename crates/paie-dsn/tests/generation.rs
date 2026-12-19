@@ -588,6 +588,62 @@ fn dsn_ventilation_referentiel_coherent_avec_les_taux_du_bulletin() {
     assert!(!paie_dsn::correspondance::P27V01.contains("taux_complement ="));
 }
 
+/// Chaque taux de ventilation cite la source où il se lit : la table Urssaf des codes types de
+/// personnel pour les compléments (CTP 635 et 430) ; pour les parts sous le CTP 100, écrites dans
+/// aucune source, la déduction. Recoupement de la déduction : le taux déplafonné du CTP 100 lu
+/// dans la même table (13,26 % depuis le 2026-01-01, jeu `histocodestypescsv` mis à jour le
+/// 2026-12-07, téléchargé le 2026-12-19) égale la somme des composantes du référentiel.
+#[test]
+fn dsn_ventilation_source_citee() {
+    use paie_referentiel::{Cle, Contenu, SansSurcharges, instant_exact};
+    let r = referentiel();
+    let connu = instant_exact("2026-12-19T18:00:00Z").unwrap();
+    let d = paie_referentiel::time::Date::parse(
+        "2026-12-31",
+        &paie_referentiel::time::format_description::well_known::Iso8601::DATE,
+    )
+    .unwrap();
+    let resolu = |id: &str| {
+        r.resoudre(id, &Cle::default(), d, connu, &SansSurcharges)
+            .unwrap()
+    };
+    let taux = |id: &str| match resolu(id).contenu() {
+        Contenu::Decimal(x) => x.clone(),
+        _ => panic!("{id} : décimal attendu"),
+    };
+    for (id, ligne) in [
+        ("maladie-employeur-complement-ctp-635", "ligne CTP 635"),
+        (
+            "allocations-familiales-employeur-complement-ctp-430",
+            "ligne CTP 430",
+        ),
+    ] {
+        let source = resolu(id).valeur.source;
+        assert!(source.reference.contains("histocodestypescsv"), "{id}");
+        assert!(source.reference.contains(ligne), "{id}");
+        assert!(!source.reference.contains("guide"), "{id}");
+        assert!(source.url.starts_with("https://open.urssaf.fr/"), "{id}");
+    }
+    for id in [
+        "maladie-employeur-part-ctp-100",
+        "allocations-familiales-employeur-part-ctp-100",
+    ] {
+        let source = resolu(id).valeur.source;
+        assert!(source.reference.starts_with("Valeur déduite"), "{id}");
+        assert!(source.reference.contains("ligne CTP 100"), "{id}");
+        assert!(!source.reference.contains("guide"), "{id}");
+    }
+    let ctp_100 = num_rational::BigRational::new(1326.into(), 10_000.into());
+    assert_eq!(
+        taux("maladie-employeur-part-ctp-100")
+            + taux("allocations-familiales-employeur-part-ctp-100")
+            + taux("vieillesse-deplafonnee-employeur")
+            + taux("vieillesse-deplafonnee-salarie")
+            + taux("csa-employeur"),
+        ctp_100
+    );
+}
+
 /// Deux dossiers générés en parallèle ne partagent rien : chaque fichier est identique à sa
 /// génération seule. Contrôle positif : les deux fichiers diffèrent bien (SIREN différent).
 #[test]

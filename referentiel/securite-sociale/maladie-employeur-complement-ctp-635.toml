@@ -1,7 +1,8 @@
 # Ventilation déclarative (DSN) d'une cotisation du bulletin depuis le 01/01/2026 : la part principale
 # et le complément somment exactement le taux patronal du bulletin, sinon la DSN est refusée
-# (ADR-0010). Valeur reprise des sources Urssaf citées par la table de correspondance P27V01, sans
-# relecture indépendante sur la source primaire : non validée (aucune [[validation]]).
+# (ADR-0010). Valeur lue dans la table Urssaf des codes types de personnel (données ouvertes) ; le
+# guide Urssaf de la DSN dit quel CTP employer mais ne donne pas ce taux. Non validée (aucune
+# [[validation]]).
 identifiant = "maladie-employeur-complement-ctp-635"
 libelle = "Cotisation maladie employeur : complément déclaré en DSN sous le CTP 635 (code de cotisation individuelle 907)"
 type = "decimal"
@@ -14,11 +15,11 @@ dimensions = []
 id = "maladie-employeur-complement-ctp-635-0001"
 cle = {}
 effet_debut = 2026-01-01
-publie_le = 2026-10-19
+publie_le = 2026-12-07
 saisi_le = 2026-12-19T17:45:00Z
 saisi_par = "agent:correctif-dsn"
 valeur = "0.06"
 [valeur.source]
-reference = "Urssaf, guide « Comment déclarer et régulariser les cotisations Urssaf en DSN », version 5.2 du 19/10/2026, guide v5.2 § 8.2 et table des CTP : complément maladie sous le CTP 635"
-url = "https://www.urssaf.fr/files/live/sites/urssaffr/files/outils-documentation/guides/Guide-declaration-regularisation-cotisations-sociales-Urssaf-DSN.pdf"
+reference = "Urssaf, « Table CTP avec historique » (données ouvertes open.urssaf.fr, jeu histocodestypescsv, mis à jour le 2026-12-07, téléchargé le 2026-12-19), ligne CTP 635 « COMPLEMENT COTISATION MALADIE » : taux déplafonné 6,00 depuis le 2019-01-01, sans date de fin"
+url = "https://open.urssaf.fr/explore/dataset/histocodestypescsv/"
 consulte_le = 2026-12-19
