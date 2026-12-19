@@ -2,8 +2,10 @@
 //!
 //! Chaque exécution lance **son** conteneur PostgreSQL (image figée par empreinte, [`IMAGE`]),
 //! publié sur `127.0.0.1` seulement, avec le moteur de conteneurs de `LP_TEST_PG_MOTEUR`
-//! (`docker` par défaut ; `podman` convient). La crate `testcontainers` n'est pas utilisée : ses
-//! dépendances ne passent pas `cargo deny` (`async-trait` refusé, archive tar non maintenue).
+//! (`docker` par défaut ; `podman` convient). Aucune base distante n'est utilisée. Le conteneur
+//! est créé par le harnais et détruit à la fin du processus de test, quelle qu'en soit la cause
+//! (réussite, échec, `SIGINT`, `SIGKILL`) : voir [`armer_ramasseur`]. La crate `testcontainers`
+//! n'est pas utilisée : elle dépend d'`async-trait`, refusé par `deny.toml` (ADR-0015).
 //!
 //! Dans ce conteneur jetable, le superutilisateur crée les rôles `lp_migrations`, `lp_execution`
 //! et `lp_administration` (`NOINHERIT`, mots de passe aléatoires de l'exécution) et retire à
@@ -17,7 +19,8 @@
 //! modifient un rôle le temps d'une attaque.
 //!
 //! Ces tests ne sont compilés qu'avec la fonction `test-pg` : `just test-pg` les lance, puis
-//! supprime le conteneur. Sans moteur de conteneurs, ils **échouent** : jamais ignorés.
+//! vérifie qu'aucun conteneur ne reste. Sans moteur de conteneurs, ils **échouent** : jamais
+//! ignorés. `just ci` ne les saute que sans moteur, avec un message explicite.
 
 // Fichier de test : les fonctions d'aide échouent bruyamment, comme les tests.
 #![allow(
@@ -29,7 +32,7 @@
     missing_docs
 )]
 
-use std::process::Command;
+use std::process::{ChildStdin, Command, Stdio};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
@@ -156,6 +159,10 @@ fn demarrer() -> Result<Grappe, String> {
         ],
         &[("POSTGRES_PASSWORD", &mdp_su)],
     )?;
+    if let Err(e) = armer_ramasseur(&id) {
+        let _ = lancer(&["rm", "--force", &id], &[]);
+        return Err(e);
+    }
     let publie = lancer(&["port", &id, "5432/tcp"], &[])?;
     let port = publie
         .lines()
@@ -180,6 +187,37 @@ fn demarrer() -> Result<Grappe, String> {
         .map_err(|_| "préparation du conteneur interrompue".to_owned())?
     })?;
     Ok(g)
+}
+
+/// Arme la destruction du conteneur `id` à la fin du processus de test.
+///
+/// Un `sh` enfant attend la fin de son entrée standard, puis supprime le conteneur. Seul ce
+/// processus tient l'extrémité d'écriture du tube (gardée dans un `static`, jamais libérée, et
+/// fermée à l'`exec` des autres commandes) : le noyau la ferme quand le processus se termine,
+/// de quelque façon que ce soit, `SIGKILL` compris. L'enfant ignore `SIGINT`, `SIGHUP` et
+/// `SIGTERM` (dispositions héritées par `cat` et par la commande de suppression) : un `Ctrl-C`
+/// envoyé au groupe de processus ne l'empêche pas de faire le ménage.
+fn armer_ramasseur(id: &str) -> Result<(), String> {
+    static ENTREE: OnceLock<ChildStdin> = OnceLock::new();
+    let mut enfant = Command::new("sh")
+        .args([
+            "-c",
+            "trap '' INT HUP TERM; cat > /dev/null; exec \"$0\" rm --force \"$1\" > /dev/null 2>&1",
+            &moteur(),
+            id,
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("ramasseur du conteneur impossible à lancer : {e}"))?;
+    let entree = enfant
+        .stdin
+        .take()
+        .ok_or_else(|| "ramasseur du conteneur sans entrée standard".to_owned())?;
+    ENTREE
+        .set(entree)
+        .map_err(|_| "un seul conteneur par processus de test".to_owned())
 }
 
 /// Attend que PostgreSQL accepte les connexions TCP (l'amorçage de l'image n'écoute que sur son
@@ -2583,4 +2621,38 @@ async fn sec_detruite_le_et_connexion_neuve() {
             );
         }
     }
+}
+
+/// Vecteurs d'empreinte calculés hors du moteur (SHA-256 de Python `hashlib`, d'après l'encodage
+/// v1 documenté dans `src/registre.rs`), les mêmes que le test unitaire `vecteurs_independants` :
+/// le calcul SQL rend les mêmes octets, horodatage en microsecondes compris.
+#[tokio::test]
+async fn sec_registre_empreinte_sql_vecteurs() {
+    const E1: &str = "c6774f911c24cd6b6eacd2b40fec44828f8ec9bb54fce363863894bfefa4d5dc";
+    const E2: &str = "06388126b6efd8cc24377506f433b3ee72c0997df04e7d5609caeebc4ac31fb4";
+    let base = nouvelle_base().await;
+    let mut c = base.connexion("lp_execution").await;
+    let hex = |o: &[u8]| o.iter().map(|x| format!("{x:02x}")).collect::<String>();
+    let empreinte = async |c: &mut PgConnection, seq: i64, us: i64, octet: u8, prev: Vec<u8>| {
+        sqlx::query_scalar::<_, Vec<u8>>(
+            "SELECT registre_empreinte($1, $2, 'bulletin',
+                    'epoch'::timestamptz + make_interval(secs => $3::double precision / 1000000),
+                    $4, $5)",
+        )
+        .bind(Uuid::from_bytes([1; 16]))
+        .bind(seq)
+        .bind(us)
+        .bind(vec![octet; 4])
+        .bind(prev)
+        .fetch_one(&mut *c)
+        .await
+        .unwrap()
+    };
+    let e1 = empreinte(&mut c, 1, 1_000, 1, vec![0; 32]).await;
+    assert_eq!(hex(&e1), E1);
+    let e2 = empreinte(&mut c, 2, 2_000, 2, e1.clone()).await;
+    assert_eq!(hex(&e2), E2);
+    // Contrôle négatif : une microseconde de plus change l'empreinte.
+    assert_ne!(hex(&empreinte(&mut c, 1, 1_001, 1, vec![0; 32]).await), E1);
+    c.close().await.unwrap();
 }

@@ -147,3 +147,62 @@ pub enum ErreurStockage {
 
 /// Résultat de la couche de stockage.
 pub type Resultat<T> = Result<T, ErreurStockage>;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::error::Error as _;
+
+    #[test]
+    fn messages_sans_donnee_et_types() {
+        let cas: Vec<(ErreurStockage, &str)> = vec![
+            (
+                ErreurStockage::RuptureChaine { sequence: 7 },
+                "registre altéré à l'entrée 7",
+            ),
+            (
+                ErreurStockage::KekPermissions { mode: 0o644 },
+                "fichier de KEK trop ouvert (mode 644) : 0400 ou 0600 attendus",
+            ),
+            (
+                ErreurStockage::SchemaUsurpe {
+                    schema: "lp".into(),
+                    proprietaire: "intrus".into(),
+                    attendu: "lp_migrations",
+                },
+                "schéma lp détenu par intrus, et non par lp_migrations : refus",
+            ),
+            (
+                ErreurStockage::RoleNonConforme {
+                    constats: vec!["a".into(), "b".into()],
+                },
+                "rôle non conforme : a ; b",
+            ),
+            (
+                ErreurStockage::Dechiffrement,
+                "déchiffrement refusé (chiffré altéré, déplacé ou mauvaise clé)",
+            ),
+            (
+                ErreurStockage::IdentifiantInvalide { quoi: "SIRET" },
+                "SIRET mal formé",
+            ),
+        ];
+        for (e, attendu) in cas {
+            assert_eq!(e.to_string(), attendu);
+        }
+    }
+
+    #[test]
+    fn source_conservee() {
+        let e = ErreurStockage::Base {
+            source: sqlx::Error::RowNotFound,
+        };
+        assert!(e.source().is_some());
+        assert!(e.to_string().starts_with("base de données : "));
+        let e = ErreurStockage::KekIllisible {
+            source: std::io::Error::from(std::io::ErrorKind::NotFound),
+        };
+        assert!(e.source().is_some());
+        assert!(ErreurStockage::KekFormat.source().is_none());
+    }
+}

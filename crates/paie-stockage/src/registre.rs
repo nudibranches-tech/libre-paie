@@ -186,4 +186,103 @@ mod tests {
         let autre = DossierId::depuis_octets([2; 16]);
         assert!(verifier_chaine(autre, &chaine(1)).is_err());
     }
+
+    fn hex(o: &[u8]) -> String {
+        o.iter().map(|x| format!("{x:02x}")).collect()
+    }
+
+    /// Vecteurs calculés hors du moteur (SHA-256 de Python `hashlib`, d'après l'encodage v1
+    /// documenté en tête de ce module) ; repris par le test PostgreSQL
+    /// `sec_registre_empreinte_sql_vecteurs`.
+    #[test]
+    fn vecteurs_independants() {
+        let c = chaine(2);
+        assert_eq!(
+            hex(&c[0].hash),
+            "c6774f911c24cd6b6eacd2b40fec44828f8ec9bb54fce363863894bfefa4d5dc"
+        );
+        assert_eq!(
+            hex(&c[1].hash),
+            "06388126b6efd8cc24377506f433b3ee72c0997df04e7d5609caeebc4ac31fb4"
+        );
+        assert_eq!(c[1].prev_hash, c[0].hash);
+    }
+
+    #[test]
+    fn verification_rend_la_tete() {
+        let d = DossierId::depuis_octets([1; 16]);
+        let c = chaine(3);
+        let v = verifier_chaine(d, &c).unwrap();
+        assert_eq!(v.tete.to_vec(), c[2].hash);
+        assert_eq!(verifier_chaine(d, &[]).unwrap().tete, EMPREINTE_INITIALE);
+    }
+
+    #[test]
+    fn chaque_champ_est_couvert() {
+        let d = DossierId::depuis_octets([1; 16]);
+        let rupture = |c: &[EntreeStockee]| match verifier_chaine(d, c) {
+            Err(crate::ErreurStockage::RuptureChaine { sequence }) => sequence,
+            autre => panic!("rupture attendue : {autre:?}"),
+        };
+        // Contrôle positif : la chaîne de référence passe.
+        assert!(verifier_chaine(d, &chaine(3)).is_ok());
+
+        let mut c = chaine(3);
+        c[1].nature = "dsn".into();
+        assert_eq!(rupture(&c), 2, "nature");
+
+        let mut c = chaine(3);
+        c[1].enregistre_le_us += 1;
+        assert_eq!(rupture(&c), 2, "horodatage");
+
+        let mut c = chaine(3);
+        c[1].contenu_chiffre.push(0);
+        assert_eq!(rupture(&c), 2, "longueur du contenu");
+
+        let mut c = chaine(3);
+        c[1].prev_hash[0] ^= 1;
+        assert_eq!(rupture(&c), 2, "prev_hash");
+
+        let mut c = chaine(3);
+        c[1].hash[31] ^= 1;
+        assert_eq!(rupture(&c), 2, "hash");
+
+        let mut c = chaine(3);
+        c[2].sequence = 4;
+        assert_eq!(rupture(&c), 3, "séquence renumérotée");
+
+        let mut c = chaine(3);
+        c.swap(1, 2);
+        assert_eq!(rupture(&c), 2, "ordre");
+
+        let mut c = chaine(3);
+        c.remove(0);
+        assert_eq!(rupture(&c), 1, "première entrée supprimée");
+
+        let mut c = chaine(2);
+        c.push(c[1].clone());
+        assert_eq!(rupture(&c), 3, "entrée rejouée");
+    }
+
+    #[test]
+    fn troncature_de_queue_non_detectee() {
+        // Limite documentée : sans ancrage externe de la tête, retirer les dernières entrées
+        // laisse une chaîne valide, plus courte. La tête rendue change : c'est elle qu'il faut
+        // ancrer.
+        let d = DossierId::depuis_octets([1; 16]);
+        let complete = verifier_chaine(d, &chaine(3)).unwrap();
+        let tronquee = verifier_chaine(d, &chaine(3)[..2]).unwrap();
+        assert_eq!(tronquee.longueur, 2);
+        assert_ne!(tronquee.tete, complete.tete);
+    }
+
+    #[test]
+    fn encodage_sans_ambiguite() {
+        // Les longueurs préfixées séparent nature et contenu : déplacer un octet de l'un à
+        // l'autre change l'empreinte.
+        let d = DossierId::depuis_octets([1; 16]);
+        let a = empreinte(d, 1, "ab", 0, b"c", &EMPREINTE_INITIALE).unwrap();
+        let b = empreinte(d, 1, "a", 0, b"bc", &EMPREINTE_INITIALE).unwrap();
+        assert_ne!(a, b);
+    }
 }

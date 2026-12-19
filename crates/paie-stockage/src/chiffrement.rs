@@ -390,4 +390,113 @@ mod tests {
         assert_eq!(format!("{:?}", Dek::generer().unwrap()), "Dek(<masquée>)");
         assert_eq!(hex([0x0a_u8, 0xff]), "0aff");
     }
+
+    fn refuse(r: Resultat<Zeroizing<Vec<u8>>>) -> bool {
+        matches!(r, Err(crate::ErreurStockage::Dechiffrement))
+    }
+
+    #[test]
+    fn format_et_nonce_frais() {
+        let dek = Dek::generer().unwrap();
+        let aad = b"x".to_vec();
+        let a = dek.chiffrer(&aad, b"secret").unwrap();
+        let b = dek.chiffrer(&aad, b"secret").unwrap();
+        // Version, nonce de 12 octets, chiffré de même longueur que le clair, étiquette de 16.
+        assert_eq!(a.len(), 1 + TAILLE_NONCE + 6 + 16);
+        assert_eq!(a[0], VERSION_FORMAT);
+        // Deux chiffrements du même clair : nonces et chiffrés distincts.
+        assert_ne!(a[1..=TAILLE_NONCE], b[1..=TAILLE_NONCE]);
+        assert_ne!(a, b);
+        assert!(!a.windows(6).any(|w| w == b"secret"));
+        assert_eq!(dek.dechiffrer(&aad, &b).unwrap().as_slice(), b"secret");
+        // Clair vide : seulement l'en-tête et l'étiquette.
+        let vide = dek.chiffrer(&aad, b"").unwrap();
+        assert_eq!(vide.len(), 1 + TAILLE_NONCE + 16);
+        assert!(dek.dechiffrer(&aad, &vide).unwrap().is_empty());
+    }
+
+    #[test]
+    fn erreurs_typees_du_dechiffrement() {
+        let dek = Dek::generer().unwrap();
+        let aad = b"x".to_vec();
+        let c = dek.chiffrer(&aad, b"secret").unwrap();
+        // Contrôle positif.
+        assert!(dek.dechiffrer(&aad, &c).is_ok());
+        // Chaque octet altéré (version, nonce, corps, étiquette) : refus typé.
+        for i in 0..c.len() {
+            let mut altere = c.clone();
+            altere[i] ^= 0x80;
+            assert!(refuse(dek.dechiffrer(&aad, &altere)), "octet {i}");
+        }
+        // Tronqué à chaque longueur, vide compris.
+        for n in 0..c.len() {
+            assert!(refuse(dek.dechiffrer(&aad, &c[..n])), "longueur {n}");
+        }
+        // Prolongé.
+        let mut long = c.clone();
+        long.push(0);
+        assert!(refuse(dek.dechiffrer(&aad, &long)));
+        // Mauvaises données associées, mauvaise clé.
+        assert!(refuse(dek.dechiffrer(b"y", &c)));
+        assert!(refuse(Dek::generer().unwrap().dechiffrer(&aad, &c)));
+    }
+
+    #[test]
+    fn erreurs_typees_de_l_enveloppe() {
+        let kek = Kek::depuis_octets(&[3; 32]);
+        let dek = Dek::generer().unwrap();
+        let env = kek.envelopper(dossier(1), &dek).unwrap();
+        let typee = |r: Resultat<Dek>| matches!(r, Err(crate::ErreurStockage::Dechiffrement));
+        assert!(typee(kek.desenvelopper(dossier(2), &env)));
+        assert!(typee(
+            Kek::depuis_octets(&[4; 32]).desenvelopper(dossier(1), &env)
+        ));
+        // Une enveloppe valide d'un clair qui n'a pas la taille d'une clé est refusée.
+        let courte = chiffrer(&kek.cle, &aad_dek(dossier(1)), &[0; 31]).unwrap();
+        assert!(typee(kek.desenvelopper(dossier(1), &courte)));
+        // Une DEK enveloppée par la KEK ne se confond pas avec un champ de dossier.
+        let aad = aad_champ(dossier(1), "salarie", "nir", [0; 16]).unwrap();
+        assert!(refuse(dek.dechiffrer(&aad, &env)));
+    }
+
+    #[test]
+    fn domaines_des_donnees_associees_disjoints() {
+        let d = dossier(1);
+        let champ = aad_champ(d, "a", "b", [0; 16]).unwrap();
+        let registre = aad_registre(d, 0, "a").unwrap();
+        let dek = aad_dek(d);
+        assert!(champ.starts_with(b"libre-paie/champ/v1"));
+        assert!(registre.starts_with(b"libre-paie/registre/v1"));
+        assert!(dek.starts_with(b"libre-paie/dek/v1"));
+        // Longueurs préfixées : déplacer un octet de la table vers la colonne change l'AAD.
+        assert_ne!(
+            aad_champ(d, "ab", "c", [0; 16]).unwrap(),
+            aad_champ(d, "a", "bc", [0; 16]).unwrap()
+        );
+    }
+
+    #[test]
+    fn erreur_kek_format_typee() {
+        for texte in [
+            "",
+            "\n",
+            &"0".repeat(63),
+            &"0".repeat(65),
+            &("g".repeat(64)),
+        ] {
+            assert!(
+                matches!(
+                    Kek::depuis_hex(texte),
+                    Err(crate::ErreurStockage::KekFormat)
+                ),
+                "{texte:?}"
+            );
+        }
+        // Majuscules admises (chiffres hexadécimaux), espaces refusés.
+        assert!(Kek::depuis_hex(&"AB".repeat(32)).is_ok());
+        assert!(matches!(
+            Kek::depuis_hex(&format!(" {}a", "ab".repeat(31))),
+            Err(crate::ErreurStockage::KekFormat)
+        ));
+    }
 }

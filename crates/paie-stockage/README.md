@@ -6,6 +6,8 @@ dossier, registre append-only chaîné, surcharges de paramètres.
 ## Décisions d'architecture
 - [ADR-0005](../../docs/adr/ADR-0005-architecture.md) : PostgreSQL, RLS forcée, registre
   append-only, clé par dossier, frontière d'isolation = dossier employeur.
+- [ADR-0015](../../docs/adr/ADR-0015-stockage-postgresql.md) : trois rôles, contexte
+  transactionnel, enveloppe KEK/DEK, encodage du registre, tests sur PostgreSQL jetable.
 - [ADR-0007](../../docs/adr/ADR-0007-referentiel-bitemporel.md) et
   [ADR-0009](../../docs/adr/ADR-0009-format-referentiel.md) (révision 2) : surcharges de
   paramètres de portée `tenant` et `etablissement`, mêmes champs et même règle de lecture.
@@ -194,7 +196,15 @@ sauvegardes et des WAL. L'ADR-0005 et la documentation RGPD doivent le dire.
     acceptés ; 0440, 0644, 0604, 0700 et 4600 refusés ; fichier absent ; répertoire) ;
   - liste blanche sur états simulés : `sec_liste_blanche_etat_conforme`,
     `sec_liste_blanche_attaques_simulees`, `sec_liste_blanche_catalogue_de_paie` ;
-  - chaîne du registre, grammaire des surcharges, masquage `Debug`, noms de schéma.
+  - chiffrement : `format_et_nonce_frais`, `erreurs_typees_du_dechiffrement` (chaque octet
+    altéré, chaque troncature), `erreurs_typees_de_l_enveloppe`,
+    `domaines_des_donnees_associees_disjoints`, `erreur_kek_format_typee` ;
+  - registre : `vecteurs_independants` (empreintes calculées hors du moteur, en Python),
+    `chaque_champ_est_couvert` (nature, horodatage, contenu, `prev_hash`, `hash`, séquence,
+    ordre, suppression, rejeu), `troncature_de_queue_non_detectee` (limite documentée),
+    `encodage_sans_ambiguite` ;
+  - erreurs : `messages_sans_donnee_et_types`, `source_conservee` ;
+  - grammaire des surcharges, masquage `Debug`, noms de schéma.
 - **`tenant_*` et `sec_*` sur un vrai PostgreSQL** (`tests/pg.rs`), chacun avec son contrôle
   positif :
   - `tenant_dossier_a_ne_lit_pas_b`, `tenant_dossier_a_n_ecrit_pas_b` ;
@@ -207,7 +217,8 @@ sauvegardes et des WAL. L'ADR-0005 et la documentation RGPD doivent le dire.
     `sec_execution_ne_contourne_pas_rls`, `sec_pool_contexte`, `sec_pool_objets_temporaires`,
     `sec_role_attaques_reelles`, `sec_migrations_refusent_un_schema_usurpe`,
     `sec_role_administration_liste_blanche`, `sec_detruite_le_et_connexion_neuve` ;
-  - `sec_registre_refuse_modification`, `sec_registre_chaine_detecte_alteration` ;
+  - `sec_registre_refuse_modification`, `sec_registre_chaine_detecte_alteration`,
+    `sec_registre_empreinte_sql_vecteurs` (le calcul SQL rend les vecteurs indépendants) ;
   - `sec_dek_ecriture_reservee`, `sec_creer_cle_format_controle`, `sec_effacement`,
     `sec_crypto_chiffre_deplace_en_base`.
 
@@ -218,10 +229,12 @@ just test-pg
 `scripts/test-pg.sh` compile `tests/pg.rs` (fonction `test-pg` de la crate) et le lance.
 Le harnais démarre **un conteneur PostgreSQL jetable par exécution** : image `postgres:17` figée
 par empreinte, publiée sur `127.0.0.1` seulement, mots de passe tirés au hasard pour
-l'exécution. Le script supprime le conteneur à la sortie, même en cas d'échec. Moteur :
-`docker` par défaut, `podman` avec `LP_TEST_PG_MOTEUR=podman`. La crate `testcontainers`
-n'est pas utilisée : ses dépendances ne passent pas `cargo deny` (`async-trait` refusé,
-archive tar non maintenue) ; le harnais appelle le moteur directement.
+l'exécution. Aucune base distante n'est utilisée. Le harnais **crée et détruit** son
+conteneur : un processus enfant attend la fin du processus de test (réussite, échec, `Ctrl-C`
+ou `SIGKILL`) puis supprime le conteneur. Le script vérifie ensuite qu'aucun conteneur de
+l'exécution ne reste ; sinon il le supprime et **échoue**. Moteur : `docker` par défaut,
+`podman` avec `LP_TEST_PG_MOTEUR=podman`. La crate `testcontainers` n'est pas utilisée :
+toutes ses versions dépendent d'`async-trait`, refusé par `deny.toml` (ADR-0015).
 
 - Dans le conteneur, le superutilisateur crée `lp_migrations`, `lp_execution` et
   `lp_administration` (`NOINHERIT`), donne `CREATE` sur la base à `lp_migrations` et retire
@@ -236,9 +249,10 @@ archive tar non maintenue) ; le harnais appelle le moteur directement.
   droit sur une base, un schéma ou un tablespace, privilège par défaut). La RLS n'est jamais
   désactivée pour préparer un test.
 
-Sans moteur de conteneurs, `just test-pg` **échoue** en le disant ; les tests ne sont jamais
-ignorés. Ils ne font pas partie de `cargo test --workspace` (ni donc de `just ci`) : la CI les
-lance dans une étape à part.
+Sans moteur de conteneurs, `just test-pg` **échoue** en le disant. `just ci` les lance aussi
+(`test-pg-si-moteur`) quand un moteur est utilisable ; sinon il les ignore en affichant
+« test-pg : IGNORÉS », jamais en silence. Ils ne font pas partie de `cargo test --workspace`.
+`just lint` passe clippy sur `tests/pg.rs`.
 
 ## Fait
 - Schéma multi-tenant, trois rôles, RLS forcée, contexte transactionnel autorisé en base,
@@ -275,7 +289,11 @@ lance dans une étape à part.
 - **Effacement** : effectif seulement après l'expiration des sauvegardes et des WAL, tant que
   la KEK ne tourne pas (voir plus haut).
 - `enregistre_le` vient de l'horloge PostgreSQL. Rien n'empêche `lp_execution` d'insérer en
-  SQL brut une entrée antidatée, tant qu'elle est bien chaînée.
+  SQL brut une entrée antidatée, ou datée avant la précédente, tant qu'elle est bien chaînée
+  (issue dédiée).
+- La vérification des rôles compare les politiques RLS par nom et par rôles, pas par leurs
+  expressions `USING` / `WITH CHECK` (sauf la politique d'effacement) : une politique recréée
+  plus large sous le même nom n'est pas détectée (issue dédiée).
 - Les messages d'erreur PostgreSQL peuvent citer des valeurs en clair (matricule, SIRET),
   jamais un NIR, un IBAN ou un nom, qui ne sont stockés que chiffrés.
 - Nonces aléatoires de 96 bits : limite pratique d'environ 2^32 chiffrements par DEK.
