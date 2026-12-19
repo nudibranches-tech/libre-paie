@@ -1,0 +1,25 @@
+# Ventilation déclarative (DSN) d'une cotisation du bulletin depuis le 01/01/2026 : la part principale
+# et le complément somment exactement le taux patronal du bulletin, sinon la DSN est refusée
+# (ADR-0010). Valeur lue dans la table Urssaf des codes types de personnel (données ouvertes) ; le
+# guide Urssaf de la DSN dit quel CTP employer mais ne donne pas ce taux. Non validée (aucune
+# [[validation]]).
+identifiant = "allocations-familiales-employeur-complement-ctp-430"
+libelle = "Cotisation d'allocations familiales employeur : complément déclaré en DSN sous le CTP 430 (code de cotisation individuelle 102)"
+type = "decimal"
+unite = "taux"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "allocations-familiales-employeur-complement-ctp-430-0001"
+cle = {}
+effet_debut = 2026-01-01
+publie_le = 2026-12-07
+saisi_le = 2026-12-19T17:45:00Z
+saisi_par = "agent:correctif-dsn"
+valeur = "0.018"
+[valeur.source]
+reference = "Urssaf, « Table CTP avec historique » (données ouvertes open.urssaf.fr, jeu histocodestypescsv, mis à jour le 2026-12-07, téléchargé le 2026-12-19), ligne CTP 430 « COMPLEMENT COTISATION AF » : taux déplafonné 1,80 depuis le 2015-01-01, sans date de fin"
+url = "https://open.urssaf.fr/explore/dataset/histocodestypescsv/"
+consulte_le = 2026-12-19

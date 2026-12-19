@@ -1,0 +1,813 @@
+# Correspondance entre les lignes du bulletin (paie-moteur) et les codes de la DSN mensuelle P27V01.
+#
+# Ce fichier est une DONNÉE : le générateur (crates/paie-dsn/src/generateur.rs) n'écrit aucun code de
+# cotisation en dur. Chaque entrée cite ses sources (table [[source]]) et porte un statut :
+#   - validee     : relue sur la source primaire par la revue juridique ;
+#   - non_validee : lue par un agent, à relire. Une DSN qui utilise une entrée non_validee ne peut être
+#                   produite qu'en ESSAI (S10.G00.00.005 = 01) : un envoi réel est refusé (échec fermé).
+# confiance : primaire (organisme, version en vigueur), primaire_ancien (organisme, version antérieure
+# à 2026), infere (déduit du libellé du code ou d'un cas voisin : à confirmer avant tout envoi réel).
+#
+# Grandeurs (sommées dans l'ordre ; un « - » en tête soustrait) :
+#   brut, plafond, net_imposable, net_a_payer, montant_net_social, pas.base, pas.montant, rgdu.smic_mois
+#   <ligne>.assiette (base patronale, à défaut salariale), <ligne>.base, <ligne>.salarial,
+#   <ligne>.patronal, <ligne>.total (salarial + patronal), <ligne>.gain
+# Une ligne absente du bulletin (montant nul non affiché) vaut zéro ; une entrée dont toutes les lignes
+# de `lignes` sont absentes n'est pas émise.
+# Grandeurs ventilées : <ligne>.principal, <ligne>.complement (voir [[ventilation]]).
+# Taux : liste de termes <ligne>.taux_patronal, .taux_salarial, .taux_principal, .taux_complement,
+# sommés exactement et écrits en pourcentage (3 décimales au plus en S21.G00.81.007, 2 en
+# S21.G00.23.003), sinon refus. Aucun taux n'est écrit pour une réduction.
+# Cotisations agrégées : assiettes arrondies à l'euro ; montant (S21.G00.23.005) écrit seulement
+# si montant_declare (réductions), arrondi à l'euro (guide v5.2, § 1.1 et 1.6).
+# Aucun texte du cahier technique n'est recopié : seulement des codes.
+
+[meta]
+norme = "P27V01"
+consulte_le = "2026-12-19"
+
+[[source]]
+id = "S1"
+reference = "Cahier technique DSN CT2027.1.3 (P27V01), blocs S21.G00.23, 50, 51, 78, 81 et tableau des usages"
+url = "https://www.net-entreprises.fr/declaration/norme-et-documentation-dsn/"
+
+[[source]]
+id = "S2"
+reference = "Urssaf, table des codes types de personnel (CTP) avec historique, mise à jour du 2026-12-07"
+url = "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/histocodestypescsv/exports/csv"
+
+[[source]]
+id = "S3"
+reference = "Urssaf, guide « Comment déclarer et régulariser les cotisations Urssaf en DSN », version 5.2 du 19/10/2026 (§ 1.1, 1.6, 6.2, 8.2, fiches 1, 7, 10, 68)"
+url = "https://www.urssaf.fr/files/live/sites/urssaffr/files/outils-documentation/guides/Guide-declaration-regularisation-cotisations-sociales-Urssaf-DSN.pdf"
+
+[[source]]
+id = "S8"
+reference = "Urssaf, tableur d'équivalence DI/DA (CTP ↔ codes de cotisation individuelle et bases), données ouvertes"
+url = "https://open.urssaf.fr/explore/dataset/equivalence-dida/"
+
+[[source]]
+id = "S9"
+reference = "Urssaf, actualité du 24/11/2025 : déclaration des cotisations maladie et allocations familiales en 2026 (complément sous les CTP 635 et 430)"
+url = "https://www.urssaf.fr/"
+
+[[source]]
+id = "S4"
+reference = "Acoss, guide DSN version 2.8 de juillet 2019, fiches 3, 4, 5, 10 et 12"
+url = "https://www.urssaf.fr/"
+
+[[source]]
+id = "S5"
+reference = "Agirc-Arrco, cahier d'aide à la codification CT2026.1.0 (décembre 2025), § 4.3, 6.2.1, 6.3"
+url = "https://www.agirc-arrco.fr/storage/Aide-a-la-codification_AA_CT2026_v1.0.pdf"
+
+[[source]]
+id = "S6"
+reference = "Agirc-Arrco, FAQ réduction générale des cotisations 2026 (avril 2026), p. 3"
+url = "https://www.agirc-arrco.fr/storage/FAQ-AA-Reduction-generale-des-cotisations-2026.pdf"
+
+[[source]]
+id = "S7"
+reference = "Net-entreprises, rubriques DSN mobilisées pour le calcul de la RGDU, p. 1 à 5"
+url = "https://www.net-entreprises.fr/media/documentation/neores/rubriques-dsn-mobilisees-calcul-rgdu.pdf"
+
+# ---------------------------------------------------------------------------------------------------
+# Codes de l'envoi (S10.G00.00.005) : jamais choisis par l'entrée du générateur.
+[envoi]
+code_essai = "01"
+code_reel = "02"
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S1"]
+
+# Urssaf : pas de bloc de versement (S21.G00.20) pour un paiement par virement (code 02).
+[urssaf]
+modes_sans_versement = ["02"]
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S3"]
+note = "guide v5.2, § 6.2"
+
+# Montant net versé (S21.G00.50.004), d'après la définition de la rubrique (cahier CT2027.1.3,
+# bloc S21.G00.50, consulté le 2026-12-19) : la rémunération nette fiscale, moins la CSG non
+# déductible, moins la CRDS, moins la part patronale « frais de santé » réintégrée dans la base
+# fiscale ; le prélèvement à la source n'est pas déduit. Le moteur ne produit aucune part
+# patronale de santé : un bulletin qui en porterait une s'écarte du net à payer avant impôt et
+# est refusé par le générateur, de même qu'un versement non soumis ou une autre retenue (place
+# dans la rubrique non tranchée). Le cas d'un revenu intégralement non imposable (autre formule
+# de la définition) est refusé.
+[versement]
+net_verse = ["net_imposable", "-csg_non_deductible.salarial", "-crds.salarial"]
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S1"]
+note = "définition de S21.G00.50.004 ; le PAS n'est pas déduit"
+
+# Natures de contrat à durée indéterminée (S21.G00.40.007, énumération du cahier CT2027.1.3) :
+# un contrat marqué court (deux mois au plus, CGI art. 204 H) avec l'une d'elles est une entrée
+# contradictoire, refusée quel que soit le type de taux PAS.
+[contrat]
+natures_sans_terme = ["01", "07", "08", "09", "82"]
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S1"]
+note = "CDI de droit privé, CDI intermittent, CDI intérimaire, CDI de droit public, CDI de chantier ou d'opération"
+
+# Ventilations : depuis 2026, la cotisation maladie et la cotisation d'allocations familiales du
+# bulletin se déclarent en deux parts, la part principale sous le CTP 100 et le complément sous les
+# CTP 635 (code 907) et 430 (code 102). Les deux taux sont des PARAMÈTRES DATÉS du référentiel
+# (referentiel/securite-sociale/), résolus à la date du fait générateur : la table ne porte que leurs
+# identifiants, jamais un taux. La somme des deux taux doit être exactement le taux patronal du
+# bulletin, sinon la DSN est refusée. Le complément vaut assiette × taux, arrondi au centime.
+[[ventilation]]
+ligne = "maladie"
+parametre_principal = "maladie-employeur-part-ctp-100"
+parametre_complement = "maladie-employeur-complement-ctp-635"
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S2", "S3", "S9"]
+note = "complément maladie sous le CTP 635 (guide v5.2, § 8.2) ; taux dans le référentiel"
+
+[[ventilation]]
+ligne = "allocations_familiales"
+parametre_principal = "allocations-familiales-employeur-part-ctp-100"
+parametre_complement = "allocations-familiales-employeur-complement-ctp-430"
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S2", "S3", "S9"]
+note = "complément allocations familiales sous le CTP 430 (guide v5.2, § 8.2) ; taux dans le référentiel"
+
+# ---------------------------------------------------------------------------------------------------
+# Lignes du bulletin reconnues. Toute ligne absente de cette liste bloque la DSN (échec fermé).
+# organisme : urssaf (exige une cotisation individuelle et une cotisation agrégée),
+#             retraite_complementaire (cotisation individuelle seulement), remuneration.
+# prise_en_charge = false : la ligne est reconnue mais sa déclaration n'est pas encore écrite ; un
+# bulletin qui la contient bloque la DSN (motif).
+
+[[ligne]]
+rubrique = "salaire_base"
+organisme = "remuneration"
+[[ligne]]
+rubrique = "absence_hors_contrat"
+organisme = "remuneration"
+[[ligne]]
+rubrique = "absence_conges_payes"
+organisme = "remuneration"
+[[ligne]]
+rubrique = "indemnite_conges_payes"
+organisme = "remuneration"
+[[ligne]]
+rubrique = "absence_non_remuneree"
+organisme = "remuneration"
+prise_en_charge = false
+motif = "absence non rémunérée : bloc S21.G00.65 et rémunérations 028/029 non écrits"
+[[ligne]]
+rubrique = "absence_maladie"
+organisme = "remuneration"
+prise_en_charge = false
+motif = "arrêt de travail : bloc S21.G00.60 non écrit"
+[[ligne]]
+rubrique = "maintien_maladie"
+organisme = "remuneration"
+prise_en_charge = false
+motif = "arrêt de travail : bloc S21.G00.60 non écrit"
+[[ligne]]
+rubrique = "indemnite_compensatrice_conges_payes"
+organisme = "remuneration"
+prise_en_charge = false
+motif = "fin de contrat : bloc S21.G00.62 hors du catalogue"
+[[ligne]]
+prefixe = "heures_supplementaires_"
+organisme = "remuneration"
+prise_en_charge = false
+motif = "heures supplémentaires : rémunérations 017/018 avec heures, S21.G00.58 type 01 (montant net exonéré non fourni par le moteur), CTP 003/004 non validés"
+[[ligne]]
+prefixe = "prime_"
+organisme = "remuneration"
+prise_en_charge = false
+motif = "prime : type de S21.G00.52 non fourni par le moteur"
+
+[[ligne]]
+rubrique = "maladie"
+organisme = "urssaf"
+[[ligne]]
+rubrique = "vieillesse_plafonnee"
+organisme = "urssaf"
+[[ligne]]
+rubrique = "vieillesse_deplafonnee"
+organisme = "urssaf"
+[[ligne]]
+rubrique = "allocations_familiales"
+organisme = "urssaf"
+[[ligne]]
+rubrique = "accidents_du_travail"
+organisme = "urssaf"
+[[ligne]]
+rubrique = "csa"
+organisme = "urssaf"
+[[ligne]]
+rubrique = "fnal"
+organisme = "urssaf"
+[[ligne]]
+rubrique = "chomage"
+organisme = "urssaf"
+[[ligne]]
+rubrique = "ags"
+organisme = "urssaf"
+[[ligne]]
+rubrique = "dialogue_social"
+organisme = "urssaf"
+[[ligne]]
+rubrique = "versement_mobilite"
+organisme = "urssaf"
+[[ligne]]
+rubrique = "csg_deductible"
+organisme = "urssaf"
+[[ligne]]
+rubrique = "csg_non_deductible"
+organisme = "urssaf"
+[[ligne]]
+rubrique = "crds"
+organisme = "urssaf"
+[[ligne]]
+rubrique = "rgdu_urssaf"
+organisme = "urssaf"
+[[ligne]]
+rubrique = "reduction_salariale_heures_supplementaires"
+organisme = "urssaf"
+prise_en_charge = false
+motif = "heures supplémentaires non prises en charge (voir heures_supplementaires_)"
+[[ligne]]
+rubrique = "deduction_patronale_heures_supplementaires"
+organisme = "urssaf"
+prise_en_charge = false
+motif = "heures supplémentaires non prises en charge (voir heures_supplementaires_)"
+[[ligne]]
+rubrique = "retraite_t1"
+organisme = "retraite_complementaire"
+[[ligne]]
+rubrique = "retraite_t2"
+organisme = "retraite_complementaire"
+[[ligne]]
+rubrique = "ceg_t1"
+organisme = "retraite_complementaire"
+[[ligne]]
+rubrique = "ceg_t2"
+organisme = "retraite_complementaire"
+[[ligne]]
+rubrique = "cet"
+organisme = "retraite_complementaire"
+[[ligne]]
+rubrique = "apec"
+organisme = "retraite_complementaire"
+[[ligne]]
+rubrique = "rgdu_retraite_complementaire"
+organisme = "retraite_complementaire"
+
+# ---------------------------------------------------------------------------------------------------
+# Rémunérations (S21.G00.51), par contrat.
+
+[[remuneration]]
+type = "001"
+montant = ["brut"]
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S1"]
+note = "rémunération brute non plafonnée"
+
+[[remuneration]]
+type = "002"
+montant = ["brut"]
+porte_activite = true
+statut = "non_validee"
+confiance = "infere"
+sources = ["S1"]
+note = "salaire brut servant au calcul des droits d'assurance chômage : le brut, non plafonné (à confirmer, y compris pour un salarié non assujetti). Requise en mensuelle pour tout contrat (S21.G00.51.011/CCH-11), donc émise sans condition. Porte le bloc activité S21.G00.53 (définition du bloc 53 ; S21.G00.53.001/CCH-11)"
+
+[[remuneration]]
+type = "003"
+montant = ["brut", "-absence_maladie.gain", "-absence_non_remuneree.gain"]
+statut = "non_validee"
+confiance = "infere"
+sources = ["S1"]
+note = "salaire rétabli : brut sans les retenues pour absence (les deux absences retranchées sont aujourd'hui refusées)"
+
+[[remuneration]]
+type = "010"
+montant = ["salaire_base.gain"]
+statut = "non_validee"
+confiance = "infere"
+sources = ["S1"]
+note = "salaire de base contractuel du mois"
+
+# Élément calculé en net (S21.G00.58).
+[[net]]
+type = "03"
+montant = ["montant_net_social"]
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S1"]
+
+# Type du taux PAS (S21.G00.50.007), selon le type de taux du moteur et le territoire.
+[[pas]]
+type_taux = "personnalise"
+code = "01"
+identifiant_requis = true
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S1"]
+note = "taux transmis par la DGFiP : S21.G00.50.008 (identifiant du taux, retour CRM) est alors requis (S21.G00.50.008/CCH-11) ; il n'est émis pour aucun autre type"
+
+[[pas]]
+type_taux = "non_personnalise"
+territoire = "metropole"
+code = "13"
+natures_contrat = ["01"]
+statut = "non_validee"
+confiance = "infere"
+sources = ["S1"]
+note = "barème mensuel de métropole (grille du référentiel pas/pas-taux-non-personnalise). La définition de S21.G00.50.008 prévoit une valeur convenue pour un CDD court ou à terme imprécis ; son usage au barème est une question juridique ouverte (DSN, identifiant du taux PAS (S21.G00.50.008) hors du taux transmis par la DGFiP). Échec fermé : au barème, seul le CDI de droit privé (01) est admis, et un contrat court est refusé"
+
+# Unité de mesure de la quotité (S21.G00.40.011), selon le temps de travail du contrat.
+[[unite]]
+temps_travail = "heures"
+code = "10"
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S1"]
+
+[[unite]]
+temps_travail = "forfait_jours"
+code = "20"
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S1"]
+note = "quotité du forfait jours"
+
+# ---------------------------------------------------------------------------------------------------
+# Bases assujetties (S21.G00.78), par versement individu.
+
+[[base]]
+code = "02"
+montant = ["vieillesse_plafonnee.base"]
+lignes = ["vieillesse_plafonnee"]
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S1", "S3"]
+note = "assiette brute plafonnée"
+
+[[base]]
+code = "03"
+montant = ["brut"]
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S1", "S3"]
+note = "assiette brute déplafonnée ; toujours émise"
+
+[[base]]
+code = "04"
+montant = ["csg_deductible.base"]
+lignes = ["csg_deductible"]
+statut = "non_validee"
+confiance = "primaire_ancien"
+sources = ["S4"]
+note = "assiette CSG/CRDS (fiche 3)"
+
+[[base]]
+code = "07"
+montant = ["chomage.assiette"]
+lignes = ["chomage"]
+statut = "non_validee"
+confiance = "primaire_ancien"
+sources = ["S4"]
+note = "assiette des contributions d'assurance chômage (fiche 10)"
+
+[[base]]
+code = "57"
+montant = ["versement_mobilite.assiette"]
+lignes = ["versement_mobilite"]
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S3"]
+note = "assiette du versement mobilité (fiche 7)"
+
+# Composants de base (S21.G00.79).
+[[composant]]
+base = "03"
+type = "01"
+montant = ["rgdu.smic_mois"]
+lignes = ["rgdu_urssaf", "rgdu_retraite_complementaire"]
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S3", "S5", "S7"]
+note = "SMIC retenu pour la RGDU, rattaché à la base 03 (fiche 10 ; § 6.2.1)"
+
+# ---------------------------------------------------------------------------------------------------
+# Cotisations individuelles (S21.G00.81), rattachées à une base.
+# organisme : urssaf (S21.G00.81.002 = SIRET de l'Urssaf) ou aucun (Agirc-Arrco : non concerné).
+
+[[individuelle]]
+code = "075"
+base = "03"
+lignes = ["maladie"]
+assiette = ["maladie.assiette"]
+montant = ["maladie.principal"]
+taux = ["maladie.taux_principal"]
+organisme = "urssaf"
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S3", "S8", "S9"]
+note = "§ 1.1 : maladie rattachée au CTP 100, base 03 ; traitement post-RGDU du complément maladie non trouvé"
+
+[[individuelle]]
+code = "076"
+base = "02"
+lignes = ["vieillesse_plafonnee"]
+assiette = ["vieillesse_plafonnee.base"]
+montant = ["vieillesse_plafonnee.total"]
+taux = ["vieillesse_plafonnee.taux_patronal", "vieillesse_plafonnee.taux_salarial"]
+organisme = "urssaf"
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S3"]
+
+[[individuelle]]
+code = "076"
+base = "03"
+lignes = ["vieillesse_deplafonnee"]
+assiette = ["vieillesse_deplafonnee.base"]
+montant = ["vieillesse_deplafonnee.total"]
+taux = ["vieillesse_deplafonnee.taux_patronal", "vieillesse_deplafonnee.taux_salarial"]
+organisme = "urssaf"
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S3"]
+
+[[individuelle]]
+code = "074"
+base = "03"
+lignes = ["allocations_familiales"]
+assiette = ["allocations_familiales.assiette"]
+montant = ["allocations_familiales.principal"]
+taux = ["allocations_familiales.taux_principal"]
+organisme = "urssaf"
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S3", "S8", "S9"]
+
+[[individuelle]]
+code = "907"
+base = "03"
+lignes = ["maladie"]
+assiette = ["maladie.assiette"]
+montant = ["maladie.complement"]
+taux = ["maladie.taux_complement"]
+organisme = "urssaf"
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S3", "S8", "S9"]
+note = "complément maladie (CTP 635), guide v5.2 § 8.2 ; rattachement à un composant de base non tranché"
+
+[[individuelle]]
+code = "102"
+base = "03"
+lignes = ["allocations_familiales"]
+assiette = ["allocations_familiales.assiette"]
+montant = ["allocations_familiales.complement"]
+taux = ["allocations_familiales.taux_complement"]
+organisme = "urssaf"
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S3", "S8", "S9"]
+note = "complément d'allocations familiales (CTP 430)"
+
+[[individuelle]]
+code = "045"
+base = "03"
+lignes = ["accidents_du_travail"]
+assiette = ["accidents_du_travail.assiette"]
+montant = ["accidents_du_travail.total"]
+taux = ["accidents_du_travail.taux_patronal"]
+organisme = "urssaf"
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S3"]
+
+[[individuelle]]
+code = "068"
+base = "03"
+lignes = ["csa"]
+assiette = ["csa.assiette"]
+montant = ["csa.total"]
+taux = ["csa.taux_patronal"]
+organisme = "urssaf"
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S3"]
+
+[[individuelle]]
+code = "049"
+base = "02"
+condition = "effectif_moins_de_50"
+lignes = ["fnal"]
+assiette = ["fnal.assiette"]
+montant = ["fnal.total"]
+taux = ["fnal.taux_patronal"]
+organisme = "urssaf"
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S7", "S8"]
+note = "code 049 lu en S7 ; base plafonnée pour moins de 50 salariés : non trouvée, déduite"
+
+[[individuelle]]
+code = "049"
+base = "03"
+condition = "effectif_50_et_plus"
+lignes = ["fnal"]
+assiette = ["fnal.assiette"]
+montant = ["fnal.total"]
+taux = ["fnal.taux_patronal"]
+organisme = "urssaf"
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S7", "S8"]
+
+[[individuelle]]
+code = "040"
+base = "07"
+lignes = ["chomage"]
+assiette = ["chomage.assiette"]
+montant = ["chomage.total"]
+taux = ["chomage.taux_patronal"]
+organisme = "urssaf"
+statut = "non_validee"
+confiance = "infere"
+sources = ["S3", "S4"]
+note = "040 sous base 07 confirmé pour d'autres CTP chômage (S3 p. 85) ; pour le CTP 772 : déduit"
+
+[[individuelle]]
+code = "048"
+base = "07"
+lignes = ["ags"]
+assiette = ["ags.assiette"]
+montant = ["ags.total"]
+taux = ["ags.taux_patronal"]
+organisme = "urssaf"
+statut = "non_validee"
+confiance = "infere"
+sources = ["S1", "S4"]
+
+[[individuelle]]
+code = "100"
+base = "03"
+lignes = ["dialogue_social"]
+assiette = ["dialogue_social.assiette"]
+montant = ["dialogue_social.total"]
+taux = ["dialogue_social.taux_patronal"]
+organisme = "urssaf"
+statut = "non_validee"
+confiance = "infere"
+sources = ["S1", "S4"]
+
+[[individuelle]]
+code = "081"
+base = "57"
+lignes = ["versement_mobilite"]
+assiette = ["versement_mobilite.assiette"]
+montant = ["versement_mobilite.total"]
+taux = ["versement_mobilite.taux_patronal"]
+commune = true
+organisme = "urssaf"
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S3"]
+note = "fiche 7 : code INSEE en S21.G00.81.005, taux en S21.G00.81.007"
+
+[[individuelle]]
+code = "072"
+base = "04"
+lignes = ["csg_deductible", "csg_non_deductible"]
+assiette = ["csg_deductible.base"]
+montant = ["csg_deductible.total", "csg_non_deductible.total"]
+taux = ["csg_deductible.taux_salarial", "csg_non_deductible.taux_salarial"]
+organisme = "urssaf"
+statut = "non_validee"
+confiance = "infere"
+sources = ["S1", "S4"]
+
+[[individuelle]]
+code = "079"
+base = "04"
+lignes = ["crds"]
+assiette = ["crds.base"]
+montant = ["crds.total"]
+taux = ["crds.taux_salarial"]
+organisme = "urssaf"
+statut = "non_validee"
+confiance = "infere"
+sources = ["S1", "S4"]
+
+[[individuelle]]
+code = "018"
+base = "03"
+lignes = ["rgdu_urssaf"]
+assiette = ["brut"]
+montant = ["rgdu_urssaf.total"]
+organisme = "urssaf"
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S1", "S3", "S7"]
+note = "montant négatif, sans taux (fiche 10 ; CCH-16 et CCH-17 de S21.G00.81.001)"
+
+[[individuelle]]
+code = "131"
+base = "02"
+lignes = ["retraite_t1", "ceg_t1"]
+assiette = ["retraite_t1.assiette"]
+montant = ["retraite_t1.total", "ceg_t1.total"]
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S5"]
+note = "§ 6.3.2 : cotisation globale (retraite, CEG) de la tranche 1 sous la base 02"
+
+[[individuelle]]
+code = "131"
+base = "03"
+lignes = ["retraite_t2", "ceg_t2", "cet"]
+assiette = ["retraite_t2.assiette"]
+montant = ["retraite_t2.total", "ceg_t2.total", "cet.total"]
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S5"]
+note = "§ 6.3.2 : tranche 2 et CET entière sous la base 03 (option admise par la remarque p. 23)"
+
+[[individuelle]]
+code = "142"
+base = "02"
+lignes = ["retraite_t1", "ceg_t1"]
+assiette = ["retraite_t1.assiette"]
+montant = ["retraite_t1.patronal", "ceg_t1.patronal"]
+taux = ["retraite_t1.taux_patronal", "ceg_t1.taux_patronal"]
+organisme = "urssaf"
+ventilation = true
+ventile = "131"
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S1", "S3"]
+note = "part patronale T1 du 131, déclarée avec le SIRET de l'Urssaf (fiche 10 ; SIG-18 de S21.G00.81.001) ; ventilation : hors versement"
+
+[[individuelle]]
+code = "132"
+base = "03"
+lignes = ["apec"]
+assiette = ["apec.assiette"]
+montant = ["apec.total"]
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S5"]
+
+[[individuelle]]
+code = "106"
+base = "03"
+lignes = ["rgdu_retraite_complementaire"]
+assiette = ["brut"]
+montant = ["rgdu_retraite_complementaire.total"]
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S5", "S6"]
+note = "§ 6.2.1 : montant négatif obligatoire"
+
+# ---------------------------------------------------------------------------------------------------
+# Cotisations agrégées Urssaf (S21.G00.23), sommées sur les salariés de l'établissement.
+# sens = "deduction" : montant écrit sans signe, retranché du total du bordereau.
+
+[[agregee]]
+ctp = "100"
+qualifiant = "921"
+lignes = ["vieillesse_plafonnee"]
+assiette = ["vieillesse_plafonnee.base"]
+montant = ["vieillesse_plafonnee.total"]
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S2", "S3"]
+note = "fiche 1 : 921 = somme des bases 02, sans taux"
+
+[[agregee]]
+ctp = "100"
+qualifiant = "920"
+lignes = ["maladie", "vieillesse_deplafonnee", "allocations_familiales", "accidents_du_travail", "csa"]
+assiette = ["brut"]
+montant = ["maladie.principal", "vieillesse_deplafonnee.total", "allocations_familiales.principal", "accidents_du_travail.total", "csa.total"]
+taux = ["accidents_du_travail.taux_patronal"]
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S2", "S3"]
+note = "fiche 1 : 920 = somme des bases 03, avec le taux AT ; maladie et allocations familiales pour leur part principale (compléments sous 635 et 430)"
+
+[[agregee]]
+ctp = "635"
+qualifiant = "920"
+lignes = ["maladie"]
+assiette = ["maladie.assiette"]
+montant = ["maladie.complement"]
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S2", "S3", "S9"]
+note = "complément maladie, guide v5.2 § 8.2"
+
+[[agregee]]
+ctp = "430"
+qualifiant = "920"
+lignes = ["allocations_familiales"]
+assiette = ["allocations_familiales.assiette"]
+montant = ["allocations_familiales.complement"]
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S2", "S3", "S9"]
+note = "complément d'allocations familiales"
+
+[[agregee]]
+ctp = "332"
+qualifiant = "921"
+condition = "effectif_moins_de_50"
+lignes = ["fnal"]
+assiette = ["fnal.assiette"]
+montant = ["fnal.total"]
+statut = "non_validee"
+confiance = "primaire_ancien"
+sources = ["S2", "S4"]
+
+[[agregee]]
+ctp = "236"
+qualifiant = "920"
+condition = "effectif_50_et_plus"
+lignes = ["fnal"]
+assiette = ["fnal.assiette"]
+montant = ["fnal.total"]
+statut = "non_validee"
+confiance = "primaire_ancien"
+sources = ["S2", "S4"]
+
+[[agregee]]
+ctp = "772"
+qualifiant = "920"
+lignes = ["chomage"]
+assiette = ["chomage.assiette"]
+montant = ["chomage.total"]
+statut = "non_validee"
+confiance = "primaire_ancien"
+sources = ["S2", "S4"]
+
+[[agregee]]
+ctp = "937"
+qualifiant = "920"
+lignes = ["ags"]
+assiette = ["ags.assiette"]
+montant = ["ags.total"]
+statut = "non_validee"
+confiance = "primaire_ancien"
+sources = ["S2", "S4"]
+
+[[agregee]]
+ctp = "027"
+qualifiant = "920"
+lignes = ["dialogue_social"]
+assiette = ["dialogue_social.assiette"]
+montant = ["dialogue_social.total"]
+statut = "non_validee"
+confiance = "primaire_ancien"
+sources = ["S2", "S4"]
+
+[[agregee]]
+ctp = "260"
+qualifiant = "920"
+lignes = ["csg_deductible", "csg_non_deductible", "crds"]
+assiette = ["csg_deductible.base"]
+montant = ["csg_deductible.total", "csg_non_deductible.total", "crds.total"]
+statut = "non_validee"
+confiance = "primaire_ancien"
+sources = ["S2", "S4"]
+
+[[agregee]]
+ctp = "900"
+qualifiant = "920"
+lignes = ["versement_mobilite"]
+assiette = ["versement_mobilite.assiette"]
+montant = ["versement_mobilite.total"]
+taux = ["versement_mobilite.taux_patronal"]
+commune = true
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S3"]
+
+[[agregee]]
+ctp = "668"
+qualifiant = "921"
+lignes = ["rgdu_urssaf"]
+montant = ["rgdu_urssaf.total"]
+sens = "deduction"
+montant_declare = true
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S2", "S3"]
+note = "fiche 10 : montant sans signe ; régularisation défavorable (CTP 669) non écrite : une RGDU du mois positive bloque"

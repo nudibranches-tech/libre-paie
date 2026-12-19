@@ -6,6 +6,7 @@ réglementaire. Fichiers contrôlés (SUIVIS par git : `git ls-files`, jamais le
 `_targets` : refusés) :
   - `crates/*/src/**/*.rs`, hors blocs `#[cfg(test)] mod ... { }`, hors `tests.rs` et `tests/` ;
   - `regles/**/*.catala_*` (récursif), dans les blocs de code, hors scopes dont le nom commence par `Test`.
+Neutralisés : les numéros de version `a.b.c` et les identifiants DSN exacts (`S21.G00.40`, `S21.G00.40.001`).
 Exclu : UNIQUEMENT les fichiers `crates/paie-regles/src/gen/<module>.rs` (chemin exact, sans sous-dossier), le
 code Rust ENGENDRÉ depuis `regles/` (ADR-0003). Cette exclusion n'est acceptable QUE parce que `just regles-derive`
 (dans `just ci`, échec sans chaîne Catala) garantit que ce code est exactement la compilation de `regles/`, que ce
@@ -50,6 +51,9 @@ RE_SRC_RUST = re.compile(r"crates/[^/]+/src/(?:.+/)?[^/]+\.rs")
 RE_ENGENDRE = re.compile(r"crates/paie-regles/src/gen/[a-z0-9_]+\.rs")
 RE_REGLES = re.compile(r"regles/(?:.+/)?[^/]+\.catala_[^/]*")
 RE_VERSION = re.compile(r"\d+\.\d+\.\d+")
+# Identifiant de bloc ou de rubrique DSN (`S21.G00.40`, `S21.G00.40.001`) : un nom de la norme, pas un
+# nombre. Exact : un chiffre ou un point de plus (`S21.G00.40.5`) n'est pas un identifiant.
+RE_ID_DSN = re.compile(r"(?<![\w.])S\d{2}\.G\d{2}\.\d{2}(?:\.\d{3})?(?![\w.])")
 RE_CFG_TEST = re.compile(r"#\[cfg\(test\)\]\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*\{")
 
 
@@ -133,8 +137,8 @@ def controler_rust(rel: str, src: str) -> list[tuple[str, int, str]]:
     avec_chaines, sans = "".join(a), "".join(b)
     trouvailles = []
     for n, (la, lb) in enumerate(zip(avec_chaines.split("\n"), sans.split("\n")), 1):
-        la_v = RE_VERSION.sub("", la)
-        lb_v = RE_VERSION.sub("", lb)
+        la_v = RE_ID_DSN.sub("", RE_VERSION.sub("", la))
+        lb_v = RE_ID_DSN.sub("", RE_VERSION.sub("", lb))
         if (
             RE_DECIMAL.search(lb_v)
             or RE_ENTIER.search(lb_v)

@@ -45,7 +45,8 @@ Rien n'est conforme : les règles `AcquisitionConges`, `ReportMaladie`, `Indemni
 ## Périmètre visé
 Convention collective Syntec (IDCC 1486) d'abord ; paie, bulletin, DSN, DPAE, congés. Seul le
 calcul du bulletin (moteur) est livré, sur le périmètre ci-dessus ; ni bulletin clarifié, ni
-DSN, ni DPAE.
+DPAE. La DSN mensuelle P27V01 est générée en **essai** seulement : format et contrôles
+déterministes du cahier vérifiés, correspondance des cotisations non validée.
 
 ## Écarts connus
 - Règles NV utilisées par tout bulletin : `Arrondis`, Agirc-Arrco (taux non relus),
@@ -63,4 +64,62 @@ DSN, ni DPAE.
   retenues d'absence, lignes d'heures supplémentaires, cotisations « au titre des heures »,
   prorata d'exonération d'impôt des heures (centime le plus proche, demi-centime s'éloignant de
   zéro, même convention que `Arrondis.montant_au_taux`).
+- DSN : la table `crates/paie-dsn/donnees/correspondance-P27V01.toml` est `non_validee`
+  (revue juridique à faire) ; questions ouvertes (codes 146 et 148, total arrondi à
+  l'euro, rémunérations 028/029, type de taux PAS, rémunérations 002/003/010). Un envoi réel est
+  refusé.
+- DSN, deux points **ambigus** laissés en l'état, non validés, en attente des questions juridiques
+  ouvertes : montant d'assiette (`S21.G00.81.003`) écrit sous les cotisations Agirc-Arrco 131 et 132
+  (question « DSN, montant d'assiette des cotisations Agirc-Arrco 131 et 132 ») ; CSG non
+  déductible déclarée sous 072 avec la CSG déductible, CRDS seule sous 079 (question « DSN, codes
+  072 et 079 pour la CSG non déductible et la CRDS »).
+- DSN : taux de ventilation (part sous le CTP 100, complément sous les CTP 635 et 430) lus dans
+  `referentiel/securite-sociale/`, `non_validee`. Les compléments se lisent dans la table Urssaf
+  des codes types de personnel (données ouvertes) ; les parts sous le CTP 100 ne sont écrites dans
+  aucune source : elles sont déduites (taux du bulletin moins le complément) et recoupées avec le
+  taux déplafonné du CTP 100 de la même table.
+- DSN, point **ambigu** : rémunération 002 émise pour tout contrat (requise en mensuelle,
+  `S21.G00.51.011/CCH-11`), au montant du brut, y compris pour un salarié non assujetti à
+  l'assurance chômage ; aucune source primaire ne fixe ce montant, et une source secondaire
+  indique zéro (question « DSN, montant de la rémunération 002 pour un salarié non assujetti à
+  l'assurance chômage »).
+- DSN, point **ambigu** : l'identifiant du taux PAS (`S21.G00.50.008`) n'est émis qu'avec le type
+  de taux 01 (taux transmis par la DGFiP), où il est obligatoire ; il est refusé avec tout autre
+  type. La définition de la rubrique prévoit pourtant une valeur convenue pour un CDD court ou à
+  terme imprécis, dont l'usage au barème n'est pas tranché (question « DSN, identifiant du taux PAS
+  (S21.G00.50.008) hors du taux transmis par la DGFiP »). Échec fermé en attendant : au barème, un
+  contrat court ou toute nature de contrat autre que le CDI de droit privé (01) refuse la DSN. Un contrat
+  marqué court avec une nature à durée indéterminée est refusé quel que soit le type de taux, et
+  le barème hors métropole (types 23 et 33) n'a aucune entrée dans la table : refusé.
+- DSN : **aucun CDD ne peut être déclaré**. Le générateur n'émet pas la date de fin prévisionnelle
+  (`S21.G00.40.010`), donc le contrôle `S21.G00.40.010/CCH-12` refuse toute DSN qui contient un CDD
+  (échec fermé ; issue « DSN : déclarer les CDD (date de fin prévisionnelle S21.G00.40.010) »).
+- DSN : formation professionnelle, taxe d'apprentissage et prévoyance ne sont pas calculées par le
+  moteur, donc pas déclarées ; préalable à tout envoi réel.
+- DSN : heures rémunérées (`S21.G00.53.002`), quotités du contrat et ancienneté (`S21.G00.86`)
+  sont des entrées libres du générateur, non recoupées avec la paie scellée.
+- DSN : le contrôle natif `S21.G00.53.001/CCH-11` lève une activité sans unité hors d'une
+  rémunération 002 ; DSN-Val ne lève rien dans ce cas (lecture plus stricte, assumée).
+- DSN : le cadre au forfait jours n'a aucun bloc activité (`S21.G00.53`), et l'activité de
+  l'ETAM est déclarée sans unité (`S21.G00.53.003` absente). DSN-Val ne lève rien sur ces
+  fichiers ; à traiter avant tout envoi réel.
+- DSN, montant net versé (`S21.G00.50.004`) : calculé selon la définition de la rubrique (cahier
+  CT2027.1.3) : net fiscal, moins CSG non déductible, moins CRDS, moins part patronale « frais de
+  santé » réintégrée ; le prélèvement à la source n'est pas déduit. Test à attendu indépendant
+  `regle_dsn_montant_net_verse_avant_pas` (cadre au PAS non nul, ETAM au PAS nul). Point
+  **ambigu** : la définition ne dit pas où placer un versement non soumis (frais, indemnités
+  journalières subrogées), une autre retenue (acompte, saisie), une cotisation salariale non
+  déductible ni une exonération d'impôt (heures supplémentaires, apprenti). Échec fermé : un
+  bulletin qui en porte un est refusé, de même qu'un revenu intégralement non imposable (question
+  « DSN, montant net versé (S21.G00.50.004) : éléments hors de la définition »).
+- DSN, point **ambigu** : total du bordereau Urssaf (`S21.G00.22.005`) écrit comme la somme des
+  cotisations arrondie à l'euro ; la somme des montants arrondis par CTP diffère d'un euro sur le
+  cadre seul (question « DSN, méthode d'arrondi du total du bordereau Urssaf (S21.G00.22.005) »).
+- Référentiel : la table Urssaf des CTP est sous ODbL 1.0 ; le dépôt n'en reprend que des valeurs
+  isolées sourcées, sans copier la table (question « Référentiel et DSN : licence ODbL des données
+  ouvertes Urssaf (table des CTP, équivalence DI/DA) »).
+- DSN : le validateur natif n'évalue pas 108 contrôles du cahier (tables externes, historique,
+  paragraphes éditoriaux, blocs S21.G00.62/66 et S89 absents du catalogue) ; il le dit dans son
+  rapport. Écarts avec DSN-Val sur les fixtures : `S21.G00.40.001/SIG-14` (datation, non
+  automatisable) et `S21.G00.78.003/SIG-17` (exige le bloc 62), tous deux non bloquants.
 - Archivage légal non couvert par l'hébergeur (voir ADR-0005).

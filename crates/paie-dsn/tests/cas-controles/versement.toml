@@ -1,0 +1,496 @@
+# Cas des contrôles du bloc Versement individu (S21.G00.50) et de ses enfants.
+
+[[cas]]
+controle = "S21.G00.51.001/CCH-11"
+note = "contrat commencé le 05/01/2027 : début de période au 03/01 admis, au 02/01 refusé"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.001", occurrence = 1, valeur = "05012027" },
+  { op = "remplacer", rubrique = "S21.G00.51.001", occurrence = 2, valeur = "03012027" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.51.001", occurrence = 2, valeur = "02012027" },
+]
+
+[[cas]]
+controle = "S21.G00.51.010/CCH-11"
+note = "numéro de contrat inconnu"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.51.010", occurrence = 1, valeur = "C2019-0009" },
+]
+
+[[cas]]
+controle = "S21.G00.50.001/CCH-13"
+note = "versement jusqu'à fin février 2027 admis, au 1er mars refusé"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.50.001", occurrence = 1, valeur = "28022027" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.50.001", occurrence = 1, valeur = "01032027" },
+]
+
+[[cas]]
+controle = "S21.G00.50.001/CCH-14"
+note = "hors décalage de paie : montant net social obligatoire"
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.58.003", occurrence = 1 },
+  { op = "supprimer", rubrique = "S21.G00.58.004", occurrence = 1 },
+]
+
+[[cas]]
+controle = "S21.G00.50.001/CCH-15"
+note = "versement de février (décalage) : montant net social obligatoire"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.50.001", occurrence = 1, valeur = "05022027" },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.58.003", occurrence = 1 },
+  { op = "supprimer", rubrique = "S21.G00.58.004", occurrence = 1 },
+]
+
+[[cas]]
+controle = "S21.G00.50.001/CCH-16"
+note = "deux contrats dans un versement : la déduction forfaitaire spécifique nomme son contrat"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.51.010", occurrence = 4, valeur = "C2019-0002" },
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 4, lignes = ["S21.G00.54.001,'10'", "S21.G00.54.002,'100.00'", "S21.G00.54.005,'C2019-0001'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.54.005", occurrence = 1 },
+]
+
+[[cas]]
+controle = "S21.G00.50.003/CCH-11"
+note = "deux versements du même individu"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.50.002", occurrence = 1, lignes = ["S21.G00.50.003,'1'"] },
+  { op = "inserer_apres", rubrique = "S21.G00.81.004", occurrence = 2, lignes = ["S21.G00.50.001,'31012027'", "S21.G00.50.003,'2'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.50.003", occurrence = 2, valeur = "1" },
+]
+
+[[cas]]
+controle = "S21.G00.50.003/CCH-12"
+note = "deux versements : numéro obligatoire"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.50.002", occurrence = 1, lignes = ["S21.G00.50.003,'1'"] },
+  { op = "inserer_apres", rubrique = "S21.G00.81.004", occurrence = 2, lignes = ["S21.G00.50.001,'31012027'", "S21.G00.50.003,'2'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.50.003", occurrence = 1 },
+]
+
+[[cas]]
+controle = "S21.G00.50.007/CCH-11"
+note = "type de taux 99 : taux et montant de PAS nuls"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.50.007", occurrence = 1, valeur = "99" },
+  { op = "remplacer", rubrique = "S21.G00.50.006", occurrence = 1, valeur = "0.00" },
+  { op = "remplacer", rubrique = "S21.G00.50.009", occurrence = 1, valeur = "0.00" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.50.006", occurrence = 1, valeur = "7.50" },
+]
+
+[[cas]]
+controle = "S21.G00.50.008/CCH-11"
+note = "type de taux 01 : identifiant du taux obligatoire"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.50.007", occurrence = 1, valeur = "01" },
+  { op = "inserer_apres", rubrique = "S21.G00.50.007", occurrence = 1, lignes = ["S21.G00.50.008,'123'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.50.008", occurrence = 1 },
+]
+
+[[cas]]
+controle = "S21.G00.50.009/CCH-11"
+note = "montant de PAS = assiette × taux, à un euro près"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.50.009", occurrence = 1, valeur = "278.00" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.50.009", occurrence = 1, valeur = "300.00" },
+]
+
+[[cas]]
+controle = "S21.G00.51.002/CCH-11"
+note = "fin de période non antérieure au début"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.51.002", occurrence = 1, valeur = "31122026" },
+]
+
+[[cas]]
+controle = "S21.G00.51.011/CCH-11"
+note = "les quatre rémunérations de base sont requises"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.51.011", occurrence = 4, valeur = "012" },
+]
+
+[[cas]]
+controle = "S21.G00.51.011/CCH-15"
+note = "signalement de fin de contrat unique : 001, 002 et 010 requis"
+positif = [
+  { op = "remplacer", rubrique = "S20.G00.05.001", occurrence = 1, valeur = "07" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.51.011", occurrence = 3, valeur = "003" },
+]
+
+[[cas]]
+controle = "S21.G00.51.011/CCH-16"
+note = "rémunération 001 non nulle : base brute sur le mois principal"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.78.001", occurrence = 2, valeur = "04" },
+]
+
+[[cas]]
+controle = "S21.G00.51.012/CCH-12"
+note = "nombre d'heures nul interdit pour une rémunération de base"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.011", occurrence = 1, lignes = ["S21.G00.51.012,'10.00'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.51.012", occurrence = 1, valeur = "0.00" },
+]
+
+[[cas]]
+controle = "S21.G00.51.012/SIG-11"
+note = "type heures : nombre d'heures obligatoire"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 4, lignes = ["S21.G00.51.001,'01012027'", "S21.G00.51.002,'31012027'", "S21.G00.51.010,'C2019-0001'", "S21.G00.51.011,'018'", "S21.G00.51.012,'10.00'", "S21.G00.51.013,'100.00'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.51.012", occurrence = 1 },
+]
+
+[[cas]]
+controle = "S21.G00.51.012/SIG-13"
+note = "rémunération de base : nombre d'heures interdit"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 4, lignes = ["S21.G00.51.001,'01012027'", "S21.G00.51.002,'31012027'", "S21.G00.51.010,'C2019-0001'", "S21.G00.51.011,'018'", "S21.G00.51.012,'10.00'", "S21.G00.51.013,'100.00'"] },
+]
+negatif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.011", occurrence = 1, lignes = ["S21.G00.51.012,'10.00'"] },
+]
+
+[[cas]]
+controle = "S21.G00.51.013/SIG-11"
+note = "rémunération 001 non nulle : base 03 présente"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.78.001", occurrence = 2, valeur = "04" },
+]
+
+[[cas]]
+controle = "S21.G00.51.014/CCH-11"
+note = "taux FP interdit si le statut d'emploi est 99"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.026", occurrence = 1, valeur = "01" },
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 1, lignes = ["S21.G00.51.014,'100.00'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.026", occurrence = 1, valeur = "99" },
+]
+
+[[cas]]
+controle = "S21.G00.52.001/CCH-11"
+note = "un code de 001 à 025 une fois par contrat et par versement"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 4, lignes = ["S21.G00.52.001,'020'", "S21.G00.52.002,'100.00'", "S21.G00.52.006,'C2019-0001'"] },
+]
+negatif = [
+  { op = "inserer_apres", rubrique = "S21.G00.52.006", occurrence = 1, lignes = ["S21.G00.52.001,'020'", "S21.G00.52.002,'50.00'", "S21.G00.52.006,'C2019-0001'"] },
+]
+
+[[cas]]
+controle = "S21.G00.52.001/CCH-20"
+note = "indemnités 009 et 010 exclusives pour un contrat"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 4, lignes = ["S21.G00.52.001,'009'", "S21.G00.52.002,'100.00'", "S21.G00.52.006,'C2019-0001'"] },
+]
+negatif = [
+  { op = "inserer_apres", rubrique = "S21.G00.52.006", occurrence = 1, lignes = ["S21.G00.52.001,'010'", "S21.G00.52.002,'50.00'", "S21.G00.52.006,'C2019-0001'"] },
+]
+
+[[cas]]
+controle = "S21.G00.52.001/CCH-32"
+note = "039 interdit pour un contrat de droit privé listé"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", occurrence = 1, valeur = "50" },
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 4, lignes = ["S21.G00.52.001,'039'", "S21.G00.52.002,'100.00'", "S21.G00.52.006,'C2019-0001'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", occurrence = 1, valeur = "01" },
+]
+
+[[cas]]
+controle = "S21.G00.52.001/CCH-33"
+note = "045 réservé au contrat de mission"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", occurrence = 1, valeur = "03" },
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 4, lignes = ["S21.G00.52.001,'045'", "S21.G00.52.002,'100.00'", "S21.G00.52.006,'C2019-0001'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", occurrence = 1, valeur = "01" },
+]
+
+[[cas]]
+controle = "S21.G00.52.001/CCH-34"
+note = "052 à 054 : période antérieure à 2027"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 4, lignes = ["S21.G00.52.001,'052'", "S21.G00.52.002,'100.00'", "S21.G00.52.003,'01122026'", "S21.G00.52.004,'31122026'", "S21.G00.52.006,'C2019-0001'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.52.004", occurrence = 1, valeur = "31012027" },
+]
+
+[[cas]]
+controle = "S21.G00.52.003/CCH-12"
+note = "période de rattachement : début obligatoire pour 027"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 4, lignes = ["S21.G00.52.001,'027'", "S21.G00.52.002,'100.00'", "S21.G00.52.003,'01122026'", "S21.G00.52.004,'31122026'", "S21.G00.52.006,'C2019-0001'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.52.003", occurrence = 1 },
+]
+
+[[cas]]
+controle = "S21.G00.52.004/CCH-11"
+note = "fin de rattachement non antérieure au début"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 4, lignes = ["S21.G00.52.001,'027'", "S21.G00.52.002,'100.00'", "S21.G00.52.003,'01122026'", "S21.G00.52.004,'31122026'", "S21.G00.52.006,'C2019-0001'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.52.004", occurrence = 1, valeur = "30112026" },
+]
+
+[[cas]]
+controle = "S21.G00.52.004/CCH-13"
+note = "période de rattachement : fin obligatoire pour 027"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 4, lignes = ["S21.G00.52.001,'027'", "S21.G00.52.002,'100.00'", "S21.G00.52.003,'01122026'", "S21.G00.52.004,'31122026'", "S21.G00.52.006,'C2019-0001'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.52.004", occurrence = 1 },
+]
+
+[[cas]]
+controle = "S21.G00.52.004/CCH-14"
+note = "PEPA 902 : fin déclarée au plus tard le 31 mars 2022"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 4, lignes = ["S21.G00.52.001,'902'", "S21.G00.52.002,'100.00'", "S21.G00.52.003,'01012022'", "S21.G00.52.004,'31032022'", "S21.G00.52.006,'C2019-0001'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.52.004", occurrence = 1, valeur = "01042022" },
+]
+
+[[cas]]
+controle = "S21.G00.52.006/CCH-11"
+note = "le contrat d'une prime est un contrat de l'individu"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 4, lignes = ["S21.G00.52.001,'020'", "S21.G00.52.002,'100.00'", "S21.G00.52.006,'C2019-0001'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.52.006", occurrence = 1, valeur = "C2019-0009" },
+]
+
+[[cas]]
+controle = "S21.G00.52.007/CCH-13"
+note = "PEPA 902 : versement d'origine non postérieur à la fin de période"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 4, lignes = ["S21.G00.52.001,'902'", "S21.G00.52.002,'100.00'", "S21.G00.52.003,'01012022'", "S21.G00.52.004,'31032022'", "S21.G00.52.006,'C2019-0001'", "S21.G00.52.007,'15032022'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.52.007", occurrence = 1, valeur = "15042022" },
+]
+
+[[cas]]
+controle = "S21.G00.53.001/CCH-11"
+note = "unité autre que 40 : rémunération de type 002 seulement"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 2, lignes = ["S21.G00.53.001,'01'", "S21.G00.53.002,'151.67'", "S21.G00.53.003,'10'"] },
+]
+negatif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 1, lignes = ["S21.G00.53.001,'01'", "S21.G00.53.002,'151.67'", "S21.G00.53.003,'10'"] },
+]
+
+[[cas]]
+controle = "S21.G00.53.001/CCH-11"
+note = "activité sans unité de mesure : rémunération de type 002 seulement (une unité absente n'est pas l'unité 40)"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 2, lignes = ["S21.G00.53.001,'01'", "S21.G00.53.002,'151.67'"] },
+]
+negatif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 1, lignes = ["S21.G00.53.001,'01'", "S21.G00.53.002,'151.67'"] },
+]
+
+[[cas]]
+controle = "S21.G00.53.001/CCH-12"
+note = "unité 40 : rémunération de type 001 seulement"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 1, lignes = ["S21.G00.53.001,'01'", "S21.G00.53.002,'30.00'", "S21.G00.53.003,'40'"] },
+]
+negatif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 2, lignes = ["S21.G00.53.001,'01'", "S21.G00.53.002,'30.00'", "S21.G00.53.003,'40'"] },
+]
+
+[[cas]]
+controle = "S21.G00.53.002/CCH-11"
+note = "sans unité, quotité en heures : mesure au plus 3250"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.53.002", occurrence = 1, valeur = "3300.00" },
+]
+
+[[cas]]
+controle = "S21.G00.53.002/CCH-12"
+note = "sans unité, quotité en jours : mesure au plus 403"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 1, lignes = ["S21.G00.53.001,'01'", "S21.G00.53.002,'218.00'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.53.002", occurrence = 1, valeur = "500.00" },
+]
+
+[[cas]]
+controle = "S21.G00.53.003/CCH-12"
+note = "unité à la pige réservée au code PCS 352a"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.004", occurrence = 1, valeur = "352a" },
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 1, lignes = ["S21.G00.53.001,'01'", "S21.G00.53.002,'3.00'", "S21.G00.53.003,'31'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.004", occurrence = 1, valeur = "388a" },
+]
+
+[[cas]]
+controle = "S21.G00.53.003/CCH-13"
+note = "unité heures : mesure au plus 3250"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 1, lignes = ["S21.G00.53.001,'01'", "S21.G00.53.002,'151.67'", "S21.G00.53.003,'10'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.53.002", occurrence = 1, valeur = "3300.00" },
+]
+
+[[cas]]
+controle = "S21.G00.53.003/CCH-14"
+note = "unité jours : mesure au plus 403"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 1, lignes = ["S21.G00.53.001,'01'", "S21.G00.53.002,'20.00'", "S21.G00.53.003,'12'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.53.002", occurrence = 1, valeur = "500.00" },
+]
+
+[[cas]]
+controle = "S21.G00.53.003/CCH-15"
+note = "unité 40 : type d'activité travail rémunéré"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 1, lignes = ["S21.G00.53.001,'01'", "S21.G00.53.002,'30.00'", "S21.G00.53.003,'40'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.53.001", occurrence = 1, valeur = "02" },
+]
+
+[[cas]]
+controle = "S21.G00.53.003/CCH-16"
+note = "unité 41 (ESAT) : contrat de nature 70"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", occurrence = 1, valeur = "70" },
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 1, lignes = ["S21.G00.53.001,'01'", "S21.G00.53.002,'8.00'", "S21.G00.53.003,'41'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.007", occurrence = 1, valeur = "01" },
+]
+
+[[cas]]
+controle = "S21.G00.53.003/SIG-11"
+note = "PCS 389b ou 546d : au moins une activité en jours CRPNPAC (38)"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.40.004", occurrence = 1, valeur = "389b" },
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 1, lignes = ["S21.G00.53.001,'01'", "S21.G00.53.002,'20.00'", "S21.G00.53.003,'38'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.53.003", occurrence = 1, valeur = "10" },
+]
+
+[[cas]]
+controle = "S21.G00.53.003/SIG-13"
+note = "unité à la vacation réservée au complément PCS 49"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.40.004", occurrence = 1, lignes = ["S21.G00.40.005,'49'"] },
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 1, lignes = ["S21.G00.53.001,'01'", "S21.G00.53.002,'3.00'", "S21.G00.53.003,'32'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.40.005", occurrence = 1, valeur = "50" },
+]
+
+[[cas]]
+controle = "S21.G00.54.004/CCH-11"
+note = "fin de rattachement non antérieure au début"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 4, lignes = ["S21.G00.54.001,'10'", "S21.G00.54.002,'100.00'", "S21.G00.54.003,'01012027'", "S21.G00.54.004,'31012027'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.54.004", occurrence = 1, valeur = "31122026" },
+]
+
+[[cas]]
+controle = "S21.G00.54.004/SIG-12"
+note = "fin de rattachement au plus tard à la fin du mois principal"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 4, lignes = ["S21.G00.54.001,'10'", "S21.G00.54.002,'100.00'", "S21.G00.54.003,'01012027'", "S21.G00.54.004,'31012027'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.54.004", occurrence = 1, valeur = "15022027" },
+]
+
+[[cas]]
+controle = "S21.G00.54.005/CCH-11"
+note = "le contrat d'un autre élément de revenu est un contrat de l'individu"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 4, lignes = ["S21.G00.54.001,'10'", "S21.G00.54.002,'100.00'", "S21.G00.54.005,'C2019-0001'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.54.005", occurrence = 1, valeur = "C2019-0009" },
+]
+
+[[cas]]
+controle = "S21.G00.58.002/CCH-11"
+note = "fin de rattachement non antérieure au début"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 4, lignes = ["S21.G00.58.001,'01012027'", "S21.G00.58.002,'31012027'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.58.002", occurrence = 1, valeur = "31122026" },
+]
+
+[[cas]]
+controle = "S21.G00.58.002/CCH-12"
+note = "fin de rattachement au plus tard à la fin du mois suivant"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 4, lignes = ["S21.G00.58.001,'01012027'", "S21.G00.58.002,'28022027'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.58.002", occurrence = 1, valeur = "01032027" },
+]
+
+[[cas]]
+controle = "S21.G00.58.002/CCH-13"
+note = "début et fin dans la même année civile"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 4, lignes = ["S21.G00.58.001,'01012027'", "S21.G00.58.002,'31012027'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.58.001", occurrence = 1, valeur = "01122026" },
+]
+
+[[cas]]
+controle = "S21.G00.58.002/CCH-14"
+note = "les deux dates de période vont ensemble"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.51.013", occurrence = 4, lignes = ["S21.G00.58.001,'01012027'", "S21.G00.58.002,'31012027'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.58.002", occurrence = 1 },
+]

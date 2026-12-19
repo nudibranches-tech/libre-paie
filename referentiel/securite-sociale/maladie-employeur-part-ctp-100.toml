@@ -1,0 +1,28 @@
+# Ventilation déclarative (DSN) d'une cotisation du bulletin depuis le 01/01/2026 : la part principale
+# et le complément somment exactement le taux patronal du bulletin, sinon la DSN est refusée
+# (ADR-0010). Valeur DÉDUITE, écrite dans aucune source : taux du bulletin moins le complément,
+# recoupée avec le taux déplafonné du CTP 100 de la table Urssaf des codes types de personnel. Non
+# validée (aucune [[validation]]).
+# `publie_le` n'est la date d'aucune publication de cette valeur, qui n'est publiée nulle part :
+# c'est la date de la source la plus récente utilisée pour la déduire (mise à jour de la table des
+# CTP), convention des valeurs déduites décrite dans referentiel/README.md.
+identifiant = "maladie-employeur-part-ctp-100"
+libelle = "Cotisation maladie employeur : part déclarée en DSN sous le CTP 100 (cotisations agrégées) ; le reste du taux du bulletin va sous le CTP 635 (complément)"
+type = "decimal"
+unite = "taux"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "maladie-employeur-part-ctp-100-0001"
+cle = {}
+effet_debut = 2026-01-01
+publie_le = 2026-12-07
+saisi_le = 2026-12-19T17:45:00Z
+saisi_par = "agent:correctif-dsn"
+valeur = "0.07"
+[valeur.source]
+reference = "Valeur déduite, lue dans aucune source : 13,00 (maladie-employeur, BOSS, code COT_AM_SS_METROP) moins 6,00 (maladie-employeur-complement-ctp-635, Urssaf, « Table CTP avec historique » (données ouvertes open.urssaf.fr, jeu histocodestypescsv, mis à jour le 2026-12-07, téléchargé le 2026-12-19), ligne CTP 635) = 7,00 ; recoupement : 13,26 (ligne CTP 100 « RG CAS GENERAL » : taux déplafonné 13,26 depuis le 2026-01-01, sans date de fin) = 7,00 (part maladie) + 3,45 (part allocations familiales) + 2,11 (vieillesse-deplafonnee-employeur, urssaf.fr, taux de cotisations du secteur privé) + 0,40 (vieillesse-deplafonnee-salarie, même source) + 0,30 (csa-employeur, BOSS, code COT_SA_SS_METROP)"
+url = "https://open.urssaf.fr/explore/dataset/histocodestypescsv/"
+consulte_le = 2026-12-19

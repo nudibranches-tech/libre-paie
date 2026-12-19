@@ -1,0 +1,56 @@
+# Établissement FICTIF des tests de génération (aucune donnée réelle).
+# SIREN 999999980 : absent de l'annuaire public (recherche-entreprises.api.gouv.fr, requête « 999999980 »,
+# 0 résultat le 2026-12-19). SIRET 99999998000017 (clé de Luhn exacte).
+# Urssaf : SIRET 78861779300013, identifiant public d'organisme déjà employé par la fixture de phase 1.
+# Agirc-Arrco : SIRET public d'un groupe de protection sociale (table des organismes de la norme), employé
+# seulement pour que la DSN de test passe le contrôle d'existence de DSN-Val ; aucune DSN de test n'est déposée.
+salaries = []
+
+[envoi]
+logiciel = "LIBRE-PAIE"
+editeur = "NUDIBRANCHES TECH"
+version_logiciel = "0.0.0-FICT"
+point_depot = "01"
+type_envoi = "01"
+
+[emetteur]
+siren = "999999980"
+nic = "00017"
+raison_sociale = "ENTREPRISE FICTIVE SYNTEC SAS"
+adresse = { voie = "1 RUE DE L EXEMPLE", code_postal = "75008", localite = "PARIS" }
+
+[contact]
+nom = "CONTACT FICTIF"
+mel = "contact@exemple.invalid"
+telephone = "0100000000"
+
+[declaration]
+nature = "01"
+type_declaration = "01"
+fraction = "11"
+numero_ordre = "0"
+mois = "2026-12"
+date_constitution = "2027-01-05"
+# Instant de connaissance du référentiel pour les taux de ventilation (paramètre de test, aucune horloge).
+referentiel_connu_a = "2026-12-19T18:00:00Z"
+champ = "01"
+devise = "01"
+
+[entreprise]
+siren = "999999980"
+nic_siege = "00017"
+adresse = { voie = "1 RUE DE L EXEMPLE", code_postal = "75008", localite = "PARIS" }
+idcc = "1486"
+
+[etablissement]
+nic = "00017"
+adresse = { voie = "1 RUE DE L EXEMPLE", code_postal = "75008", localite = "PARIS" }
+idcc = "1486"
+
+[urssaf]
+identifiant = "78861779300013"
+mode_paiement = "02"
+
+[retraite_complementaire]
+identifiant = "77568291700015"
+mode_paiement = "02"
