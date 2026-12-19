@@ -1,0 +1,25 @@
+# Cible de fuzzing du parseur DSN (entrée non fiable). Hors du workspace : `cargo fuzz` exige la
+# chaîne nightly. Lancement : `cd crates/paie-dsn && cargo +nightly fuzz run fuzz_parse_dsn`.
+[package]
+name = "paie-dsn-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+license = "BUSL-1.1"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+paie-dsn = { path = ".." }
+
+[[bin]]
+name = "fuzz_parse_dsn"
+path = "fuzz_targets/fuzz_parse_dsn.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+members = ["."]

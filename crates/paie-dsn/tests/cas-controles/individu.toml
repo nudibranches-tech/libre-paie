@@ -1,0 +1,156 @@
+# Cas des contrôles des blocs Individu (S21.G00.30) et Ancienneté (S21.G00.86).
+# NIR fictifs : commune 999 inexistante (voir fixtures/dsn/synthetique/README.md).
+
+[[cas]]
+controle = "S21.G00.30.001/CCH-11"
+note = "département 96 interdit à partir de 1968 ; 2A interdit avant 1976"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.30.001", valeur = "1670396999001" },
+  { op = "remplacer", rubrique = "S21.G00.30.006", valeur = "15031967" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.30.001", valeur = "1680396999001" },
+  { op = "remplacer", rubrique = "S21.G00.30.006", valeur = "15031968" },
+]
+
+[[cas]]
+controle = "S21.G00.30.001/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.30.001", valeur = "176032A999001" },
+  { op = "remplacer", rubrique = "S21.G00.30.006", valeur = "15031976" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.30.001", valeur = "175032A999001" },
+  { op = "remplacer", rubrique = "S21.G00.30.006", valeur = "15031975" },
+]
+
+[[cas]]
+controle = "S21.G00.30.001/CCH-13"
+negatif = [{ op = "remplacer", rubrique = "S21.G00.30.001", valeur = "1999999999999" }]
+
+[[cas]]
+controle = "S21.G00.30.001/CCH-14"
+negatif = [{ op = "remplacer", rubrique = "S21.G00.30.001", occurrence = 2, valeur = "1900375999001" }]
+
+[[cas]]
+controle = "S21.G00.30.001/CCH-16"
+positif = [{ op = "remplacer", rubrique = "S21.G00.30.001", valeur = "1900375899999" }]
+negatif = [{ op = "remplacer", rubrique = "S21.G00.30.001", valeur = "1900375999999" }]
+
+[[cas]]
+controle = "S21.G00.30.006/CCH-11"
+negatif = [{ op = "remplacer", rubrique = "S21.G00.30.006", valeur = "15031991" }]
+
+[[cas]]
+controle = "S21.G00.30.014/CCH-11"
+positif = [{ op = "remplacer", rubrique = "S21.G00.30.014", valeur = "2A" }]
+negatif = [{ op = "remplacer", rubrique = "S21.G00.30.014", valeur = "96" }]
+
+[[cas]]
+controle = "S21.G00.86.005/CCH-11"
+negatif = [{ op = "remplacer", rubrique = "S21.G00.86.005", valeur = "C2019-9999" }]
+
+[[cas]]
+controle = "S21.G00.30.006/CSL-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.30.006", valeur = "15001990" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.30.006", valeur = "30021990" },
+]
+
+[[cas]]
+controle = "S21.G00.30.007/CCH-11"
+note = "commune inutile pour un département 99"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.30.014", valeur = "99" },
+  { op = "supprimer", rubrique = "S21.G00.30.007" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.30.014", valeur = "75" },
+]
+
+[[cas]]
+controle = "S21.G00.30.009/CCH-12"
+negatif = [
+  { op = "inserer_apres", rubrique = "S21.G00.30.010", lignes = ["S21.G00.30.011,'FR'"] },
+]
+
+[[cas]]
+controle = "S21.G00.30.010/CCH-11"
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.30.010" },
+]
+
+[[cas]]
+controle = "S21.G00.30.020/CCH-12"
+positif = [
+  { op = "supprimer", rubrique = "S21.G00.30.001" },
+  { op = "inserer_apres", rubrique = "S21.G00.30.015", lignes = ["S21.G00.30.020,'1999999980001'"] },
+]
+negatif = [
+  { op = "supprimer", rubrique = "S21.G00.30.020" },
+]
+
+[[cas]]
+controle = "S21.G00.30.020/CCH-13"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.30.015", lignes = ["S21.G00.30.020,'1999999980001'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.30.020", valeur = "1888888888001" },
+]
+
+[[cas]]
+controle = "S21.G00.30.020/CSL-11"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.30.015", lignes = ["S21.G00.30.020,'1999999980001'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.30.020", valeur = "3999999980001" },
+]
+
+[[cas]]
+controle = "S21.G00.30.020/CSL-12"
+positif = [
+  { op = "inserer_apres", rubrique = "S21.G00.30.015", lignes = ["S21.G00.30.020,'1999999980001'"] },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.30.020", valeur = "1999999980 01" },
+]
+
+[[cas]]
+controle = "S21.G00.86.001/CCH-12"
+note = "individu affilié à une prévoyance sans ancienneté dans l'entreprise"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.86.001", valeur = "02" },
+]
+
+[[cas]]
+controle = "S21.G00.86.001/CCH-13"
+negatif = [
+  { op = "inserer_apres", rubrique = "S21.G00.86.005", lignes = ["S21.G00.86.001,'07'", "S21.G00.86.002,'02'", "S21.G00.86.003,'46'", "S21.G00.86.005,'C2019-0001'"] },
+]
+
+[[cas]]
+controle = "S21.G00.86.001/CCH-14"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.86.001", valeur = "02" },
+]
+
+[[cas]]
+controle = "S21.G00.86.003/CCH-11"
+positif = [
+  { op = "remplacer", rubrique = "S21.G00.86.002", valeur = "03" },
+  { op = "remplacer", rubrique = "S21.G00.86.003", valeur = "98" },
+]
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.86.003", valeur = "99" },
+]
+
+[[cas]]
+controle = "S21.G00.86.003/CCH-12"
+negatif = [
+  { op = "remplacer", rubrique = "S21.G00.86.003", valeur = "0" },
+]
+

@@ -13,3 +13,10 @@ crates/paie-bulletin/src/pdf/geometrie.rs:^pub\(super\) const [A-Z_]+: (f32 = \d
 crates/paie-bulletin/src/pdf/metriques.rs:^(\d+, )*\d+,?$ # ligne de largeurs de glyphes (millièmes d'em) des polices standard du PDF, métriques AFM d'Adobe ; rien de réglementaire
 crates/paie-bulletin/src/pdf/metriques.rs:^pub\(super\) const HELVETICA(_BOLD)?: \[u16; 224\] = \[$ # taille de la table de largeurs de glyphes (codes 32 à 255) ; rien de réglementaire
 crates/libre-paie/src/serveur/format.rs:const CENT: u32 = 100; # pourcentage : taux × 100 pour l'affichage, pas un paramètre réglementaire
+crates/paie-dsn/src/validation/outils.rs:checked_mul\(100\) # facteur euros/centimes (1 € = 100 c) à la lecture d'un montant DSN, pas un paramètre réglementaire
+crates/paie-dsn/src/correspondance.rs:^const CENT: i64 = 100;$ # facteur d'un pourcentage (1 = 100 %), pas un paramètre réglementaire
+crates/paie-dsn/src/generateur.rs:^const CENTIMES_PAR_EURO(_CARRE)?: i(64|128) = (100|10_000);$ # conversion centimes/euros pour l'arrondi à l'euro, pas un paramètre réglementaire
+crates/paie-dsn/src/physique.rs:TAILLE_MAX_FICHIER: usize = 64 \* 1024 \* 1024 # borne technique de lecture d'une entrée non fiable (64 Mio), pas un paramètre réglementaire
+crates/paie-dsn/src/physique.rs:LONGUEUR_MAX_LIGNE: usize = 256 # longueur maximale d'un enregistrement du format physique DSN (cahier §3.4), norme d'échange, pas un paramètre de paie
+crates/paie-dsn/src/validation/controles/etablissement.rs:if chiffres >= 10 \{ 100 \} else \{ 10 \} # calcul de la clé IBAN (ISO 13616, modulo 97), pas un paramètre réglementaire
+crates/paie-dsn/src/validation/controles/versement.rs:const ECHELLE_TAUX: i128 = 1_000_000 # facteur d'échelle d'un calcul exact en entiers (pourcentage à 10⁻⁴), pas un paramètre réglementaire

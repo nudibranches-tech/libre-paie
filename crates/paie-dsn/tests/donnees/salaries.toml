@@ -1,0 +1,86 @@
+# Salariés FICTIFS associés aux bulletins de référence (tests/golden/cas/). Aucune donnée réelle.
+# NIR de la commune 999 de Paris, qui n'existe pas (les arrondissements vont de 101 à 120) :
+# aucun NIR réel ne peut avoir cette forme. Noms et adresses inventés.
+
+[cadre]
+date_versement = "2026-12-31"
+identifiant_taux_pas = "100000001"
+[cadre.identite]
+nir = "1900375999001"
+nom = "EXEMPLE"
+prenoms = "ALICE"
+date_naissance = "15031990"
+lieu_naissance = "75056"
+adresse = { voie = "2 RUE DU MODELE", code_postal = "69001", localite = "LYON" }
+codification_ue = "01"
+departement_naissance = "75"
+pays_naissance = "FR"
+[cadre.contrat]
+numero = "C2021-0001"
+statut_conventionnel = "04"
+statut_categoriel = "01"
+pcs_ese = "388a"
+libelle_emploi = "INGENIEUR ETUDE ET DEVELOPPEMENT"
+nature = "01"
+dispositif = "99"
+quotite_reference = "18.17"
+quotite = "18.17"
+modalite_temps = "10"
+complement_regime = "99"
+regime_maladie = "200"
+lieu_travail = "99999998000017"
+regime_vieillesse = "200"
+travailleur_etranger = "99"
+statut_emploi = "99"
+emplois_multiples = "01"
+employeurs_multiples = "01"
+regime_at = "200"
+code_risque_at = "723ZAB"
+code_regime_retraite = "RUAA"
+[[cadre.anciennetes]]
+type_anciennete = "07"
+unite = "02"
+# valeur recalculée par le test à partir de la date de début du contrat (mois commencés)
+valeur = "1"
+
+[etam]
+date_versement = "2026-12-31"
+identifiant_taux_pas = "100000002"
+heures_remunerees = "151.67"
+[etam.identite]
+nir = "2921175999002"
+nom = "MODELE"
+prenoms = "BASTIEN"
+date_naissance = "22111992"
+lieu_naissance = "75056"
+adresse = { voie = "3 RUE DE LA FIXTURE", code_postal = "33000", localite = "BORDEAUX" }
+codification_ue = "01"
+departement_naissance = "75"
+pays_naissance = "FR"
+[etam.contrat]
+numero = "C2026-0002"
+statut_conventionnel = "05"
+statut_categoriel = "04"
+pcs_ese = "478a"
+libelle_emploi = "TECHNICIEN SUPPORT INFORMATIQUE"
+nature = "01"
+dispositif = "99"
+quotite_reference = "151.67"
+quotite = "151.67"
+modalite_temps = "10"
+complement_regime = "99"
+regime_maladie = "200"
+lieu_travail = "99999998000017"
+regime_vieillesse = "200"
+travailleur_etranger = "99"
+statut_emploi = "99"
+emplois_multiples = "01"
+employeurs_multiples = "01"
+regime_at = "200"
+code_risque_at = "723ZAB"
+code_regime_retraite = "RUAA"
+[[etam.anciennetes]]
+type_anciennete = "07"
+unite = "02"
+# valeur recalculée par le test à partir de la date de début du contrat (mois commencés)
+valeur = "1"
