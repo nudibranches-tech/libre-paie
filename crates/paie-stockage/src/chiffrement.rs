@@ -28,6 +28,8 @@ use crate::erreur::{
 const VERSION_FORMAT: u8 = 1;
 const TAILLE_NONCE: usize = 12;
 const TAILLE_CLE: usize = 32;
+/// Taille maximale du fichier de KEK : 64 chiffres hexadécimaux et un saut de ligne.
+const TAILLE_FICHIER_KEK: usize = 2 * TAILLE_CLE + 1;
 
 /// Clé maîtresse (KEK). Jamais affichée ; effacée de la mémoire à la libération.
 pub struct Kek {
@@ -66,27 +68,52 @@ impl Kek {
     /// modes `0400` et `0600` sont admis : tout bit d'exécution, spécial, ou d'accès du groupe
     /// ou des autres est refusé.
     ///
+    /// Le chemin n'est résolu qu'une fois : le type et le mode sont lus sur le descripteur
+    /// ouvert, celui-là même qui est lu ensuite. La lecture est bornée à
+    /// 66 octets : un fichier de plus de 65 octets est refusé sans être lu
+    /// en entier.
+    ///
     /// # Errors
     /// Fichier illisible, trop ouvert ou mal formé.
     pub fn depuis_fichier(chemin: &Path) -> Resultat<Self> {
-        #[cfg(not(unix))]
-        {
-            let meta = std::fs::metadata(chemin).context(KekIllisibleSnafu)?;
-            snafu::ensure!(meta.is_file(), crate::erreur::KekNonFichierSnafu);
-        }
+        let mut fichier = std::fs::File::open(chemin).context(KekIllisibleSnafu)?;
+        let meta = fichier.metadata().context(KekIllisibleSnafu)?;
+        ensure!(meta.is_file(), crate::erreur::KekNonFichierSnafu);
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let meta = std::fs::metadata(chemin).context(KekIllisibleSnafu)?;
-            snafu::ensure!(meta.is_file(), crate::erreur::KekNonFichierSnafu);
             let mode = meta.permissions().mode() & 0o7777;
-            snafu::ensure!(
+            ensure!(
                 mode & 0o7177 == 0,
                 crate::erreur::KekPermissionsSnafu { mode }
             );
         }
-        let texte = Zeroizing::new(std::fs::read_to_string(chemin).context(KekIllisibleSnafu)?);
-        Self::depuis_hex(&texte)
+        Self::depuis_lecteur(&mut fichier)
+    }
+
+    /// Lit au plus 66 octets de `lecteur` ; plus de 65 est un format refusé.
+    fn depuis_lecteur(lecteur: &mut impl std::io::Read) -> Resultat<Self> {
+        let mut tampon = Zeroizing::new([0_u8; TAILLE_FICHIER_KEK + 1]);
+        let mut lus = 0_usize;
+        loop {
+            let reste = tampon.get_mut(lus..).context(KekFormatSnafu)?;
+            if reste.is_empty() {
+                break;
+            }
+            let n = match lecteur.read(reste) {
+                Ok(n) => n,
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                Err(e) => return Err(e).context(KekIllisibleSnafu),
+            };
+            if n == 0 {
+                break;
+            }
+            lus = lus.checked_add(n).context(KekFormatSnafu)?;
+        }
+        ensure!(lus <= TAILLE_FICHIER_KEK, KekFormatSnafu);
+        let octets = tampon.get(..lus).context(KekFormatSnafu)?;
+        let texte = std::str::from_utf8(octets).ok().context(KekFormatSnafu)?;
+        Self::depuis_hex(texte)
     }
 
     /// Lit une KEK écrite en 64 chiffres hexadécimaux (au plus un saut de ligne final).
@@ -368,6 +395,66 @@ mod tests {
         assert!(matches!(
             Kek::depuis_fichier(rep),
             Err(crate::ErreurStockage::KekNonFichier)
+        ));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn sec_kek_fichier_lecture_bornee_et_descripteur() {
+        let valide = fichier_kek("borne", 0o600);
+        let rep = valide.parent().unwrap().to_path_buf();
+        // Contrôle positif : un lien vers un fichier conforme est suivi.
+        let lien = rep.join("lien");
+        let _ = std::fs::remove_file(&lien);
+        std::os::unix::fs::symlink(&valide, &lien).unwrap();
+        assert!(Kek::depuis_fichier(&lien).is_ok());
+        // Un lien vers un fichier spécial sans fin est refusé sur le descripteur, sans lecture.
+        let zero = rep.join("zero");
+        let _ = std::fs::remove_file(&zero);
+        std::os::unix::fs::symlink("/dev/zero", &zero).unwrap();
+        assert!(matches!(
+            Kek::depuis_fichier(&zero),
+            Err(crate::ErreurStockage::KekNonFichier)
+        ));
+        // Un fichier ordinaire trop long : refusé, quelle que soit sa taille.
+        use std::os::unix::fs::PermissionsExt;
+        for longueur in [TAILLE_FICHIER_KEK + 1, 1 << 20] {
+            let long = rep.join(format!("long-{longueur}"));
+            let _ = std::fs::remove_file(&long);
+            let mut texte = "ab".repeat(32) + "\n";
+            texte.push_str(&"a".repeat(longueur - texte.len()));
+            std::fs::write(&long, texte).unwrap();
+            std::fs::set_permissions(&long, std::fs::Permissions::from_mode(0o600)).unwrap();
+            assert!(
+                matches!(
+                    Kek::depuis_fichier(&long),
+                    Err(crate::ErreurStockage::KekFormat)
+                ),
+                "{longueur}"
+            );
+        }
+        // Exactement la taille maximale : accepté.
+        assert_eq!(
+            std::fs::metadata(&valide).unwrap().len(),
+            TAILLE_FICHIER_KEK as u64
+        );
+    }
+
+    #[test]
+    fn sec_kek_lecture_bornee() {
+        // Un lecteur sans fin : la lecture s'arrête d'elle-même et refuse.
+        assert!(matches!(
+            Kek::depuis_lecteur(&mut std::io::repeat(b'a')),
+            Err(crate::ErreurStockage::KekFormat)
+        ));
+        // Contrôle positif : exactement 65 octets conformes.
+        let texte = "ab".repeat(32) + "\n";
+        assert_eq!(texte.len(), TAILLE_FICHIER_KEK);
+        assert!(Kek::depuis_lecteur(&mut texte.as_bytes()).is_ok());
+        let plus_un = texte + "\n";
+        assert!(matches!(
+            Kek::depuis_lecteur(&mut plus_un.as_bytes()),
+            Err(crate::ErreurStockage::KekFormat)
         ));
     }
 
