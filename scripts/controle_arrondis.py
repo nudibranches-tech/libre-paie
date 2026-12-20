@@ -113,7 +113,7 @@ CLERK_CIBLE_FIXE = {"name": "regles", "backends": ["ocaml"], "tests": ["tests/"]
 # Noms de modules autorisés dans `modules` (ceux de regles/clerk.toml) : liste blanche, pas un motif.
 CLERK_MODULES = frozenset({"Arrondis", "Assiettes", "Cotisations", "Nets", "Rgdu", "Pas", "Heures_supplementaires",
                            "Syntec_minima", "Syntec_modalites", "Syntec_prime_vacances", "Syntec_maintien_maladie",
-                           "Conges_payes", "Protection_sociale"})
+                           "Conges_payes", "Protection_sociale", "Versement_sante"})
 RE_CHAINE = re.compile(r'"(?:[^"\\\n]|\\.)*"')
 RE_USAGE = re.compile(r"^>\s*(?:Usage de|Using)\s+([A-Z]\w*)", re.MULTILINE)
 RE_INCLUSION = re.compile(r"^>\s*(?:Inclusion|Include)\s*:\s*(\S+)", re.MULTILINE)
