@@ -4,7 +4,7 @@
 - Remplace la décision « Bulletin, échec fermé » de l'ADR-0017 pour les congés payés du cas couvert.
 - Contexte : un congé validé dans la période de paie bloquait le calcul du salarié, aucune clôture
   ne déclenchait l'acquisition des congés et les congés d'ancienneté Syntec étaient refusés.
-  Spécification : `specs/006-conges-bulletin-cloture/`.
+  Spécification : `specs/008-conges-bulletin-cloture/`.
 
 ## Décision
 

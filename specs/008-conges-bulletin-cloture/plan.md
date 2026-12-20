@@ -1,6 +1,6 @@
 # Plan : congés dans le bulletin, clôture mensuelle et congés d'ancienneté Syntec
 
-**Spec** : `specs/006-conges-bulletin-cloture/spec.md`. **ADR** : ADR-0003 (règles en Catala), ADR-0007 (non émissible), ADR-0008 (montants, arrondis nommés), ADR-0017 (congés dans le serveur), ADR-0020 (cette fonctionnalité).
+**Spec** : `specs/008-conges-bulletin-cloture/spec.md`. **ADR** : ADR-0003 (règles en Catala), ADR-0007 (non émissible), ADR-0008 (montants, arrondis nommés), ADR-0017 (congés dans le serveur), ADR-0020 (cette fonctionnalité).
 
 **Sources** (extraits des données ouvertes de la DILA versionnés au dépôt, consultés le 20/12/2026, pas encore relus sur Légifrance) : C. trav. L. 3141-3, L. 3141-4, L. 3141-5, L. 3141-7, L. 3141-13, L. 3141-24 (base LEGI, `fixtures/sources/regles/legi-articles.txt`) ; CCN Syntec art. 5.1 (KALIARTI000047513845) et 5.5 (base KALI, `fixtures/sources/regles/kali-syntec-articles.txt`).
 
