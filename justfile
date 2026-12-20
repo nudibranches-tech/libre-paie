@@ -21,13 +21,15 @@ lint:
 test:
     cargo test --workspace
 
-# La crate de fuzzing est hors du workspace (chaîne nightly pour `cargo fuzz`) : ses dépendances et
+# Les crates de fuzzing (paie-dsn, paie-dpae) sont hors du workspace (chaîne nightly pour `cargo fuzz`) : ses dépendances et
 # les exceptions de `deny.toml` qui la visent sont éprouvées ici, sur son `Cargo.lock` versionné,
 # et elle compile sur la chaîne stable (`cargo check --locked`).
 deny:
     cargo deny check
     cargo deny --manifest-path crates/paie-dsn/fuzz/Cargo.toml check
     cargo check --locked --manifest-path crates/paie-dsn/fuzz/Cargo.toml
+    cargo deny --manifest-path crates/paie-dpae/fuzz/Cargo.toml check
+    cargo check --locked --manifest-path crates/paie-dpae/fuzz/Cargo.toml
 
 # Démonstration locale en mémoire : données fictives du binaire (six dossiers de démonstration),
 # serveur sur http://127.0.0.1:8080/ (boucle locale seulement, sans connexion). Ctrl-C pour arrêter.

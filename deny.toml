@@ -58,6 +58,10 @@ crate = "paie-conges"
 
 [[licenses.exceptions]]
 allow = ["BUSL-1.1"]
+crate = "paie-dpae"
+
+[[licenses.exceptions]]
+allow = ["BUSL-1.1"]
 crate = "paie-dsn"
 
 [[licenses.exceptions]]
@@ -88,7 +92,11 @@ crate = "paie-types"
 allow = ["BUSL-1.1"]
 crate = "paie-dsn-fuzz"
 
-# Chaîne de fuzzing seulement (`crates/paie-dsn/fuzz`, hors du workspace et du binaire livré) :
+[[licenses.exceptions]]
+allow = ["BUSL-1.1"]
+crate = "paie-dpae-fuzz"
+
+# Chaîne de fuzzing seulement (`crates/paie-dsn/fuzz` et `crates/paie-dpae/fuzz`, hors du workspace et du binaire livré) :
 # libFuzzer est sous licence NCSA, permissive (type BSD, approuvée OSI). Exception limitée à
 # cette crate ; NCSA n'entre pas dans la liste générale.
 [[licenses.exceptions]]

@@ -1,0 +1,712 @@
+# Traitement de chaque contrôle du cahier (fixtures/dpae/P27V01/controles.toml) par le validateur natif
+# du signalement DPAE. Rédigé à la main par libre-paie ; le chargement du catalogue vérifie que chaque
+# contrôle a un traitement et que la liste « evalue » est exactement celle du code
+# (src/validation/controles.rs). Aucun texte du cahier n'est recopié.
+#
+# statut : evalue | non_implemente | table_externe | historique | non_automatisable | sans_objet
+# Classement relu par l'auteur seulement : à relire par un relecteur indépendant.
+
+[[traitement]]
+controle = "S10.G00.00.007/CCH-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S10.G00.00.008/CCH-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S10.G00.01.001/CSL-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S10.G00.01.002/CCH-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S10.G00.01.002/CRE-11"
+statut = "table_externe"
+raison = "exige une table de référence externe ou le répertoire SIRENE, non capturés"
+
+[[traitement]]
+controle = "S10.G00.01.005/CCH-12"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S10.G00.01.005/CRE-11"
+statut = "table_externe"
+raison = "exige une table de référence externe ou le répertoire SIRENE, non capturés"
+
+[[traitement]]
+controle = "S10.G00.01.006/CCH-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S10.G00.01.007/CRE-11"
+statut = "table_externe"
+raison = "exige une table de référence externe ou le répertoire SIRENE, non capturés"
+
+[[traitement]]
+controle = "S20.G00.05.001/CCH-11"
+statut = "sans_objet"
+raison = "ne vise que la nature 08 ; le validateur refuse toute nature autre que 10"
+
+[[traitement]]
+controle = "S20.G00.05.001/CCH-12"
+statut = "sans_objet"
+raison = "ne vise que la nature 08 ; le validateur refuse toute nature autre que 10"
+
+[[traitement]]
+controle = "S20.G00.05.001/CCH-13"
+statut = "sans_objet"
+raison = "ne vise que la nature 08 ; le validateur refuse toute nature autre que 10"
+
+[[traitement]]
+controle = "S20.G00.05.001/CST-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S20.G00.05.002/CCH-11"
+statut = "sans_objet"
+raison = "exige deux déclarations dans l'envoi ; le modèle DPAE en admet une seule (cardinalité vérifiée)"
+
+[[traitement]]
+controle = "S20.G00.05.002/CCH-13"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S20.G00.05.002/CCH-14"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S20.G00.05.002/CCH-15"
+statut = "sans_objet"
+raison = "ne vise que la nature 08 ; le validateur refuse toute nature autre que 10"
+
+[[traitement]]
+controle = "S20.G00.05.002/CCH-16"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S20.G00.05.003/CCH-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S20.G00.05.006/CCH-12"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S20.G00.05.006/CID-11"
+statut = "historique"
+raison = "exige les déclarations antérieures"
+
+[[traitement]]
+controle = "S20.G00.05.009/CCH-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S20.G00.05.012/CCH-11"
+statut = "sans_objet"
+raison = "exige S20.G00.05.011, interdite dans le signalement DPAE (usage vérifié)"
+
+[[traitement]]
+controle = "S20.G00.05.012/CSL-12"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S20.G00.07.004/CCH-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.06.001/CME-11"
+statut = "table_externe"
+raison = "exige une table de référence externe ou le répertoire SIRENE, non capturés"
+
+[[traitement]]
+controle = "S21.G00.06.001/CSL-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.06.002/CSL-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.06.005/CCH-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.06.005/CRE-11"
+statut = "table_externe"
+raison = "exige une table de référence externe ou le répertoire SIRENE, non capturés"
+
+[[traitement]]
+controle = "S21.G00.06.006/CCH-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.11.001/CME-11"
+statut = "table_externe"
+raison = "exige une table de référence externe ou le répertoire SIRENE, non capturés"
+
+[[traitement]]
+controle = "S21.G00.11.001/CSL-12"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.11.004/CCH-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.11.004/CRE-11"
+statut = "table_externe"
+raison = "exige une table de référence externe ou le répertoire SIRENE, non capturés"
+
+[[traitement]]
+controle = "S21.G00.11.005/CCH-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.30.001/CCH-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.30.001/CCH-13"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.30.001/CCH-14"
+statut = "sans_objet"
+raison = "exige deux individus ; le modèle DPAE en admet un seul (cardinalité vérifiée)"
+
+[[traitement]]
+controle = "S21.G00.30.001/CCH-15"
+statut = "sans_objet"
+raison = "ne vise que la nature 08 et le bloc S89.G00.91, absent du modèle DPAE"
+
+[[traitement]]
+controle = "S21.G00.30.001/CCH-16"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.30.006/CCH-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.30.006/CCH-12"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.30.006/CSL-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.30.007/CCH-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.30.007/CSL-11"
+statut = "non_automatisable"
+raison = "renvoie au paragraphe éditorial du cahier sur les adresses"
+
+[[traitement]]
+controle = "S21.G00.30.009/CCH-12"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.30.009/CRE-11"
+statut = "table_externe"
+raison = "exige une table de référence externe ou le répertoire SIRENE, non capturés"
+
+[[traitement]]
+controle = "S21.G00.30.010/CCH-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.30.011/CRE-11"
+statut = "table_externe"
+raison = "exige une table de référence externe ou le répertoire SIRENE, non capturés"
+
+[[traitement]]
+controle = "S21.G00.30.014/CCH-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.30.015/CRE-11"
+statut = "table_externe"
+raison = "exige une table de référence externe ou le répertoire SIRENE, non capturés"
+
+[[traitement]]
+controle = "S21.G00.30.018/CSL-11"
+statut = "non_automatisable"
+raison = "renvoie au paragraphe éditorial du cahier sur l'adresse mél"
+
+[[traitement]]
+controle = "S21.G00.30.020/CCH-12"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.30.020/CCH-13"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.30.020/CCH-15"
+statut = "sans_objet"
+raison = "ne vise que la nature 08 et le bloc S89.G00.91, absent du modèle DPAE"
+
+[[traitement]]
+controle = "S21.G00.30.020/CCH-14"
+statut = "sans_objet"
+raison = "exige deux individus ; le modèle DPAE en admet un seul (cardinalité vérifiée)"
+
+[[traitement]]
+controle = "S21.G00.30.020/CSL-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.30.020/CSL-12"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.30.025/CCH-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.30.029/CCH-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.40.001/CCH-13"
+statut = "sans_objet"
+raison = "porte sur le bloc S21.G00.62, absent du modèle DPAE (bloc refusé par la structure)"
+
+[[traitement]]
+controle = "S21.G00.40.001/CCH-15"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.40.001/SIG-14"
+statut = "non_automatisable"
+raison = "renvoie au paragraphe éditorial du cahier sur la datation d'une DSN mensuelle"
+
+[[traitement]]
+controle = "S21.G00.40.003/CCH-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.40.003/CCH-16"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.003/CCH-17"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.003/SIG-12"
+statut = "sans_objet"
+raison = "porte sur le bloc S21.G00.71, absent du modèle DPAE (bloc refusé par la structure)"
+
+[[traitement]]
+controle = "S21.G00.40.003/SIG-15"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.40.004/CCH-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.40.004/CCH-12"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.40.004/CCH-13"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.40.004/CCH-14"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.40.004/CCH-15"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.004/CRE-11"
+statut = "table_externe"
+raison = "exige une table de référence externe ou le répertoire SIRENE, non capturés"
+
+[[traitement]]
+controle = "S21.G00.40.004/SIG-16"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.40.005/CCH-19"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.40.005/CCH-21"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.40.005/CRE-11"
+statut = "table_externe"
+raison = "exige une table de référence externe ou le répertoire SIRENE, non capturés"
+
+[[traitement]]
+controle = "S21.G00.40.006/CSL-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.40.007/CCH-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.40.008/CCH-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.40.008/CCH-12"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.40.008/CCH-13"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.40.008/CCH-14"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.40.008/CCH-15"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.40.008/CCH-16"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.40.008/CCH-17"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.40.008/CCH-18"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.40.009/CCH-12"
+statut = "sans_objet"
+raison = "exige deux contrats ; le modèle DPAE en admet un seul (cardinalité vérifiée)"
+
+[[traitement]]
+controle = "S21.G00.40.009/CCH-13"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.009/CCH-15"
+statut = "sans_objet"
+raison = "ne vise que la nature de contrat 03, refusée en signalement DPAE (S21.G00.40.007/CCH-11)"
+
+[[traitement]]
+controle = "S21.G00.40.009/CSL-11"
+statut = "non_automatisable"
+raison = "renvoie au paragraphe éditorial du cahier sur les numéros de contrat"
+
+[[traitement]]
+controle = "S21.G00.40.010/CCH-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.40.010/CCH-12"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.40.011/CCH-11"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.011/CCH-12"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.011/CCH-13"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.011/CCH-15"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.011/CCH-16"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.011/SIG-14"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.012/CCH-11"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.014/CCH-11"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.014/CCH-12"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.017/CRE-11"
+statut = "table_externe"
+raison = "exige une table de référence externe ou le répertoire SIRENE, non capturés"
+
+[[traitement]]
+controle = "S21.G00.40.018/CCH-14"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.019/CCH-11"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.019/CCH-12"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.020/CCH-12"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.020/CCH-13"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.020/CCH-14"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.020/CCH-15"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.020/CCH-16"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.020/CCH-17"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.021/CCH-12"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.021/CCH-13"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.021/SIG-11"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.022/CCH-11"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.022/CRE-11"
+statut = "table_externe"
+raison = "exige une table de référence externe ou le répertoire SIRENE, non capturés"
+
+[[traitement]]
+controle = "S21.G00.40.026/CCH-11"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.041/CCH-11"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.042/CCH-11"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.046/CCH-11"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.046/CCH-12"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.046/CCH-13"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.052/CCH-11"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.052/CRE-11"
+statut = "table_externe"
+raison = "exige une table de référence externe ou le répertoire SIRENE, non capturés"
+
+[[traitement]]
+controle = "S21.G00.40.053/CCH-11"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.054/CCH-11"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.057/CCH-11"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.057/CCH-12"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.058/CCH-11"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.059/CCH-11"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.066/CCH-11"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.074/CCH-11"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.078/CCH-11"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.078/CCH-12"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.080/CCH-11"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.080/CCH-12"
+statut = "non_implemente"
+raison = "décidable sur le fichier ; porte sur une rubrique que libre-paie n'émet pas dans la DPAE"
+
+[[traitement]]
+controle = "S21.G00.40.082/CCH-11"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
+
+[[traitement]]
+controle = "S21.G00.40.082/CCH-12"
+statut = "evalue"
+raison = "implémenté dans src/validation/controles.rs, cas positif et négatif dans tests/controles.rs"
