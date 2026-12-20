@@ -1,0 +1,26 @@
+# Cible de fuzzing du validateur du signalement DPAE (entrée non fiable). Hors du workspace :
+# `cargo fuzz` exige la chaîne nightly. Lancement :
+# `cd crates/paie-dpae && cargo +nightly fuzz run fuzz_valider_dpae`.
+[package]
+name = "paie-dpae-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+license = "BUSL-1.1"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+paie-dpae = { path = ".." }
+
+[[bin]]
+name = "fuzz_valider_dpae"
+path = "fuzz_targets/fuzz_valider_dpae.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+members = ["."]

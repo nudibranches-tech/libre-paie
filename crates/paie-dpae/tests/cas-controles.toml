@@ -1,0 +1,456 @@
+# Cas des contrôles explicites du validateur natif (tests/controles.rs). Chaque cas part d'une
+# fixture générée (`base` : cdi, ntt = CDD avec numéro technique temporaire né à l'étranger,
+# mt = médecine du travail interne), applique `leve` (le contrôle doit être levé) ou `non_leve`
+# (le contrôle ne doit pas l'être ; vide = la base). Opérations : remplacer, retirer, retirer_bloc,
+# inserer_apres (`RUBRIQUE=VALEUR` après la rubrique citée ; `@2` = deuxième occurrence).
+# Le total des rubriques est recalculé. Données fictives (voir tests/commun/mod.rs).
+
+[[cas]]
+controle = "S10.G00.00.007/CCH-11"
+base = "cdi"
+leve = [["remplacer", "S10.G00.00.007", "02"]]
+non_leve = []
+
+[[cas]]
+controle = "S10.G00.00.008/CCH-11"
+base = "cdi"
+leve = [["remplacer", "S10.G00.00.008", "02"]]
+non_leve = []
+
+[[cas]]
+controle = "S10.G00.01.001/CSL-11"
+base = "cdi"
+leve = [["remplacer", "S10.G00.01.001", "999999981"]]
+non_leve = []
+
+[[cas]]
+controle = "S10.G00.01.002/CCH-11"
+base = "cdi"
+leve = [["remplacer", "S10.G00.01.002", "00018"]]
+non_leve = []
+
+[[cas]]
+controle = "S10.G00.01.005/CCH-12"
+base = "cdi"
+leve = [["inserer_apres", "S10.G00.01.006", "S10.G00.01.007=BE"]]
+non_leve = []
+
+[[cas]]
+controle = "S10.G00.01.006/CCH-11"
+base = "cdi"
+leve = [["retirer", "S10.G00.01.006", ""]]
+non_leve = []
+
+[[cas]]
+controle = "S20.G00.05.001/CST-11"
+base = "cdi"
+leve = [["inserer_apres", "S21.G00.40.083", "S20.G00.05.001=10"], ["inserer_apres", "S20.G00.05.001@2", "S20.G00.05.002=01"]]
+non_leve = []
+
+[[cas]]
+controle = "S20.G00.05.002/CCH-13"
+base = "cdi"
+leve = [["remplacer", "S20.G00.05.002", "04"]]
+non_leve = []
+
+[[cas]]
+controle = "S20.G00.05.002/CCH-14"
+base = "cdi"
+leve = [["remplacer", "S20.G00.05.002", "02"]]
+non_leve = []
+
+[[cas]]
+controle = "S20.G00.05.002/CCH-16"
+base = "cdi"
+leve = [["retirer_bloc", "S21.G00.30", ""], ["retirer_bloc", "S21.G00.40", ""]]
+non_leve = []
+
+[[cas]]
+controle = "S20.G00.05.003/CCH-11"
+base = "cdi"
+leve = [["remplacer", "S20.G00.05.003", "12"]]
+non_leve = []
+
+[[cas]]
+controle = "S20.G00.05.006/CCH-12"
+base = "cdi"
+leve = [["inserer_apres", "S20.G00.05.004", "S20.G00.05.006=050120271"]]
+non_leve = [["remplacer", "S20.G00.05.002", "03"], ["inserer_apres", "S20.G00.05.004", "S20.G00.05.006=050120271"]]
+
+[[cas]]
+controle = "S20.G00.05.009/CCH-11"
+base = "cdi"
+leve = [["inserer_apres", "S20.G00.05.007", "S20.G00.05.009=1850375999001"]]
+non_leve = [["inserer_apres", "S20.G00.05.007", "S20.G00.05.009=DPAE0001"]]
+
+[[cas]]
+controle = "S20.G00.05.012/CSL-12"
+base = "cdi"
+leve = [["inserer_apres", "S20.G00.05.007", "S20.G00.05.012=99999998000012"]]
+non_leve = [["inserer_apres", "S20.G00.05.007", "S20.G00.05.012=99999998000017"]]
+
+[[cas]]
+controle = "S20.G00.07.004/CCH-11"
+base = "cdi"
+leve = [["remplacer", "S21.G00.30.030", "MT01"]]
+non_leve = []
+
+[[cas]]
+controle = "S20.G00.07.004/CCH-11"
+base = "mt"
+leve = [["remplacer", "S20.G00.07.004@2", "08"]]
+non_leve = []
+
+[[cas]]
+controle = "S21.G00.06.001/CSL-11"
+base = "cdi"
+leve = [["remplacer", "S21.G00.06.001", "999999981"]]
+non_leve = []
+
+[[cas]]
+controle = "S21.G00.06.002/CSL-11"
+base = "cdi"
+leve = [["inserer_apres", "S21.G00.06.001", "S21.G00.06.002=00018"]]
+non_leve = [["inserer_apres", "S21.G00.06.001", "S21.G00.06.002=00017"]]
+
+[[cas]]
+controle = "S21.G00.06.005/CCH-11"
+base = "cdi"
+leve = [["retirer", "S21.G00.06.005", ""]]
+non_leve = []
+
+[[cas]]
+controle = "S21.G00.06.006/CCH-11"
+base = "cdi"
+leve = [["retirer", "S21.G00.06.006", ""]]
+non_leve = []
+
+[[cas]]
+controle = "S21.G00.11.001/CSL-12"
+base = "cdi"
+leve = [["remplacer", "S21.G00.11.001", "00018"]]
+non_leve = []
+
+[[cas]]
+controle = "S21.G00.11.004/CCH-11"
+base = "cdi"
+leve = [["retirer", "S21.G00.11.004", ""]]
+non_leve = []
+
+[[cas]]
+controle = "S21.G00.11.005/CCH-11"
+base = "cdi"
+leve = [["retirer", "S21.G00.11.005", ""]]
+non_leve = []
+
+[[cas]]
+controle = "S21.G00.30.001/CCH-11"
+base = "cdi"
+leve = [["remplacer", "S21.G00.30.001", "1850320999001"]]
+non_leve = []
+
+[[cas]]
+controle = "S21.G00.30.001/CCH-13"
+base = "cdi"
+leve = [["remplacer", "S21.G00.30.001", "1999999999999"]]
+non_leve = []
+
+[[cas]]
+controle = "S21.G00.30.001/CCH-16"
+base = "cdi"
+leve = [["remplacer", "S21.G00.30.001", "1850375999999"]]
+non_leve = []
+
+[[cas]]
+controle = "S21.G00.30.006/CCH-11"
+base = "cdi"
+leve = [["remplacer", "S21.G00.30.001", "1860375999001"]]
+non_leve = []
+
+[[cas]]
+controle = "S21.G00.30.006/CCH-12"
+base = "cdi"
+leve = [["remplacer", "S21.G00.30.001", "1070375999001"], ["remplacer", "S21.G00.30.006", "15031907"]]
+non_leve = [["remplacer", "S21.G00.30.001", "1080375999001"], ["remplacer", "S21.G00.30.006", "15031908"]]
+
+[[cas]]
+controle = "S21.G00.30.006/CSL-11"
+base = "cdi"
+leve = [["remplacer", "S21.G00.30.006", "31021985"]]
+non_leve = [["remplacer", "S21.G00.30.006", "00031985"]]
+
+[[cas]]
+controle = "S21.G00.30.007/CCH-11"
+base = "cdi"
+leve = [["retirer", "S21.G00.30.007", ""]]
+non_leve = []
+
+[[cas]]
+controle = "S21.G00.30.009/CCH-12"
+base = "cdi"
+leve = [["inserer_apres", "S21.G00.30.010", "S21.G00.30.011=BE"]]
+non_leve = []
+
+[[cas]]
+controle = "S21.G00.30.010/CCH-11"
+base = "cdi"
+leve = [["retirer", "S21.G00.30.010", ""]]
+non_leve = []
+
+[[cas]]
+controle = "S21.G00.30.014/CCH-11"
+base = "cdi"
+leve = [["remplacer", "S21.G00.30.014", "20"]]
+non_leve = [["remplacer", "S21.G00.30.014", "2A"]]
+
+[[cas]]
+controle = "S21.G00.30.020/CCH-12"
+base = "cdi"
+leve = [["retirer", "S21.G00.30.001", ""]]
+non_leve = []
+
+[[cas]]
+controle = "S21.G00.30.020/CCH-12"
+base = "ntt"
+leve = [["retirer", "S21.G00.30.020", ""]]
+non_leve = []
+
+[[cas]]
+controle = "S21.G00.30.020/CCH-13"
+base = "ntt"
+leve = [["remplacer", "S21.G00.30.020", "29999999700001"]]
+non_leve = []
+
+[[cas]]
+controle = "S21.G00.30.020/CSL-11"
+base = "ntt"
+leve = [["remplacer", "S21.G00.30.020", "39999999800001"]]
+non_leve = []
+
+[[cas]]
+controle = "S21.G00.30.020/CSL-12"
+base = "ntt"
+leve = [["remplacer", "S21.G00.30.020", "2999999980 001"]]
+non_leve = []
+
+[[cas]]
+controle = "S21.G00.30.025/CCH-11"
+base = "cdi"
+leve = [["inserer_apres", "S21.G00.40.007", "S21.G00.40.008=64"]]
+non_leve = [["inserer_apres", "S21.G00.40.007", "S21.G00.40.008=64"], ["inserer_apres", "S21.G00.30.015", "S21.G00.30.025=03"]]
+
+[[cas]]
+controle = "S21.G00.30.029/CCH-11"
+base = "ntt"
+leve = [["retirer", "S21.G00.30.007", ""], ["retirer", "S21.G00.30.029", ""]]
+non_leve = [["retirer", "S21.G00.30.029", ""]]
+
+[[cas]]
+controle = "S21.G00.40.001/CCH-15"
+base = "cdi"
+leve = [["remplacer", "S21.G00.40.001", "14031985"]]
+non_leve = [["remplacer", "S21.G00.40.001", "16031985"]]
+
+[[cas]]
+controle = "S21.G00.40.003/CCH-11"
+base = "cdi"
+leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.002=06"], ["inserer_apres", "S21.G00.40.002", "S21.G00.40.003=01"]]
+non_leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.002=04"], ["inserer_apres", "S21.G00.40.002", "S21.G00.40.003=01"]]
+
+[[cas]]
+controle = "S21.G00.40.003/SIG-15"
+base = "cdi"
+leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.002=04"], ["inserer_apres", "S21.G00.40.002", "S21.G00.40.003=02"]]
+non_leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.002=05"], ["inserer_apres", "S21.G00.40.002", "S21.G00.40.003=02"]]
+
+[[cas]]
+controle = "S21.G00.40.004/CCH-11"
+base = "cdi"
+leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.004=389b"]]
+non_leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.004=389b"], ["inserer_apres", "S21.G00.40.004", "S21.G00.40.005=T389N"]]
+
+[[cas]]
+controle = "S21.G00.40.004/CCH-11"
+base = "cdi"
+leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.004=388a"], ["inserer_apres", "S21.G00.40.004", "S21.G00.40.005=C389M"]]
+non_leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.004=388a"]]
+
+[[cas]]
+controle = "S21.G00.40.004/CCH-12"
+base = "cdi"
+leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.004=352a"]]
+non_leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.004=352a"], ["inserer_apres", "S21.G00.40.004", "S21.G00.40.005=P352"]]
+
+[[cas]]
+controle = "S21.G00.40.004/CCH-12"
+base = "cdi"
+leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.004=388a"], ["inserer_apres", "S21.G00.40.004", "S21.G00.40.005=NP352"]]
+non_leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.004=388a"]]
+
+[[cas]]
+controle = "S21.G00.40.004/CCH-13"
+base = "cdi"
+leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.004=463a"]]
+non_leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.004=463a"], ["inserer_apres", "S21.G00.40.004", "S21.G00.40.005=06"]]
+
+[[cas]]
+controle = "S21.G00.40.004/CCH-13"
+base = "cdi"
+leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.004=388a"], ["inserer_apres", "S21.G00.40.004", "S21.G00.40.005=07"]]
+non_leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.004=388a"]]
+
+[[cas]]
+controle = "S21.G00.40.004/CCH-14"
+base = "cdi"
+leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.004=643a"]]
+non_leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.004=643a"], ["inserer_apres", "S21.G00.40.004", "S21.G00.40.005=C643"]]
+
+[[cas]]
+controle = "S21.G00.40.004/CCH-14"
+base = "cdi"
+leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.004=388a"], ["inserer_apres", "S21.G00.40.004", "S21.G00.40.005=L643"]]
+non_leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.004=388a"]]
+
+[[cas]]
+controle = "S21.G00.40.004/SIG-16"
+base = "cdi"
+leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.004=546d"]]
+non_leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.004=546d"], ["inserer_apres", "S21.G00.40.004", "S21.G00.40.005=546dN"]]
+
+[[cas]]
+controle = "S21.G00.40.004/SIG-16"
+base = "cdi"
+leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.004=388a"], ["inserer_apres", "S21.G00.40.004", "S21.G00.40.005=546dM"]]
+non_leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.004=388a"]]
+
+[[cas]]
+controle = "S21.G00.40.005/CCH-19"
+base = "cdi"
+leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.004=421a"], ["inserer_apres", "S21.G00.40.004", "S21.G00.40.005=S001"]]
+non_leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.004=424a"], ["inserer_apres", "S21.G00.40.004", "S21.G00.40.005=S001"]]
+
+[[cas]]
+controle = "S21.G00.40.005/CCH-21"
+base = "cdi"
+leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.004=388a"], ["inserer_apres", "S21.G00.40.004", "S21.G00.40.005=999999"]]
+non_leve = [["inserer_apres", "S21.G00.40.001", "S21.G00.40.004=388a"], ["inserer_apres", "S21.G00.40.004", "S21.G00.40.005=S002"]]
+
+[[cas]]
+controle = "S21.G00.40.006/CSL-11"
+base = "cdi"
+leve = [["remplacer", "S21.G00.40.006", "-INGENIEUR"]]
+non_leve = []
+
+[[cas]]
+controle = "S21.G00.40.007/CCH-11"
+base = "cdi"
+leve = [["remplacer", "S21.G00.40.007", "03"]]
+non_leve = [["remplacer", "S21.G00.40.007", "09"]]
+
+[[cas]]
+controle = "S21.G00.40.008/CCH-11"
+base = "cdi"
+leve = [["inserer_apres", "S21.G00.40.007", "S21.G00.40.008=81"]]
+non_leve = []
+
+[[cas]]
+controle = "S21.G00.40.008/CCH-12"
+base = "cdi"
+leve = [["inserer_apres", "S21.G00.40.007", "S21.G00.40.008=70"]]
+non_leve = []
+
+[[cas]]
+controle = "S21.G00.40.008/CCH-13"
+base = "cdi"
+leve = [["remplacer", "S21.G00.40.007", "09"], ["inserer_apres", "S21.G00.40.007", "S21.G00.40.008=80"]]
+non_leve = [["inserer_apres", "S21.G00.40.007", "S21.G00.40.008=80"]]
+
+[[cas]]
+controle = "S21.G00.40.008/CCH-14"
+base = "cdi"
+leve = [["remplacer", "S21.G00.40.007", "09"], ["inserer_apres", "S21.G00.40.007", "S21.G00.40.008=64"]]
+non_leve = [["inserer_apres", "S21.G00.40.007", "S21.G00.40.008=64"]]
+
+[[cas]]
+controle = "S21.G00.40.008/CCH-15"
+base = "cdi"
+leve = [["remplacer", "S21.G00.40.007", "09"], ["inserer_apres", "S21.G00.40.007", "S21.G00.40.008=21"]]
+non_leve = [["inserer_apres", "S21.G00.40.007", "S21.G00.40.008=21"]]
+
+[[cas]]
+controle = "S21.G00.40.008/CCH-16"
+base = "cdi"
+leve = [["inserer_apres", "S21.G00.40.007", "S21.G00.40.008=71"]]
+non_leve = []
+
+[[cas]]
+controle = "S21.G00.40.008/CCH-17"
+base = "cdi"
+leve = [["inserer_apres", "S21.G00.40.007", "S21.G00.40.008=99"]]
+non_leve = [["inserer_apres", "S21.G00.40.007", "S21.G00.40.008=61"]]
+
+[[cas]]
+controle = "S21.G00.40.008/CCH-18"
+base = "cdi"
+leve = [["remplacer", "S21.G00.40.007", "09"], ["inserer_apres", "S21.G00.40.007", "S21.G00.40.008=83"]]
+non_leve = [["inserer_apres", "S21.G00.40.007", "S21.G00.40.008=83"]]
+
+[[cas]]
+controle = "S21.G00.40.010/CCH-11"
+base = "ntt"
+leve = [["remplacer", "S21.G00.40.010", "10012027"]]
+non_leve = [["remplacer", "S21.G00.40.010", "11012027"]]
+
+[[cas]]
+controle = "S21.G00.40.010/CCH-12"
+base = "ntt"
+leve = [["retirer", "S21.G00.40.010", ""]]
+non_leve = []
+
+[[cas]]
+controle = "S21.G00.40.082/CCH-11"
+base = "cdi"
+leve = [["retirer", "S21.G00.40.082", ""]]
+non_leve = []
+
+[[cas]]
+controle = "S21.G00.40.082/CCH-12"
+base = "ntt"
+leve = [["remplacer", "S21.G00.40.010", "11072027"]]
+non_leve = [["remplacer", "S21.G00.40.010", "10072027"]]
+
+[[cas]]
+controle = "S21.G00.40.082/CCH-12"
+base = "ntt"
+leve = [["remplacer", "S21.G00.40.001", "01032027"], ["remplacer", "S21.G00.40.010", "01092027"], ["remplacer", "S20.G00.05.007", "25022027"]]
+non_leve = [["remplacer", "S21.G00.40.001", "01032027"], ["remplacer", "S21.G00.40.010", "31082027"], ["remplacer", "S20.G00.05.007", "25022027"]]
+
+[[cas]]
+controle = "S21.G00.30.014/CCH-11"
+base = "cdi"
+leve = [["remplacer", "S21.G00.30.001", "1700375999001"], ["remplacer", "S21.G00.30.006", "15031970"], ["remplacer", "S21.G00.30.014", "2A"]]
+non_leve = [["remplacer", "S21.G00.30.001", "1700375999001"], ["remplacer", "S21.G00.30.006", "15031970"], ["remplacer", "S21.G00.30.014", "20"]]
+
+[[cas]]
+controle = "S21.G00.30.001/CCH-11"
+base = "cdi"
+leve = [["remplacer", "S21.G00.30.001", "170032A999001"], ["remplacer", "S21.G00.30.006", "15031970"], ["remplacer", "S21.G00.30.014", "20"]]
+non_leve = [["remplacer", "S21.G00.30.001", "1700320999001"], ["remplacer", "S21.G00.30.006", "15031970"], ["remplacer", "S21.G00.30.014", "20"]]
+
+[[cas]]
+controle = "S21.G00.40.008/CCH-11"
+base = "ntt"
+leve = [["remplacer", "S21.G00.40.007", "10"], ["inserer_apres", "S21.G00.40.007", "S21.G00.40.008=81"]]
+non_leve = [["inserer_apres", "S21.G00.40.007", "S21.G00.40.008=81"]]
+
+[[cas]]
+controle = "S21.G00.40.008/CCH-12"
+base = "ntt"
+leve = [["remplacer", "S21.G00.40.007", "10"], ["inserer_apres", "S21.G00.40.007", "S21.G00.40.008=70"]]
+non_leve = [["inserer_apres", "S21.G00.40.007", "S21.G00.40.008=70"]]
+
+[[cas]]
+controle = "S21.G00.40.008/CCH-16"
+base = "ntt"
+leve = [["remplacer", "S21.G00.40.007", "10"], ["inserer_apres", "S21.G00.40.007", "S21.G00.40.008=71"]]
+non_leve = [["inserer_apres", "S21.G00.40.007", "S21.G00.40.008=71"]]

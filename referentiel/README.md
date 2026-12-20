@@ -66,6 +66,7 @@ Vérification : `libre-paie referentiel verifier` (`just referentiel`, dans `jus
 | divers | [`maintien-legal-jours-par-taux-max`](divers/maintien-legal-jours-par-taux-max.toml) | 1 | 2008-07-20 → ouvert | source officielle lue | non_validee |
 | divers | [`maintien-legal-taux-premiere-periode`](divers/maintien-legal-taux-premiere-periode.toml) | 1 | 2008-05-01 → ouvert | source officielle lue | non_validee |
 | divers | [`maintien-legal-taux-seconde-periode`](divers/maintien-legal-taux-seconde-periode.toml) | 1 | 2008-05-01 → ouvert | source officielle lue | non_validee |
+| divers | [`dpae-delai-anticipation-max-jours`](divers/dpae-delai-anticipation-max-jours.toml) | 1 | 2011-08-01 → ouvert | base LEGI (DILA) lue, pas la source officielle | non_validee |
 | pas | [`pas-abattement-contrats-courts`](pas/pas-abattement-contrats-courts.toml) | 1 | 2026-06-01 → ouvert | source officielle lue | non_validee |
 | pas | [`pas-taux-non-personnalise`](pas/pas-taux-non-personnalise.toml) | 3 | 2026-05-01 → ouvert | source officielle lue | non_validee |
 | retraite | [`aa-ceg-t1-employeur`](retraite/aa-ceg-t1-employeur.toml) | 2 | 2026-01-01 → ouvert | mixte | non_validee |
