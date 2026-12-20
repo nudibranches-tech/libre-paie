@@ -1238,4 +1238,36 @@ async fn tenant_pg_figement_du_parametrage_sans_course() {
             .version,
         2
     );
+    // La clôture prend le même verrou : elle attend aussi une transaction qui le tient.
+    let mut tx = b
+        .stockage
+        .ouvrir(ContexteDossier {
+            utilisateur: paie_stockage::UtilisateurId::depuis_texte(U_A).unwrap(),
+            dossier: id_d,
+        })
+        .await
+        .unwrap();
+    tx.verrouiller_nature(NatureDocument::CompteConges)
+        .await
+        .unwrap();
+    let periode = depot.dossier(&ta, &d).await.unwrap().periode;
+    let cloture = crate::serveur::depot::Cloture {
+        periode,
+        le: paie_moteur::nombre::lire_date("2026-12-31").unwrap(),
+        par: U_A.to_owned(),
+        salaries: Vec::new(),
+    };
+    let fermeture = tokio::spawn({
+        let depot = depot.clone();
+        let (ta, d) = (ta.clone(), d.clone());
+        async move { depot.cloturer(&ta, &d, cloture, Vec::new()).await }
+    });
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    assert!(
+        !fermeture.is_finished(),
+        "la clôture attend le verrou des comptes"
+    );
+    tx.valider().await.unwrap();
+    fermeture.await.unwrap().unwrap();
+    assert_eq!(depot.clotures(&ta, &d).await.unwrap().len(), 1);
 }
