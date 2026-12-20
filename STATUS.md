@@ -32,6 +32,7 @@
 - Le contexte de dossier posé en base n'est pas signé : une session du rôle d'exécution compromise peut lire un autre dossier (issue « Stockage : contexte de dossier signé, vérifié en base »).
 - L'IA locale (`paie-ia`) est un squelette vide : aucun test.
 - La limitation de débit de `/auth/connexion` et les écrans adaptés aux rôles employeur et salarié manquent.
+- **Aucune paie de 2027 ne se calcule** : le SMIC de référence de la réduction générale pour 2027 est **ambigu** (CSS D. 241-7 dans sa rédaction applicable en 2027, décret n° 2026-1037, art. 1er, II, 1° et art. 3, II, vise le SMIC du 01/01/2026 ; le décret n° 2026-509, art. 2, limite ces mots à 2026) et n'est pas saisi, en attente d'une décision du mainteneur ; c'est le seul paramètre absent d'une paie de janvier 2027 (`crates/paie-moteur/tests/janvier_2027.rs`, avec contrôle positif). Les valeurs 2027 publiées (Agirc-Arrco, plafonds annuel et horaire) sont saisies, `non_validee` ; les textes attendus sont suivis par l'issue « Paramètres 2027 à saisir à parution » (voir `CONFORMITE.md`, « Paie de 2027 »).
 - Aucun déploiement réalisé.
 
 ## Verdict

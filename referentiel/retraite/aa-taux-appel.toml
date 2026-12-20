@@ -20,6 +20,19 @@ reference = "Chiffr'Agirc-Arrco 2026 (PDF Agirc-Arrco), paramètres du régime 2
 url = "https://www.agirc-arrco.fr/storage/chiffrAA_2026_VF.pdf"
 consulte_le = 2026-12-18
 
+[[valeur]]
+id = "aa-taux-appel-0002"
+cle = {}
+effet_debut = 2027-01-01
+publie_le = 2026-11-19
+saisi_le = 2026-12-20T08:00:00Z
+saisi_par = "agent:v4-params2027"
+valeur = "1.27"
+[valeur.source]
+reference = "Circulaire Agirc-Arrco 2026-4-SG-DRJ du 19/11/2026, « Paramètres 2027 », annexe « Paramètres Agirc-Arrco au 1er janvier 2027 », tableau « Taux sur les tranches 1 et 2 des salaires » : note 1, « Taux de cotisations : il correspond à 127 % du taux de calcul des points » (sources citées : articles 34, 35 et 36 de l'ANI du 17/11/2017)"
+url = "https://www.agirc-arrco.fr/storage/CirculaireAgircArrco2026-4sg-drj.pdf"
+consulte_le = 2026-12-20
+
 # Source : https://www.agirc-arrco.fr/storage/chiffrAA_2026_VF.pdf (Chiffr'Agirc-Arrco 2026, p. 6-10) — 2026 ; taux effectifs = contractuel × 127 %, arrondis à 2 décimales
 [[validation]]
 valeur_id = "aa-taux-appel-0001"

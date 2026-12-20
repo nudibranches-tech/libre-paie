@@ -75,16 +75,16 @@ Vérification : `libre-paie referentiel verifier` (`just referentiel`, dans `jus
 | retraite | [`aa-ceg-t2-salarie`](retraite/aa-ceg-t2-salarie.toml) | 2 | 2026-01-01 → ouvert | mixte | non_validee |
 | retraite | [`aa-cet-employeur`](retraite/aa-cet-employeur.toml) | 2 | 2026-01-01 → ouvert | mixte | non_validee |
 | retraite | [`aa-cet-salarie`](retraite/aa-cet-salarie.toml) | 2 | 2026-01-01 → ouvert | mixte | non_validee |
-| retraite | [`aa-repartition-employeur`](retraite/aa-repartition-employeur.toml) | 1 | 2026-01-01 → 2026-12-31 | source officielle lue | non_validee |
+| retraite | [`aa-repartition-employeur`](retraite/aa-repartition-employeur.toml) | 2 | 2026-01-01 → ouvert | source officielle lue | non_validee |
 | retraite | [`aa-t1-employeur`](retraite/aa-t1-employeur.toml) | 2 | 2026-01-01 → ouvert | mixte | non_validee |
 | retraite | [`aa-t1-limite-pass`](retraite/aa-t1-limite-pass.toml) | 1 | 2026-01-01 → ouvert | source officielle lue | non_validee |
 | retraite | [`aa-t1-salarie`](retraite/aa-t1-salarie.toml) | 2 | 2026-01-01 → ouvert | mixte | non_validee |
 | retraite | [`aa-t2-employeur`](retraite/aa-t2-employeur.toml) | 2 | 2026-01-01 → ouvert | mixte | non_validee |
 | retraite | [`aa-t2-limite-pass`](retraite/aa-t2-limite-pass.toml) | 1 | 2026-01-01 → ouvert | source officielle lue | non_validee |
 | retraite | [`aa-t2-salarie`](retraite/aa-t2-salarie.toml) | 2 | 2026-01-01 → ouvert | mixte | non_validee |
-| retraite | [`aa-taux-appel`](retraite/aa-taux-appel.toml) | 1 | 2026-01-01 → 2026-12-31 | source officielle lue | non_validee |
-| retraite | [`aa-taux-contractuel-t1`](retraite/aa-taux-contractuel-t1.toml) | 1 | 2026-01-01 → 2026-12-31 | source officielle lue | non_validee |
-| retraite | [`aa-taux-contractuel-t2`](retraite/aa-taux-contractuel-t2.toml) | 1 | 2026-01-01 → 2026-12-31 | source officielle lue | non_validee |
+| retraite | [`aa-taux-appel`](retraite/aa-taux-appel.toml) | 2 | 2026-01-01 → ouvert | source officielle lue | non_validee |
+| retraite | [`aa-taux-contractuel-t1`](retraite/aa-taux-contractuel-t1.toml) | 2 | 2026-01-01 → ouvert | source officielle lue | non_validee |
+| retraite | [`aa-taux-contractuel-t2`](retraite/aa-taux-contractuel-t2.toml) | 2 | 2026-01-01 → ouvert | source officielle lue | non_validee |
 | retraite | [`apec-employeur`](retraite/apec-employeur.toml) | 1 | 2027-01-01 → ouvert | secondaire seule | non_validee |
 | retraite | [`apec-limite-pass`](retraite/apec-limite-pass.toml) | 1 | 2027-01-01 → ouvert | secondaire seule | non_validee |
 | retraite | [`apec-salarie`](retraite/apec-salarie.toml) | 1 | 2027-01-01 → ouvert | secondaire seule | non_validee |
@@ -101,7 +101,7 @@ Vérification : `libre-paie referentiel verifier` (`just referentiel`, dans `jus
 | securite-sociale | [`maladie-employeur-complement-ctp-635`](securite-sociale/maladie-employeur-complement-ctp-635.toml) | 1 | 2026-01-01 → ouvert | source officielle lue (table des CTP, données ouvertes) | non_validee |
 | securite-sociale | [`maladie-employeur-part-ctp-100`](securite-sociale/maladie-employeur-part-ctp-100.toml) | 1 | 2026-01-01 → ouvert | déduite (taux du bulletin moins le complément), recoupée avec la table des CTP | non_validee |
 | securite-sociale | [`pass`](securite-sociale/pass.toml) | 2 | 2026-01-01 → ouvert | mixte | non_validee |
-| securite-sociale | [`plafond-horaire-ss`](securite-sociale/plafond-horaire-ss.toml) | 1 | 2026-01-01 → 2026-12-31 | source officielle lue | non_validee |
+| securite-sociale | [`plafond-horaire-ss`](securite-sociale/plafond-horaire-ss.toml) | 2 | 2026-01-01 → ouvert | source officielle lue | non_validee |
 | securite-sociale | [`plafond-journalier-ss`](securite-sociale/plafond-journalier-ss.toml) | 2 | 2026-01-01 → ouvert | source officielle lue | non_validee |
 | securite-sociale | [`pmss`](securite-sociale/pmss.toml) | 2 | 2026-01-01 → ouvert | source officielle lue | non_validee |
 | securite-sociale | [`versement-mobilite`](securite-sociale/versement-mobilite.toml) | 21 | 2011-06-01 → ouvert | source officielle lue | non_validee |
@@ -147,17 +147,17 @@ Vérification : `libre-paie referentiel verifier` (`just referentiel`, dans `jus
 
 ## Ce qui est fixé à 2027, ce qui est reporté de 2026
 
-- **Plafonds de la sécurité sociale** : PMSS 4 075 € et plafond journalier 224 € lus dans le BOSS (arrêté du 18/11/2026, JO du 28/11/2026). Le PASS 2027 (48 900 €) est le produit 12 × PMSS, confirmé par LégiSocial.
+- **Plafonds de la sécurité sociale** : PMSS 4 075 € et plafond journalier 224 € (arrêté du 18/11/2026, JO du 28/11/2026). Le PASS 2027 (48 900 €) et le plafond horaire 2027 (30 €) sont déduits de CSS D. 242-19 : 12 × PMSS, et 12 × PMSS / 1 607 h arrondi à l'euro.
 - **Taux de cotisations** (maladie, vieillesse, allocations familiales, CSA, FNAL, chômage, AGS, dialogue social, CSG, CRDS) : saisis avec une date d'effet au 01/01/2026 et sans fin, comme dans la table des paramètres du BOSS. Leur reconduction en 2027 est confirmée par LégiSocial (source secondaire), non par un texte officiel de 2027.
-- **Agirc-Arrco** : 2026 lu dans le PDF Chiffr'Agirc-Arrco 2026 ; 2027 repris de LégiSocial (circulaire 2026-4-SG-DRJ du 19/11/2026 citée, non lue).
+- **Agirc-Arrco** : 2026 lu dans le PDF Chiffr'Agirc-Arrco 2026 ; taux effectifs 2027 repris de LégiSocial, puis taux de calcul des points, pourcentage d'appel et répartition 2027 saisis d'après la circulaire 2026-4-SG-DRJ du 19/11/2026 (lue le 20/12/2026).
 - **SMIC** : 12,51 €/h depuis le 01/12/2026 (BOSS), Mayotte 10,03 € au 01/01/2027. Pas de revalorisation métropolitaine de janvier 2027 publiée.
-- **Valeurs annuelles non publiées pour 2027** (échec fermé, volontairement sans entrée 2027) : SMIC de référence de la RGDU, titre-restaurant, forfait d'avantage en nature repas, barème d'avantage en nature logement, grille du PAS 2027 (la grille du 01/05/2026 reste en vigueur).
+- **Valeurs 2027 sans entrée** (échec fermé, volontairement sans entrée 2027) : SMIC de référence de la RGDU (**ambigu** : la rédaction de D. 241-7 applicable en 2027, décret n° 2026-1037, art. 1er, II, 1° et art. 3, II, vise le SMIC du 01/01/2026, quand le décret n° 2026-509, art. 2, limite ces mots à 2026 ; décision du mainteneur attendue), et valeurs non publiées : titre-restaurant, forfait d'avantage en nature repas, barème d'avantage en nature logement. La liste est figée par le test `parametres_absents_au_1er_janvier_2027` (`crates/paie-referentiel/tests/parametres_2027.rs`) et suivie par l'issue « Paramètres 2027 à saisir à parution ». La grille du PAS du 01/05/2026 reste en vigueur tant que la loi de finances pour 2027 n'est pas publiée.
 
 ## Manques connus
 
 - **Aucune relecture primaire** : toutes les valeurs restent à valider par un relecteur indépendant. Légifrance (403) et PISTE n'ont pas été utilisables.
 - **LFSS 2027 et loi de finances 2027** : non promulguées selon les sources lues. Tout taux ou seuil modifié par ces textes sera ajouté par une nouvelle entrée (`saisi_le` plus récent).
-- **RGDU 2027** : Tmin, Tdelta et SMIC de référence 2027 inconnus ; décret n° 2026-1037 (minimum de branche à la place du SMIC pour les branches listées par arrêté attendu en janvier 2027) : la liste des branches n'est pas connue, l'impact sur Syntec n'est pas établi.
+- **RGDU 2027** : Tmin, Tdelta et P lus dans D. 241-7 (sans date de fin) et tenus pour valables en 2027, alors que le SMIC de référence du même article ne l'est pas (lecture ambiguë, voir plus haut) : incohérence assumée jusqu'à la décision ; décret n° 2026-1037 (minimum de branche à la place du SMIC pour les branches listées par arrêté attendu en janvier 2027) : la liste des branches n'est pas connue, l'impact sur Syntec n'est pas établi.
 - **Forfait social 2026**, **APEC 2026**, **maladie Alsace-Moselle (1,30 %)**, **taux de formation et taxe d'apprentissage**, **plafond trimestriel/hebdomadaire de la sécurité sociale**, **PMSS Mayotte 2027** : non saisis (hors périmètre ou sans source lue).
 - **Versement mobilité** : seuls Paris (751xx) et Montpellier (34172) sont saisis, à titre d'exemple. Le versement mobilité régional et rural (0,15 % à Montpellier depuis le 01/11/2025) relève d'une table Urssaf distincte, non reprise. L'import de la table complète est à faire.
 - **AT/MP** : paramètre de portée `etablissement`, déclaré sans valeur par défaut (le taux est notifié par la Carsat). Un établissement sans taux fait échouer le calcul.
