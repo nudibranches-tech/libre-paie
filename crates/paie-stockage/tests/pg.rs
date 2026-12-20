@@ -3045,6 +3045,28 @@ async fn ecrire_saisie(
     tx.valider().await.unwrap();
 }
 
+/// Appelle `creer_dossier` en SQL direct sous le contexte de `qui` et renvoie le message du
+/// refus : la fonction doit refuser **elle-même**, avant toute écriture, et non compter sur la
+/// politique du mandat ou sur la revérification du contexte par la crate.
+async fn refus_de_la_fonction(m: &Monde, qui: UtilisateurId, cab: CabinetId) -> String {
+    let mut tx = m.base.exec.begin().await.unwrap();
+    sqlx::query("SELECT set_config('lp.utilisateur_id', $1, true)")
+        .bind(qui.to_string())
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let e = sqlx::query("SELECT creer_dossier($1, '700000007', 'Refusé FICTIF')")
+        .bind(u(cab))
+        .execute(&mut *tx)
+        .await
+        .unwrap_err();
+    assert_eq!(code(&e), "42501", "{e}");
+    tx.rollback().await.unwrap();
+    e.as_database_error().unwrap().message().to_owned()
+}
+
+const REFUS_CREATION: &str = "création de dossier : contexte absent ou non autorisé";
+
 const TABLES_SAISIE: &[&str] = &[
     "dossier_parametres",
     "etablissement_parametres",
@@ -3351,6 +3373,7 @@ async fn tenant_creer_dossier_reserve_au_cabinet() {
             .await
             .unwrap_err();
         assert!(matches!(e, ErreurStockage::ContexteRefuse), "{e:?}");
+        assert_eq!(refus_de_la_fonction(&m, qui, cab).await, REFUS_CREATION);
     }
     // Sans contexte, en SQL direct : refusé.
     let mut c = m.base.connexion("lp_execution").await;
@@ -3402,6 +3425,10 @@ async fn tenant_creer_dossier_reserve_au_cabinet() {
         .await
         .unwrap_err();
     assert!(matches!(e, ErreurStockage::ContexteRefuse), "{e:?}");
+    assert_eq!(
+        refus_de_la_fonction(&m, utilisateur(membre), c1).await,
+        REFUS_CREATION
+    );
     sqlx::query("UPDATE utilisateur SET desactive_le = NULL WHERE id = $1")
         .bind(membre)
         .par_proprio(&m.base)
@@ -3418,6 +3445,10 @@ async fn tenant_creer_dossier_reserve_au_cabinet() {
         .await
         .unwrap_err();
     assert!(matches!(e, ErreurStockage::ContexteRefuse), "{e:?}");
+    assert_eq!(
+        refus_de_la_fonction(&m, utilisateur(membre), c1).await,
+        REFUS_CREATION
+    );
 }
 
 #[tokio::test]
