@@ -691,6 +691,16 @@ impl Generation<'_> {
                     r.motif.as_deref().unwrap_or_default()
                 )));
             }
+            if r.organisme == OrganismeLigne::NonDeclaree {
+                noter(
+                    &mut self.avertissements,
+                    format!(
+                        "salarié n° {rang} : ligne {} non déclarée : {}",
+                        l.rubrique,
+                        r.motif.as_deref().unwrap_or_default()
+                    ),
+                );
+            }
         }
         if let Some(fin) = p.entrees().contrat.date_fin
             && fin <= self.fin_mois
@@ -732,7 +742,7 @@ impl Generation<'_> {
                 OrganismeLigne::RetraiteComplementaire => {
                     attendu_aa = ajouter(attendu_aa, total, "réconciliation")?;
                 }
-                OrganismeLigne::Remuneration => {}
+                OrganismeLigne::Remuneration | OrganismeLigne::NonDeclaree => {}
             }
         }
         let mut urssaf = Montant::ZERO;

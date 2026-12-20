@@ -481,15 +481,22 @@ fn valeurs(octets: &[u8], id: &str) -> Vec<String> {
 /// source n'est pas déduit.
 ///
 /// Attendus calculés à la main, hors du moteur, à partir des taux 2026 (CSG non déductible
-/// 2,40 % et CRDS 0,50 %, sur 98,25 % du brut ; arrondi au centime le plus proche par ligne) et
-/// du net fiscal recalculé par la revue juridique indépendante :
+/// 2,40 % et CRDS 0,50 % ; arrondi au centime le plus proche par ligne), des contrats de
+/// protection sociale fictifs du dossier (`tests/golden/contrats-psc.toml`) et du net fiscal
+/// recalculé dans les cas de référence. L'assiette de la CSG et de la CRDS comprend les
+/// contributions patronales de prévoyance et de santé, sans réduction pour frais professionnels
+/// (CSS L. 136-1-1 I, L. 136-2 I 1°) ; la part patronale de santé est réintégrée au net fiscal
+/// (CGI 83 1° quater) puis retirée du net versé :
 /// - cadre au forfait jours, brut 5 500,00, taux PAS transmis 11,20 % : assiette CSG/CRDS
-///   5 500,00 × 98,25 % = 5 403,75 ; CSG non déductible 5 403,75 × 2,40 % = 129,69 ; CRDS
-///   5 403,75 × 0,50 % = 27,0188, soit 27,02 ; net fiscal 4 519,25 ; net versé
-///   4 519,25 − 129,69 − 27,02 = 4 362,54 (et non 4 362,54 − 506,16 de PAS = 3 856,38) ;
-/// - ETAM à 35 heures, brut 1 897,39, barème à taux nul : assiette 1 864,19 ; CSG non
-///   déductible 44,7406, soit 44,74 ; CRDS 9,3210, soit 9,32 ; net fiscal 1 556,03 ; net versé
-///   1 556,03 − 44,74 − 9,32 = 1 501,97.
+///   5 500,00 × 98,25 % = 5 403,75, plus prévoyance 60,08 + 8,97 et santé 40,25 patronales
+///   (109,30) = 5 513,05 ; CSG non déductible 5 513,05 × 2,40 % = 132,3132, soit 132,31 ;
+///   CRDS 5 513,05 × 0,50 % = 27,56525, soit 27,57 ; net fiscal 4 502,85 ; net versé
+///   4 502,85 − 132,31 − 27,57 − santé patronale 40,25 = 4 302,72 (et non 4 302,72 − 504,32 de
+///   PAS = 3 798,40) ;
+/// - ETAM à 35 heures, brut 1 897,39, barème à taux nul : assiette 1 864,19 + prévoyance 8,54 et
+///   santé 48,30 patronales (56,84) = 1 921,03 ; CSG non déductible 46,10472, soit 46,10 ; CRDS
+///   9,60515, soit 9,61 ; net fiscal 1 560,67 ; net versé 1 560,67 − 46,10 − 9,61 − 48,30 =
+///   1 456,66.
 #[test]
 fn regle_dsn_montant_net_verse_avant_pas() {
     let r = referentiel();
@@ -498,11 +505,11 @@ fn regle_dsn_montant_net_verse_avant_pas() {
     for (cas, net_fiscal, pas, net_verse) in [
         (
             "01-cadre-forfait-jours-au-dessus-du-plafond",
-            "4519.25",
-            "506.16",
-            "4362.54",
+            "4502.85",
+            "504.32",
+            "4302.72",
         ),
-        ("02-etam-35h-au-smic", "1556.03", "0.00", "1501.97"),
+        ("02-etam-35h-au-smic", "1560.67", "0.00", "1456.66"),
     ] {
         let paies = [commun::paie_du_cas(&r, cas)];
         let dsn = generer(&norme, &table, &r, &entree(&paies), &paies).unwrap();
@@ -517,6 +524,63 @@ fn regle_dsn_montant_net_verse_avant_pas() {
             [net_verse],
             "{cas}"
         );
+    }
+}
+
+/// La part patronale de santé réintégrée au net fiscal est retirée du montant net versé
+/// (définition de S21.G00.50.004, cahier CT2027.1.3, consultée le 2026-12-19) : une table qui
+/// l'oublierait déclarerait 1 504,96 € au lieu de 1 456,66 € pour l'ETAM du cas 02 (48,30 € de
+/// trop) ; le générateur la refuse, car le montant ne retombe plus sur le net à payer avant
+/// impôt. Contrôle positif : la table du dépôt passe (test précédent).
+#[test]
+fn regle_dsn_net_verse_sans_la_part_patronale_de_sante_refuse() {
+    let r = referentiel();
+    let norme = Norme::p27v01().unwrap();
+    let texte = paie_dsn::correspondance::P27V01.replace(r#", "-frais_sante.patronal"]"#, "]");
+    assert_ne!(texte, paie_dsn::correspondance::P27V01, "terme introuvable");
+    let table = Correspondance::charger(&texte, &norme).unwrap();
+    let paies = [commun::paie_du_cas(&r, "02-etam-35h-au-smic")];
+    match generer(&norme, &table, &r, &entree(&paies), &paies) {
+        Err(ErreurGeneration::NonDeclarable { motif, .. }) => {
+            assert!(motif.contains("S21.G00.50.004"), "{motif}");
+        }
+        autre => panic!("refus attendu, obtenu {:?}", autre.map(|_| ())),
+    }
+}
+
+/// Les lignes de protection sociale complémentaire et le forfait social sont calculés mais pas
+/// encore déclarés (blocs S21.G00.15, 70, 78 base 31, 81 et code du bordereau non sourcés) : la
+/// DSN n'est produite qu'en essai, avec un avertissement par ligne ; un envoi réel est refusé
+/// avec ces motifs.
+#[test]
+fn dsn_protection_sociale_non_declaree_essai_seulement() {
+    let r = referentiel();
+    let norme = Norme::p27v01().unwrap();
+    let table = Correspondance::p27v01(&norme).unwrap();
+    let paies = [commun::paie_du_cas(&r, "02-etam-35h-au-smic")];
+    let dsn = generer(&norme, &table, &r, &entree(&paies), &paies).unwrap();
+    assert!(dsn.essai());
+    for rubrique in ["prevoyance_t1", "frais_sante", "forfait_social"] {
+        assert!(
+            dsn.avertissements()
+                .iter()
+                .any(|a| a.contains(&format!("ligne {rubrique} non déclarée"))),
+            "{rubrique} : {:?}",
+            dsn.avertissements()
+        );
+    }
+    let mut reel = entree(&paies);
+    reel.demande_envoi_reel = true;
+    match generer(&norme, &table, &r, &reel, &paies) {
+        Err(ErreurGeneration::EnvoiReelRefuse { motifs }) => {
+            assert!(
+                motifs
+                    .iter()
+                    .any(|m| m.contains("frais_sante non déclarée")),
+                "{motifs:?}"
+            );
+        }
+        autre => panic!("refus du réel attendu, obtenu {:?}", autre.map(|_| ())),
     }
 }
 

@@ -112,7 +112,7 @@ fn regle_reprise_conges_reproduit_les_bulletins_de_reference_07_et_08() {
 }
 
 /// Le bulletin de la démonstration avec le congé repris : mêmes montants que le cas 07 (net à
-/// payer 2 043,88 €, indemnité 744,00 €, absence −590,91 €) et la mention des dates du congé.
+/// payer 1 994,72 €, indemnité 744,00 €, absence −590,91 €) et la mention des dates du congé.
 #[tokio::test]
 async fn conges_valide_produit_le_bulletin() {
     let r = routeur_avec(vec![gestionnaire(), employeur("gamma")]);
@@ -120,7 +120,7 @@ async fn conges_valide_produit_le_bulletin() {
     let (s, page) = get(&r, "/dossiers/gamma/salaries/g-0009/bulletin").await;
     assert_eq!(s, StatusCode::OK);
     let t = texte(&page);
-    for attendu in ["744,00", "590,91", "2 043,88", "12/10/2026", "16/10/2026"] {
+    for attendu in ["744,00", "590,91", "1 994,72", "12/10/2026", "16/10/2026"] {
         assert!(t.contains(attendu), "{attendu} absent : {t}");
     }
 }

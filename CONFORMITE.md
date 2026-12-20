@@ -3,10 +3,10 @@
 *Mis à jour le 2026-12-20.*
 
 **Aucun bulletin n'est émissible à ce jour** : chaque calcul utilise des règles marquées NV dans
-`regles/README.md` (au moins `Arrondis`, Agirc-Arrco, montant net social, PAS, `TauxRgdu`), le
-périmètre obligatoire n'est pas entièrement calculé (protection sociale complémentaire,
-formation professionnelle, taxe d'apprentissage, forfait social) et des valeurs du référentiel
-restent `non_validee`. Le moteur le dit dans `motifs_non_emissible`.
+`regles/README.md` (au moins `Arrondis`, Agirc-Arrco, montant net social, PAS, `TauxRgdu`,
+protection sociale complémentaire), le périmètre obligatoire n'est pas entièrement calculé
+(formation professionnelle, taxe d'apprentissage) et des valeurs du référentiel restent
+`non_validee`. Le moteur le dit dans `motifs_non_emissible`.
 
 ## Règles prouvées
 Aucune. Une règle n'entre ici qu'avec un test `regle_*` qui cite sa source, dont le résultat
@@ -33,6 +33,7 @@ lecture » : règle lue sans recalcul de cas.
 | Maintien de salaire Syntec et légal | `MaintienSalaire` | NV | `regle_golden_arret_maladie_maintien_syntec` | cas 05 (revue juridique 1) | revue juridique 2 |
 | Indemnité de congés payés, dixième ou maintien | `IndemniteConges` | NV | `regle_golden_conges_dixieme`, `regle_golden_conges_maintien`, `regle_golden_sortie_solde_conges`, `regle_reprise_conges_reproduit_les_bulletins_de_reference_07_et_08`, `regle_indemnite_non_diluee_par_l_anciennete` | cas 07 (revue juridique 1) ; cas 09 (revue juridique 2) ; cas 08 : aucun avis juridique | — |
 | Congés d'ancienneté Syntec | `CongesAnciennete` (CCN 5.1, 2.) | NV | `regle_anciennete_syntec_paliers_a_la_date_d_ouverture`, `regle_cloture_de_mai_attribue_l_anciennete` | aucun (attendus de l'auteur) | — |
+| Protection sociale complémentaire : prévoyance (taux du contrat du dossier, tranches 1 et 2), frais de santé (forfait du contrat), forfait social, CSG et CRDS sur les contributions patronales, part patronale de santé au net imposable ; planchers et limites contrôlés, refus au-delà | `ProtectionSocialeComplementaire` | NV | `regle_golden_*` (10 cas recalculés), `regle_psc_*` (12 tests de bout en bout), `TestPscNonCadre`, `TestPscCadre`, `TestPscPlanchers`, `TestPscLimites`, `regle_dsn_montant_net_verse_avant_pas` | cas 01 (cadre) et 02 (ETAM) recalculés par un relecteur indépendant, hors du moteur, avant la revue de la PR ; revue juridique à faire | — |
 
 ## Congés payés (`paie-conges`) : écarts connus
 Rien n'est conforme : les règles `AcquisitionConges`, `ReportMaladie`, `IndemniteConges`, `PeriodePrise`, `Fractionnement`, `EquivalenceOuvres` sont NV (`regles/README.md`) et toutes les valeurs de `referentiel/conges/` et des paramètres Syntec de congés sont `non_validee`. Écarts :
@@ -64,12 +65,47 @@ correspondance des cotisations non validée.
 - Règles NV utilisées par tout bulletin : `Arrondis`, Agirc-Arrco (taux non relus),
   montant net social, PAS, `TauxRgdu` (statut à confirmer), exonération d'impôt des
   heures, maintien, congés (questions juridiques ouvertes).
-- Non calculé : protection sociale complémentaire obligatoire (santé, prévoyance ; issue « Moteur : protection sociale complémentaire (santé, prévoyance) non calculée »), forfait social,
-  formation professionnelle, taxe d'apprentissage, minima Syntec, prime de vacances, acquisition
+- Non calculé : formation professionnelle, taxe d'apprentissage, minima Syntec, prime de vacances, acquisition
   des congés d'un mois incomplet, rappels, segmentation, Alsace-Moselle, *de minimis* de la déduction forfaitaire.
 - Refusé par le moteur : apprentis, subrogation, maintien de salaire hors Syntec, absence maladie
   sans données d'arrêt, arrêt sans absence, congé sans solde (absence non rémunérée), complément
   contractuel, mois sans rémunération.
+- Protection sociale complémentaire (règle `ProtectionSocialeComplementaire`, NV ; question juridique
+  « Protection sociale complémentaire : tranche 2, cumuls, contrôles mensuels et forfait de
+  santé ») :
+  - les taux et forfaits sont ceux du **contrat du dossier** (paramètres de portée tenant, sans
+    valeur par défaut) : le moteur ne vérifie pas que les garanties égalent celles du régime de
+    branche Syntec, ni que les contrats sont collectifs, obligatoires et responsables
+    (L. 242-1 II 4°, L. 871-1) : c'est une hypothèse du dossier ;
+  - tranche 2 de prévoyance lue « de une à huit fois le plafond » (« plafonné à la tranche C »)
+    et calculée par la méthode des cumuls de la retraite complémentaire : déduction, non validée ;
+  - part de l'employeur en santé contrôlée sur toute la cotisation obligatoire du contrat
+    (L. 911-7 III vise la couverture collective à adhésion obligatoire) ; 1,50 % des cadres
+    contrôlé sur la seule cotisation patronale de **prévoyance** de la tranche 1 (l'imputation de
+    la santé n'est pas admise : plus strict) ;
+  - limites d'exclusion d'assiette (D. 242-1) et de déduction fiscale (CGI 83 1° quater)
+    contrôlées **chaque mois** sur le plafond de la période : plus strict que la limite annuelle ;
+    au-delà, refus (réintégration non formalisée) ;
+  - forfait de santé dû en entier pour tout mois d'emploi (entrée ou sortie en cours de mois) :
+    hypothèse sur le contrat ; un contrat qui proratise n'est pas pris en charge ;
+  - refusé ou non pris en charge : dispense d'adhésion, garanties facultatives, structure
+    « isolé/famille », forfait social sur d'autres sommes, Alsace-Moselle ; un brut trop faible
+    pour couvrir le forfait de santé (net négatif) est refusé par la règle `Nets` ;
+  - valeurs nationales relevées sur la source primaire (LEGI, KALI) mais `non_validee` tant
+    qu'aucun relecteur ne les a relues.
+  - hypothèses du dossier, non contrôlées par le moteur : le contrat de santé couvre au moins le
+    panier minimal (L. 911-7 II, niveau fixé par décret) ; la cotisation de 1,50 % des cadres est
+    affectée par priorité au décès (ANI du 17/11/2017, art. 1er) ; un ETAM des positions 3.2 et 3.3
+    (assimilé cadre, accord Syntec du 24/10/2023, art. 1.2) est bien classé « cadre » (le moteur ne
+    refuse que l'ingénieur ou cadre classé non-cadre) ;
+  - la cotisation de prévoyance Syntec n'est pas due pendant le versement des prestations
+    d'incapacité ou d'invalidité (annexe de l'accord du 27/03/1997, art. 2, point 3) : non
+    formalisé (question juridique « Prévoyance Syntec : cotisation non due pendant le versement des
+    prestations d'incapacité ou d'invalidité ») ;
+  - refuser d'imputer la part patronale de santé sur le 1,50 % des cadres bloque un cas courant
+    (employeur Syntec adhérent au régime de branche, 0,85 % sur la tranche 1, complété par la
+    santé) : échec fermé, à trancher avant le premier client (question « Protection sociale
+    complémentaire : tranche 2, cumuls, contrôles mensuels et forfait de santé », point 4).
 - Bulletins de référence sur 2026 seulement (SMIC de référence RGDU 2027 absent) ; APEC 2026
   dans un complément de test (absente du référentiel avant 2027).
 - Arrondis du moteur de paie (`crates/paie-moteur`) sans source primaire, en attente de la question juridique ouverte sur les arrondis :
@@ -115,8 +151,15 @@ correspondance des cotisations non validée.
   revue du montant net versé (nature 91, refus) » (nature 91 absente des natures à durée
   indéterminée, motif d'un refus inexact, comparaison par total et non terme à terme, deux refus sans
   bulletin d'essai par le générateur).
-- DSN : formation professionnelle, taxe d'apprentissage et prévoyance ne sont pas calculées par le
-  moteur, donc pas déclarées ; préalable à tout envoi réel.
+- DSN : formation professionnelle et taxe d'apprentissage ne sont pas calculées par le moteur, donc
+  pas déclarées ; préalable à tout envoi réel.
+- DSN : la prévoyance, les frais de santé et le forfait social sont **calculés mais pas déclarés** :
+  ni blocs de la complémentaire (`S21.G00.15` adhésion, `S21.G00.70` affiliation, `S21.G00.78`
+  base 31, `S21.G00.81`), ni code du forfait social au bordereau Urssaf. Le générateur les écrit en
+  avertissement (nature `non_declaree` de la table) : la DSN n'est produite qu'en essai et un envoi
+  réel est refusé (issue « DSN : déclarer la protection sociale complémentaire et le forfait
+  social »). L'assiette et les montants de CSG et de CRDS, eux, comprennent les contributions
+  patronales.
 - DSN : heures rémunérées (`S21.G00.53.002`), quotités du contrat et ancienneté (`S21.G00.86`)
   sont des entrées libres du générateur, non recoupées avec la paie scellée.
 - DSN : le contrôle natif `S21.G00.53.001/CCH-11` lève une activité sans unité hors d'une
@@ -126,8 +169,10 @@ correspondance des cotisations non validée.
   fichiers ; à traiter avant tout envoi réel.
 - DSN, montant net versé (`S21.G00.50.004`) : calculé selon la définition de la rubrique (cahier
   CT2027.1.3) : net fiscal, moins CSG non déductible, moins CRDS, moins part patronale « frais de
-  santé » réintégrée ; le prélèvement à la source n'est pas déduit. Test à attendu indépendant
-  `regle_dsn_montant_net_verse_avant_pas` (cadre au PAS non nul, ETAM au PAS nul). Point
+  santé » réintégrée (part patronale de la ligne `frais_sante`) ; le prélèvement à la source n'est
+  pas déduit. Tests à attendu indépendant `regle_dsn_montant_net_verse_avant_pas` (cadre au PAS non
+  nul, ETAM au PAS nul, part patronale de santé non nulle) et
+  `regle_dsn_net_verse_sans_la_part_patronale_de_sante_refuse` (table amputée du terme : refus). Point
   **ambigu** : la définition ne dit pas où placer un versement non soumis (frais, indemnités
   journalières subrogées), une autre retenue (acompte, saisie), une cotisation salariale non
   déductible ni une exonération d'impôt (heures supplémentaires, apprenti). Échec fermé : un

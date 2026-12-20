@@ -1,12 +1,12 @@
 # Cas 11 : ETAM 35 h, 2 500 €/mois, paie de janvier 2027 (date_fait_generateur 2027-01-31), calculée à l'instant
-# 2026-12-19T15:00:00Z. Vérifie l'échec fermé de la résolution (ADR-0009, README de paie-moteur : « aucune valeur
+# 2026-12-20T03:00:00Z. Vérifie l'échec fermé de la résolution (ADR-0009, README de paie-moteur : « aucune valeur
 # par défaut ») : un paramètre requis par le pipeline n'a pas de valeur dont l'effet couvre le 31/01/2027.
 #
 # Sources (consultées le 2026-12-19) : section Pipeline de crates/paie-moteur/README.md (liste des paramètres
 # résolus), referentiel/ et tests/golden/referentiel-complement/ (fusionnés comme le décrit le README du complément).
 #
 # Paramètres cités par le pipeline pour ce cas (ETAM, horaire, sans heure supplémentaire, ni arrêt, ni congés),
-# et la valeur qui couvre le 31/01/2027 (saisie au plus tard le 2026-12-19T15:00:00Z) :
+# et la valeur qui couvre le 31/01/2027 (saisie au plus tard le 2026-12-20T03:00:00Z) :
 #   étape 9  : pmss → pmss-0002 (4 075) ; duree-legale-mensuelle → duree-legale-mensuelle-0001 (ouverte)
 #   étape 10 : maladie-employeur-0001, vieillesse-plafonnee-salarie-0001, vieillesse-plafonnee-employeur-0001,
 #              vieillesse-deplafonnee-salarie-0001, vieillesse-deplafonnee-employeur-0001,
@@ -37,7 +37,7 @@
 
 [cas]
 description = "ETAM en janvier 2027 : SMIC de référence RGDU 2027 absent, échec fermé de la résolution"
-connu_a = "2026-12-19T15:00:00Z"
+connu_a = "2026-12-20T03:00:00Z"
 at_mp_taux = "0.009"
 
 [entree]
@@ -48,6 +48,7 @@ idcc = "1486"
 categorie_effectif = "moins_de_50"
 categorie_effectif_heures_supplementaires = "20_et_plus"
 regularisation_rgdu = "progressive"
+assujetti_forfait_social = true
 [entree.etablissement]
 commune = "75108"
 territoire = "metropole"
@@ -58,6 +59,7 @@ taux_pas = "0.05"
 option_taux_non_personnalise = false
 [entree.contrat]
 statut = "etam"
+categorie_prevoyance = "non_cadre"
 modalite = 1
 date_debut = "2024-01-02"
 salaire_base_mensuel = "2500.00"

@@ -37,6 +37,7 @@ module_engendre!(syntec_modalites, "gen/syntec_modalites.rs");
 module_engendre!(syntec_prime_vacances, "gen/syntec_prime_vacances.rs");
 module_engendre!(syntec_maintien_maladie, "gen/syntec_maintien_maladie.rs");
 module_engendre!(conges_payes, "gen/conges_payes.rs");
+module_engendre!(protection_sociale, "gen/protection_sociale.rs");
 
 /// Texte du code engendré, par module (chemin relatif à `src/`) : sert à l'empreinte de la
 /// version du moteur inscrite dans chaque bulletin (ADR-0005).
@@ -65,4 +66,8 @@ pub const SOURCES_ENGENDREES: &[(&str, &str)] = &[
         include_str!("gen/syntec_maintien_maladie.rs"),
     ),
     ("gen/conges_payes.rs", include_str!("gen/conges_payes.rs")),
+    (
+        "gen/protection_sociale.rs",
+        include_str!("gen/protection_sociale.rs"),
+    ),
 ];
