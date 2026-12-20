@@ -1128,7 +1128,8 @@ async fn tenant_pg_declarations_dsn_et_dpae() {
 }
 
 /// Attend, sans durée fixe, qu'une session soit bloquée sur un verrou consultatif
-/// (`pg_locks`, `locktype = 'advisory'`, `granted = false`) : c'est l'observation qu'une opération
+/// (`pg_locks`, `locktype = 'advisory'`, `granted = false`, base du test, session d'une autre connexion
+/// que l'observateur, en attente d'un verrou) : c'est l'observation qu'une opération
 /// attend vraiment le verrou. Échoue avec un message clair si rien n'attend après dix secondes
 /// (le verrou a été retiré, ou l'opération a fini sans l'attendre).
 async fn attendre_verrou_en_attente<T>(
@@ -1139,7 +1140,10 @@ async fn attendre_verrou_en_attente<T>(
     let limite = std::time::Instant::now() + std::time::Duration::from_secs(10);
     loop {
         let en_attente: i64 = sqlx::query_scalar(
-            "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted",
+            "SELECT count(*) FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid \
+             WHERE l.locktype = 'advisory' AND NOT l.granted \
+             AND l.database = (SELECT oid FROM pg_database WHERE datname = current_database()) \
+             AND a.pid <> pg_backend_pid() AND a.wait_event_type = 'Lock'",
         )
         .fetch_one(admin)
         .await
