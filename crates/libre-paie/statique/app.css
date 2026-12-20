@@ -89,6 +89,7 @@
   --survol: #f7f9fd;
   --filet-leger: #e6e9ef;
   --ombre: rgba(19, 27, 46, 0.35);
+  --ombre-bord: rgba(19, 27, 46, 0.18);
   --filigrane: rgba(111, 69, 0, 0.11);
   --logo-fond: #1d48ad;
   --logo-trait: #ffffff;
@@ -139,6 +140,7 @@
     --survol: #1b2540;
     --filet-leger: #232d49;
     --ombre: rgba(0, 0, 0, 0.6);
+    --ombre-bord: rgba(0, 0, 0, 0.5);
     --filigrane: rgba(243, 201, 105, 0.12);
     --logo-fond: #9db7f5;
     --logo-trait: #0d1b44;
@@ -765,7 +767,13 @@ select {
 
 .tableau-cadre {
   overflow-x: auto;
-  background: var(--surface);
+  /* Indice de défilement horizontal : ombres aux bords, visibles seulement quand le tableau déborde. */
+  background:
+    linear-gradient(to right, var(--surface) 30%, transparent) left center / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--surface) 30%, transparent) right center / 2rem 100% no-repeat local,
+    linear-gradient(to right, var(--ombre-bord), transparent) left center / 0.9rem 100% no-repeat scroll,
+    linear-gradient(to left, var(--ombre-bord), transparent) right center / 0.9rem 100% no-repeat scroll,
+    var(--surface);
   border: 1px solid var(--filet);
   border-radius: var(--r-moyen);
 }

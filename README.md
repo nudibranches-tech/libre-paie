@@ -29,8 +29,8 @@ libre-paie est un logiciel de paie pour les cabinets d'expertise comptable et le
 | Bulletin clarifié | HTML et PDF déterministe, filigrane « non émissible » tant que la paie ne l'est pas | `paie-bulletin` |
 | Chaîne de preuve | Pour chaque montant : calcul, paramètres datés, texte applicable, règle, test | `libre-paie` (écran de contrôle) |
 | Référentiel daté | Taux, plafonds et barèmes versionnés, bitemporels (date d'effet, date de connaissance, source) | `paie-referentiel` |
-| DSN mensuelle | Validateur natif (307 contrôles du cahier) et générateur de DSN **d'essai** ; aucune DSN réelle | `paie-dsn` |
-| Congés | Règles implémentées et testées sur cas, **pas encore branchées** à l'interface | `paie-conges` |
+| DSN mensuelle | Validateur natif (307 contrôles du cahier), générateur de DSN **d'essai** et écran de DSN d'essai dans le serveur (essai uniquement, rien n'est transmis) ; aucune DSN réelle | `paie-dsn`, `libre-paie` |
+| Congés | Appelés par le serveur : compteurs, demandes, transitions de la machine à états ; données **en mémoire seulement**, rien n'est repris dans le bulletin (un congé validé dans la période bloque le calcul) ; aucune règle validée | `paie-conges`, `libre-paie` |
 | Multi-tenant | Isolation par RLS PostgreSQL forcée, chiffrement par dossier, registre append-only ; **pas encore branché** au serveur | `paie-stockage` |
 | Authentification | OIDC (code d'autorisation avec PKCE), sessions, rôles, jeton CSRF, journal d'audit ; éprouvée avec un fournisseur simulé | `libre-paie` |
 
@@ -40,7 +40,8 @@ libre-paie est un logiciel de paie pour les cabinets d'expertise comptable et le
 - **Aucune règle n'est prouvée** (`CONFORMITE.md` liste les règles, le périmètre et les écarts connus). La protection sociale complémentaire, la formation professionnelle, la taxe d'apprentissage et le forfait social ne sont pas calculés.
 - Les arrêts, heures supplémentaires, primes, fins de contrat, prévoyance et CDD ne sont pas déclarables en DSN. Pas de DPAE.
 - L'authentification n'a jamais tourné contre un vrai fournisseur d'identité ; le stockage n'a jamais tourné contre une base PostgreSQL gérée.
-- Le serveur lit un dépôt **en mémoire** (données de démonstration) ; il n'est branché ni sur le stockage ni sur les congés.
+- Le serveur lit un dépôt **en mémoire** (données de démonstration) ; il n'est pas branché sur le stockage PostgreSQL, et les données de la DSN d'essai et des congés ne survivent pas à un redémarrage.
+- Congés : le bulletin ne reprend aucun congé saisi ; aucune clôture mensuelle ne déclenche les acquisitions (seule la démonstration les inscrit) ; ni report, ni perte, ni fractionnement depuis l'interface ; aucune notification ; congé d'ancienneté Syntec non pris en charge.
 - L'IA locale (`paie-ia`) est un squelette vide.
 - Aucun déploiement n'a été réalisé.
 
@@ -87,7 +88,7 @@ flowchart LR
     MOT -->|"bulletin scellé"| DSN["paie-dsn<br/>générateur et validateur"]
     BUL --> SRV["libre-paie<br/>serveur axum, OIDC"]
     SRV --- STO[("paie-stockage<br/>PostgreSQL, RLS forcée,<br/>chiffrement par dossier")]
-    CON["paie-conges"] -.->|"pas encore branché"| SRV
+    CON["paie-conges"] -->|"compteurs, demandes<br/>(rien dans le bulletin)"| SRV
     IA["paie-ia<br/>IA locale, propositions seulement"] -.->|"squelette"| SRV
 ```
 
