@@ -560,6 +560,16 @@ mod tests {
     /// réservée au cabinet (gestionnaire, responsable).
     #[test]
     fn cloture_sensible_et_reservee_au_cabinet() {
+        let g = Action::GererCompteConges {
+            dossier: "alpha",
+            salarie: "a-0012",
+        };
+        assert!(g.sensible());
+        assert_eq!(
+            g.decrire(),
+            "gerer_compte_conges dossier=alpha salarie=a-0012"
+        );
+        assert_eq!(autoriser(&[employeur()], &g), Err(Refus::ActionInterdite));
         let a = Action::CloturerPeriode { dossier: "alpha" };
         assert!(a.sensible());
         assert_eq!(a.decrire(), "cloturer_periode dossier=alpha");
