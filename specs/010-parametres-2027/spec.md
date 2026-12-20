@@ -26,5 +26,6 @@ Critères :
 Une paie de janvier 2027 lue après la saisie échoue fermé, et le test dit exactement sur quels paramètres ; un contrôle positif prouve qu'il n'en manque pas d'autre.
 
 ## Hors périmètre
+- Trancher le SMIC de référence 2027 de la RGDU : lecture ambiguë (décret n° 2026-1037, art. 1er, II, 1° et art. 3, II ; décret n° 2026-509, art. 2), décision du mainteneur ; échec fermé d'ici là.
 - Dérogation de branche de CSS D. 241-7, II bis (minimum Syntec à la place du SMIC) : pas de paramètre ni de règle, arrêté de D. 241-6 non publié.
 - Validation des valeurs (relecture indépendante, puis humaine).

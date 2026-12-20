@@ -46,6 +46,16 @@ reference = "Valeur déduite : CSS, art. D. 242-19 (LEGIARTI000033516173), « la
 url = "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055159295"
 consulte_le = 2026-12-20
 
+[[valeur]]
+id = "pass-a0001"
+annule = "pass-0002"
+saisi_le = 2026-12-20T08:00:00Z
+saisi_par = "agent:v4-params2027"
+[valeur.source]
+reference = "Valeur 2027 de source secondaire (LégiSocial), remplacée par pass-0003, déduite de la source primaire : CSS D. 242-19 (LEGIARTI000033516173) et arrêté du 18/11/2026 (JORFTEXT000055159295, JO du 28/11/2026), art. 1 ; même valeur, 48 900 €"
+url = "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055159295"
+consulte_le = 2026-12-20
+
 # Source : https://www.boss.gouv.fr/portail/files/Table%20des%20param%c3%a8tres/2026-11-30%20Table%20des%20param%c3%a8tres%20fichier%20CSV.csv — codes PSS_M/PSS_A/PSS_H_METROP
 [[validation]]
 valeur_id = "pass-0001"

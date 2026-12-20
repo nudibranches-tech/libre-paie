@@ -5,9 +5,11 @@
 //! Attendu, établi sans le moteur : la liste des paramètres que le pipeline résout (section
 //! Pipeline de `crates/paie-moteur/README.md`) comparée à l'inventaire 2027 du référentiel
 //! (`crates/paie-referentiel/tests/parametres_2027.rs`). Un seul paramètre du pipeline n'a pas de
-//! valeur au 31/01/2027 : le SMIC de référence de la réduction générale (CSS D. 241-7, II :
-//! SMIC « applicable au 1er janvier 2026 » ; décret n° 2026-509 du 12/06/2026, art. 2 : « au titre
-//! de l'année 2026 » ; question « RGDU 2027 : SMIC de référence et dérogation de branche »).
+//! valeur au 31/01/2027 : le SMIC de référence de la réduction générale, dont la lecture est
+//! ambiguë et non saisie. La rédaction de CSS D. 241-7, II applicable aux périodes de 2027
+//! (décret n° 2026-1037, art. 1er, II, 1° et art. 3, II) vise le SMIC « applicable au 1er janvier
+//! 2026 » ; le décret n° 2026-509 du 12/06/2026, art. 2, applique ces mots « au titre de l'année
+//! 2026 » (question « RGDU 2027 : SMIC de référence et dérogation de branche »).
 //! Le calcul échoue donc fermé, pour un ETAM au mois comme pour un cadre au forfait jours.
 #![allow(
     clippy::expect_used,

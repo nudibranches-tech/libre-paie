@@ -181,14 +181,16 @@ fn regle_plafond_annuel_et_horaire_2027_deduits_de_d_242_19() {
 }
 
 /// Inventaire du 20/12/2026 : les paramètres nationaux ou conventionnels du dépôt qui n'ont
-/// **aucune** valeur au 01/01/2027 ou au 31/01/2027, pour au moins une de leurs clés. Leur texte
-/// 2027 n'est pas publié (JORF lu jusqu'au JO du 20/12/2026) : ils restent sans valeur, jamais la
-/// valeur 2026 reconduite par défaut. Les paramètres de portée tenant ou établissement sans valeur
+/// **aucune** valeur au 01/01/2027 ou au 31/01/2027, pour au moins une de leurs clés : valeur 2027
+/// non publiée (JORF lu jusqu'au JO du 20/12/2026) ou lecture ambiguë ; ils restent sans valeur,
+/// jamais la valeur 2026 reconduite par défaut. Les paramètres de portée tenant ou établissement sans valeur
 /// par défaut (taux AT/MP, contrats de prévoyance et de santé) se saisissent par dossier et ne
 /// sont pas comptés.
 ///
-/// - `rgdu-smic-reference-horaire` : D. 241-7 vise le SMIC « applicable au 1er janvier 2026 »,
-///   pour le calcul « au titre de l'année 2026 » (question « RGDU 2027 : SMIC de référence et
+/// - `rgdu-smic-reference-horaire` : **ambigu**. La rédaction de D. 241-7 applicable aux périodes
+///   de 2027 (décret n° 2026-1037, art. 1er, II, 1° et art. 3, II) vise le SMIC « applicable au
+///   1er janvier 2026 » ; le décret n° 2026-509, art. 2, applique ces mots « au titre de l'année
+///   2026 ». Décision du mainteneur attendue (question « RGDU 2027 : SMIC de référence et
 ///   dérogation de branche ») ;
 /// - `titre-restaurant-exoneration-max` : CGI 81, 19°, revalorisation annuelle publiée par
 ///   l'administration ;
@@ -237,7 +239,8 @@ fn parametres_absents_au_1er_janvier_2027() {
     assert_eq!(absents, attendus);
 }
 
-/// Le SMIC de référence de la réduction générale n'a pas de valeur en 2027 : la lecture échoue,
+/// Le SMIC de référence de la réduction générale n'a pas de valeur en 2027 (lecture ambiguë, non
+/// tranchée) : la lecture échoue,
 /// elle ne retombe ni sur la valeur gelée de 2026 (12,02 €) ni sur le SMIC en vigueur (12,51 €).
 #[test]
 fn regle_rgdu_2027_smic_de_reference_absent_echec_ferme() {
