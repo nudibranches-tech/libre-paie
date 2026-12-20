@@ -3,26 +3,32 @@
 //! référentiel ni du moteur. Les taux et plafonds écrits ici sont ceux du texte cité : si le
 //! référentiel ou une règle s'en écarte, le test échoue.
 //!
-//! Sources primaires, relues le 2026-12-20 (textes : `fixtures/sources/regles/`,
-//! `fixtures/sources/regles-prouvees/`) :
+//! Sources primaires, relues le 2026-12-20 dans les données ouvertes de la DILA (bases JORF, LEGI
+//! et KALI ; textes dans `fixtures/sources/regles/`) et sur les sites des organismes :
 //! - plafond : arrêté du 22/12/2025 portant fixation du plafond de la sécurité sociale pour 2026
-//!   (JORFTEXT000053164246, JO du 23/12/2025), valeur mensuelle 4 005 € ; CSS R. 242-2 ;
-//! - maladie : CSS D. 242-3 (13 % employeur, totalité) ;
+//!   (JORFTEXT000053143451, JO du 23/12/2025), art. 1 : valeur mensuelle 4 005 € ; CSS R. 242-2 ;
+//! - maladie : CSS D. 242-3 (13 % employeur, totalité) ; L. 241-2-1 (taux réduit) abrogé au
+//!   01/01/2026 ;
 //! - vieillesse : CSS D. 242-4 (à compter du 01/01/2026 : 8,55 % et 6,9 % dans la limite du
 //!   plafond, 2,11 % et 0,40 % sur la totalité) ;
-//! - allocations familiales : CSS D. 241-3-1 (5,25 %) ;
+//! - allocations familiales : CSS L. 241-6 1° et D. 241-3-1 (5,25 %) ; L. 241-6-1 (taux réduit)
+//!   abrogé au 01/01/2026 ;
 //! - CSG et CRDS : CSS L. 136-2 I (réduction de 1,75 % sous quatre plafonds), L. 136-8 I 1°
 //!   (9,2 %) ; CGI 154 quinquies I (6,8 points déductibles) ; ordonnance n° 96-50 du 24/01/1996,
-//!   art. 19 (0,5 %) ;
-//! - assurance chômage et AGS : Unédic, fiche « Taux de contribution » (4 % depuis le 01/05/2025,
-//!   assiette limitée à quatre plafonds mensuels ; AGS 0,25 % depuis le 01/07/2024) ;
-//! - Agirc-Arrco et Apec : circulaire Agirc-Arrco 2025-16-SG-DRJ du 30/10/2025 « Paramètres
-//!   2026 » (tranche 1 jusqu'à un plafond, tranche 2 de un à huit plafonds ; 3,15 % et 4,72 % ;
-//!   8,64 % et 12,95 % ; CEG 0,86 % et 1,29 %, puis 1,08 % et 1,62 % ; CET 0,14 % et 0,21 % sur
-//!   les tranches 1 et 2 si le salaire excède la tranche 1 ; Apec 0,024 % et 0,036 % dans la
-//!   limite de quatre plafonds) ; ANI du 17/11/2017, art. 32 à 37 ;
-//! - RGDU : CSS L. 241-13 II et III, D. 241-7 I à IV (version en vigueur depuis le 11/11/2026) ;
-//!   SMIC du 01/01/2026 : décret n° 2025-1228 du 17/12/2025 (12,02 € l'heure).
+//!   art. 14 (mêmes conditions d'assiette que la CSG, CSS L. 136-1-1 à L. 136-4) et art. 19
+//!   (0,5 %) ;
+//! - assurance chômage : convention du 15/11/2024 relative à l'assurance chômage, art. 4, § 1er
+//!   (4,00 %, quatre plafonds) et art. 11, § 3 (périodes d'emploi courant à compter du
+//!   01/05/2025), et son règlement général, art. 49 (assiette) et 50-1 (taux), agréés par arrêté
+//!   du 19/12/2024 ; AGS : C. trav. L. 3253-18 (même assiette) ;
+//! - Agirc-Arrco : ANI du 17/11/2017, art. 32 (tranches), 35 à 38 (taux, appel, répartition),
+//!   37 (CEG, CET), 44 (régularisation progressive) ; circulaire Agirc-Arrco 2025-16-SG-DRJ du
+//!   30/10/2025 « Paramètres 2026 » (3,15 % et 4,72 % ; 8,64 % et 12,95 % ; CEG 0,86 % et
+//!   1,29 %, puis 1,08 % et 1,62 % ; CET 0,14 % et 0,21 % ; Apec 0,024 % et 0,036 % dans la
+//!   limite de quatre plafonds) ;
+//! - RGDU : CSS L. 241-13 II et III, D. 241-7 I à IV (version en vigueur depuis le 11/11/2026),
+//!   D. 241-2-4 (accidents du travail : 0,49 % au plus) ; SMIC du 01/01/2026 : décret
+//!   n° 2025-1228 du 17/12/2025 (JORFTEXT000053042520), art. 1 : 12,02 € l'heure.
 //!
 //! **L'arrondi au centime d'une ligne n'a pas de source** (question juridique « Arrondi au centime
 //! des lignes du bulletin : aucun texte ne fixe la règle »). Ces tests ne s'appuient donc sur
@@ -31,7 +37,9 @@
 //! prouvé est celui du coefficient de la RGDU (dix-millième le plus proche, D. 241-7 II).
 //!
 //! Les cas partent des bulletins de référence 01 (cadre) et 02 (ETAM), en décembre 2026, pour un
-//! salarié entré le 1er décembre : aucun cumul antérieur, donc aucune régularisation.
+//! salarié entré le 1er décembre : aucun cumul antérieur, donc aucune régularisation. Ils lisent
+//! le **référentiel du dépôt seul** (sans le complément des bulletins de référence), tel que
+//! connu le 2026-12-20 à 12 h UTC.
 #![allow(
     clippy::expect_used,
     clippy::panic,
@@ -42,13 +50,13 @@
 
 mod commun;
 
-use commun::{SurchargeAtMp, lire_cas, referentiel_golden};
+use commun::{SurchargeAtMp, lire_cas, racine};
 use paie_moteur::{
     Bulletin, CategorieEffectif, ContratsPsc, EntreesBulletin, Ligne, Nombre, besoins, calculer,
     resoudre_instantane,
 };
 use paie_referentiel::time::{Date, Month};
-use paie_referentiel::{Entree, ErreurSurcharges, Portee, Surcharges};
+use paie_referentiel::{Entree, ErreurSurcharges, Portee, Referentiel, Surcharges, instant_exact};
 use paie_types::Montant;
 
 const ETAM: &str = "02-etam-35h-au-smic";
@@ -111,11 +119,12 @@ fn calcule(e: &EntreesBulletin) -> Bulletin {
         at_mp: SurchargeAtMp(cas.at_mp.clone()),
         contrats: contrats(),
     };
+    let referentiel = Referentiel::charge(&racine().join("referentiel")).unwrap();
     let inst = resoudre_instantane(
-        &referentiel_golden(),
+        &referentiel,
         &besoins(e),
         e.date_fait_generateur,
-        cas.connu_a,
+        instant_exact("2026-12-20T12:00:00Z").unwrap(),
         &dossier,
     )
     .unwrap();
@@ -152,11 +161,7 @@ fn absente(b: &Bulletin, rubrique: &str) {
 fn salariale(b: &Bulletin, rubrique: &str, base: &str, taux: &str, montant: Option<&str>) {
     let l = ligne(b, rubrique);
     assert_eq!(l.base, Some(m(base)), "{rubrique} : assiette salariale");
-    assert_eq!(
-        l.taux_salarial,
-        Some(n(taux)),
-        "{rubrique} : taux salarial"
-    );
+    assert_eq!(l.taux_salarial, Some(n(taux)), "{rubrique} : taux salarial");
     if let Some(attendu) = montant {
         assert_eq!(
             l.retenue_salariale,
@@ -174,11 +179,7 @@ fn patronale(b: &Bulletin, rubrique: &str, base: &str, taux: &str, montant: Opti
         Some(m(base)),
         "{rubrique} : assiette patronale"
     );
-    assert_eq!(
-        l.taux_patronal,
-        Some(n(taux)),
-        "{rubrique} : taux patronal"
-    );
+    assert_eq!(l.taux_patronal, Some(n(taux)), "{rubrique} : taux patronal");
     if let Some(attendu) = montant {
         assert_eq!(
             l.part_patronale,
@@ -188,7 +189,7 @@ fn patronale(b: &Bulletin, rubrique: &str, base: &str, taux: &str, montant: Opti
     }
 }
 
-/// Arrêté du 22/12/2025 : plafond mensuel 4 005 € en 2026. CSS R. 242-2 I : les cotisations
+/// Arrêté du 22/12/2025, art. 1 : valeur mensuelle du plafond 4 005 € en 2026. CSS R. 242-2 I : les cotisations
 /// plafonnées sont calculées « dans la limite de la valeur mensuelle du plafond » ; le salarié
 /// est employé tout le mois, à temps plein : aucune réduction.
 #[test]
@@ -220,8 +221,20 @@ fn regle_maladie_13_pour_cent_sur_la_totalite() {
 #[test]
 fn regle_vieillesse_plafonnee_dans_la_limite_du_plafond() {
     let b = etam("3000.00");
-    salariale(&b, "vieillesse_plafonnee", "3000.00", "0.069", Some("207.00"));
-    patronale(&b, "vieillesse_plafonnee", "3000.00", "0.0855", Some("256.50"));
+    salariale(
+        &b,
+        "vieillesse_plafonnee",
+        "3000.00",
+        "0.069",
+        Some("207.00"),
+    );
+    patronale(
+        &b,
+        "vieillesse_plafonnee",
+        "3000.00",
+        "0.0855",
+        Some("256.50"),
+    );
     for brut in ["4005.00", "4005.01", "10000.00"] {
         let b = cadre(brut);
         salariale(&b, "vieillesse_plafonnee", "4005.00", "0.069", None);
@@ -263,31 +276,37 @@ fn regle_allocations_familiales_5_25_pour_cent_sans_taux_reduit() {
     }
 }
 
-/// Unédic, « Taux de contribution » : 4 % à la charge de l'employeur, AGS 0,25 %, sur une
-/// assiette qui « ne peut dépasser 4 fois le plafond mensuel de la sécurité sociale, soit
-/// 16 020 € par mois en 2026 ».
-/// - 3 000,00 : 120,00 et 7,50 ;
-/// - quatre plafonds pile (16 020,00) : 640,80 et 40,05 ;
-/// - un centime au-dessus (16 020,01) et 20 000,00 : l'assiette reste 16 020,00, mêmes montants ;
+/// Règlement général annexé à la convention du 15/11/2024 relative à l'assurance chômage :
+/// art. 50-1, § 1er, « Sous réserve des dispositions prévues aux articles 50-2 à 51, le taux de la
+/// contribution à la charge des employeurs est fixé à 4 % » (le taux modulé des articles 50-2 à
+/// 51, dit bonus-malus, est hors de cette preuve : le moteur ne le calcule pas) ;
+/// art. 49, rémunérations comprises dans l'assiette « dans la limite d'un plafond fixé à quatre
+/// fois le plafond mentionné à l'article L. 241-3 » (4 × 4 005 = 16 020 € pour un mois). C. trav.
+/// L. 3253-18 : la cotisation AGS est assise sur les mêmes rémunérations. Le **taux** de l'AGS
+/// (décision de son conseil d'administration, non lue) est hors de cette preuve.
+/// - 3 000,00 : 3 000,00 × 4 % = 120,00 ;
+/// - quatre plafonds pile (16 020,00) : 16 020,00 × 4 % = 640,80 ;
+/// - un centime au-dessus (16 020,01) et 20 000,00 : l'assiette reste 16 020,00, même montant ;
 /// - un centime en dessous : assiette 16 019,99.
 #[test]
-fn regle_chomage_et_ags_dans_la_limite_de_quatre_plafonds() {
+fn regle_chomage_4_pour_cent_et_assiette_ags_sous_quatre_plafonds() {
     let b = etam("3000.00");
     patronale(&b, "chomage", "3000.00", "0.04", Some("120.00"));
-    patronale(&b, "ags", "3000.00", "0.0025", Some("7.50"));
+    assert_eq!(ligne(&b, "ags").base_patronale, Some(m("3000.00")));
     for brut in ["16020.00", "16020.01", "20000.00"] {
         let b = cadre(brut);
         patronale(&b, "chomage", "16020.00", "0.04", Some("640.80"));
-        patronale(&b, "ags", "16020.00", "0.0025", Some("40.05"));
         assert_eq!(ligne(&b, "chomage").retenue_salariale, None);
+        assert_eq!(ligne(&b, "ags").base_patronale, Some(m("16020.00")));
     }
     let b = cadre("16019.99");
     patronale(&b, "chomage", "16019.99", "0.04", None);
-    patronale(&b, "ags", "16019.99", "0.0025", None);
+    assert_eq!(ligne(&b, "ags").base_patronale, Some(m("16019.99")));
 }
 
-/// Circulaire Agirc-Arrco 2025-16-SG-DRJ, tranche 1 (jusqu'à un plafond) : 3,15 % salarié et
-/// 4,72 % employeur ; CEG 0,86 % et 1,29 %.
+/// ANI du 17/11/2017, art. 32 (tranche 1 : jusqu'au plafond), 35 et 36 (6,20 % appelé à 127 %,
+/// arrondi au centième : 7,87 %), 37 (CEG 2,15 %), 38 (60 % employeur, 40 % salarié) ; circulaire
+/// Agirc-Arrco 2025-16-SG-DRJ : 3,15 % salarié et 4,72 % employeur ; CEG 0,86 % et 1,29 %.
 /// - 3 000,00 : 94,50 et 141,60 ; CEG 25,80 et 38,70 ; ni tranche 2 ni CET ;
 /// - au plafond pile et au-dessus : assiette 4 005,00.
 #[test]
@@ -309,8 +328,10 @@ fn regle_agirc_arrco_tranche_1_et_ceg() {
     }
 }
 
-/// Circulaire Agirc-Arrco 2025-16-SG-DRJ, tranche 2 (de un à huit plafonds, soit de 4 005 € à
-/// 32 040 € par mois) : 8,64 % salarié et 12,95 % employeur ; CEG 1,08 % et 1,62 %.
+/// ANI du 17/11/2017, art. 32 (tranche 2 : entre le plafond et huit fois ce plafond, soit de
+/// 4 005 € à 32 040 € par mois), 35 et 36 (17 % appelé à 127 % : 21,59 %), 37 (CEG 2,70 %) ;
+/// circulaire Agirc-Arrco 2025-16-SG-DRJ : 8,64 % salarié et 12,95 % employeur ; CEG 1,08 % et
+/// 1,62 %.
 /// - 6 005,00 : tranche 2 = 2 000,00 ; 172,80 et 259,00 ; CEG 21,60 et 32,40 ;
 /// - au plafond pile (4 005,00) : pas de tranche 2 ; un centime au-dessus : assiette 0,01 ;
 /// - huit plafonds pile (32 040,00), un centime au-dessus et 40 000,00 : la tranche 2 est bornée
@@ -336,8 +357,9 @@ fn regle_agirc_arrco_tranche_2_de_un_a_huit_plafonds() {
     }
 }
 
-/// Circulaire Agirc-Arrco 2025-16-SG-DRJ et ANI du 17/11/2017, art. 37 : CET de 0,14 % salarié
-/// et 0,21 % employeur sur les tranches 1 et 2, « si le salaire excède la tranche 1 ».
+/// ANI du 17/11/2017, art. 37 : « pour les participants dont la rémunération excède le plafond
+/// », contribution d'équilibre technique de 0,35 % « applicable sur les tranches 1 et 2 » ;
+/// circulaire Agirc-Arrco 2025-16-SG-DRJ : 0,14 % salarié et 0,21 % employeur.
 /// - plafond pile (4 005,00) : pas de CET ; un centime au-dessus : assiette 4 005,01 ;
 /// - 10 000,00 : 14,00 et 21,00 ; 20 000,00 : 28,00 et 42,00 ;
 /// - au-dessus de huit plafonds (40 000,00) : assiette bornée à 32 040,00.
@@ -378,8 +400,9 @@ fn regle_apec_cadres_dans_la_limite_de_quatre_plafonds() {
 
 /// CSS L. 136-2 I : réduction de 1,75 % des revenus d'activité « pour leur montant inférieur à
 /// quatre fois la valeur du plafond » ; L. 136-8 I 1° : CSG 9,2 %, dont 6,8 points déductibles
-/// (CGI 154 quinquies I), donc 2,4 points non déductibles ; ordonnance n° 96-50, art. 19 :
-/// CRDS 0,5 %. Les contributions patronales de prévoyance et de santé entrent dans l'assiette
+/// (CGI 154 quinquies I), donc 2,4 points non déductibles ; ordonnance n° 96-50, art. 14 (CRDS
+/// « soumise aux conditions prévues aux articles L. 136-1-1 à L. 136-4 » : même assiette) et
+/// art. 19 (0,5 %). Les contributions patronales de prévoyance et de santé entrent dans l'assiette
 /// sans réduction (règle `ProtectionSocialeComplementaire`, non validée, hors de cette preuve).
 /// - ETAM 3 000,00 : 3 000,00 − 1,75 % × 3 000,00 = 2 947,50 ; contributions patronales
 ///   0,5 % × 3 000,00 + 37,50 = 52,50 ; assiette 3 000,00 ; CSG déductible 204,00, non
@@ -424,16 +447,30 @@ fn etam_effectif(brut: &str, effectif: CategorieEffectif) -> Bulletin {
 /// - 3 000,00, 50 et plus : 0,02 + 0,3821 × 0,211434… = 0,100788… → 0,1008 (une troncature
 ///   donnerait 0,1007) ; 302,40.
 ///
-/// Le taux d'accidents du travail de l'établissement fictif (0,9 %) dépasse le taux imputable,
-/// et la somme des taux à la charge de l'employeur atteint Tmin + Tdelta : Tdelta n'est pas
-/// réduit (D. 241-7 III, dernier alinéa).
+/// Hypothèse des cas, hors de la preuve : la somme des taux à la charge de l'employeur atteint
+/// Tmin + Tdelta, donc Tdelta n'est pas réduit (D. 241-7 III, dernier alinéa). Elle l'atteint
+/// avec 13 + 8,55 + 2,11 + 5,25 + 0,10 (ou 0,50) + 0,30 + 0,49 (accidents du travail, D. 241-2-4 ;
+/// le taux de l'établissement fictif, 0,9 %, le dépasse) + 4,00 + 6,01 de retraite
+/// complémentaire (4,72 + 1,29 de CEG) = 39,81 % (ou 40,21 %). Aucun texte lu ne détaille cette
+/// somme (question juridique « RGDU : cotisations de retraite complémentaire dans la somme des
+/// taux de l'employeur »).
 #[test]
 fn regle_rgdu_coefficient_et_montant() {
     for (brut, effectif, coefficient, reduction) in [
         ("2000.00", CategorieEffectif::MoinsDe50, "0.3147", "629.40"),
-        ("2000.00", CategorieEffectif::CinquanteEtPlus, "0.3178", "635.60"),
+        (
+            "2000.00",
+            CategorieEffectif::CinquanteEtPlus,
+            "0.3178",
+            "635.60",
+        ),
         ("3000.00", CategorieEffectif::MoinsDe50, "0.0999", "299.70"),
-        ("3000.00", CategorieEffectif::CinquanteEtPlus, "0.1008", "302.40"),
+        (
+            "3000.00",
+            CategorieEffectif::CinquanteEtPlus,
+            "0.1008",
+            "302.40",
+        ),
     ] {
         let b = etam_effectif(brut, effectif);
         assert_eq!(b.rgdu.coefficient, n(coefficient), "{brut} {effectif:?}");
@@ -454,16 +491,28 @@ fn regle_rgdu_coefficient_et_montant() {
 }
 
 /// CSS D. 241-7 II : « la valeur maximale du coefficient est égale à la somme des valeurs Tmin
-/// et Tdelta ». Au SMIC de référence (1 823,03 €), (3 × 1 − 1) / 2 = 1 : le coefficient vaut
-/// 0,02 + 0,3781 = 0,3981 (moins de 50 salariés) et 0,02 + 0,3821 = 0,4021 (50 et plus).
+/// et Tdelta » ; le résultat de la formule « est pris en compte pour les valeurs maximales […]
+/// s'il est supérieur à celles-ci ». Maximum : 0,02 + 0,3781 = 0,3981 (moins de 50 salariés),
+/// 0,02 + 0,3821 = 0,4021 (50 et plus).
+/// - 1 823,03 (le SMIC mensuel de référence) : (3 × 1 823,03 / 1 823,03 − 1) / 2 = 1, la formule
+///   donne juste le maximum (un rien au-dessus si la fraction mensuelle du SMIC n'est pas
+///   arrondie : même résultat) ;
+/// - 1 800,00 (sous le SMIC de référence) : (3 × 1 823,03 / 1 800 − 1) / 2 = 1,019191… ;
+///   puissance 1,75 : 1,033827… ; 0,02 + 0,3781 × 1,033827… = 0,410890… (0,415025… avec 0,3821),
+///   au-dessus du maximum : le coefficient est ramené à 0,3981 (0,4021).
+///
+/// Ces salaires sont des cas de calcul : en décembre 2026 ils sont inférieurs au SMIC en vigueur
+/// (12,51 € l'heure), que le moteur ne contrôle pas.
 #[test]
 fn regle_rgdu_valeur_maximale_au_smic() {
-    for (effectif, coefficient) in [
-        (CategorieEffectif::MoinsDe50, "0.3981"),
-        (CategorieEffectif::CinquanteEtPlus, "0.4021"),
-    ] {
-        let b = etam_effectif("1823.03", effectif);
-        assert_eq!(b.rgdu.coefficient, n(coefficient), "{effectif:?}");
+    for brut in ["1823.03", "1800.00"] {
+        for (effectif, coefficient) in [
+            (CategorieEffectif::MoinsDe50, "0.3981"),
+            (CategorieEffectif::CinquanteEtPlus, "0.4021"),
+        ] {
+            let b = etam_effectif(brut, effectif);
+            assert_eq!(b.rgdu.coefficient, n(coefficient), "{brut} {effectif:?}");
+        }
     }
 }
 
@@ -482,4 +531,75 @@ fn regle_rgdu_nulle_a_partir_de_trois_smic() {
     assert_eq!(b.rgdu.montant, Montant::ZERO);
     absente(&b, "rgdu_urssaf");
     absente(&b, "rgdu_retraite_complementaire");
+}
+
+/// CSS R. 242-2 II : les cotisations plafonnées « sont régularisées chaque mois » ; l'employeur
+/// « fait masse » des sommes dues depuis l'embauche et calcule les cotisations « sur la partie
+/// de cette masse qui ne dépasse pas la somme des plafonds périodiques ». ANI du 17/11/2017,
+/// art. 44 : même régularisation progressive pour la retraite complémentaire.
+///
+/// Salarié entré le 1er novembre 2026 : 3 000,00 en novembre, 5 010,00 en décembre.
+/// - novembre : masse 3 000,00 ≤ un plafond (4 005,00) : assiette plafonnée 3 000,00 ;
+/// - décembre : masse 8 010,00 = deux plafonds pile (2 × 4 005,00) : la part plafonnée de la
+///   masse est 8 010,00, dont 3 000,00 déjà soumis ; assiette du mois 5 010,00, **au-dessus** de
+///   la valeur mensuelle du plafond. Part salariale : 8 010,00 × 6,9 % − 3 000,00 × 6,9 % =
+///   552,69 − 207,00 = 345,69 (c'est aussi 5 010,00 × 6,9 %). Rien en tranche 2 : la masse
+///   n'excède pas la somme des plafonds ;
+/// - un centime de plus en décembre (5 010,01) : la tranche 1 reste 5 010,00, la tranche 2 reçoit
+///   0,01.
+///
+/// Hors de cette preuve : la CET quand la rémunération franchit le plafond en cours d'année
+/// (question juridique « CET Agirc-Arrco : assiette quand la rémunération cumulée franchit le
+/// plafond en cours d'année »).
+#[test]
+fn regle_regularisation_progressive_des_tranches() {
+    let mut novembre = entrees(ETAM, "3000.00");
+    novembre.periode = "2026-11".parse().unwrap();
+    novembre.date_fait_generateur = Date::from_calendar_date(2026, Month::November, 30).unwrap();
+    novembre.contrat.date_debut = Date::from_calendar_date(2026, Month::November, 1).unwrap();
+    let b = calcule(&novembre);
+    salariale(
+        &b,
+        "vieillesse_plafonnee",
+        "3000.00",
+        "0.069",
+        Some("207.00"),
+    );
+    assert_eq!(b.cumuls.remuneration, m("3000.00"));
+    assert_eq!(b.cumuls.plafond, m("4005.00"));
+    assert_eq!(b.cumuls.tranche_1, m("3000.00"));
+    assert_eq!(b.cumuls.tranche_2, m("0.00"));
+
+    let decembre = |brut: &str| {
+        let mut e = entrees(ETAM, brut);
+        e.contrat.date_debut = novembre.contrat.date_debut;
+        e.cumuls = b.cumuls.clone();
+        calcule(&e)
+    };
+    let d = decembre("5010.00");
+    assert_eq!(d.plafond_periode, m("4005.00"));
+    salariale(
+        &d,
+        "vieillesse_plafonnee",
+        "5010.00",
+        "0.069",
+        Some("345.69"),
+    );
+    patronale(&d, "vieillesse_plafonnee", "5010.00", "0.0855", None);
+    salariale(&d, "retraite_t1", "5010.00", "0.0315", None);
+    for r in ["retraite_t2", "ceg_t2"] {
+        absente(&d, r);
+    }
+    assert_eq!(d.cumuls.tranche_1, m("8010.00"));
+
+    let d = decembre("5010.01");
+    salariale(
+        &d,
+        "vieillesse_plafonnee",
+        "5010.00",
+        "0.069",
+        Some("345.69"),
+    );
+    salariale(&d, "retraite_t1", "5010.00", "0.0315", None);
+    salariale(&d, "retraite_t2", "0.01", "0.0864", None);
 }

@@ -21,3 +21,4 @@
 | [0017](ADR-0017-dsn-essai-et-conges-dans-le-serveur.md) | DSN d'essai et congés dans le serveur : essai forcé, rôles du workflow, échec fermé du bulletin | Proposée |
 | [0019](ADR-0019-dpae-signalement-dsn.md) | DPAE produite comme signalement DSN de nature 10, en essai seulement | Proposée |
 | [0020](ADR-0020-conges-bulletin-cloture.md) | Congés dans le bulletin, clôture mensuelle et congés d'ancienneté Syntec | Proposée |
+| [0021](ADR-0021-regle-prouvee.md) | Ce qu'est une règle prouvée : énoncé borné, source primaire, arrondi hors preuve, validation du référentiel | Proposée |

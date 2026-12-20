@@ -1010,9 +1010,12 @@ fn horaire_collectif_et_duree_d_arret_bornes() {
     );
 }
 
-/// `CONFORMITE.md` ne contredit pas `regles/README.md` : la section « Règles prouvées » ne cite
-/// aucune règle NV (ni n'a de ligne tant que l'arrondi est NV), et chaque ligne de « Règles
-/// vérifiées sur des cas » porte NV si et seulement si l'un de ses champs d'application est NV.
+/// `CONFORMITE.md` ne contredit ni `regles/README.md` ni les tests (ADR-0021) :
+/// - chaque test cité par « Règles prouvées » existe dans l'un des deux fichiers
+///   `regles_prouvees.rs`, et chaque test `regle_*` de ces fichiers y est cité ;
+/// - une ligne de « Règles prouvées » ou de « Règles vérifiées sur des cas » porte NV si et
+///   seulement si l'un de ses champs d'application est NV ;
+/// - tant que l'arrondi au centime est NV, la section dit qu'il est hors de la preuve.
 #[test]
 fn conformite_concorde_avec_le_statut_des_regles() {
     let texte = std::fs::read_to_string(commun::racine().join("CONFORMITE.md")).unwrap();
@@ -1025,25 +1028,62 @@ fn conformite_concorde_avec_le_statut_des_regles() {
     };
     let etats = paie_moteur::etats_des_regles();
     let nv = |scope: &str| etats.iter().any(|e| e.scope == scope && e.non_validee());
+    let connu = |scope: &str| etats.iter().any(|e| e.scope == scope);
+    let mot_regle = |c: char| !(c.is_ascii_alphanumeric() || c == '_');
     let prouvees = section("## Règles prouvées");
-    for e in etats.iter().filter(|e| e.non_validee()) {
+    let fichiers = [
+        include_str!("regles_prouvees.rs"),
+        include_str!("../../paie-referentiel/tests/regles_prouvees.rs"),
+    ];
+    let existants: std::collections::BTreeSet<&str> = fichiers
+        .iter()
+        .flat_map(|f| f.split("\nfn ").skip(1))
+        .filter_map(|f| f.split('(').next())
+        .filter(|f| f.starts_with("regle_"))
+        .collect();
+    let cites: std::collections::BTreeSet<&str> = prouvees
+        .split(mot_regle)
+        .filter(|m| m.starts_with("regle_"))
+        .collect();
+    assert!(!existants.is_empty());
+    assert_eq!(
+        cites, existants,
+        "tests cités par « Règles prouvées » et tests des fichiers regles_prouvees.rs"
+    );
+    if nv("Arrondis") {
         assert!(
-            !prouvees.contains(&e.scope),
-            "règle NV dans « Règles prouvées » : {}",
-            e.scope
+            prouvees.contains("L'arrondi au centime d'une ligne est hors de la preuve"),
+            "tant que `Arrondis` est NV, « Règles prouvées » doit le dire"
         );
     }
-    let lignes: Vec<&str> = prouvees
+    let mut n = 0;
+    for l in prouvees
         .lines()
         .filter(|l| l.starts_with("| ") && !l.starts_with("| Règle") && !l.starts_with("|---"))
-        .collect();
-    if nv("Arrondis") {
+    {
+        let c: Vec<&str> = l.split('|').map(str::trim).collect();
+        assert_eq!(c.len(), 9, "sept colonnes attendues : {l}");
+        assert!(c[4].contains("`regle_"), "ligne sans test : {l}");
+        let scopes: Vec<&str> = c[5].split('`').skip(1).step_by(2).collect();
+        for s in &scopes {
+            assert!(
+                connu(s),
+                "champ d'application inconnu de regles/README.md : {s}"
+            );
+        }
+        let statut_nv = c[5].split(mot_regle).any(|m| m == "NV");
         assert_eq!(
-            lignes,
-            vec!["| (aucune) | | | | |"],
-            "« Règles prouvées » doit rester vide"
+            statut_nv,
+            scopes.iter().any(|s| nv(s)),
+            "statut contradictoire avec regles/README.md : {l}"
         );
+        assert!(
+            !c[6].is_empty(),
+            "ce qui est hors de la preuve manque : {l}"
+        );
+        n += 1;
     }
+    assert!(n > 0, "« Règles prouvées » sans ligne");
     let verifiees = section("## Règles vérifiées sur des cas, non validées");
     let mut n = 0;
     for l in verifiees

@@ -1,0 +1,17 @@
+KALICONT000005635173.{0,4000}salaires? minim
+<NUM>(14|19)</NUM>.{0,6000}Ordonnance n. 96-50
+<NUM>(L241-2-1|L241-6-1|D241-3-1|D241-3-2|D241-3|L241-2|L130-1|D242-17|D242-18|D242-19|L241-5|D241-2-4|D242-6-1|D241-7-1|D241-10|L136-1-1|D241-2-1|D241-2-2|D241-2-3)</NUM>.{0,6000}LEGITEXT000006073189
+<NUM>(L3231-2|L3231-4|L3231-5|D2135-34|L3253-18|D3253-5|L5422-12|L3242-1|L2261-22)</NUM>.{0,6000}LEGITEXT000006072050
+salaires? minim.{0,6000}KALICONT000005635173
+seconde phrase du deuxi.me alin.a de l'article L\. 241-5
+<TITRE(FULL)?>[^<]*17 novembre 2017[^<]*(AGIRC|retraite compl.mentaire)
+<TITRE(FULL)?>[^<]*(APEC|Association pour l'emploi des cadres)
+<TITRE(FULL|_TXT)?[^>]*>[^<]*15 novembre 2024[^<]*assurance ch.mage
+<TITRE(FULL|_TXT)?[^>]*>[^<]*202[5-6] [^<]{0,40}rel.vement du salaire minimum de croissance
+<TITRE(FULL|_TXT)?[^>]*>[^<]*D.cret n. 2025-1446
+<TITRE(FULL|_TXT)?[^>]*>[^<]*D.cret n. 2025-887
+<TITRE(FULL|_TXT)?[^>]*>[^<]*du [^<]{3,20} 202[4-6] portant extension d[^<]*bureaux d'.tudes techniques
+<TITRE(FULL|_TXT)?[^>]*>[^<]*plafond de la s.curit. sociale pour (l'ann.e )?202[5-7]
+<TITRE(FULL|_TXT)?[^>]*>[^<]*rel.vement du salaire minimum de croissance
+<TITRE_TXT[^>]*>[^<]*17 novembre 2017[^<]*(AGIRC|retraite compl.mentaire)
+<TITRE_TXT[^>]*>[^<]*(APEC|Association pour l'emploi des cadres)

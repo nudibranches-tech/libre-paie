@@ -27,3 +27,11 @@ relu_par = "agent:revue-juridique-r26"
 relu_le = 2026-12-18
 primaire = true
 avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : CSS, art. D. 241-7 (LEGIARTI000055077174, en vigueur depuis le 11/11/2026 ; mêmes valeurs dans les versions du 01/01/2026, LEGIARTI000053302444, et du 15/06/2026, LEGIARTI000054252241), III : Tmin = 0,0200
+[[validation]]
+valeur_id = "rgdu-tmin-0001"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"

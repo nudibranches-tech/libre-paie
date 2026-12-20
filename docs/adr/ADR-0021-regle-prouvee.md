@@ -34,7 +34,7 @@ Les textes sous licence ouverte sont capturés dans `fixtures/sources/` avec leu
 ### 4. Validation d'une valeur du référentiel
 L'ADR-0009 admet qu'un agent relecteur, distinct de l'auteur de la saisie, valide une valeur. Cette ADR précise :
 - `primaire = true` exige une source primaire au sens du point 3, citée dans le commentaire qui précède le bloc `[[validation]]` (identifiant du texte, article, date du Journal officiel) ;
-- un agent ne valide jamais une valeur qu'il a saisie, et l'auteur d'une PR ne fait pas valider ses saisies par un agent qu'il dirige sans que celui-ci relise lui-même la source ;
+- un agent ne valide jamais une valeur qu'il a saisie ; le relecteur ouvre lui-même la source, il ne valide pas sur la foi de l'auteur ;
 - la validation par un agent ne remplace pas la relecture humaine : avant la première paie réelle, un mainteneur relit les valeurs utilisées (issue `type:action-humaine` « Relecture humaine des valeurs du référentiel »).
 
 ### 5. Garde automatique

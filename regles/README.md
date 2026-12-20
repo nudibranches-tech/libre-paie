@@ -5,11 +5,17 @@ littéraire** (ADR-0003) : chaque fichier entrelace le texte des articles
 (avec leur identifiant LEGIARTI ou KALIARTI) et le code qui les formalise.
 Les règles seront compilées en Rust par le backend de `catala-rust/`.
 
-**Aucune règle n'est « conforme » à ce jour.** Toutes sont écrites et testées,
-aucune n'a encore eu sa revue juridique indépendante, et les textes ont été lus
-dans les données ouvertes de la DILA (bases LEGI et KALI, Licence Ouverte
-2.0), pas sur Légifrance (voir `fixtures/sources/regles/`). Les points d'interprétation sont listés plus bas
-et ont chacun une issue `type:question-juridique`.
+**Les premières règles prouvées sont listées dans `CONFORMITE.md`** (ADR-0021) :
+des énoncés bornés (un taux, une assiette, un plafond, un seuil, une formule),
+chacun avec son test `regle_*` à attendu tiré de la source. Elles sont marquées
+**P** dans le tableau ci-dessous. Le reste est écrit et testé, sans revue
+juridique conforme. Les textes sont lus dans les données ouvertes de la DILA
+(bases JORF, LEGI et KALI, Licence Ouverte 2.0 ; voir
+`fixtures/sources/regles/`), que l'ADR-0021 tient pour la source primaire. Les
+points d'interprétation sont listés plus bas ; ceux qui touchent une règle
+prouvée ont une issue `type:question-juridique`. **Aucun bulletin n'est
+émissible** tant qu'une règle utilisée porte NV : l'arrondi au centime
+(`Arrondis`) l'est toujours.
 
 ## Lancer les tests
 
@@ -51,17 +57,19 @@ avec le backend OCaml (Catala 1.3.2). Contrôle des taux en dur : OK.
 ## État des règles
 
 Légende : **É** écrite, **T** testée (interpréteur et OCaml), **R** revue
-juridique en attente, **NV** non validée (point ouvert).
+juridique en attente, **NV** non validée (point ouvert), **P** une partie de
+la règle est prouvée (énoncé borné de `CONFORMITE.md`, section « Règles
+prouvées » ; le reste de la ligne garde son état).
 
 | Fichier | Champ d'application | Règle | Articles appliqués | État | Points ouverts |
 |---|---|---|---|---|---|
 | `legal/arrondis` | — | Arrondi au centime | aucun texte lu | É T R NV | question ouverte : règle d'arrondi |
-| `legal/assiettes` | `PlafondPeriode` | Plafond de la période : entrée, sortie, option temps partiel, jours d'absence non rémunérée (BOSS Assiette § 840 à 900) | CSS R. 242-2 I | É T R NV | question ouverte : plafond et absences ; activité partielle non formalisée |
-| | `AssietteCumulee` | Tranches par la méthode de masse | CSS R. 242-2 II | É T R ; NV pour la tranche 2 et les 4 plafonds | question ouverte : tranches |
-| | `AssietteCsgCrds` | Réduction de 1,75 % pour frais professionnels, limite de 4 plafonds sur les cumuls (BOSS Assiette § 290) | CSS L. 136-2 I | É T R NV | question ouverte : limite de 4 plafonds |
-| `legal/cotisations` | `CotisationsLegales` | Maladie, vieillesse, AF, AT/MP, CSA, FNAL, chômage, AGS, dialogue social, versement mobilité | CSS D. 242-3, L. 241-3, D. 242-4, L. 241-6, L. 241-5, L. 137-40 ; CCH L. 813-5 ; C. trav. L. 5422-9, L. 3253-18, L. 2135-15-1 ; CGCT L. 2333-64, L. 2333-65 | É T R | — |
-| | | Agirc-Arrco (T1, T2, CEG, CET sur les cumuls, APEC) | ANI du 17/11/2017 art. 32 et 37 lus par la revue du moteur ; taux non relus | É T R NV | question ouverte : tranches |
-| | | CSG, CRDS | CSS L. 136-8 ; CGI 154 quinquies ; ord. 96-50 non lue | É T R | — |
+| `legal/assiettes` | `PlafondPeriode` | Plafond de la période : entrée, sortie, option temps partiel, jours d'absence non rémunérée (BOSS Assiette § 840 à 900) | CSS R. 242-2 I ; arrêtés du 22/12/2025 et du 18/11/2026 | É T R NV P | prouvé : mois complet à temps plein ; question ouverte : plafond et absences ; arrondi du plafond proratisé ; activité partielle non formalisée |
+| | `AssietteCumulee` | Tranches par la méthode de masse | CSS R. 242-2 II ; ANI du 17/11/2017 art. 44 (régularisation progressive de la retraite complémentaire) | É T R P ; NV pour la limite de quatre plafonds | prouvé : tranche 1 et tranche 2 ; question ouverte : régularisation de la limite de quatre plafonds (assurance chômage, AGS, Apec), dont les textes ne disent pas la méthode |
+| | `AssietteCsgCrds` | Réduction de 1,75 % pour frais professionnels, limite de 4 plafonds sur les cumuls (BOSS Assiette § 290) | CSS L. 136-2 I | É T R NV P | prouvé : réduction de 1,75 % et limite de quatre plafonds sur un premier mois ; question ouverte : limite de 4 plafonds sur les cumuls |
+| `legal/cotisations` | `CotisationsLegales` | Maladie, vieillesse, AF, AT/MP, CSA, FNAL, chômage, AGS, dialogue social, versement mobilité | CSS D. 242-3, L. 241-3, D. 242-4, L. 241-6, L. 241-5, L. 137-40 ; CCH L. 813-5 ; C. trav. L. 5422-9, L. 3253-18, L. 2135-15-1 ; CGCT L. 2333-64, L. 2333-65 ; convention d'assurance chômage du 15/11/2024 art. 4, règlement art. 49 et 50-1 | É T R P | prouvé : maladie, vieillesse, allocations familiales, assurance chômage (taux et assiette d'un premier mois), assiette de l'AGS ; taux de l'AGS : décision de son conseil d'administration non lue |
+| | | Agirc-Arrco (T1, T2, CEG, CET sur les cumuls, APEC) | ANI du 17/11/2017 art. 32, 35 à 38 et 44 ; circulaires Agirc-Arrco 2025-16-SG-DRJ et 2026-4-SG-DRJ (taux relus le 20/12/2026) | É T R NV P | prouvé : tranches 1 et 2, CEG, CET et Apec d'un premier mois ; questions ouvertes : CET quand la rémunération cumulée franchit le plafond en cours d'année ; Apec, régularisation de la limite de quatre plafonds (protocole Agirc-Arrco - Apec du 24/04/2024 non lu). Le commentaire du fichier Catala, qui dit l'ANI non lu, date d'avant cette relecture |
+| | | CSG, CRDS | CSS L. 136-8 ; CGI 154 quinquies ; ordonnance n° 96-50 art. 19 | É T R P | prouvé : taux |
 | | | Exonération salariale de l'apprenti (hors APEC, BOSS § 110) | C. trav. L. 6243-2, D. 6243-5 ; CSS L. 136-1-1 II 7° | É T R | corrigé (NC3) |
 | | `PlafondExonerationApprenti` | 50 % du SMIC du mois, proratisé à l'entrée et à la sortie (BOSS § 120) | C. trav. D. 6243-5 | É T R NV | question ouverte : base mensuelle du SMIC des apprentis |
 | `legal/nets` | `Nets` | Net avant impôt, net à payer | C. trav. R. 3243-1 | É T R | — |
@@ -69,9 +77,9 @@ juridique en attente, **NV** non validée (point ouvert).
 | | | Net imposable | CGI 83, 154 quinquies, 81 quater, 81 bis | É T R | — |
 | `legal/protection_sociale` | `ProtectionSocialeComplementaire` | Prévoyance (taux du contrat du dossier, tranches 1 et 2 des cumuls), frais de santé (forfait mensuel du contrat), forfait social ; planchers (part de l'employeur en santé, part salariale Syntec, 1,50 % des cadres) et limites d'exclusion d'assiette et de déduction fiscale contrôlés chaque mois, refus au-delà | CSS L. 911-7, L. 242-1 II 4°, D. 242-1, L. 137-15, L. 137-16, L. 136-1-1 I, L. 136-2 I ; CGI 83 1° quater ; ANI du 17/11/2017 art. 1er et 2 ; Syntec : accord du 27/03/1997 (art. 1er, annexe art. 2), accord du 07/10/2015 (art. 1.1.5), accord du 24/10/2023 (art. 1.1, 1.2) | É T R NV | question ouverte : protection sociale complémentaire (tranche 2, cumuls, contrôles mensuels, forfait santé) |
 | `legal/cotisations` | `Cotisations` | Fonctions de ligne (`ligne`, `ligne_patronale`, `ligne_nulle`) appelées par un autre module : assiette × taux arrondi par ligne | voir `CotisationsLegales` | É T R | — |
-| `legal/rgdu` | `SmicReferenceMois` | SMIC de référence du mois (temps partiel, forfait jours, absence, heures supplémentaires, branches) ; 1 823,03 € confirmé (BOSS AG § 630) | CSS L. 241-13 III et III bis ; D. 241-7 II bis et IV | É T R ; NV pour les branches | question ouverte : SMIC de référence, dérogation de branche (Syntec 2027) |
-| | `CoefficientRgdu` | Coefficient, falaise à 3 SMIC, réduction de Tdelta | CSS D. 241-7 I à III | É T R | question ouverte : seuil de sortie sous dérogation de branche |
-| | `RgduMois` | Montant du mois : anticipé avec régularisation annuelle, ou progressif | CSS D. 241-8, D. 241-9 | É T R | — |
+| `legal/rgdu` | `SmicReferenceMois` | SMIC de référence du mois (temps partiel, forfait jours, absence, heures supplémentaires, branches) ; 1 823,03 € confirmé (BOSS AG § 630) | CSS L. 241-13 III et III bis ; D. 241-7 II bis et IV ; décret n° 2025-1228 (12,02 € l'heure, soit 1 823,03 € par mois selon sa notice) | É T R P ; NV pour les branches | question ouverte : SMIC de référence, dérogation de branche (Syntec 2027) |
+| | `CoefficientRgdu` | Coefficient, falaise à 3 SMIC, réduction de Tdelta | CSS D. 241-7 I à III | É T R P | prouvé : formule, arrondi au dix-millième, valeur maximale, seuil de trois SMIC ; question ouverte : seuil de sortie sous dérogation de branche |
+| | `RgduMois` | Montant du mois : anticipé avec régularisation annuelle, ou progressif | CSS D. 241-8, D. 241-9 | É T R P | prouvé : montant d'un premier mois |
 | | `VentilationRgdu` | Imputation Urssaf / retraite complémentaire | CSS D. 241-7 VI A | É T R | — |
 | | `TauxRgdu` | Somme des taux effectifs du périmètre, somme des taux Urssaf, valeur maximale du coefficient (AT/MP et retraite complémentaire plafonnés) | CSS D. 241-7 III et VI A | É T NV | ajoutée avec les paramètres d'entrée ; statut à confirmer en revue juridique |
 | `legal/pas` | `PrelevementSource` | Taux personnalisé ou grille, contrat court, bornes proratisées arrondies au centime (BOI-IR-PAS-20-20-30-10 § 180) | CGI 204 F, 204 H | É T R NV | question ouverte : arrondi de la retenue, abattement des contrats courts, grille 2027 |

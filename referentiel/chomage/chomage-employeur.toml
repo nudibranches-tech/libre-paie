@@ -26,3 +26,11 @@ relu_par = "agent:revue-juridique-r26"
 relu_le = 2026-12-18
 primaire = true
 avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : règlement général annexé à la convention du 15/11/2024 relative à l'assurance chômage, art. 50-1, § 1er (LEGIARTI000050847495) : 4 % ; convention, art. 4, § 1er (4,00 %) et art. 11, § 3 (périodes d'emploi courant à compter du 01/05/2025) (LEGIARTI000050799915) ; agrément par arrêté du 19/12/2024
+[[validation]]
+valeur_id = "chomage-employeur-0001"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
