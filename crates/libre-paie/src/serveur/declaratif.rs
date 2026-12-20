@@ -1565,9 +1565,14 @@ mod tests {
         let r = Regles::new(&c.norme, &c.dpae);
         let d = dossier_saisi();
         let e = &d.etablissements[0];
+        // Émetteur : un cabinet, d'un autre SIREN que l'entreprise (fictif, voir
+        // `crates/libre-paie/demo/README.md`).
+        let mut cabinet = champs(DECLARANT_OK);
+        cabinet.poser("emetteur_siren", "999999915");
+        cabinet.poser("emetteur_nic", "00013");
         let x = DonneesDeclaratives {
             version: 3,
-            declarant: Some(valider_declarant(&champs(DECLARANT_OK), &r, &d).unwrap()),
+            declarant: Some(valider_declarant(&cabinet, &r, &d).unwrap()),
             etablissements: [(
                 e.code.clone(),
                 valider_etablissement_dsn(&champs(ETAB_DSN_OK), &r).unwrap(),
@@ -1596,6 +1601,8 @@ mod tests {
         .into();
         let p = assembler_dsn(&d, &x, &identites).unwrap();
         assert_eq!(p.entreprise.siren, d.siren);
+        assert_eq!(p.emetteur.siren, "999999915");
+        assert_eq!(p.entreprise.nic_siege, "00017");
         assert_eq!(p.entreprise.idcc.as_deref(), Some(IDCC_SYNTEC));
         let etab = &p.etablissements[&e.code];
         assert_eq!(etab.entree.nic, e.siret[9..]);

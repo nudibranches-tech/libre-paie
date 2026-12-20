@@ -356,6 +356,16 @@ async fn parcours_saisie_dsn_et_dpae_en_memoire() {
     assert!(page.contains("value=\"contact@exemple.invalid\""));
     let (_, page) = get(&r, &format!("/dossiers/{d}/conges/parametrage")).await;
     assert!(page.contains("2026-12-25\n2027-01-01"));
+    // Le paramétrage des congés touche la paie : l'enregistrer rouvre la saisie du mois.
+    let (st, _, _) = envoyer(&r, &format!("/dossiers/{d}/conges/parametrage"), CONGES_OK).await;
+    assert_eq!(st, StatusCode::SEE_OTHER);
+    assert_eq!(
+        get(&r, &format!("/dossiers/{d}/salaries/{s}/bulletin"))
+            .await
+            .0,
+        StatusCode::CONFLICT,
+        "calcul annulé"
+    );
 }
 
 /// Embauche du 1er décembre déclarée le 20 : tardive, refusée par le délai légal ; pas de fichier.
@@ -631,6 +641,17 @@ async fn tenant_depot_declaratif_et_parametrage() {
             .await,
         Err(ErreurDepot::Introuvable { .. })
     ));
+    let mut etab_etranger = lu.clone();
+    etab_etranger.etablissements.insert(
+        "99999998000025".to_owned(),
+        crate::serveur::declaratif::valider_etablissement_dsn(&champs(ETAB_DSN_OK), &r).unwrap(),
+    );
+    assert!(matches!(
+        depot
+            .enregistrer_donnees_declaratives(&ta, &d, etab_etranger)
+            .await,
+        Err(ErreurDepot::Introuvable { .. })
+    ));
     let mut a_lui = lu.clone();
     a_lui.salaries.insert(
         s.clone(),
@@ -695,4 +716,62 @@ async fn demonstration_sans_declarations_saisies() {
     assert_eq!(st, StatusCode::OK);
     assert!(page.contains("salarié de démonstration"));
     verifier_accessibilite("DPAE de démonstration", &page);
+}
+
+/// Établissement hors de la métropole : son heure légale n'est pas prise en charge, la DPAE est
+/// refusée avec son motif (contrôle positif : la même saisie en métropole, `verifier_dpae`).
+#[tokio::test]
+async fn dpae_refusee_hors_metropole() {
+    let r = routeur_saisie(A, &[A]);
+    let (d, e, s) = saisir(&r, EMBAUCHE).await;
+    declarer(&r, &d, &e, &s).await;
+    verifier_dpae(&r, &d, &s).await;
+    let mut outre_mer = ETAB_OK.to_vec();
+    outre_mer.retain(|(k, _)| *k != "territoire");
+    outre_mer.push(("territoire", "antilles_reunion"));
+    let (st, _, corps) = envoyer(
+        &r,
+        &format!("/dossiers/{d}/etablissements/{e}/modifier"),
+        &outre_mer,
+    )
+    .await;
+    assert_eq!(st, StatusCode::SEE_OTHER, "{corps}");
+    let (_, page) = get(&r, &format!("/dossiers/{d}/salaries/{s}/dpae")).await;
+    assert!(page.contains("hors de la métropole"), "{page}");
+    assert_eq!(
+        telecharger(&r, &format!("/dossiers/{d}/salaries/{s}/dpae/fichier"))
+            .await
+            .0,
+        StatusCode::CONFLICT
+    );
+}
+
+/// Le dépôt refuse lui-même d'écrire des données déclaratives ou un paramétrage dans un dossier de
+/// démonstration (l'écran n'est pas le seul garde-fou).
+#[tokio::test]
+async fn demonstration_en_lecture_seule_au_niveau_du_depot() {
+    use crate::serveur::auth::autorisation::UtilisateurId;
+    use crate::serveur::declaratif::{DonneesDeclaratives, valider_parametrage_conges};
+    use crate::serveur::depot::{Depot, ErreurDepot, Tenant};
+    use crate::serveur::memoire::DepotMemoire;
+    use crate::serveur::saisie::tests::champs;
+
+    let depot = DepotMemoire::avec(vec![super::cabinet()]);
+    let t = Tenant::nouveau(
+        crate::serveur::demo::CABINET_DEMO,
+        UtilisateurId::nouveau(crate::serveur::UTILISATEUR_DEMO).unwrap(),
+    );
+    assert!(matches!(
+        depot
+            .enregistrer_donnees_declaratives(&t, "alpha", DonneesDeclaratives::default())
+            .await,
+        Err(ErreurDepot::Refuse { .. })
+    ));
+    let p = valider_parametrage_conges(&champs(CONGES_OK)).unwrap();
+    assert!(matches!(
+        depot.enregistrer_parametrage_conges(&t, "alpha", &p).await,
+        Err(ErreurDepot::Refuse { .. })
+    ));
+    // Les données DSN de la démonstration restent lues depuis ses fichiers.
+    assert!(depot.parametres_dsn(&t, "alpha").await.unwrap().is_some());
 }

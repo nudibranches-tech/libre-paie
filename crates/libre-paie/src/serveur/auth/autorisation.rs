@@ -598,6 +598,22 @@ mod tests {
         }
     }
 
+    /// La DPAE d'essai porte le NIR : action sensible, journalisée, réservée au cabinet.
+    #[test]
+    fn dpae_sensible_et_reservee_au_cabinet() {
+        let a = Action::PreparerDpae {
+            dossier: "alpha",
+            salarie: "a-1",
+        };
+        assert!(a.sensible());
+        assert_eq!(a.decrire(), "preparer_dpae dossier=alpha salarie=a-1");
+        assert_eq!(
+            autoriser(&[Habilitation::Gestionnaire { cabinet: C }], &a),
+            Ok(C)
+        );
+        assert_eq!(autoriser(&[salarie()], &a), Err(Refus::ActionInterdite));
+    }
+
     /// La clôture d'une période modifie la paie : action sensible, journalisée avant exécution,
     /// réservée au cabinet (gestionnaire, responsable).
     #[test]
