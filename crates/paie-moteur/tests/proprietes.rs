@@ -31,7 +31,7 @@ fn referentiel() -> &'static Referentiel {
 }
 
 fn connu() -> OffsetDateTime {
-    instant_exact("2026-12-20T02:00:00Z").unwrap()
+    instant_exact("2026-12-20T03:00:00Z").unwrap()
 }
 
 /// Taux AT/MP de l'établissement fictif des tests.
@@ -237,7 +237,7 @@ fn rejeu_identique() {
     let c = bulletin(&e);
     assert_eq!(a, c, "résolution à nouveau au même instant : même bulletin");
     assert_eq!(a.rejeu.empreinte_instantane, inst.empreinte().to_string());
-    assert_eq!(a.rejeu.connu_a, "2026-12-20T02:00:00Z");
+    assert_eq!(a.rejeu.connu_a, "2026-12-20T03:00:00Z");
     assert_eq!(a.rejeu.date_effet, "2026-12-31");
     assert!(a.rejeu.version_moteur.starts_with("paie-moteur "));
     let mut e2 = e.clone();

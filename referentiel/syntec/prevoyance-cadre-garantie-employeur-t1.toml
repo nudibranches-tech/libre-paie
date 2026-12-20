@@ -18,3 +18,29 @@ valeur = "0.015"
 reference = "L'Expertise droit social, Syntec prévoyance : cotisations juillet 2026 (ANI du 17/11/2017) ; Cass. soc. 30/03/2022 n° 20-15.022 ; source secondaire"
 url = "https://www.lexpertise-droit-social.fr/veille/syntec-prevoyance-cotisations-juillet-2026/"
 consulte_le = 2026-12-18
+
+# La valeur 0001 citait une source secondaire et une date d'effet erronée : annulée, remplacée par
+# la valeur 0002 lue sur le texte primaire (KALI). effet_debut : entrée en vigueur de l'accord
+# (art. 4) ; publie_le : date de signature de l'accord (date de publication de l'extension non relevée).
+[[valeur]]
+id = "prevoyance-cadre-garantie-employeur-t1-a0001"
+annule = "prevoyance-cadre-garantie-employeur-t1-0001"
+saisi_le = 2026-12-20T02:30:00Z
+saisi_par = "agent:psc"
+[valeur.source]
+reference = "Source secondaire et date d'effet erronées (revue juridique de la PR de la protection sociale complémentaire) : remplacée par la valeur 0002, lue sur l'accord national interprofessionnel du 17/11/2017, art. 1er (KALIARTI000036732016)"
+url = "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000036732016"
+consulte_le = 2026-12-20
+
+[[valeur]]
+id = "prevoyance-cadre-garantie-employeur-t1-0002"
+cle = {}
+effet_debut = 2019-01-01
+publie_le = 2017-11-17
+saisi_le = 2026-12-20T02:30:00Z
+saisi_par = "agent:psc"
+valeur = "0.015"
+[valeur.source]
+reference = "Accord national interprofessionnel du 17/11/2017 relatif à la prévoyance des cadres, art. 1er (KALIARTI000036732016, VIGUEUR_ETEN, en vigueur depuis le 01/01/2019 selon son art. 4, KALIARTI000036732021), base KALI de la DILA, archive globale du 08/11/2026 : « une cotisation à leur charge exclusive, égale à 1,50 % de la tranche de rémunération inférieure au plafond fixé pour les cotisations de sécurité sociale » ; texte capturé dans fixtures/sources/regles/kali-psc-articles.txt"
+url = "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000036732016"
+consulte_le = 2026-12-20

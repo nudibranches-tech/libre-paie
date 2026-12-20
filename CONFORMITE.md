@@ -32,7 +32,7 @@ lecture » : règle lue sans recalcul de cas.
 | Réduction salariale des heures supplémentaires | `ReductionSalariale` | É T R (revue juridique en attente) | `regle_golden_heures_supplementaires` | aucun (cas 06 : aucun avis juridique) | revue juridique 2 (BOSS HS § 350 à 480) |
 | Maintien de salaire Syntec et légal | `MaintienSalaire` | NV | `regle_golden_arret_maladie_maintien_syntec` | cas 05 (revue juridique 1) | revue juridique 2 |
 | Indemnité de congés payés, dixième ou maintien | `IndemniteConges` | NV | `regle_golden_conges_dixieme`, `regle_golden_conges_maintien`, `regle_golden_sortie_solde_conges` | cas 07 (revue juridique 1) ; cas 09 (revue juridique 2) ; cas 08 : aucun avis juridique | — |
-| Protection sociale complémentaire : prévoyance (taux du contrat du dossier, tranches 1 et 2), frais de santé (forfait du contrat), forfait social, CSG et CRDS sur les contributions patronales, part patronale de santé au net imposable ; planchers et limites contrôlés, refus au-delà | `ProtectionSocialeComplementaire` | NV | `regle_golden_*` (10 cas recalculés), `regle_psc_*` (9 tests de bout en bout), `TestPscNonCadre`, `TestPscCadre`, `TestPscPlanchers`, `TestPscLimites`, `regle_dsn_montant_net_verse_avant_pas` | cas 01 (cadre) et 02 (ETAM) recalculés par un relecteur indépendant, hors du moteur, avant la revue de la PR ; revue juridique à faire | — |
+| Protection sociale complémentaire : prévoyance (taux du contrat du dossier, tranches 1 et 2), frais de santé (forfait du contrat), forfait social, CSG et CRDS sur les contributions patronales, part patronale de santé au net imposable ; planchers et limites contrôlés, refus au-delà | `ProtectionSocialeComplementaire` | NV | `regle_golden_*` (10 cas recalculés), `regle_psc_*` (12 tests de bout en bout), `TestPscNonCadre`, `TestPscCadre`, `TestPscPlanchers`, `TestPscLimites`, `regle_dsn_montant_net_verse_avant_pas` | cas 01 (cadre) et 02 (ETAM) recalculés par un relecteur indépendant, hors du moteur, avant la revue de la PR ; revue juridique à faire | — |
 
 ## Congés payés (`paie-conges`) : écarts connus
 Rien n'est conforme : les règles `AcquisitionConges`, `ReportMaladie`, `IndemniteConges`, `PeriodePrise`, `Fractionnement`, `EquivalenceOuvres` sont NV (`regles/README.md`) et toutes les valeurs de `referentiel/conges/` et des paramètres Syntec de congés sont `non_validee`. Écarts :
@@ -85,6 +85,19 @@ correspondance des cotisations non validée.
     pour couvrir le forfait de santé (net négatif) est refusé par la règle `Nets` ;
   - valeurs nationales relevées sur la source primaire (LEGI, KALI) mais `non_validee` tant
     qu'aucun relecteur ne les a relues.
+  - hypothèses du dossier, non contrôlées par le moteur : le contrat de santé couvre au moins le
+    panier minimal (L. 911-7 II, niveau fixé par décret) ; la cotisation de 1,50 % des cadres est
+    affectée par priorité au décès (ANI du 17/11/2017, art. 1er) ; un ETAM des positions 3.2 et 3.3
+    (assimilé cadre, accord Syntec du 24/10/2023, art. 1.2) est bien classé « cadre » (le moteur ne
+    refuse que l'ingénieur ou cadre classé non-cadre) ;
+  - la cotisation de prévoyance Syntec n'est pas due pendant le versement des prestations
+    d'incapacité ou d'invalidité (annexe de l'accord du 27/03/1997, art. 2, point 3) : non
+    formalisé (question juridique « Prévoyance Syntec : cotisation non due pendant le versement des
+    prestations d'incapacité ou d'invalidité ») ;
+  - refuser d'imputer la part patronale de santé sur le 1,50 % des cadres bloque un cas courant
+    (employeur Syntec adhérent au régime de branche, 0,85 % sur la tranche 1, complété par la
+    santé) : échec fermé, à trancher avant le premier client (question « Protection sociale
+    complémentaire : tranche 2, cumuls, contrôles mensuels et forfait de santé », point 4).
 - Bulletins de référence sur 2026 seulement (SMIC de référence RGDU 2027 absent) ; APEC 2026
   dans un complément de test (absente du référentiel avant 2027).
 - Arrondis du moteur de paie (`crates/paie-moteur`) sans source primaire, en attente de la question juridique ouverte sur les arrondis :

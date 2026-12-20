@@ -1777,7 +1777,7 @@ fn protection_sociale(
     }
     if !r.prevoyance_cadre_minimum_respecte {
         return refus(
-            "prévoyance des cadres : cotisation patronale sur la tranche 1 sous le minimum (ANI du 17/11/2017, art. 7)",
+            "prévoyance des cadres : cotisation patronale sur la tranche 1 sous le minimum (ANI du 17/11/2017, article 1er)",
         );
     }
     if !r.dans_limite_exclusion_assiette {

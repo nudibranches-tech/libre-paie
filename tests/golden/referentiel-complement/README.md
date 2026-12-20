@@ -18,6 +18,6 @@ Toutes ces valeurs sont `non_validee` : un bulletin qui les utilise n'est **pas 
 
 Les autres paramètres (maintien de salaire, congés, RGDU forfait jours) sont arrivés dans
 `referentiel/` avec les paramètres d'entrée des règles (saisis le 19/12/2026 à 14 h UTC) : les cas de référence les lisent
-à l'instant `2026-12-19T15:00:00Z` (`2026-12-20T02:00:00Z` depuis l'arrivée des paramètres de protection sociale complémentaire, saisis le 20/12/2026 à 1 h UTC).
+à l'instant `2026-12-19T15:00:00Z` (`2026-12-20T03:00:00Z` depuis l'arrivée des paramètres de protection sociale complémentaire, saisis le 20/12/2026 entre 1 h et 2 h 30 UTC).
 
 Quand ces paramètres arrivent dans `referentiel/`, retirer le fichier correspondant ici.

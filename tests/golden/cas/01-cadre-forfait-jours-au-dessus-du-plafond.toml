@@ -10,24 +10,25 @@
 # regles/legal/{arrondis,assiettes,cotisations,rgdu,heures_supplementaires,nets,pas}.catala_fr,
 # regles/conges/conges_payes.catala_fr, regles/syntec/syntec_maintien_maladie.catala_fr ; paramètres
 # referentiel/ et tests/golden/referentiel-complement/ lus à la date d'effet (dernier jour du mois) et à
-# l'instant 2026-12-20T02:00:00Z. Taux AT/MP 0,9 % : valeur FICTIVE de l'établissement (surcharge).
+# l'instant 2026-12-20T03:00:00Z. Taux AT/MP 0,9 % : valeur FICTIVE de l'établissement (surcharge).
 # Commune 75108 (Paris 8e) : versement mobilité 3,2 % (versement-mobilite-0008).
 # Arrondis : centime le plus proche, demi-centime s'éloignant de zéro (Arrondis.arrondi_centime_plus_proche,
 # Arrondis.montant_au_taux) ; coefficient RGDU au dix-millième (D. 241-7 II), base^1,75 calculée à 10⁻⁷⁰ près.
 # Tous les montants sont calculés à la main (fractions exactes), indépendamment du moteur.
 #
-# Cumuls d'entrée : mois antérieurs recalculés un par un avec les mêmes règles (mêmes paramètres 2026) :
-#   01/2026 : brut 5500.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0, RGDU du mois 0.00, net imposable 4519.25, PAS 506.16
-#   02/2026 : brut 5500.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0, RGDU du mois 0.00, net imposable 4519.25, PAS 506.16
-#   03/2026 : brut 5500.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0, RGDU du mois 0.00, net imposable 4519.25, PAS 506.16
-#   04/2026 : brut 5500.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0, RGDU du mois 0.00, net imposable 4519.25, PAS 506.16
-#   05/2026 : brut 5500.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0, RGDU du mois 0.00, net imposable 4519.25, PAS 506.16
-#   06/2026 : brut 5500.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0, RGDU du mois 0.00, net imposable 4519.25, PAS 506.16
-#   07/2026 : brut 5500.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0, RGDU du mois 0.00, net imposable 4519.25, PAS 506.16
-#   08/2026 : brut 5500.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0, RGDU du mois 0.00, net imposable 4519.25, PAS 506.16
-#   09/2026 : brut 5500.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0, RGDU du mois 0.00, net imposable 4519.25, PAS 506.16
-#   10/2026 : brut 5500.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0, RGDU du mois 0.00, net imposable 4519.25, PAS 506.16
-#   11/2026 : brut 5500.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0, RGDU du mois 0.00, net imposable 4519.25, PAS 506.16
+# Cumuls d'entrée : mois antérieurs recalculés un par un avec les mêmes règles (mêmes paramètres 2026,
+# protection sociale complémentaire comprise : net imposable et PAS de chaque mois égaux à ceux de décembre) :
+#   01/2026 : brut 5500.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0, RGDU du mois 0.00, net imposable 4502.85, PAS 504.32
+#   02/2026 : brut 5500.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0, RGDU du mois 0.00, net imposable 4502.85, PAS 504.32
+#   03/2026 : brut 5500.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0, RGDU du mois 0.00, net imposable 4502.85, PAS 504.32
+#   04/2026 : brut 5500.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0, RGDU du mois 0.00, net imposable 4502.85, PAS 504.32
+#   05/2026 : brut 5500.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0, RGDU du mois 0.00, net imposable 4502.85, PAS 504.32
+#   06/2026 : brut 5500.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0, RGDU du mois 0.00, net imposable 4502.85, PAS 504.32
+#   07/2026 : brut 5500.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0, RGDU du mois 0.00, net imposable 4502.85, PAS 504.32
+#   08/2026 : brut 5500.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0, RGDU du mois 0.00, net imposable 4502.85, PAS 504.32
+#   09/2026 : brut 5500.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0, RGDU du mois 0.00, net imposable 4502.85, PAS 504.32
+#   10/2026 : brut 5500.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0, RGDU du mois 0.00, net imposable 4502.85, PAS 504.32
+#   11/2026 : brut 5500.00, plafond 4005.00, SMIC de référence 1823.03, coefficient RGDU 0, RGDU du mois 0.00, net imposable 4502.85, PAS 504.32
 #
 # == Étapes 1 à 8 : éléments de salaire et brut (README, Pipeline) ==
 # 1. salaire_base = 5500.00
@@ -102,7 +103,7 @@
 
 [cas]
 description = "Cadre au forfait jours, 5 500 €/mois, décembre 2026, au-dessus du plafond, RGDU nulle"
-connu_a = "2026-12-20T02:00:00Z"
+connu_a = "2026-12-20T03:00:00Z"
 at_mp_taux = "0.009"
 
 [entree]
@@ -154,8 +155,8 @@ csg_dans_la_limite = "60500.00"
 smic_rgdu = "20053.33"
 reduction_rgdu = "0.00"
 heures_supplementaires_exonerees = "0.00"
-net_imposable = "49711.75"
-prelevement_source = "5567.76"
+net_imposable = "49531.35"
+prelevement_source = "5547.52"
 
 [attendu]
 emissible = false
@@ -206,8 +207,8 @@ apec = "66000.00"
 smic_rgdu = "21876.36"
 reduction_rgdu = "0.00"
 heures_supplementaires_exonerees = "0.00"
-net_imposable = "54214.60"
-prelevement_source = "6072.08"
+net_imposable = "54034.20"
+prelevement_source = "6051.84"
 # Cumuls CET et CSG (ANI art. 37 ; BOSS Assiette § 290) : CET = T1 + T2 cumulées ; part CSG dans la
 # limite = min(rémunération cumulée, 4 × plafond cumulé).
 cet = "66000.00"

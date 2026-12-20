@@ -130,7 +130,7 @@ l'instantané (`Instantane::empreinte`), avec sa date d'effet et son instant de 
   d'arrêt (jours calendaires entiers, au plus les jours d'emploi du mois ; compteurs sur douze
   mois bornés) : `EntreeInvalide` avant Catala.
 - Tests :
-  - `tests/protection_sociale.rs` : 9 tests `regle_psc_*` de bout en bout (planchers refusés avec
+  - `tests/protection_sociale.rs` : 12 tests `regle_psc_*` de bout en bout (planchers lus sur la source primaire et non relevables par le dossier, refusés avec
     leur contrôle positif, limite d'exclusion au centime, catégorie des cadres, forfait social
     selon l'effectif, part patronale de santé au net imposable) ;
   - `tests/golden.rs` : 11 bulletins de référence de `tests/golden/cas/` (un test `regle_golden_*`

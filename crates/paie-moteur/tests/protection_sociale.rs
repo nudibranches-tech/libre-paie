@@ -256,3 +256,117 @@ fn regle_psc_limite_de_deduction_du_revenu_imposable() {
     assert!(avec("222.06").is_ok());
     refus(avec("222.07"), "limite de déduction");
 }
+
+/// Le plafond conventionnel de la part salariale (annexe Syntec, art. 2, point 3) n'est pas
+/// surchargeable : une valeur du dossier qui le relève à 60 % n'est jamais retenue, la valeur
+/// conventionnelle (50 %, valeur 0002) reste lue. Contrôle positif : le même dossier sans cette
+/// saisie se résout aussi.
+#[test]
+fn regle_psc_part_salariale_maximale_non_relevable_par_le_dossier() {
+    struct Releve {
+        dossier: Dossier,
+    }
+    impl Surcharges for Releve {
+        fn entrees(
+            &self,
+            identifiant: &str,
+            portee: Portee,
+        ) -> Result<Vec<Entree>, ErreurSurcharges> {
+            if identifiant == "prevoyance-part-salarie-max" && portee == Portee::Tenant {
+                let date = |a, j| {
+                    paie_referentiel::time::Date::from_calendar_date(
+                        a,
+                        paie_referentiel::time::Month::January,
+                        j,
+                    )
+                    .unwrap()
+                };
+                return Ok(vec![Entree::Valeur(paie_referentiel::Valeur {
+                    id: "dossier-part-salariale-relevee".to_owned(),
+                    cle: paie_referentiel::Cle::nouvelle([("idcc", "1486")]),
+                    effet_debut: date(2026, 1),
+                    effet_fin: None,
+                    publie_le: date(2026, 1),
+                    saisi_le: paie_referentiel::instant_exact("2026-01-01T00:00:00Z").unwrap(),
+                    saisi_par: "test:dossier".to_owned(),
+                    contenu: paie_referentiel::Contenu::Decimal(
+                        paie_referentiel::rationnel("0.6").unwrap(),
+                    ),
+                    source: paie_referentiel::Source {
+                        reference: "saisie fictive du dossier".to_owned(),
+                        url: "https://exemple.invalid/".to_owned(),
+                        consulte_le: date(2026, 1),
+                    },
+                    validations: Vec::new(),
+                })]);
+            }
+            self.dossier.entrees(identifiant, portee)
+        }
+    }
+    let cas = lire_cas(ETAM);
+    let e = cas.entrees.clone();
+    let dossier = || Dossier {
+        at_mp: SurchargeAtMp(cas.at_mp.clone()),
+        contrats: commun::contrats_psc(),
+    };
+    let r = resoudre_instantane(
+        &referentiel_golden(),
+        &besoins(&e),
+        e.date_fait_generateur,
+        cas.connu_a,
+        &Releve { dossier: dossier() },
+    );
+    // Le paramètre n'est surchargeable par aucune portée : le résolveur ne consulte pas les
+    // surcharges du dossier et retient la valeur conventionnelle.
+    let inst = r.unwrap();
+    let v = inst
+        .valeurs()
+        .iter()
+        .find(|v| v.identifiant == "prevoyance-part-salarie-max")
+        .unwrap();
+    assert_eq!(v.valeur.id, "prevoyance-part-salarie-max-0002");
+    assert!(
+        resoudre_instantane(
+            &referentiel_golden(),
+            &besoins(&e),
+            e.date_fait_generateur,
+            cas.connu_a,
+            &dossier(),
+        )
+        .is_ok()
+    );
+}
+
+/// Les planchers lus sont ceux de la source primaire (KALI) : 1,50 % des cadres en vigueur depuis
+/// le 01/01/2019 (ANI du 17/11/2017, art. 1er et 4) et part salariale Syntec de l'annexe de 2026,
+/// les valeurs de source secondaire étant annulées.
+#[test]
+fn regle_psc_planchers_lus_sur_la_source_primaire() {
+    let cas = lire_cas(CADRE);
+    let inst = resoudre_instantane(
+        &referentiel_golden(),
+        &besoins(&cas.entrees),
+        cas.entrees.date_fait_generateur,
+        cas.connu_a,
+        &SurchargeAtMp(cas.at_mp.clone()),
+    )
+    .unwrap();
+    let id = |identifiant: &str| {
+        inst.valeurs()
+            .iter()
+            .find(|v| v.identifiant == identifiant)
+            .map(|v| (v.valeur.id.clone(), v.valeur.effet_debut.to_string()))
+            .unwrap()
+    };
+    assert_eq!(
+        id("prevoyance-cadre-garantie-employeur-t1"),
+        (
+            "prevoyance-cadre-garantie-employeur-t1-0002".to_owned(),
+            "2019-01-01".to_owned()
+        )
+    );
+    assert_eq!(
+        id("prevoyance-part-salarie-max").0,
+        "prevoyance-part-salarie-max-0002"
+    );
+}
