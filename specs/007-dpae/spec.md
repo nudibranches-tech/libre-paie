@@ -7,7 +7,7 @@
 
 Toute embauche est déclarée à l'Urssaf avant de prendre effet (C. trav., L. 1221-10 et suivants,
 R. 1221-1 et suivants ; textes capturés dans `fixtures/sources/dpae/`). Le format retenu est le
-signalement DSN de nature 10 de la norme P27V01 (ADR-0017). Le service de dépôt en DSN n'ouvre qu'à
+signalement DSN de nature 10 de la norme P27V01 (ADR-0019). Le service de dépôt en DSN n'ouvre qu'à
 la fin du premier semestre 2027 : d'ici là, le fichier sert à vérifier les données, et la DPAE reste
 faite à la main.
 

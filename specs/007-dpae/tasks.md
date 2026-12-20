@@ -3,7 +3,7 @@
 Légende : `[x]` fait et prouvé dans la PR ; `[ ]` à faire.
 
 ## Fait
-- [x] T001 Choix du format et ADR-0017 (signalement DSN nature 10, essai seulement).
+- [x] T001 Choix du format et ADR-0019 (signalement DSN nature 10, essai seulement).
 - [x] T002 Catalogue `fixtures/dpae/P27V01/` extrait des tableurs officiels (sortie déterministe).
 - [x] T003 Traitement de chaque contrôle (`donnees/traitement-controles-P27V01.toml`), vérifié au chargement contre le code.
 - [x] T004 Types d'entrée, `Debug` masqué (`dpae_debug_masque_*`).

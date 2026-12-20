@@ -132,7 +132,7 @@ déterministes du cahier vérifiés, correspondance des cotisations non validée
   paragraphes éditoriaux, blocs S21.G00.62/66 et S89 absents du catalogue) ; il le dit dans son
   rapport. Écarts avec DSN-Val sur les fixtures : `S21.G00.40.001/SIG-14` (datation, non
   automatisable) et `S21.G00.78.003/SIG-17` (exige le bloc 62), tous deux non bloquants.
-- DPAE (`paie-dpae`, ADR-0017) : **essai seulement**, aucune transmission ; le service DPAE en DSN
+- DPAE (`paie-dpae`, ADR-0019) : **essai seulement**, aucune transmission ; le service DPAE en DSN
   n'ouvre qu'à la fin du premier semestre 2027 (fiche net-entreprises, source secondaire) : d'ici
   là, la DPAE se fait à la main. Règles implémentées, **non validées** : délai d'anticipation de
   huit jours (C. trav. R. 1221-4, paramètre `dpae-delai-anticipation-max-jours` `non_validee`, lu

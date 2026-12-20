@@ -1,4 +1,4 @@
-# ADR-0017 : DPAE produite comme signalement DSN de nature 10, en essai seulement
+# ADR-0019 : DPAE produite comme signalement DSN de nature 10, en essai seulement
 
 - Statut : proposée. Répond à l'issue « DPAE : génération et validation de la déclaration préalable à l'embauche (essai) » et à `specs/007-dpae/`.
 - Contexte : ADR-0005 (monolithe modulaire), ADR-0007 et ADR-0009 (référentiel daté), ADR-0010 (catalogue de la norme DSN en données).

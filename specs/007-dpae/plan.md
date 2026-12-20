@@ -32,7 +32,7 @@ travail avec un paramètre daté du référentiel. DSN-Val sert d'oracle local, 
 
 | Référence | Usage |
 |---|---|
-| ADR-0017 | Choix du format, essai seulement, crate séparée |
+| ADR-0019 | Choix du format, essai seulement, crate séparée |
 | ADR-0010 | Catalogue de la norme en données embarquées, DSN-Val oracle local |
 | ADR-0007, ADR-0009 | Paramètre de délai bitemporel |
 | Cahier CT2027.1.3 (06/11/2026), tableurs `dsn-datatypes-CT2027.xlsx` (révision 20261203) et `dsn-tableau-des-usages-CT2027.1.xlsx` | Données factuelles seulement (codes, types, longueurs, usages, identifiants de contrôles) |

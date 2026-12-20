@@ -2,7 +2,7 @@
 
 Déclaration préalable à l'embauche (DPAE) sous la forme du **signalement DPAE de la DSN** (nature
 de déclaration `10`, norme P27V01, cahier technique CT2027.1.3), en **essai seulement**.
-Spécification : `specs/007-dpae/`. Décision : [ADR-0017](../../docs/adr/ADR-0017-dpae-signalement-dsn.md).
+Spécification : `specs/007-dpae/`. Décision : [ADR-0019](../../docs/adr/ADR-0019-dpae-signalement-dsn.md).
 
 **Aucune transmission, aucun appel réseau.** Le fichier produit porte toujours le code d'envoi
 d'essai (`S10.G00.00.005 = 01`) ; l'API n'a pas de variante « réel ». Le dépôt réel est une action
@@ -10,7 +10,7 @@ humaine future (le service DPAE en DSN de net-entreprises n'ouvre qu'à la fin d
 2027 ; d'ici là, la DPAE se fait à la main auprès de l'Urssaf).
 
 ## Décisions d'architecture
-- [ADR-0017](../../docs/adr/ADR-0017-dpae-signalement-dsn.md) : format, essai seulement, crate séparée.
+- [ADR-0019](../../docs/adr/ADR-0019-dpae-signalement-dsn.md) : format, essai seulement, crate séparée.
 - [ADR-0010](../../docs/adr/ADR-0010-dsn-catalogue-et-correspondance.md) : catalogue de la norme en données embarquées ; DSN-Val oracle local.
 - [ADR-0007](../../docs/adr/ADR-0007-referentiel-bitemporel.md), [ADR-0009](../../docs/adr/ADR-0009-format-referentiel.md) : délai légal en paramètre daté.
 
