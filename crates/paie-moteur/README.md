@@ -60,7 +60,7 @@ valeur, statut) ; l'arrondi nommé.
   contrat ; forfait social : taux national sur le total patronal, si
   `Dossier.assujetti_forfait_social` (onze salariés et plus, L. 137-15).
 - Refus (`NonPrisEnCharge`) : santé absente ou part de l'employeur sous le minimum (L. 911-7 ;
-  Syntec 1.1.5) ; Syntec sans prévoyance sur la tranche 1 ou part salariale au-delà de 50 %
+  Syntec, accord du 07/10/2015, art. 1.1.5, puis accord du 27/05/2026, art. 4.1, au 01/01/2027) ; Syntec sans prévoyance sur la tranche 1 ou part salariale au-delà de 50 %
   (accord du 27/03/1997) ; cadre sous 1,50 % patronal sur la tranche 1 (ANI du 17/11/2017, art.
   1er) ; contributions au-delà des limites d'exclusion d'assiette (D. 242-1) ou de déduction
   fiscale (CGI 83 1° quater), contrôlées chaque mois sur le plafond de la période (plus strict que
@@ -131,7 +131,7 @@ l'instantané (`Instantane::empreinte`), avec sa date d'effet et son instant de 
   d'arrêt (jours calendaires entiers, au plus les jours d'emploi du mois ; compteurs sur douze
   mois bornés) : `EntreeInvalide` avant Catala.
 - Tests :
-  - `tests/protection_sociale.rs` : 12 tests `regle_psc_*` de bout en bout (planchers lus sur la source primaire et non relevables par le dossier, refusés avec
+  - `tests/protection_sociale.rs` : 13 tests `regle_psc_*` de bout en bout (planchers lus sur la source primaire et non relevables par le dossier, plancher de santé inchangé par l'accord Syntec du 27/05/2026, refusés avec
     leur contrôle positif, limite d'exclusion au centime, catégorie des cadres, forfait social
     selon l'effectif, part patronale de santé au net imposable) ;
   - `tests/golden.rs` : 11 bulletins de référence de `tests/golden/cas/` (un test `regle_golden_*`

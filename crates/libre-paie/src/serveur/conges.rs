@@ -454,7 +454,9 @@ pub(crate) fn parametres_du_mois(
 /// Syntec, à partir de [`CompteConges::date_anciennete`]. Un refus de `paie-conges` est consigné
 /// dans [`CompteConges::acquisition_refusee`] et arrête les acquisitions suivantes ; c'est le cas
 /// d'un mois entièrement hors du contrat (`contrat`, L. 3141-3 : rien ne s'acquiert avant l'entrée
-/// ni après la sortie).
+/// ni après la sortie). Un mois que le contrat ne couvre pas en entier (entrée après le premier
+/// jour, sortie avant le dernier) est refusé de la même façon : l'équivalence de L. 3141-4 n'est
+/// pas formalisée, quel que soit l'appelant.
 ///
 /// Renvoie le compte rendu en français (jours acquis, congés d'ancienneté, ou refus).
 pub(crate) fn acquerir_mois_entier(
@@ -476,6 +478,27 @@ pub(crate) fn acquerir_mois_entier(
             mois.nombre_de_jours(),
         )
         .map_err(|e| e.to_string())?;
+        if !paie_conges::mois_hors_contrat(mois, contrat.date_debut, contrat.date_fin)
+            .map_err(|e| e.to_string())?
+        {
+            let premier =
+                paie_referentiel::time::Date::from_calendar_date(fin.year(), fin.month(), 1)
+                    .map_err(|e| e.to_string())?;
+            if contrat.date_debut > premier {
+                return Err(format!(
+                    "{mois} n'est pas couvert en entier par le contrat (entrée le {}) : \
+                     équivalence de L. 3141-4 non formalisée",
+                    format::date(contrat.date_debut)
+                ));
+            }
+            if let Some(sortie) = contrat.date_fin.filter(|f| *f < fin) {
+                return Err(format!(
+                    "{mois} n'est pas couvert en entier par le contrat (sortie le {}) : \
+                     équivalence de L. 3141-4 non formalisée",
+                    format::date(sortie)
+                ));
+            }
+        }
         let instantane = resoudre_instantane(
             referentiel,
             &besoins_conges(),
