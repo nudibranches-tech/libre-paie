@@ -360,7 +360,7 @@ fn demandes(ctx: &Contexte, d: &Dossier, s: &Salarie, c: &CompteConges, droits: 
 
 fn journal(p: &ParametrageConges, c: &CompteConges) -> Markup {
     html! {
-        details class="preuve section" {
+        details class="section" {
             summary { "Journal du compteur : " (c.journal.mouvements().len()) " mouvements" }
             div class="tableau-cadre" {
                 table class="grille" {

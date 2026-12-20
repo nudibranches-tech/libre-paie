@@ -4,11 +4,12 @@ Binaire unique du projet : serveur axum, ligne de commande et worker de calcul.
 
 ## Décisions d'architecture
 - [ADR-0005](../../docs/adr/ADR-0005-architecture.md) : monolithe modulaire, un binaire.
+- [ADR-0017](../../docs/adr/ADR-0017-dsn-essai-et-conges-dans-le-serveur.md) : DSN d'essai et congés dans le serveur.
 
 ## Ligne de commande
 - `libre-paie` : affiche sa version.
 - `libre-paie serveur [--adresse hôte:port] [--referentiel chemin] [--hote hôte:port]... [--annuaire fichier.toml]` :
-  sert l'interface (écrans 01 à 06) sur `127.0.0.1:8080` par défaut, jusqu'à Ctrl-C.
+  sert l'interface (écrans 01 à 09) sur `127.0.0.1:8080` par défaut, jusqu'à Ctrl-C.
   - Sans configuration OIDC : démonstration **locale** (gestionnaire fictif, sans connexion), et
     **refus de démarrer hors boucle locale** (code 1).
   - Avec la configuration OIDC (variables ci-dessous) et un annuaire : la découverte et le JWKS
@@ -28,10 +29,20 @@ Binaire unique du projet : serveur axum, ligne de commande et worker de calcul.
 | 04 Variables | `GET /dossiers/{d}/variables` | éléments du mois, confirmation par salarié (`POST …/confirmer`), lancement du calcul (`POST /dossiers/{d}/calcul`) |
 | 05 Contrôle | `GET /dossiers/{d}/controle[?salarie=&deplier=]` | bulletins, refus, non-émission, **chaîne de preuve** de chaque montant |
 | 06 Bulletin | `GET /dossiers/{d}/salaries/{s}/bulletin` et `…/bulletin.pdf` | bulletin clarifié de `paie-bulletin`, filigrane, PDF déterministe |
+| 07 DSN d'essai | `GET /dossiers/{d}/dsn` et `GET /dossiers/{d}/dsn/{établissement}/fichier` | DSN mensuelle **d'essai** par établissement (`paie-dsn`), rapport du validateur natif, non-émissibilité expliquée, téléchargement (octets exacts, `no-store`) ; aucun mode réel, rien n'est transmis |
+| 08 Congés du dossier | `GET /dossiers/{d}/conges` | paramétrage (unité, période de référence, fériés chômés), compteurs de chaque salarié, demandes en attente |
+| 09 Congés d'un salarié | `GET /dossiers/{d}/salaries/{s}/conges` | compteurs par période de référence (acquis, pris, solde, échéance), journal, demandes et historique ; saisie (`POST …/conges/demandes`), décisions (`POST …/conges/demandes/{n}/{valider-employeur,refuser-employeur,valider-gestionnaire,refuser-gestionnaire,annuler}`) |
 
 - **Données** : trait `Depot` (`depot.rs`), méthodes `async` natives ; toute lecture reçoit le
   `Tenant` de la session. Implémentation en mémoire (`memoire.rs`), rangée par cabinet. Le
-  stockage PostgreSQL (`paie-stockage`, à venir) implémentera le même trait.
+  stockage PostgreSQL (`paie-stockage`, à venir) implémentera le même trait, y compris les
+  données déclaratives DSN (`parametres_dsn`), le paramétrage des congés et les comptes de congés
+  (`compte_conges`, `enregistrer_compte_conges` par comparaison de version).
+- **DSN** (`dsn.rs`) : assemble l'entrée de `paie_dsn::generer` (données déclaratives + bulletins
+  scellés), **force l'essai** et refuse un résultat réel. Rien n'est transmis.
+- **Congés** (`conges.rs`) : seul module qui appelle `paie-conges` (décompte, solde, transitions,
+  prises, acquisitions). Un congé validé dans la période de paie **bloque** le calcul du salarié
+  (étape « congés ») : le bulletin ne sait pas encore le reprendre.
 - **Calcul** : `calcul.rs` résout l'instantané, appelle `paie_moteur::calculer_scelle` puis
   `paie_bulletin::produire(&BulletinScelle, …)`. Le contrôle et le bulletin ne lisent que la sortie scellée. L'interface n'additionne ni n'arrondit aucun montant. Le moteur étant
   pur, les issues sont gardées en mémoire, indexées par l'empreinte des entrées.
@@ -91,10 +102,10 @@ sequenceDiagram
 
   | Rôle | Accordé | MFA |
   |---|---|---|
-  | Responsable, Gestionnaire (cabinet) | écrans 01 à 06 des dossiers du cabinet, confirmation de la saisie, calcul | exigée |
-  | Employeur (un dossier) | lecture de son dossier (02 à 06) ; aucune action | exigée |
-  | Salarié | ses bulletins (06 et PDF) seulement | non |
-  | Manager (dossier, équipe) | congés de son équipe ; aucun écran encore | non |
+  | Responsable, Gestionnaire (cabinet) | écrans 01 à 09 des dossiers du cabinet, confirmation de la saisie, calcul, DSN d'essai, congés : saisie pour le salarié, décision du gestionnaire, annulation | exigée |
+  | Employeur (un dossier) | lecture de son dossier (02 à 06, 08, 09) ; décision de l'employeur sur une demande de congé | exigée |
+  | Salarié | ses bulletins (06 et PDF), ses congés (09) : demande et annulation | non |
+  | Manager (dossier, équipe) | congés de son équipe (09) : lecture et décision de premier niveau | non |
 
   Hors périmètre : 404, comme une donnée inexistante. Rôle insuffisant : 403.
 - **MFA** : `LIBRE_PAIE_MFA_ACR` et `LIBRE_PAIE_MFA_AMR` listent les valeurs qui prouvent un

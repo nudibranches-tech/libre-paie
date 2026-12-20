@@ -626,6 +626,8 @@ async fn conges_roles() {
     );
     let (s, _, _) = poster(&salarie, &format!("{base}/demandes/3/annuler"), &[], true).await;
     assert_eq!(s, StatusCode::SEE_OTHER, "le salarié annule sa demande");
+    let (_, page) = get(&salarie, base).await;
+    assert!(texte(&page).contains("annulée par le salarié"));
 
     let gestion = routeur_avec(vec![gestionnaire()]);
     let (s, _, _) = poster(
@@ -660,6 +662,27 @@ async fn conges_roles() {
         StatusCode::NOT_FOUND,
         "un autre dossier"
     );
+    let emp_alpha = routeur_avec(vec![employeur("alpha")]);
+    let (s, _, _) = poster(
+        &emp_alpha,
+        "/dossiers/alpha/salaries/a-0044/conges/demandes/1/valider-employeur",
+        &[],
+        true,
+    )
+    .await;
+    assert_eq!(
+        s,
+        StatusCode::SEE_OTHER,
+        "l'employeur décide au premier niveau"
+    );
+    let (s, _, _) = poster(
+        &emp_alpha,
+        "/dossiers/alpha/salaries/a-0044/conges/demandes/1/valider-gestionnaire",
+        &[],
+        true,
+    )
+    .await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "mais pas au second");
     let manager = routeur_avec(vec![Habilitation::Manager {
         cabinet: C,
         dossier: "alpha".to_owned(),
@@ -872,4 +895,77 @@ async fn conges_ecriture_concurrente_refusee() {
         .unwrap();
     assert_eq!(apres.version, lu.version + 1);
     assert_eq!(apres.demandes.len(), 3);
+}
+
+/// Le dépôt lui-même cloisonne : chaque nouvelle méthode, appelée avec le contexte d'un autre
+/// cabinet, répond « introuvable » pour un dossier qui n'est pas le sien.
+#[tokio::test]
+async fn tenant_depot_dsn_et_conges() {
+    let depot = DepotMemoire::avec(vec![cabinet(), autre_cabinet()]);
+    let u = || UtilisateurId::nouveau(UTILISATEUR_DEMO).unwrap();
+    let autre = Tenant::nouveau(AUTRE_CABINET, u());
+    let introuvable = |r: Result<bool, ErreurDepot>, quoi: &str| match r {
+        Err(ErreurDepot::Introuvable { .. }) => {}
+        autre => panic!("{quoi} : introuvable attendu, obtenu {autre:?}"),
+    };
+    introuvable(
+        depot
+            .parametres_dsn(&autre, "alpha")
+            .await
+            .map(|x| x.is_some()),
+        "paramètres DSN",
+    );
+    introuvable(
+        depot
+            .parametrage_conges(&autre, "alpha")
+            .await
+            .map(|x| x.is_some()),
+        "paramétrage des congés",
+    );
+    introuvable(
+        depot
+            .compte_conges(&autre, "alpha", "a-0012")
+            .await
+            .map(|x| x.is_some()),
+        "compte de congés",
+    );
+    let demo_ = Tenant::nouveau(C, u());
+    let compte = depot
+        .compte_conges(&demo_, "alpha", "a-0012")
+        .await
+        .unwrap()
+        .unwrap();
+    introuvable(
+        depot
+            .enregistrer_compte_conges(&autre, "alpha", "a-0012", compte.clone())
+            .await
+            .map(|()| true),
+        "écriture d'un compte",
+    );
+    // Contrôle positif : mêmes appels, bon cabinet.
+    assert!(
+        depot
+            .parametres_dsn(&demo_, "alpha")
+            .await
+            .unwrap()
+            .is_some()
+    );
+    assert!(
+        depot
+            .parametrage_conges(&demo_, "alpha")
+            .await
+            .unwrap()
+            .is_some()
+    );
+    assert!(
+        depot
+            .parametres_dsn(&autre, "omega")
+            .await
+            .unwrap()
+            .is_some()
+    );
+    depot
+        .enregistrer_compte_conges(&demo_, "alpha", "a-0012", compte)
+        .await
+        .unwrap();
 }

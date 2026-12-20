@@ -74,7 +74,7 @@ fn generee(d: &Dossier, x: &DsnEtablissement, g: &paie_dsn::DsnGeneree) -> Marku
             section class="section" aria-labelledby={ "titre-emissibilite-" (id) } {
                 h4 id={ "titre-emissibilite-" (id) } { "Pourquoi cette DSN ne peut pas être envoyée pour de vrai" }
                 @for e in &explications {
-                    details class="preuve" {
+                    details class="section" {
                         summary { strong { (e.titre) } " (" (e.details.len()) ")" }
                         p { (e.texte) }
                         ul { @for m in &e.details { li { (m) } } }
@@ -112,7 +112,7 @@ fn generee(d: &Dossier, x: &DsnEtablissement, g: &paie_dsn::DsnGeneree) -> Marku
             }
         }
         @if !non_evalues.is_empty() {
-            details class="preuve" {
+            details class="section" {
                 summary { "Contrôles du cahier non évalués : " (r.non_evalues.len()) }
                 ul {
                     @for (m, n) in &non_evalues {
@@ -128,9 +128,11 @@ fn etablissement(d: &Dossier, x: &DsnEtablissement) -> Markup {
     let id = &x.etablissement.code;
     html! {
         section class="panneau section" aria-labelledby={ "titre-dsn-" (id) } {
-            h3 id={ "titre-dsn-" (id) } {
-                (x.etablissement.nom) " "
-                span class="secondaire chiffres" { "SIRET " (format::siren_siret(&x.etablissement.siret)) }
+            div class="panneau__tete" {
+                h3 id={ "titre-dsn-" (id) } {
+                    (x.etablissement.nom) " "
+                    span class="secondaire chiffres" { "SIRET " (format::siren_siret(&x.etablissement.siret)) }
+                }
             }
             div class="panneau__corps" {
                 @match &x.issue {
