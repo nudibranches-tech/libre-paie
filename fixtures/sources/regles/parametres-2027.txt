@@ -1,0 +1,46 @@
+# Paramètres de 2027 : textes lus pour la saisie et l'inventaire du 20/12/2026.
+# Source : DILA, bases LEGI et JORF (Licence Ouverte 2.0). LEGI : archive Freemium_legi_global_20261108-140000 et mises à jour quotidiennes LEGI_20261108-210452 à LEGI_20261219-212351 ; JORF : mises à jour quotidiennes JORF_20261108-210452 à JORF_20261220-003147 ; téléchargées le 20/12/2026 depuis https://echanges.dila.gouv.fr/OPENDATA/. Extraits : seuls les alinéas cités sont repris.
+
+# Code de la sécurité sociale (LEGITEXT000006073189)
+#### D242-19 | LEGIARTI000033516173 [VIGUEUR ; en vigueur du 2017-01-01 au 2999-01-01]
+Pour les dispositions législatives et réglementaires faisant référence à une valeur du plafond différente de celles mentionnées à l'article D. 242-17, le montant du plafond est déterminé à partir de la valeur mensuelle mentionnée au même article dans les conditions suivantes :
+-la valeur horaire est égale à la valeur mensuelle multipliée par 12 et divisée par le nombre d'heures annuelles de travail fixé au troisième alinéa de l'article L. 3121-41 du code du travail ;
+-la valeur hebdomadaire est égale à la valeur mensuelle multipliée par 12 et divisée par 52 ;
+-la valeur par quinzaine est égale à la valeur mensuelle divisée par 2 ;
+-la valeur trimestrielle est égale à la valeur mensuelle multipliée par 3 ;
+-la valeur annuelle est égale à la valeur mensuelle multipliée par 12.
+Dans tous les cas, la valeur obtenue est arrondie à l'euro le plus proche.
+
+# Code du travail (LEGITEXT000006072050)
+#### L3121-41 | LEGIARTI000033020315 [VIGUEUR ; en vigueur du 2016-08-10 au 2999-01-01]
+Lorsqu'est mis en place un dispositif d'aménagement du temps de travail sur une période de référence supérieure à la semaine, les heures supplémentaires sont décomptées à l'issue de cette période de référence.
+Cette période de référence ne peut dépasser trois ans en cas d'accord collectif et neuf semaines en cas de décision unilatérale de l'employeur.
+Si la période de référence est annuelle, constituent des heures supplémentaires les heures effectuées au delà de 1 607 heures.
+Si la période de référence est inférieure ou supérieure à un an, constituent des heures supplémentaires les heures effectuées au delà d'une durée hebdomadaire moyenne de trente-cinq heures calculée sur la période de référence.
+
+# Code général des impôts (LEGITEXT000006069577)
+#### 81, 19° (extrait) | LEGIARTI000055032575 [ABROGE_DIFF ; en vigueur du 2026-10-31 au 2029-01-01]
+19° Dans la limite de 7,32 € par titre, le complément de rémunération résultant de la contribution de l'employeur à l'acquisition par le salarié des titres-restaurant émis conformément aux dispositions du chapitre II du titre VI du livre II de la troisième partie du code du travail, lorsque cette contribution est comprise entre un minimum et un maximum fixés par arrêté du ministre chargé du budget. La limite d'exonération est relevée chaque année dans la même proportion que la variation de l'indice des prix à la consommation hors tabac entre le 1er octobre de l'avant-dernière année et le 1er octobre de l'année précédant celle de l'acquisition des titres-restaurant et arrondie, s'il y a lieu, au centime d'euro le plus proche.
+
+# Journal officiel (base JORF)
+#### Avis n° HCFP-2026-7 du 17 décembre 2026 relatif au nouvel état des prévisions sous-jacentes aux projets de loi de finances et de financement de la sécurité sociale pour l'année 2027 (extrait de l'annexe 2) | JORFTEXT000055298642 | JORF du 20 décembre 2026 | NOR HCFX2634757V
+« Pour compenser cette dégradation et préserver l'objectif d'un déficit de 5,0% du PIB en 2027, le Gouvernement présentera des mesures de redressement complémentaires dans les textes soumis à l'approbation du Parlement au titre de l'article 49 alinéa 3 de la Constitution. Dans le même temps, des ajustements seront intégrés par rapport au texte initial du PLF, notamment pour financer les engagements pris en faveur du pouvoir d'achat, des jeunes, du logement et des agriculteurs. »
+
+#### Arrêté du 18 novembre 2026 portant fixation du plafond de la sécurité sociale pour l'année 2027 | JORFTEXT000055159295 | JORF du 28 novembre 2026 | NOR CPPS2630731A
+#### art. 1 | JORFARTI000055159299
+Les valeurs mensuelle et journalière du plafond de la sécurité sociale mentionnées à l'article D. 242-17 du code de la sécurité sociale sont les suivantes :
+- valeur mensuelle : 4 075 euros ;
+- valeur journalière : 224 euros.
+Le présent article s'applique aux cotisations et aux contributions de sécurité sociale dues au titre des périodes d'activité courant à compter du 1er janvier 2027.
+
+#### Décret n° 2026-1037 du 6 novembre 2026 relatif aux conditions et modalités dérogatoires de calcul de la réduction générale dégressive unique prévues au III bis de l'article L. 241-13 du code de la sécurité sociale en fonction du salaire minimum national professionnel | JORFTEXT000055075486 | JORF du 10 novembre 2026 | NOR CPPS2619226D
+#### art. 1er, II (extrait) | JORFARTI000055075499
+II. - L'article D. 241-7 est ainsi modifié :
+1° Au début du sixième alinéa du II, sont insérés les mots : « - sous réserve de l'application des dispositions du II bis, » ;
+2° Après le II, il est inséré un II bis ainsi rédigé :
+« II bis. - Dans les entreprises relevant d'une ou de plusieurs branches, et le cas échéant implantées dans le champ territorial, figurant sur la liste fixée par l'arrêté mentionné au IV de l'article D. 241-6, et pour lesquelles aucun accord d'entreprise ni aucune décision unilatérale de l'employeur n'a prévu, entre le 1er janvier de l'année civile précédente et le 31 octobre de l'année en cours, que les salaires minimaux soient supérieurs au salaire minimum de croissance en vigueur au 1er janvier de l'année civile précédente, le salaire minimum calculé pour un an mentionné au II est égal au montant du salaire minimum mentionné au III bis de l'article L. 241-13 tel que fixé par l'arrêté prévu à cet article, pour une durée de travail égale à la durée légale. Si l'entreprise relève de plusieurs branches, le montant à retenir est égal au plus élevé des montants fixés par l'arrêté applicable à chacune de ces branches.
+« Par dérogation, lorsque l'entreprise adhérente à une organisation professionnelle d'employeurs reconnue représentative au niveau professionnel fait valoir une recommandation patronale émise par cette organisation entre le 1er janvier de l'année civile précédente et le 31 octobre de l'année en cours, fixant un salaire minimum supérieur au montant du salaire minimum de croissance en vigueur au 1er janvier de l'année civile précédente, ou lorsque l'entreprise relève de plusieurs branches dont au moins une ne figure pas sur la liste fixée par l'arrêté mentionné à l'alinéa précédent, le salaire minimum calculé pour un an à retenir demeure celui défini au II.
+« Les dispositions du présent II bis ne s'appliquent pas à une entreprise qui ne relève d'aucun accord collectif de branche conclu au niveau national ou territorial en vigueur avant le 31 décembre de la dernière année civile. »
+#### art. 3 | JORFARTI000055075510
+I. - Les dispositions du I de l'article 1er et de l'article 2 entrent en vigueur le lendemain de la publication du décret au Journal officiel de la République française et s'appliquent à compter de cette date.
+II. - Les dispositions des II et III de l'article 1er entrent en vigueur le lendemain de la publication du décret et s'appliquent aux cotisations et contributions dues au titre des périodes d'emploi courant à compter du 1er janvier 2027.
