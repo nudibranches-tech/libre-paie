@@ -212,7 +212,14 @@ pub(crate) fn preparer(
                 None => {
                     compte_rendu.push(format!(
                         "Congés : {}",
-                        acquerir_mois_entier(&mut compte, p, referentiel, acte.connu_a, d.periode)
+                        acquerir_mois_entier(
+                            &mut compte,
+                            p,
+                            referentiel,
+                            acte.connu_a,
+                            d.periode,
+                            &entrees.contrat,
+                        )
                     ));
                 }
             }

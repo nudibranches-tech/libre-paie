@@ -29,7 +29,7 @@ mod unite;
 
 pub use acquisition::{
     MoisAcquisition, annees_revolues, droit_du_cumul, droit_du_cumul_avant_arrondi,
-    jours_anciennete_syntec,
+    jours_anciennete_syntec, mois_hors_contrat,
 };
 pub use config::{ConfigConges, Exercice, JourMois, JourSemaine, PolitiqueSolde, UniteJours};
 pub use decompte::{PeriodeConge, decompter, decompter_par_mois, jours_decomptes_du_mois};
