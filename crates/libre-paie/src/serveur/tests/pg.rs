@@ -902,3 +902,184 @@ async fn sec_pg_amorcage_refuse_base_non_vide() {
         "rien n'est écrit"
     );
 }
+
+/// Le parcours de ce lot sur PostgreSQL (ADR-0021) : dossier et salarié créés à l'écran,
+/// déclarations et congés saisis, calcul, DSN d'essai sans anomalie bloquante, DPAE d'essai ; un
+/// serveur neuf relit tout ; les données déclaratives sont chiffrées en base ; le cabinet B ne
+/// voit ni n'écrit rien, par les routes comme par le dépôt (contrôle positif : A).
+#[tokio::test]
+async fn tenant_pg_declarations_dsn_et_dpae() {
+    use super::declaratif::{
+        CONGES_OK, DECLARANT_OK, EMBAUCHE, ETAB_DSN_OK, SALARIE_DSN_OK, declarer, saisir,
+        telecharger, verifier_dpae,
+    };
+    use crate::serveur::depot::{Depot, ErreurDepot, Tenant};
+
+    let b = base().await;
+    let r = routeur_pg(&b, A, U_A);
+    let (d, e, s) = saisir(&r, EMBAUCHE).await;
+    let rb = routeur_pg(&b, B, U_B);
+    // Le cabinet B : 404 sur chaque formulaire, chaque écriture et la DPAE ; rien n'est écrit.
+    let routes = [
+        (format!("/dossiers/{d}/declarations"), DECLARANT_OK),
+        (
+            format!("/dossiers/{d}/etablissements/{e}/declarations"),
+            ETAB_DSN_OK,
+        ),
+        (
+            format!("/dossiers/{d}/salaries/{s}/declarations"),
+            SALARIE_DSN_OK,
+        ),
+        (format!("/dossiers/{d}/conges/parametrage"), CONGES_OK),
+    ];
+    for (uri, champs) in &routes {
+        assert_eq!(get(&rb, uri).await.0, StatusCode::NOT_FOUND, "GET {uri}");
+        assert_eq!(
+            envoyer(&rb, uri, champs).await.0,
+            StatusCode::NOT_FOUND,
+            "POST {uri}"
+        );
+    }
+    for uri in [
+        format!("/dossiers/{d}/salaries/{s}/dpae"),
+        format!("/dossiers/{d}/salaries/{s}/dpae/fichier"),
+    ] {
+        assert_eq!(get(&rb, &uri).await.0, StatusCode::NOT_FOUND, "{uri}");
+    }
+    assert_eq!(
+        compter(
+            &b,
+            "SELECT count(*) FROM document_chiffre WHERE nature IN ('parametres_dsn', 'parametrage_conges')"
+        )
+        .await,
+        0
+    );
+    // Contrôle positif : A, par les mêmes routes.
+    declarer(&r, &d, &e, &s).await;
+    let (st, _, _) = envoyer(&r, &format!("/dossiers/{d}/variables/{s}/confirmer"), &[]).await;
+    assert_eq!(st, StatusCode::SEE_OTHER);
+    let (st, _, _) = envoyer(&r, &format!("/dossiers/{d}/calcul"), &[]).await;
+    assert_eq!(st, StatusCode::SEE_OTHER);
+    // Un serveur neuf relit tout depuis la base.
+    let neuf = routeur_pg(&b, A, U_A);
+    let (_, page) = get(&neuf, &format!("/dossiers/{d}")).await;
+    assert_eq!(page.matches("À saisir").count(), 0, "{page}");
+    let (st, dsn) = get(&neuf, &format!("/dossiers/{d}/dsn")).await;
+    assert_eq!(st, StatusCode::OK);
+    assert!(dsn.contains("Fichier d'essai produit"), "{dsn}");
+    assert!(dsn.contains("0 anomalie bloquante"));
+    let (st, _, octets) = telecharger(&neuf, &format!("/dossiers/{d}/dsn/{e}/fichier")).await;
+    assert_eq!(st, StatusCode::OK);
+    assert!(String::from_utf8_lossy(&octets).contains("S21.G00.30.001,'1800175999001'"));
+    verifier_dpae(&neuf, &d, &s).await;
+    // Chiffré : aucune donnée déclarative en clair dans la base.
+    for clair in [
+        "contact@exemple.invalid",
+        "CONTACT FICTIF",
+        "RUE DE LA FIXTURE",
+        "BORDEAUX",
+        "SPST0001",
+        "C2026-0001",
+        "1980-01-15",
+        "2026-12-25",
+    ] {
+        let n: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM document_chiffre WHERE position(convert_to($1, 'UTF8') IN contenu_chiffre) > 0",
+        )
+        .bind(clair)
+        .fetch_one(&b.admin)
+        .await
+        .unwrap();
+        assert_eq!(n, 0, "{clair} en clair");
+    }
+    assert_eq!(
+        compter(
+            &b,
+            "SELECT count(*) FROM document_chiffre WHERE nature = 'parametres_dsn'"
+        )
+        .await,
+        3,
+        "contrôle positif : déclarant, établissement, salarié : trois versions"
+    );
+    // Au niveau du dépôt : B introuvable en lecture et en écriture ; version périmée refusée.
+    let depot = DepotPostgres::nouveau(b.stockage.clone());
+    let ta = Tenant::nouveau(
+        A,
+        crate::serveur::auth::autorisation::UtilisateurId::nouveau(U_A).unwrap(),
+    );
+    let tb = Tenant::nouveau(
+        B,
+        crate::serveur::auth::autorisation::UtilisateurId::nouveau(U_B).unwrap(),
+    );
+    let lu = depot.donnees_declaratives(&ta, &d).await.unwrap();
+    assert_eq!(lu.version, 3);
+    assert!(matches!(
+        depot.donnees_declaratives(&tb, &d).await,
+        Err(ErreurDepot::Introuvable { .. })
+    ));
+    assert!(matches!(
+        depot
+            .enregistrer_donnees_declaratives(&tb, &d, lu.clone())
+            .await,
+        Err(ErreurDepot::Introuvable { .. })
+    ));
+    let p = depot.parametrage_conges(&ta, &d).await.unwrap().unwrap();
+    assert!(matches!(
+        depot.enregistrer_parametrage_conges(&tb, &d, &p).await,
+        Err(ErreurDepot::Introuvable { .. })
+    ));
+    let perime = crate::serveur::declaratif::DonneesDeclaratives {
+        version: 2,
+        ..lu.clone()
+    };
+    assert!(matches!(
+        depot
+            .enregistrer_donnees_declaratives(&ta, &d, perime)
+            .await,
+        Err(ErreurDepot::Concurrence { .. })
+    ));
+    let mut etranger = lu.clone();
+    let x = etranger.salaries.values().next().unwrap().clone();
+    etranger
+        .salaries
+        .insert("00000000-0000-4000-8000-000000000000".to_owned(), x);
+    assert!(matches!(
+        depot
+            .enregistrer_donnees_declaratives(&ta, &d, etranger)
+            .await,
+        Err(ErreurDepot::Introuvable { .. })
+    ));
+    assert_eq!(depot.donnees_declaratives(&ta, &d).await.unwrap(), lu);
+    depot
+        .enregistrer_donnees_declaratives(&ta, &d, lu.clone())
+        .await
+        .unwrap();
+    // Paramétrage : la tenue du compteur se fige dès qu'un compte existe (même transaction).
+    let mut ouvrables = p.clone();
+    ouvrables.config.unite = paie_conges::UniteJours::Ouvrables;
+    depot
+        .enregistrer_parametrage_conges(&ta, &d, &ouvrables)
+        .await
+        .unwrap();
+    depot
+        .enregistrer_parametrage_conges(&ta, &d, &p)
+        .await
+        .unwrap();
+    depot
+        .enregistrer_compte_conges(&ta, &d, &s, crate::serveur::conges::compte_vide(&p))
+        .await
+        .unwrap();
+    assert!(matches!(
+        depot
+            .enregistrer_parametrage_conges(&ta, &d, &ouvrables)
+            .await,
+        Err(ErreurDepot::Refuse { .. })
+    ));
+    assert_eq!(depot.parametrage_conges(&ta, &d).await.unwrap(), Some(p));
+    // Le paramétrage remet la paie en saisie, dans la même écriture.
+    let (_, controle) = get(&neuf, &format!("/dossiers/{d}/salaries/{s}/bulletin")).await;
+    assert!(
+        !controle.contains("Net à payer au salarié"),
+        "calcul annulé"
+    );
+}

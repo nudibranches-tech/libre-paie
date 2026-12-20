@@ -20,7 +20,7 @@ use paie_types::CabinetId;
 use tower::ServiceExt;
 
 mod conges_dsn;
-mod declaratif;
+pub(super) mod declaratif;
 mod oidc;
 #[cfg(feature = "test-pg")]
 mod pg;
@@ -286,6 +286,14 @@ const ECRANS: &[(&str, &[&str])] = &[
             "SORTANT Inès",
             "S21.G00.62",
             "DÉMO Daniel",
+        ],
+    ),
+    (
+        "/dossiers/alpha/salaries/a-0007/dpae",
+        &[
+            "DPAE d'essai de EXEMPLE Alice",
+            "Essai seulement : rien n'est transmis",
+            "salarié de démonstration",
         ],
     ),
     (

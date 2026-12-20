@@ -21,10 +21,10 @@ use crate::serveur::saisie::tests::{DOSSIER_OK, ETAB_OK, PSC_OK};
 /// NIR fictif : commune 999 de Paris, qui n'existe pas (les arrondissements vont de 101 à 120),
 /// clé 97 − (1800175999001 mod 97) = 37. Le NIR des autres tests de saisie (département 99, neuf
 /// chiffres 9 en fin) est refusé par la DSN (`S21.G00.30.001/CCH-16`, NIR de forme provisoire).
-pub(super) const NIR: &str = "180017599900137";
+pub(crate) const NIR: &str = "180017599900137";
 
 /// Déclarant fictif : l'entreprise émet elle-même.
-pub(super) const DECLARANT_OK: &[(&str, &str)] = &[
+pub(crate) const DECLARANT_OK: &[(&str, &str)] = &[
     ("emetteur_siren", "999999980"),
     ("emetteur_nic", "00017"),
     ("emetteur_raison_sociale", "SOCIETE SAISIE EXEMPLE"),
@@ -46,7 +46,7 @@ pub(super) const DECLARANT_OK: &[(&str, &str)] = &[
 ];
 
 /// Établissement déclaré : organismes fictifs (identifiants de la démonstration).
-pub(super) const ETAB_DSN_OK: &[(&str, &str)] = &[
+pub(crate) const ETAB_DSN_OK: &[(&str, &str)] = &[
     ("voie", "1 RUE DE L EXEMPLE"),
     ("code_postal", "75008"),
     ("localite", "PARIS"),
@@ -59,7 +59,7 @@ pub(super) const ETAB_DSN_OK: &[(&str, &str)] = &[
 ];
 
 /// Salarié déclaré : technicien ETAM en CDI, né à Paris (cohérent avec le NIR fictif [`NIR`]).
-pub(super) const SALARIE_DSN_OK: &[(&str, &str)] = &[
+pub(crate) const SALARIE_DSN_OK: &[(&str, &str)] = &[
     ("date_naissance", "1980-01-15"),
     ("sexe", "01"),
     ("nom_usage", ""),
@@ -103,7 +103,7 @@ pub(super) const SALARIE_DSN_OK: &[(&str, &str)] = &[
 ];
 
 /// Paramétrage des congés : jours ouvrés du lundi au vendredi, période du 1er juin.
-pub(super) const CONGES_OK: &[(&str, &str)] = &[
+pub(crate) const CONGES_OK: &[(&str, &str)] = &[
     ("unite", "ouvres"),
     ("politique_solde", "signaler"),
     ("debut_periode", "01/06"),

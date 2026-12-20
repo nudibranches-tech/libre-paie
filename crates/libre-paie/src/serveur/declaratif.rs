@@ -1303,3 +1303,373 @@ pub(crate) fn change_la_tenue(avant: &ParametrageConges, apres: &ParametrageCong
         || a.convention_syntec != b.convention_syntec
         || a.ratio_ouvres != b.ratio_ouvres
 }
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
+
+    use super::*;
+    use crate::serveur::saisie::tests::{champs, dossier_saisi};
+    use crate::serveur::tests::declaratif::{
+        CONGES_OK, DECLARANT_OK, ETAB_DSN_OK, NIR, SALARIE_DSN_OK,
+    };
+
+    struct Catalogues {
+        norme: Norme,
+        dpae: paie_dpae::Catalogue,
+    }
+
+    fn catalogues() -> Catalogues {
+        Catalogues {
+            norme: Norme::p27v01().unwrap(),
+            dpae: paie_dpae::Catalogue::p27v01().unwrap(),
+        }
+    }
+
+    /// Les champs que l'étiquette déclare facultatifs (vides : absents).
+    const FACULTATIFS: &[&str] = &[
+        "urssaf_entite",
+        "retraite_identifiant",
+        "retraite_entite",
+        "retraite_mode_paiement",
+        "nom_usage",
+        "libelle_pays_naissance",
+        "anciennete_type",
+        "anciennete_unite",
+        "anciennete_valeur",
+        "identifiant_taux_pas",
+        "heures_remunerees",
+        "periode_essai_jours",
+        "feries_chomes",
+        "jour_lundi",
+        "jour_mardi",
+        "jour_mercredi",
+        "jour_jeudi",
+        "jour_vendredi",
+    ];
+
+    /// Chaque champ obligatoire retiré du formulaire valide est une erreur **sur ce champ** ;
+    /// jamais une valeur par défaut. Contrôle positif : le formulaire complet est accepté.
+    fn chaque_champ_obligatoire<T: std::fmt::Debug>(
+        ok: &[(&str, &str)],
+        valider: impl Fn(&Champs) -> Result<T, Erreurs>,
+    ) {
+        assert!(valider(&champs(ok)).is_ok(), "contrôle positif");
+        for (champ, v) in ok {
+            if FACULTATIFS.contains(champ) || v.is_empty() {
+                continue;
+            }
+            let sans: Vec<(&str, &str)> = ok.iter().copied().filter(|(k, _)| k != champ).collect();
+            let e = valider(&champs(&sans)).unwrap_err();
+            assert!(e.de(champ).is_some(), "{champ} : {e:?}");
+        }
+    }
+
+    #[test]
+    fn declarant_valide_et_refus() {
+        let c = catalogues();
+        let r = Regles::new(&c.norme, &c.dpae);
+        let d = dossier_saisi();
+        chaque_champ_obligatoire(DECLARANT_OK, |x| valider_declarant(x, &r, &d));
+        let v = valider_declarant(&champs(DECLARANT_OK), &r, &d).unwrap();
+        assert_eq!(v.date_versement, "2026-12-31");
+        assert_eq!(champs_declarant(&v), champs(DECLARANT_OK), "aller-retour");
+        for (champ, faux, motif) in [
+            ("emetteur_siren", "999999981", "clé"),
+            ("emetteur_nic", "00018", "SIRET"),
+            ("siege_nic", "00018", "SIRET"),
+            ("point_depot", "09", "code absent de la norme"),
+            ("contact_mel", "x", "caractères attendus"),
+            ("contact_objet_dpae", "17", "choix inconnu"),
+            ("numero_ordre", "01", "format refusé"),
+            ("date_versement", "31/12/2026", "date"),
+        ] {
+            let mut x = champs(DECLARANT_OK);
+            x.poser(champ, faux);
+            let e = valider_declarant(&x, &r, &d).unwrap_err();
+            assert!(
+                e.de(champ).is_some_and(|m| m.contains(motif)),
+                "{champ} : {e:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn etablissement_declare_valide_et_refus() {
+        let c = catalogues();
+        let r = Regles::new(&c.norme, &c.dpae);
+        chaque_champ_obligatoire(ETAB_DSN_OK, |x| valider_etablissement_dsn(x, &r));
+        let v = valider_etablissement_dsn(&champs(ETAB_DSN_OK), &r).unwrap();
+        assert!(v.retraite_complementaire.is_some());
+        // Retraite complémentaire : les trois champs vides = aucun groupe.
+        let mut sans = champs(ETAB_DSN_OK);
+        for k in [
+            "retraite_identifiant",
+            "retraite_entite",
+            "retraite_mode_paiement",
+        ] {
+            sans.poser(k, "");
+        }
+        assert!(
+            valider_etablissement_dsn(&sans, &r)
+                .unwrap()
+                .retraite_complementaire
+                .is_none()
+        );
+        // Un seul des trois : le groupe est incomplet, erreur sur le champ manquant.
+        sans.poser("retraite_identifiant", "77568291700015");
+        let e = valider_etablissement_dsn(&sans, &r).unwrap_err();
+        assert!(e.de("retraite_mode_paiement").is_some(), "{e:?}");
+        let mut faux = champs(ETAB_DSN_OK);
+        faux.poser("urssaf_identifiant", "78861779300014");
+        assert!(
+            valider_etablissement_dsn(&faux, &r)
+                .unwrap_err()
+                .de("urssaf_identifiant")
+                .is_some()
+        );
+        assert_eq!(champs_etablissement_dsn(&v), champs(ETAB_DSN_OK));
+    }
+
+    #[test]
+    fn salarie_declare_valide_et_refus() {
+        let c = catalogues();
+        let r = Regles::new(&c.norme, &c.dpae);
+        chaque_champ_obligatoire(SALARIE_DSN_OK, |x| valider_salarie_dsn(x, &r));
+        let v = valider_salarie_dsn(&champs(SALARIE_DSN_OK), &r).unwrap();
+        assert_eq!(
+            v.contrat.codes["quotite"], "151.67",
+            "virgule lue comme point"
+        );
+        assert_eq!(v.periode_essai_jours, Some(60));
+        assert_eq!(champs_salarie_dsn_depuis(&v).valeur("nature_contrat"), "01");
+        for (champ, faux, motif) in [
+            ("nature_contrat", "77", "code absent de la norme"),
+            ("lieu_naissance", "75056", "toutes lettres"),
+            ("lieu_travail", "99999998000018", "clé"),
+            ("quotite", "151", "deux décimales"),
+            ("heure_embauche", "9h", "HH:MM"),
+            ("heure_embauche", "24:00", "HH:MM"),
+            ("periode_essai_jours", "0", "entier"),
+            ("sexe", "03", "code absent"),
+            ("departement_naissance", "2C", "format refusé"),
+        ] {
+            let mut x = champs(SALARIE_DSN_OK);
+            x.poser(champ, faux);
+            let e = valider_salarie_dsn(&x, &r).unwrap_err();
+            assert!(
+                e.de(champ).is_some_and(|m| m.contains(motif)),
+                "{champ}={faux} : {e:?}"
+            );
+        }
+        // Hors de France, le libellé du pays est exigé (DPAE).
+        let mut x = champs(SALARIE_DSN_OK);
+        x.poser("pays_naissance", "BE");
+        x.poser("departement_naissance", "99");
+        let e = valider_salarie_dsn(&x, &r).unwrap_err();
+        assert!(e.de("libelle_pays_naissance").is_some(), "{e:?}");
+        x.poser("libelle_pays_naissance", "BELGIQUE");
+        assert!(valider_salarie_dsn(&x, &r).is_ok(), "contrôle positif");
+        // Ancienneté : tout ou rien.
+        let mut x = champs(SALARIE_DSN_OK);
+        x.poser("anciennete_valeur", "");
+        let e = valider_salarie_dsn(&x, &r).unwrap_err();
+        assert!(e.de("anciennete_valeur").is_some(), "{e:?}");
+        for k in ["anciennete_type", "anciennete_unite"] {
+            x.poser(k, "");
+        }
+        assert!(valider_salarie_dsn(&x, &r).unwrap().anciennete.is_none());
+    }
+
+    #[test]
+    fn parametrage_conges_valide_et_refus() {
+        chaque_champ_obligatoire(CONGES_OK, valider_parametrage_conges);
+        let p = valider_parametrage_conges(&champs(CONGES_OK)).unwrap();
+        assert_eq!(p.config.unite, UniteJours::Ouvres);
+        assert_eq!(p.config.jours_decomptes.len(), 5);
+        assert!(p.config.convention_syntec, "dossiers saisis : Syntec");
+        assert_eq!(
+            p.config.ratio_ouvres, None,
+            "Syntec : équivalence du référentiel"
+        );
+        assert_eq!(p.feries_chomes.len(), 2);
+        assert_eq!(champs_conges_depuis(&p), champs(CONGES_OK), "aller-retour");
+        // Aucun jour coché : refusé (aucun jour n'est coché d'office).
+        let mut x = champs(CONGES_OK);
+        for (k, _, _) in JOURS {
+            x.poser(k, "");
+        }
+        assert!(
+            valider_parametrage_conges(&x)
+                .unwrap_err()
+                .de("jour_lundi")
+                .is_some()
+        );
+        for (champ, faux, motif) in [
+            ("debut_periode", "31/02", "JJ/MM"),
+            ("debut_periode", "1/6", "JJ/MM"),
+            ("annees_calendrier", "26", "AAAA"),
+            ("feries_chomes", "2025-12-25", "année déclarée"),
+            ("feries_chomes", "2026-12-25\n2026-12-25", "deux fois"),
+            ("feries_chomes", "25/12/2026", "AAAA-MM-JJ"),
+            ("jour_samedi", "on", "valeur inconnue"),
+            ("unite", "heures", "choix inconnu"),
+        ] {
+            let mut x = champs(CONGES_OK);
+            x.poser(champ, faux);
+            let e = valider_parametrage_conges(&x).unwrap_err();
+            assert!(
+                e.de(champ).is_some_and(|m| m.contains(motif)),
+                "{champ}={faux:?} : {e:?}"
+            );
+        }
+        // Calendrier vide : aucun jour férié chômé, admis (l'étiquette le dit).
+        let mut x = champs(CONGES_OK);
+        x.poser("feries_chomes", "");
+        assert!(
+            valider_parametrage_conges(&x)
+                .unwrap()
+                .feries_chomes
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn tenue_du_compteur() {
+        let p = valider_parametrage_conges(&champs(CONGES_OK)).unwrap();
+        let mut q = p.clone();
+        q.config.politique_solde = PolitiqueSolde::Bloquer;
+        q.feries_chomes.clear();
+        assert!(
+            !change_la_tenue(&p, &q),
+            "solde et calendrier : modifiables"
+        );
+        for changer in [
+            |c: &mut ConfigConges| c.unite = UniteJours::Ouvrables,
+            |c: &mut ConfigConges| c.jours_decomptes.push(JourSemaine::Samedi),
+            |c: &mut ConfigConges| {
+                c.debut_periode_reference = JourMois::new(5, 1).unwrap_or(c.debut_periode_reference)
+            },
+        ] {
+            let mut q = p.clone();
+            changer(&mut q.config);
+            assert!(change_la_tenue(&p, &q));
+        }
+    }
+
+    /// L'entrée du générateur : identité imposée (NIR sans la clé, nom, prénoms), SIREN du dossier,
+    /// NIC du SIRET, IDCC Syntec, forme de la déclaration imposée.
+    #[test]
+    fn assemblage_impose_ce_qui_ne_se_saisit_pas() {
+        let c = catalogues();
+        let r = Regles::new(&c.norme, &c.dpae);
+        let d = dossier_saisi();
+        let e = &d.etablissements[0];
+        let x = DonneesDeclaratives {
+            version: 3,
+            declarant: Some(valider_declarant(&champs(DECLARANT_OK), &r, &d).unwrap()),
+            etablissements: [(
+                e.code.clone(),
+                valider_etablissement_dsn(&champs(ETAB_DSN_OK), &r).unwrap(),
+            )]
+            .into(),
+            salaries: [
+                (
+                    "s-1".to_owned(),
+                    valider_salarie_dsn(&champs(SALARIE_DSN_OK), &r).unwrap(),
+                ),
+                (
+                    "s-2".to_owned(),
+                    valider_salarie_dsn(&champs(SALARIE_DSN_OK), &r).unwrap(),
+                ),
+            ]
+            .into(),
+        };
+        let identites = [(
+            "s-1".to_owned(),
+            IdentiteSaisie {
+                nom: "Fictif".to_owned(),
+                prenoms: "Camille".to_owned(),
+                nir: NIR.to_owned(),
+            },
+        )]
+        .into();
+        let p = assembler_dsn(&d, &x, &identites).unwrap();
+        assert_eq!(p.entreprise.siren, d.siren);
+        assert_eq!(p.entreprise.idcc.as_deref(), Some(IDCC_SYNTEC));
+        let etab = &p.etablissements[&e.code];
+        assert_eq!(etab.entree.nic, e.siret[9..]);
+        assert_eq!(etab.entree.idcc, IDCC_SYNTEC);
+        assert_eq!(p.declaration.nature, "01");
+        assert_eq!(p.declaration.fraction, "11");
+        assert_eq!(p.envoi.logiciel, LOGICIEL);
+        let s = &p.salaries["s-1"];
+        assert_eq!(s.identite.nir, "1800175999001");
+        assert_eq!(s.identite.nom, "Fictif");
+        assert_eq!(s.identite.date_naissance, "15011980");
+        assert_eq!(s.date_versement.to_string(), "2026-12-31");
+        assert!(
+            !p.salaries.contains_key("s-2"),
+            "sans identité : absent, signalé par la DSN"
+        );
+        // Sans déclarant : rien.
+        let sans = DonneesDeclaratives {
+            declarant: None,
+            ..x.clone()
+        };
+        assert!(assembler_dsn(&d, &sans, &identites).is_none());
+        // Forme stockée : la version n'est pas dans le contenu ; un champ inconnu est refusé.
+        let json = serde_json::to_string(&x).unwrap();
+        assert!(!json.contains("\"version\""));
+        let relu: DonneesDeclaratives = serde_json::from_str(&json).unwrap();
+        assert_eq!(relu, DonneesDeclaratives { version: 0, ..x });
+        let inconnu = json.replacen('{', "{\"version\":3,", 1);
+        assert!(serde_json::from_str::<DonneesDeclaratives>(&inconnu).is_err());
+        assert!(serde_json::from_str::<DonneesDeclaratives>("{}").is_err());
+    }
+
+    /// `Debug` masqué : chaque type qui porte une donnée personnelle, seul et dans ses parents.
+    #[test]
+    fn debug_masque_sur_chaque_type_declaratif() {
+        let c = catalogues();
+        let r = Regles::new(&c.norme, &c.dpae);
+        let d = dossier_saisi();
+        let declarant = valider_declarant(&champs(DECLARANT_OK), &r, &d).unwrap();
+        let etab = valider_etablissement_dsn(&champs(ETAB_DSN_OK), &r).unwrap();
+        let sal = valider_salarie_dsn(&champs(SALARIE_DSN_OK), &r).unwrap();
+        let x = DonneesDeclaratives {
+            version: 1,
+            declarant: Some(declarant.clone()),
+            etablissements: [("e".to_owned(), etab.clone())].into(),
+            salaries: [("s".to_owned(), sal.clone())].into(),
+        };
+        let rendus = [
+            format!("{:?}", declarant.emetteur_adresse),
+            format!("{declarant:?}"),
+            format!("{etab:?}"),
+            format!("{sal:?}"),
+            format!("{x:?}"),
+            format!("{:?}", champs(SALARIE_DSN_OK)),
+        ];
+        for r in &rendus {
+            for clair in [
+                "CONTACT FICTIF",
+                "contact@exemple.invalid",
+                "0100000000",
+                "RUE DE L EXEMPLE",
+                "RUE DE LA FIXTURE",
+                "33000",
+                "1980-01-15",
+                "PARIS",
+                "BORDEAUX",
+                "SPST0001",
+            ] {
+                assert!(!r.contains(clair), "{clair} dans {r}");
+            }
+        }
+        assert!(
+            rendus[1].contains("999999980"),
+            "contrôle positif : le SIREN reste visible"
+        );
+    }
+}
