@@ -275,7 +275,7 @@ fn formulaire(ctx: &Contexte, d: &Dossier, s: &Salarie) -> Markup {
                         label for="du" { "Premier jour" }
                         input id="du" name="du" type="date" required;
                     }
-                    div class="champ" {
+                    div class="champ champ--case" {
                         label for="demi_debut" { "Premier jour : après-midi seulement" }
                         input id="demi_debut" name="demi_debut" type="checkbox";
                     }
@@ -283,7 +283,7 @@ fn formulaire(ctx: &Contexte, d: &Dossier, s: &Salarie) -> Markup {
                         label for="au" { "Dernier jour" }
                         input id="au" name="au" type="date" required;
                     }
-                    div class="champ" {
+                    div class="champ champ--case" {
                         label for="demi_fin" { "Dernier jour : matin seulement" }
                         input id="demi_fin" name="demi_fin" type="checkbox";
                     }
@@ -332,7 +332,7 @@ fn demandes(ctx: &Contexte, d: &Dossier, s: &Salarie, c: &CompteConges, droits: 
                                         @if dem.demande.periode.demi_fin { " (matin)" }
                                     }
                                     td class="num chiffres" { (conges::jours(&dem.demande.jours)) }
-                                    td { (libelle_etat(&dem.demande.etat)) }
+                                    td { span class=(classe_etat(&dem.demande.etat)) { (libelle_etat(&dem.demande.etat)) } }
                                     td {
                                         details {
                                             summary { (dem.historique.len()) " étape" (if dem.historique.len() > 1 { "s" } else { "" }) }
@@ -469,4 +469,14 @@ pub(crate) fn vue_salarie(
         }
     };
     page(&format!("Congés de {}", s.nom), ctx, &bandeau, &contenu)
+}
+
+/// Classes de la pastille de l'état d'une demande (le texte vient de `libelle_etat`).
+fn classe_etat(e: &Etat) -> &'static str {
+    match e {
+        Etat::Validee => "pastille pastille--ok",
+        Etat::EnAttenteManager | Etat::EnAttenteGestionnaire => "pastille pastille--attention",
+        Etat::Refusee { .. } => "pastille pastille--erreur",
+        _ => "pastille etat-preparer",
+    }
 }
