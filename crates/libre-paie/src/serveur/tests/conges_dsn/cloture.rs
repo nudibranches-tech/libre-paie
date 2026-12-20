@@ -270,6 +270,41 @@ fn reprise_conges_cas_non_couverts_refuses() {
     let doublon = k.remunerations[0].clone();
     k.remunerations.push(doublon);
     refus(&s, &k, &p, "plusieurs reprises");
+    // Entrée le 15/09/2025 : juin à août ne comptent pas, septembre doit être couvert. Clôtures
+    // d'octobre 2025 à mai 2026 sans septembre : refus nommant septembre ; avec septembre : complet.
+    let clotures = |depuis: u8| -> Vec<RemunerationReference> {
+        let mut v = Vec::new();
+        let mut p = Periode::new(2025, depuis).unwrap();
+        while p <= Periode::new(2026, 5).unwrap() {
+            v.push(RemunerationReference {
+                exercice: Exercice(2025),
+                brut: m("2600.00"),
+                arrets_non_professionnels: m("0.00"),
+                origine: OrigineRemuneration::Cloture {
+                    mois: p,
+                    refus: None,
+                },
+            });
+            p = p.suivante().unwrap();
+        }
+        v
+    };
+    let mut x = s.clone();
+    x.entrees.contrat.date_debut = d(2025, 9, 15);
+    let mut k = c.clone();
+    k.remunerations = clotures(10);
+    refus(&x, &k, &p, "septembre 2025");
+    k.remunerations = clotures(9);
+    let repris = preparer(dos.periode, &x, &k, &p).unwrap().unwrap();
+    assert_eq!(
+        repris
+            .entrees
+            .variables
+            .conges_pris
+            .unwrap()
+            .remuneration_reference,
+        m("23400.00")
+    );
     // Contrôle positif : reprise jusqu'en avril + mai clos et cumulé = complet, et la référence
     // devient 37 200 + 3 100 = 40 300,00 €.
     let mut k = c.clone();
@@ -487,6 +522,20 @@ async fn cloture_fige_les_conges_du_mois() {
         } else {
             assert_eq!(s, StatusCode::SEE_OTHER);
         }
+        // Une décision sur un congé du mois clos est refusée pour ce motif (avant la clôture, la
+        // machine à états la refuse pour un autre : le congé a commencé).
+        let (s, _, page) = poster(
+            &r,
+            "/dossiers/epsilon/salaries/e-0001/conges/demandes/1/annuler",
+            &[],
+            true,
+        )
+        .await;
+        assert_eq!(s, StatusCode::CONFLICT);
+        assert_eq!(
+            texte(&page).contains("la paie de juillet 2026 est close"),
+            close
+        );
     }
 }
 
@@ -765,6 +814,47 @@ fn cloture_preparation_pure() {
     assert!(matches!(
         &derniere.origine,
         OrigineRemuneration::Cloture { refus: Some(m), .. } if m.contains("Heures supplémentaires") || m.contains("heures")
+    ));
+    // Septembre 2026 déjà couvert par une reprise : non cumulé une seconde fois.
+    let (_, sal) = c.dossiers.iter().find(|(x, _)| x.code == "delta").unwrap();
+    let mut dos = c
+        .dossiers
+        .iter()
+        .find(|(x, _)| x.code == "delta")
+        .unwrap()
+        .0
+        .clone();
+    dos.cycle = crate::serveur::depot::Cycle::Calcule;
+    let mut compte = c
+        .comptes
+        .get(&("delta".to_owned(), "d-0004".to_owned()))
+        .unwrap()
+        .clone();
+    compte.remunerations.push(RemunerationReference {
+        exercice: Exercice(2026),
+        brut: m("6900.00"),
+        arrets_non_professionnels: m("0.00"),
+        origine: OrigineRemuneration::Reprise {
+            jusqu_a: Periode::new(2026, 9).unwrap(),
+            le: d(2026, 6, 1),
+            par: "g".to_owned(),
+            motif: "reprise".to_owned(),
+        },
+    });
+    let bilan = calc.bilan(&dos, sal.clone(), &BTreeMap::new());
+    let q = cloture::preparer(
+        &dos,
+        &bilan,
+        &BTreeMap::from([("d-0004".to_owned(), Some(compte))]),
+        c.conges.get("delta"),
+        calc.referentiel(),
+        &[],
+        acte,
+    )
+    .unwrap();
+    assert!(matches!(
+        &q.comptes[0].1.remunerations.last().unwrap().origine,
+        OrigineRemuneration::Cloture { refus: Some(m), .. } if m.contains("déjà couvert par la reprise")
     ));
     let deja = p.cloture.clone();
     assert!(matches!(

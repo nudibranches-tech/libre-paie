@@ -305,7 +305,7 @@ fn section_cloture(
                     }
                 }
                 None if d.cycle == Cycle::Calcule => {
-                    p { "La clôture fige la paie du mois, acquiert les congés payés du mois (C. trav. L. 3141-3), attribue en mai les congés d'ancienneté Syntec (CCN 5.1, 2.) et cumule le brut dans les rémunérations de la période de référence (L. 3141-24). Elle est définitive." }
+                    p { "La clôture fige la paie du mois, acquiert les congés payés du mois (C. trav. L. 3141-3), attribue en mai les congés d'ancienneté de la convention Syntec et cumule le brut dans les rémunérations de la période de référence (L. 3141-24). Elle est définitive." }
                     @if !peut_cloturer {
                         p class="raison" { "Votre rôle ne permet pas de clôturer." }
                     } @else if bilan.etat == EtatPaie::Bloquee {

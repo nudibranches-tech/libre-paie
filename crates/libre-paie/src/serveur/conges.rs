@@ -576,7 +576,7 @@ pub(crate) fn libelle_mouvement(nature: Nature, source: &Source) -> String {
             annees,
             appreciee_le,
         } => format!(
-            "Congés d'ancienneté Syntec, {annees} an(s) au {} (CCN 5.1, 2.)",
+            "Congés d'ancienneté Syntec, {annees} an(s) au {}",
             format::date(*appreciee_le)
         ),
         Source::Reprise { part, motif, .. } => match part {

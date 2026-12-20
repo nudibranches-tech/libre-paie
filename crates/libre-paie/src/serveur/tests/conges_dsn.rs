@@ -378,7 +378,7 @@ async fn conges_compteurs_du_salarie() {
     let t = texte(&page);
     assert!(!t.contains("Compteur incomplet"), "{t}");
     assert!(
-        t.contains("Congés d'ancienneté Syntec, 5 an(s) au 01/05/2026 (CCN 5.1, 2.)"),
+        t.contains("Congés d'ancienneté Syntec, 5 an(s) au 01/05/2026"),
         "{t}"
     );
     assert!(

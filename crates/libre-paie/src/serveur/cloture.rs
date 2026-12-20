@@ -286,3 +286,43 @@ pub(crate) fn mois_clos_touche(clotures: &[Cloture], du: Date, au: Date) -> Opti
         rang(du) <= m && m <= rang(au)
     })
 }
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
+
+    use super::*;
+    use crate::serveur::demo::lire_cas;
+
+    fn d(a: i32, m: u8, j: u8) -> Date {
+        Date::from_calendar_date(a, paie_referentiel::time::Month::try_from(m).unwrap(), j).unwrap()
+    }
+
+    /// Mois entier : entrée le premier jour (cas 02, 01/12/2026) ou sortie le dernier ; mois
+    /// incomplet : entrée le 16/11/2026 (cas 03), sortie la veille du dernier jour, absence.
+    #[test]
+    fn mois_entier_ou_incomplet() {
+        let (e, _) = lire_cas("02-etam-35h-au-smic").unwrap();
+        let (premier, dernier) = (d(2026, 12, 1), d(2026, 12, 31));
+        assert_eq!(mois_incomplet(&e, premier, dernier), None);
+        let mut x = e.clone();
+        x.contrat.date_fin = Some(dernier);
+        assert_eq!(mois_incomplet(&x, premier, dernier), None);
+        x.contrat.date_fin = Some(d(2026, 12, 30));
+        assert_eq!(
+            mois_incomplet(&x, premier, dernier),
+            Some("sortie dans le mois")
+        );
+        let mut x = e.clone();
+        x.contrat.date_debut = d(2026, 12, 2);
+        assert_eq!(
+            mois_incomplet(&x, premier, dernier),
+            Some("entrée dans le mois")
+        );
+        let (e, _) = lire_cas("03-entree-en-cours-de-mois").unwrap();
+        assert_eq!(
+            mois_incomplet(&e, d(2026, 11, 1), d(2026, 11, 30)),
+            Some("entrée dans le mois")
+        );
+    }
+}

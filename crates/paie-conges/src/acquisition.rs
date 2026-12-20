@@ -188,7 +188,7 @@ fn anciennete_du_mois(
     let ouverture = date(i32::from(mois.periode.annee()), mois.periode.mois(), 1)?;
     let non_pris = |quoi: String| -> Resultat<Option<NouveauMouvement>> {
         NonPrisEnChargeSnafu {
-            quoi: format!("congés d'ancienneté Syntec (5.1, 2.) au {ouverture} : {quoi}"),
+            quoi: format!("congés d'ancienneté de la convention Syntec au {ouverture} : {quoi}"),
         }
         .fail()
     };

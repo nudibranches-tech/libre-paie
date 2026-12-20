@@ -346,6 +346,11 @@ fn regle_maintien_au_prorata_des_jours_du_mois() {
         maintien_au_prorata(m("2600.00"), &n(0, 1), &n(22, 1)).unwrap(),
         m("0.00")
     );
+    // Tout le mois en congé : le salaire de base entier.
+    assert_eq!(
+        maintien_au_prorata(m("2600.00"), &n(22, 1), &n(22, 1)).unwrap(),
+        m("2600.00")
+    );
     assert!(maintien_au_prorata(m("2600.00"), &n(1, 1), &n(0, 1)).is_err());
     assert!(maintien_au_prorata(m("2600.00"), &n(23, 1), &n(22, 1)).is_err());
     assert!(maintien_au_prorata(m("2600.00"), &n(-1, 1), &n(22, 1)).is_err());

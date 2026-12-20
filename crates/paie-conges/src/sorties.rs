@@ -121,10 +121,7 @@ pub fn maintien_au_prorata(
         }
         .fail();
     }
-    let base = BigRational::new(
-        num_bigint::BigInt::from(salaire_base.centimes()),
-        num_bigint::BigInt::from(100),
-    );
+    let base = paie_regles::runtime::decimal_of_money(&vers_catala(salaire_base));
     let exact = crate::calc::div(&crate::calc::mul(&base, jours_conge)?, jours_du_mois)?;
     let arrondi = appeler(
         "Arrondis.arrondi_centime_plus_proche",
