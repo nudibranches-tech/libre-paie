@@ -26,22 +26,25 @@ libre-paie est un logiciel de paie pour les cabinets d'expertise comptable et le
 | Domaine | État | Crate |
 |---|---|---|
 | Calcul du bulletin | Calcul déterministe de bulletins scellés, rejoué sur 11 bulletins de référence ; **règles vérifiées sur cas, aucune validée** | `paie-moteur` |
+| Protection sociale complémentaire | Prévoyance et frais de santé du contrat du dossier, forfait social, CSG et CRDS sur les contributions patronales ; planchers et limites contrôlés, refus au-delà ; sans contrats saisis, le calcul est refusé ; calculée mais **pas déclarée** en DSN | `paie-moteur` |
 | Bulletin clarifié | HTML et PDF déterministe, filigrane « non émissible » tant que la paie ne l'est pas | `paie-bulletin` |
 | Chaîne de preuve | Pour chaque montant : calcul, paramètres datés, texte applicable, règle, test | `libre-paie` (écran de contrôle) |
 | Référentiel daté | Taux, plafonds et barèmes versionnés, bitemporels (date d'effet, date de connaissance, source) | `paie-referentiel` |
 | DSN mensuelle | Validateur natif (307 contrôles du cahier), générateur de DSN **d'essai** et écran de DSN d'essai dans le serveur (essai uniquement, rien n'est transmis) ; aucune DSN réelle | `paie-dsn`, `libre-paie` |
-| Congés | Appelés par le serveur : compteurs, demandes, transitions de la machine à états, reprise d'une période et date d'ancienneté, clôture mensuelle (acquisition, congés d'ancienneté Syntec) ; un congé payé validé est **repris dans le bulletin** dans un cas couvert, sinon le calcul est refusé ; données **en mémoire seulement** ; aucune règle validée | `paie-conges`, `libre-paie` |
-| Multi-tenant | Isolation par RLS PostgreSQL forcée, chiffrement par dossier, registre append-only ; **pas encore branché** au serveur | `paie-stockage` |
+| DPAE | Signalement DPAE **d'essai** (DSN de nature 10) : générateur, validateur natif (62 contrôles évalués), délai légal lu dans le référentiel ; **branché sur rien** (ni serveur, ni ligne de commande), rien n'est transmis | `paie-dpae` |
+| Congés | Appelés par le serveur : compteurs, demandes, transitions de la machine à états, reprise d'une période et date d'ancienneté, clôture mensuelle (acquisition, congés d'ancienneté Syntec, rémunérations de référence) ; un congé payé validé est **repris dans le bulletin** dans un cas couvert, sinon le calcul est refusé ; aucun congé ne s'acquiert hors du contrat ; aucune règle validée | `paie-conges`, `libre-paie` |
+| Saisie | Dossiers, établissements, salariés et contrats Syntec, variables du mois, cumuls, contrats de prévoyance et de santé ; validée côté serveur, sans valeur par défaut ; calcul du bulletin depuis ces données | `libre-paie` |
+| Multi-tenant | Isolation par RLS PostgreSQL forcée, chiffrement par dossier (données personnelles et de paie, congés, DSN), registre append-only ; **branché au serveur** (`LIBRE_PAIE_DEPOT=postgresql`), éprouvé sur des conteneurs PostgreSQL jetables seulement | `paie-stockage`, `libre-paie` |
 | Authentification | OIDC (code d'autorisation avec PKCE), sessions, rôles, jeton CSRF, journal d'audit ; éprouvée avec un fournisseur simulé | `libre-paie` |
 
 ## Ce que le logiciel ne fait pas encore
 
 - **Il ne produit aucun bulletin émissible ni aucune DSN réelle.** La table de correspondance des cotisations est entièrement non validée ; un dossier qui demande le réel est refusé.
-- **Aucune règle n'est prouvée** (`CONFORMITE.md` liste les règles, le périmètre et les écarts connus). La protection sociale complémentaire, la formation professionnelle, la taxe d'apprentissage et le forfait social ne sont pas calculés.
-- Les arrêts, heures supplémentaires, primes, fins de contrat, prévoyance et CDD ne sont pas déclarables en DSN. Pas de DPAE.
-- L'authentification n'a jamais tourné contre un vrai fournisseur d'identité ; le stockage n'a jamais tourné contre une base PostgreSQL gérée.
-- Le serveur lit un dépôt **en mémoire** (données de démonstration) ; il n'est pas branché sur le stockage PostgreSQL, et les données de la DSN d'essai et des congés ne survivent pas à un redémarrage.
-- Congés : le bulletin ne reprend que les congés payés du cas couvert (ni congé sans solde, ni événement familial, ni temps partiel) ; la clôture n'acquiert pas un mois incomplet et aucune régularisation de compteur n'existe dans l'interface ; ni report, ni perte, ni fractionnement depuis l'interface ; aucune notification.
+- **Aucune règle n'est prouvée** (`CONFORMITE.md` liste les règles, le périmètre et les écarts connus). La formation professionnelle et la taxe d'apprentissage ne sont pas calculées.
+- Les arrêts, heures supplémentaires, primes, fins de contrat et CDD ne sont pas déclarables en DSN ; la prévoyance, les frais de santé et le forfait social sont calculés mais pas déclarés.
+- **DPAE : essai seulement.** Le signalement n'est appelé ni par le serveur ni par la ligne de commande, et le service DPAE en DSN n'ouvre qu'à la fin du premier semestre 2027 : la DPAE reste à faire à la main.
+- L'authentification n'a jamais tourné contre un vrai fournisseur d'identité. Le stockage et le serveur sur PostgreSQL n'ont tourné que contre des conteneurs jetables, jamais contre une base gérée ; sessions et annuaire restent en mémoire ou en fichier (un seul réplica). En démonstration en mémoire (`just demo`), rien ne survit à un redémarrage.
+- Congés : le bulletin ne reprend que les congés payés du cas couvert (ni congé sans solde, ni événement familial, ni temps partiel) ; la clôture n'acquiert pas un mois incomplet (entrée, sortie, absence, arrêt) et un compteur incomplet l'est définitivement : aucune régularisation de compteur n'existe dans l'interface ; ni report, ni perte, ni fractionnement depuis l'interface ; aucune notification.
 - L'IA locale (`paie-ia`) est un squelette vide.
 - Aucun déploiement n'a été réalisé.
 
@@ -66,11 +69,12 @@ Prérequis : [rustup](https://rustup.rs) (la version de Rust est figée par `rus
 ```sh
 git clone https://github.com/nudibranches-tech/libre-paie
 cd libre-paie
-cargo run -p libre-paie -- serveur
-# puis http://127.0.0.1:8080
+just demo      # démonstration en mémoire, données fictives
+just demo-pg   # la même, sur un PostgreSQL jetable (docker, ou podman avec LP_DEMO_PG_MOTEUR=podman)
+# puis http://127.0.0.1:8080 ; Ctrl-C pour arrêter
 ```
 
-Sans configuration OIDC, le serveur est une démonstration **locale** : il n'écoute que la boucle locale et refuse de démarrer ailleurs. Une recette `just demo` est prévue pour cette commande ; tant qu'elle n'existe pas, utilise la commande ci-dessus. Contrôle complet du dépôt : `just ci`.
+Sans configuration OIDC, le serveur est une démonstration **locale** : il n'écoute que la boucle locale et refuse de démarrer ailleurs. `just demo-pg` crée un conteneur PostgreSQL jetable, applique les migrations, amorce le cabinet fictif et branche le serveur sur `paie-stockage` (RLS, chiffrement par dossier) ; le conteneur est supprimé à l'arrêt. Sans `just`, `cargo run -p libre-paie -- serveur --referentiel referentiel` lance la démonstration en mémoire. Contrôle complet du dépôt : `just ci` ; tests PostgreSQL seuls : `just test-pg`.
 
 ## Architecture
 
@@ -88,7 +92,8 @@ flowchart LR
     MOT -->|"bulletin scellé"| DSN["paie-dsn<br/>générateur et validateur"]
     BUL --> SRV["libre-paie<br/>serveur axum, OIDC"]
     SRV --- STO[("paie-stockage<br/>PostgreSQL, RLS forcée,<br/>chiffrement par dossier")]
-    CON["paie-conges"] -->|"compteurs, demandes<br/>(rien dans le bulletin)"| SRV
+    CON["paie-conges"] -->|"compteurs, demandes, clôture<br/>congés validés repris au bulletin"| SRV
+    DPAE["paie-dpae<br/>DPAE d'essai"] -.->|"non branché"| SRV
     IA["paie-ia<br/>IA locale, propositions seulement"] -.->|"squelette"| SRV
 ```
 
