@@ -15,8 +15,11 @@ paie-types = { path = "../paie-types" }
 paie-moteur = { path = "../paie-moteur" }
 paie-bulletin = { path = "../paie-bulletin" }
 paie-stockage = { path = "../paie-stockage" }
+zeroize = { version = "1", default-features = false, features = ["alloc"] }
 # Même version et mêmes fonctions que paie-stockage : options de connexion et vérification du rôle.
 sqlx = { version = "0.9.1", default-features = false, features = ["postgres", "runtime-tokio", "tls-rustls-ring-native-roots"] }
+paie-dsn = { path = "../paie-dsn" }
+paie-conges = { path = "../paie-conges" }
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "form", "query"] }
 tokio = { version = "1", features = ["rt-multi-thread", "net", "signal", "macros", "time"] }
 maud = "0.28.0"

@@ -5,10 +5,10 @@
 //!
 //! | Rôle | Accordé |
 //! |---|---|
-//! | Responsable, Gestionnaire (cabinet) | tous les écrans des dossiers du cabinet (le mandat est vérifié par le dépôt, puis par la RLS), création et saisie des dossiers, établissements et salariés, confirmation de la saisie, lancement du calcul |
-//! | Employeur (dossier) | lecture de son dossier : dossier, variables, contrôle, fiches, bulletins |
-//! | Salarié | lecture de **ses** bulletins seulement |
-//! | Manager (dossier, équipe) | congés de son équipe (aucun écran encore) |
+//! | Responsable, Gestionnaire (cabinet) | tous les écrans des dossiers du cabinet (le mandat est vérifié par le dépôt, puis par la RLS), création et saisie des dossiers, établissements et salariés, confirmation de la saisie, lancement du calcul, DSN d'essai, congés : lecture, saisie pour le compte du salarié, décision du gestionnaire, annulation |
+//! | Employeur (dossier) | lecture de son dossier : dossier, variables, contrôle, fiches, bulletins, congés ; décision de l'employeur sur une demande de congé |
+//! | Salarié | lecture de **ses** bulletins et de **ses** congés, demande et annulation de **ses** congés |
+//! | Manager (dossier, équipe) | congés de son équipe : lecture et décision du manager |
 
 use paie_types::CabinetId;
 
@@ -148,10 +148,48 @@ pub(crate) enum Action<'a> {
         /// Dossier.
         dossier: &'a str,
     },
-    /// Gérer les congés d'un salarié de son équipe. Aucun écran ne l'utilise encore (écrans 07 à
-    /// 09 à venir) : la règle est posée et testée dès maintenant.
-    #[cfg_attr(not(test), allow(dead_code))]
+    /// Décision de l'employeur (ou du manager de l'équipe) sur une demande de congé : premier
+    /// niveau du workflow de `paie_conges::demande` (rôle `Manager`).
     GererCongesEquipe {
+        /// Dossier.
+        dossier: &'a str,
+        /// Salarié.
+        salarie: &'a str,
+    },
+    /// Écran de la DSN mensuelle d'essai d'un dossier et téléchargement du fichier (qui contient
+    /// les NIR des salariés : action journalisée).
+    PreparerDsn {
+        /// Dossier.
+        dossier: &'a str,
+    },
+    /// Compteurs et demandes de congés de tout le dossier.
+    LireCongesDossier {
+        /// Dossier.
+        dossier: &'a str,
+    },
+    /// Compteurs et demandes de congés d'un salarié.
+    LireConges {
+        /// Dossier.
+        dossier: &'a str,
+        /// Salarié.
+        salarie: &'a str,
+    },
+    /// Saisir une demande de congé (le salarié, ou le gestionnaire pour son compte).
+    DemanderConge {
+        /// Dossier.
+        dossier: &'a str,
+        /// Salarié.
+        salarie: &'a str,
+    },
+    /// Décision du gestionnaire sur une demande de congé : second niveau du workflow.
+    DeciderCongeGestionnaire {
+        /// Dossier.
+        dossier: &'a str,
+        /// Salarié.
+        salarie: &'a str,
+    },
+    /// Annuler une demande de congé (le salarié ou le gestionnaire).
+    AnnulerConge {
         /// Dossier.
         dossier: &'a str,
         /// Salarié.
@@ -180,6 +218,20 @@ impl Action<'_> {
             Self::GererCongesEquipe { dossier, salarie } => {
                 format!("gerer_conges dossier={dossier} salarie={salarie}")
             }
+            Self::PreparerDsn { dossier } => format!("preparer_dsn dossier={dossier}"),
+            Self::LireCongesDossier { dossier } => format!("lire_conges dossier={dossier}"),
+            Self::LireConges { dossier, salarie } => {
+                format!("lire_conges dossier={dossier} salarie={salarie}")
+            }
+            Self::DemanderConge { dossier, salarie } => {
+                format!("demander_conge dossier={dossier} salarie={salarie}")
+            }
+            Self::DeciderCongeGestionnaire { dossier, salarie } => {
+                format!("decider_conge dossier={dossier} salarie={salarie}")
+            }
+            Self::AnnulerConge { dossier, salarie } => {
+                format!("annuler_conge dossier={dossier} salarie={salarie}")
+            }
         }
     }
 
@@ -192,6 +244,10 @@ impl Action<'_> {
                 | Self::CreerDossier
                 | Self::SaisirDossier { .. }
                 | Self::GererCongesEquipe { .. }
+                | Self::PreparerDsn { .. }
+                | Self::DemanderConge { .. }
+                | Self::DeciderCongeGestionnaire { .. }
+                | Self::AnnulerConge { .. }
         )
     }
 
@@ -201,10 +257,16 @@ impl Action<'_> {
             Self::LireDossier { dossier }
             | Self::LancerCalcul { dossier }
             | Self::SaisirDossier { dossier }
+            | Self::PreparerDsn { dossier }
+            | Self::LireCongesDossier { dossier }
             | Self::LireSalarie { dossier, .. }
             | Self::LireBulletin { dossier, .. }
             | Self::ConfirmerVariables { dossier, .. }
-            | Self::GererCongesEquipe { dossier, .. } => Some(dossier),
+            | Self::GererCongesEquipe { dossier, .. }
+            | Self::LireConges { dossier, .. }
+            | Self::DemanderConge { dossier, .. }
+            | Self::DeciderCongeGestionnaire { dossier, .. }
+            | Self::AnnulerConge { dossier, .. } => Some(dossier),
         }
     }
 
@@ -213,7 +275,11 @@ impl Action<'_> {
             Self::LireSalarie { salarie, .. }
             | Self::LireBulletin { salarie, .. }
             | Self::ConfirmerVariables { salarie, .. }
-            | Self::GererCongesEquipe { salarie, .. } => Some(salarie),
+            | Self::GererCongesEquipe { salarie, .. }
+            | Self::LireConges { salarie, .. }
+            | Self::DemanderConge { salarie, .. }
+            | Self::DeciderCongeGestionnaire { salarie, .. }
+            | Self::AnnulerConge { salarie, .. } => Some(salarie),
             _ => None,
         }
     }
@@ -251,7 +317,10 @@ fn une(h: &Habilitation, a: &Action<'_>) -> Result<CabinetId, Refus> {
             _ if !dans(dossier) => Err(Refus::HorsPerimetre),
             Action::LireDossier { .. }
             | Action::LireSalarie { .. }
-            | Action::LireBulletin { .. } => Ok(*cabinet),
+            | Action::LireBulletin { .. }
+            | Action::LireCongesDossier { .. }
+            | Action::LireConges { .. }
+            | Action::GererCongesEquipe { .. } => Ok(*cabinet),
             _ => Err(Refus::ActionInterdite),
         },
         Habilitation::Salarie {
@@ -262,7 +331,10 @@ fn une(h: &Habilitation, a: &Action<'_>) -> Result<CabinetId, Refus> {
             Action::ListerDossiers | Action::CreerDossier => Err(Refus::ActionInterdite),
             _ if !dans(dossier) => Err(Refus::HorsPerimetre),
             _ if a.salarie().is_some_and(|s| s != salarie) => Err(Refus::HorsPerimetre),
-            Action::LireBulletin { .. } => Ok(*cabinet),
+            Action::LireBulletin { .. }
+            | Action::LireConges { .. }
+            | Action::DemanderConge { .. }
+            | Action::AnnulerConge { .. } => Ok(*cabinet),
             _ => Err(Refus::ActionInterdite),
         },
         Habilitation::Manager {
@@ -272,10 +344,14 @@ fn une(h: &Habilitation, a: &Action<'_>) -> Result<CabinetId, Refus> {
         } => match a {
             Action::ListerDossiers | Action::CreerDossier => Err(Refus::ActionInterdite),
             _ if !dans(dossier) => Err(Refus::HorsPerimetre),
-            Action::GererCongesEquipe { salarie, .. } if equipe.iter().any(|s| s == salarie) => {
+            Action::GererCongesEquipe { salarie, .. } | Action::LireConges { salarie, .. }
+                if equipe.iter().any(|s| s == salarie) =>
+            {
                 Ok(*cabinet)
             }
-            Action::GererCongesEquipe { .. } => Err(Refus::HorsPerimetre),
+            Action::GererCongesEquipe { .. } | Action::LireConges { .. } => {
+                Err(Refus::HorsPerimetre)
+            }
             _ => Err(Refus::ActionInterdite),
         },
     }
@@ -366,42 +442,67 @@ mod tests {
                 dossier: "alpha",
                 salarie: "a-2",
             },
+            PreparerDsn { dossier: "alpha" },
+            LireCongesDossier { dossier: "alpha" },
+            LireConges {
+                dossier: "alpha",
+                salarie: "a-1",
+            },
+            LireConges {
+                dossier: "alpha",
+                salarie: "a-2",
+            },
+            DemanderConge {
+                dossier: "alpha",
+                salarie: "a-1",
+            },
+            DeciderCongeGestionnaire {
+                dossier: "alpha",
+                salarie: "a-1",
+            },
+            AnnulerConge {
+                dossier: "alpha",
+                salarie: "a-1",
+            },
             CreerDossier,
             SaisirDossier { dossier: "alpha" },
             SaisirDossier { dossier: "beta" },
         ];
-        let attendus: [(Habilitation, [Result<CabinetId, Refus>; 13]); 5] = [
+        let attendus: [(Habilitation, [Result<CabinetId, Refus>; 20]); 5] = [
             (
                 Habilitation::Responsable { cabinet: C },
                 [
-                    ok, ok, ok, ok, ok, ok, ok, ok, interdit, interdit, ok, ok, ok,
+                    ok, ok, ok, ok, ok, ok, ok, ok, interdit, interdit, ok, ok, ok, ok, ok, ok, ok,
+                    ok, ok, ok,
                 ],
             ),
             (
                 Habilitation::Gestionnaire { cabinet: C },
                 [
-                    ok, ok, ok, ok, ok, ok, ok, ok, interdit, interdit, ok, ok, ok,
+                    ok, ok, ok, ok, ok, ok, ok, ok, interdit, interdit, ok, ok, ok, ok, ok, ok, ok,
+                    ok, ok, ok,
                 ],
             ),
             (
                 employeur(),
                 [
-                    interdit, ok, ok, ok, ok, hors, interdit, interdit, interdit, interdit,
-                    interdit, interdit, hors,
+                    interdit, ok, ok, ok, ok, hors, interdit, interdit, ok, ok, interdit, ok, ok,
+                    ok, interdit, interdit, interdit, interdit, interdit, hors,
                 ],
             ),
             (
                 salarie(),
                 [
                     interdit, interdit, interdit, ok, hors, hors, interdit, interdit, interdit,
-                    hors, interdit, interdit, hors,
+                    hors, interdit, interdit, ok, hors, ok, interdit, ok, interdit, interdit, hors,
                 ],
             ),
             (
                 manager(),
                 [
                     interdit, interdit, interdit, interdit, interdit, hors, interdit, interdit, ok,
-                    hors, interdit, interdit, hors,
+                    hors, interdit, interdit, ok, hors, interdit, interdit, interdit, interdit,
+                    interdit, hors,
                 ],
             ),
         ];

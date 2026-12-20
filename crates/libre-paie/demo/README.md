@@ -1,7 +1,7 @@
 # Données de démonstration du serveur
 
-> **FICTIF : aucune donnée réelle.** Cabinets, sociétés, salariés, adresses, SIREN et SIRET sont
-> inventés. Aucun NIR ni IBAN n'est stocké.
+> **FICTIF : aucune donnée réelle.** Cabinets, sociétés, salariés, adresses, SIREN, SIRET et NIR
+> sont inventés. Aucun IBAN n'est stocké.
 
 `cabinet.toml` décrit un cabinet de six dossiers employeurs. Les **entrées de paie** de chaque
 salarié sont celles d'un bulletin de référence de `tests/golden/cas/` (champ `cas`), incluses
@@ -17,6 +17,35 @@ sont montrés volontairement :
 | Société Exemple Alpha | l'établissement « Agence Nord » n'a pas de taux AT/MP : le calcul de DÉMO Daniel est refusé, le dossier est bloqué |
 | Zêta Logiciels | janvier 2027 : `rgdu-smic-reference-horaire` n'a pas de valeur 2027 (cas 11), la résolution échoue |
 | Gamma Ingénierie | saisie du mois non confirmée : le calcul n'est pas lancé, le serveur le refuse tant qu'un salarié n'est pas confirmé |
+
+## DSN d'essai (`dsn.toml`)
+
+Données déclaratives de chaque dossier (émetteur, contact, organismes, contrat au sens DSN, NIR),
+générées une fois à partir de `cabinet.toml`, des cas de référence et des modèles de
+`crates/paie-dsn/tests/donnees/`. Les NIR sont ceux de la **commune 999 de Paris**, qui n'existe
+pas (les arrondissements vont de 101 à 120) : aucun NIR réel ne peut avoir cette forme. Les
+organismes destinataires sont ceux des fixtures de `paie-dsn` (identifiants publics d'organismes).
+
+| Dossier | DSN d'essai |
+|---|---|
+| Gamma Ingénierie | **produite** après la saisie et le calcul (cas 04 et 07) : 0 anomalie bloquante du validateur natif ; relevé DSN-Val local du 2026-12-20, hors CI : 0 anomalie (témoin : `fixtures/dsn/synthetique/invalide_nir_neuf.dsn` y lève ses 3 anomalies) |
+| Société Exemple Alpha | refusée : fin de contrat (bloc S21.G00.62 hors du catalogue) au siège ; bulletin refusé (taux AT/MP) à l'Agence Nord |
+| Bêta Conseil, Delta Studio | refusées : arrêt de travail, heures supplémentaires non déclarables |
+| Epsilon Études | refusée : catégories d'effectif différentes dans un même établissement (cas 08 et 10) |
+| Zêta Logiciels | pas de DSN : bulletin refusé (paramètre 2027 absent) |
+
+## Congés (`conges.toml`)
+
+Paramétrage de chaque dossier (jours ouvrés, période de référence au 1er juin, convention Syntec,
+toutes les fêtes légales de 2026 et 2027 chômées) et historique rejoué au chargement : reprise du
+solde de la période précédente (régularisation motivée), acquisitions mensuelles calculées par la
+règle Catala de `paie-conges` (mois entiers de travail effectif, référentiel connu au
+2026-12-19T18:00:00Z), demandes rejouées par la machine à états. Les salariés de 5 ans
+d'ancienneté et plus (cas 01, 07, 08, 10) ont un **compteur incomplet** : `paie-conges` refuse
+leurs acquisitions (congés d'ancienneté Syntec non attribués), et leurs congés payés sont bloqués.
+
+L'utilisateur de la démonstration locale est gestionnaire du cabinet **et** employeur fictif de
+chaque dossier, pour parcourir seul les deux niveaux de décision.
 
 Le taux AT/MP des établissements (0,9 %) est celui des cas de référence : une valeur **fictive**,
 portée au moteur comme surcharge d'établissement.

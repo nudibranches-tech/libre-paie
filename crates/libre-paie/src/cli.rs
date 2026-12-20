@@ -252,6 +252,12 @@ fn lire_url(
             ));
         }
     };
+    crate::serveur::config::verifier_tls(
+        &url,
+        lire("LIBRE_PAIE_DB_TLS")
+            .filter(|v| !v.is_empty())
+            .as_deref(),
+    )?;
     url.parse()
         .map_err(|_| format!("{variable} : URL de base de données illisible"))
 }

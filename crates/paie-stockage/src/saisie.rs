@@ -1,5 +1,6 @@
 //! Saisie depuis l'application : création d'un dossier par un membre de cabinet, liste des
-//! dossiers mandatés, paramètres du dossier, des établissements et paie des salariés.
+//! dossiers mandatés, paramètres du dossier et des établissements (données de l'entreprise,
+//! en clair). Les données personnelles et de paie sont des documents chiffrés (`document.rs`).
 //!
 //! Toute lecture et toute écriture passent par une transaction qui porte un contexte : celui
 //! de l'utilisateur seul (cabinet, liste des mandats, création), ou celui d'un dossier
@@ -9,7 +10,6 @@ use paie_types::{CabinetId, DossierId, EtablissementId};
 use snafu::{ResultExt, ensure};
 use sqlx::types::Json;
 use sqlx::{Postgres, Transaction};
-use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::erreur::{
@@ -63,23 +63,6 @@ pub struct ParametresEtablissement {
     pub at_mp_taux: Option<String>,
     /// Référence de la notification du taux AT/MP (présente avec le taux, et seulement avec).
     pub at_mp_source: Option<String>,
-}
-
-/// Paie d'un salarié (table `salarie_paie`) : sans donnée nominative.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PaieSalarie {
-    /// Emploi occupé.
-    pub emploi: String,
-    /// Position conventionnelle.
-    pub position: String,
-    /// Coefficient conventionnel.
-    pub coefficient: i32,
-    /// Entrées du moteur (objet JSON, opaque pour cette crate).
-    pub entrees: serde_json::Value,
-    /// Instant de connaissance retenu pour le calcul (précision : la microseconde).
-    pub connu_a: OffsetDateTime,
-    /// Saisie du mois confirmée.
-    pub variables_confirmees: bool,
 }
 
 /// Code SQLSTATE et contrainte d'une erreur de base, s'il y en a.
@@ -202,7 +185,7 @@ impl Stockage {
                 tx.rollback().await.context(BaseSnafu)?;
                 return match etat {
                     Some((code, _)) if code == "42501" => ContexteRefuseSnafu.fail(),
-                    Some((code, Some(c))) if code == "23505" && c == "dossier_siren_key" => {
+                    Some((code, Some(c))) if code == "23505" && c == "dossier_cabinet_siren" => {
                         SirenDejaEnregistreSnafu.fail()
                     }
                     _ => Err(e).context(BaseSnafu),
@@ -265,27 +248,6 @@ fn parametres_etablissement(l: LigneEtablissement) -> ParametresEtablissement {
         horaire_collectif_mensuel,
         at_mp_taux,
         at_mp_source,
-    }
-}
-
-type LignePaie = (
-    String,
-    String,
-    i32,
-    Json<serde_json::Value>,
-    OffsetDateTime,
-    bool,
-);
-
-fn paie_salarie(l: LignePaie) -> PaieSalarie {
-    let (emploi, position, coefficient, entrees, connu_a, variables_confirmees) = l;
-    PaieSalarie {
-        emploi,
-        position,
-        coefficient,
-        entrees: entrees.0,
-        connu_a,
-        variables_confirmees,
     }
 }
 
@@ -528,97 +490,6 @@ impl TransactionDossier {
         .bind(s.0)
         .bind(uuid_etablissement(etablissement))
         .bind(matricule)
-        .execute(&mut *self.tx)
-        .await
-        .context(BaseSnafu)?;
-        Ok(r.rows_affected() > 0)
-    }
-
-    /// Écrit la paie d'un salarié du dossier (insertion ou mise à jour).
-    ///
-    /// # Errors
-    /// Salarié inconnu du dossier, valeur refusée, base.
-    pub async fn ecrire_paie_salarie(&mut self, s: SalarieId, p: &PaieSalarie) -> Resultat<()> {
-        sqlx::query(
-            "INSERT INTO salarie_paie (dossier_id, salarie_id, emploi, position, coefficient,
-                 entrees, connu_a, variables_confirmees)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-             ON CONFLICT (dossier_id, salarie_id) DO UPDATE SET emploi = EXCLUDED.emploi,
-                 position = EXCLUDED.position, coefficient = EXCLUDED.coefficient,
-                 entrees = EXCLUDED.entrees, connu_a = EXCLUDED.connu_a,
-                 variables_confirmees = EXCLUDED.variables_confirmees",
-        )
-        .bind(uuid_dossier(self.dossier))
-        .bind(s.0)
-        .bind(&p.emploi)
-        .bind(&p.position)
-        .bind(p.coefficient)
-        .bind(Json(&p.entrees))
-        .bind(p.connu_a)
-        .bind(p.variables_confirmees)
-        .execute(&mut *self.tx)
-        .await
-        .context(BaseSnafu)?;
-        Ok(())
-    }
-
-    /// Paie d'un salarié du dossier, si elle a été écrite.
-    ///
-    /// # Errors
-    /// Base.
-    pub async fn lire_paie_salarie(&mut self, s: SalarieId) -> Resultat<Option<PaieSalarie>> {
-        let ligne: Option<LignePaie> = sqlx::query_as(
-            "SELECT emploi, position, coefficient, entrees, connu_a, variables_confirmees
-             FROM salarie_paie WHERE dossier_id = $1 AND salarie_id = $2",
-        )
-        .bind(uuid_dossier(self.dossier))
-        .bind(s.0)
-        .fetch_optional(&mut *self.tx)
-        .await
-        .context(BaseSnafu)?;
-        Ok(ligne.map(paie_salarie))
-    }
-
-    /// Paies de tous les salariés du dossier, par identifiant de salarié.
-    ///
-    /// # Errors
-    /// Base.
-    pub async fn paies_salaries(&mut self) -> Resultat<Vec<(SalarieId, PaieSalarie)>> {
-        type Ligne = (
-            Uuid,
-            String,
-            String,
-            i32,
-            Json<serde_json::Value>,
-            OffsetDateTime,
-            bool,
-        );
-        let lignes: Vec<Ligne> = sqlx::query_as(
-            "SELECT salarie_id, emploi, position, coefficient, entrees, connu_a,
-                    variables_confirmees
-             FROM salarie_paie WHERE dossier_id = $1 ORDER BY salarie_id",
-        )
-        .bind(uuid_dossier(self.dossier))
-        .fetch_all(&mut *self.tx)
-        .await
-        .context(BaseSnafu)?;
-        Ok(lignes
-            .into_iter()
-            .map(|(id, e, p, c, j, t, v)| (SalarieId(id), paie_salarie((e, p, c, j, t, v))))
-            .collect())
-    }
-
-    /// Confirme la saisie du mois d'un salarié. `false` si sa paie n'existe pas.
-    ///
-    /// # Errors
-    /// Base.
-    pub async fn confirmer_variables(&mut self, s: SalarieId) -> Resultat<bool> {
-        let r = sqlx::query(
-            "UPDATE salarie_paie SET variables_confirmees = true
-             WHERE dossier_id = $1 AND salarie_id = $2",
-        )
-        .bind(uuid_dossier(self.dossier))
-        .bind(s.0)
         .execute(&mut *self.tx)
         .await
         .context(BaseSnafu)?;

@@ -14,6 +14,11 @@ ne prouvent aucune règle de paie.
 | [`05-controle.png`](05-controle.png) | 05 Contrôle, chaîne de preuve dépliée | `/dossiers/alpha/controle?salarie=a-0007&deplier=vieillesse_plafonnee` |
 | [`05-controle-mobile.png`](05-controle-mobile.png) | 05 à 390 px | `/dossiers/delta/controle?salarie=d-0004&deplier=heures_supplementaires_1` |
 | [`06-bulletin.png`](06-bulletin.png) | 06 Bulletin clarifié, non émissible | `/dossiers/alpha/salaries/a-0007/bulletin` |
+| [`07-dsn-essai.png`](07-dsn-essai.png) | 07 DSN d'essai produite (après saisie et calcul de Gamma), prise le 2026-12-20 | `/dossiers/gamma/dsn` |
+| [`07-dsn-refusee.png`](07-dsn-refusee.png) | 07 DSN refusée : salarié non déclarable, bulletin refusé | `/dossiers/alpha/dsn` |
+| [`08-conges-dossier.png`](08-conges-dossier.png) | 08 Congés du dossier, compteur incomplet | `/dossiers/alpha/conges` |
+| [`09-conges-salarie.png`](09-conges-salarie.png) | 09 Congés d'un salarié : compteurs, demandes, saisie | `/dossiers/gamma/salaries/g-0002/conges` |
 
-Pour les refaire : `cargo run -p libre-paie -- serveur`, puis
+Pour les refaire : `cargo run -p libre-paie -- serveur`, puis (pour `07-dsn-essai`, confirmer la
+saisie des deux salariés de Gamma et lancer le calcul depuis l'écran 04)
 `chromium --headless=new --force-prefers-reduced-motion --window-size=1440,2000 --screenshot=<fichier> <url>`.

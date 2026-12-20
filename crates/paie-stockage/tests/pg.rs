@@ -39,8 +39,8 @@ use std::time::{Duration, Instant};
 
 use paie_referentiel::{Cle, Contenu, Portee, Referentiel, Statut, rationnel};
 use paie_stockage::{
-    Administration, Avis, ContexteDossier, DonneeSensible, ErreurStockage, Kek, NomSchema,
-    NouveauSalarie, NouvelleAnnulation, NouvelleSurcharge, NouvelleValidation, PaieSalarie,
+    Administration, Avis, ContexteDossier, DonneeSensible, ErreurStockage, Kek, NatureDocument,
+    NomSchema, NouveauSalarie, NouvelleAnnulation, NouvelleSurcharge, NouvelleValidation,
     ParametresDossier, ParametresEtablissement, PorteeSurcharge, SalarieId, Source, Stockage,
     UtilisateurId, ValeurSurcharge, appliquer_migrations, verifier_role_administration,
     verifier_role_execution,
@@ -267,8 +267,6 @@ fn utilisateur(u: Uuid) -> UtilisateurId {
 async fn monde() -> Monde {
     let base = nouvelle_base().await;
     let su = &base;
-    let a = inserer_uuid(su, "INSERT INTO dossier (siren, raison_sociale) VALUES ('100000001', 'Alpha FICTIF') RETURNING id", &[]).await;
-    let b = inserer_uuid(su, "INSERT INTO dossier (siren, raison_sociale) VALUES ('200000002', 'Beta FICTIF') RETURNING id", &[]).await;
     let c1 = inserer_uuid(
         su,
         "INSERT INTO cabinet (denomination) VALUES ('Cabinet mandaté') RETURNING id",
@@ -281,6 +279,10 @@ async fn monde() -> Monde {
         &[],
     )
     .await;
+    // Cabinet créateur des deux dossiers : le cabinet mandaté (ADR-0018, unicité du SIREN par
+    // cabinet). Le mandat seul ouvre l'accès ; le cabinet créateur ne donne aucun droit.
+    let a = inserer_uuid(su, "INSERT INTO dossier (siren, raison_sociale, cabinet_createur) VALUES ('100000001', 'Alpha FICTIF', $1) RETURNING id", &[c1]).await;
+    let b = inserer_uuid(su, "INSERT INTO dossier (siren, raison_sociale, cabinet_createur) VALUES ('200000002', 'Beta FICTIF', $1) RETURNING id", &[c1]).await;
     let mut users = Vec::new();
     for sujet in ["u-a", "u-b", "u-c1", "u-c2", "u-sal"] {
         users.push(
@@ -487,7 +489,7 @@ const TABLES_DOSSIER: &[&str] = &[
     "registre",
     "dossier_parametres",
     "etablissement_parametres",
-    "salarie_paie",
+    "document_chiffre",
 ];
 
 /// Nombre de lignes visibles du dossier `d`, toutes tables métier confondues.
@@ -1659,6 +1661,30 @@ async fn sec_effacement() {
     let s = t.lire_salarie(m.salarie_a).await.unwrap().unwrap();
     assert_eq!(s.nir.exposer(), "299999999999999");
     assert!(t.lire_entree(1).await.unwrap().is_some());
+    // Documents de paie et de congés (ADR-0018) : lisibles avant destruction.
+    t.ecrire_document(
+        NatureDocument::PaieSalarie,
+        m.salarie_a.octets(),
+        0,
+        &paie("Effacé", "2500.00"),
+    )
+    .await
+    .unwrap();
+    t.ecrire_document(
+        NatureDocument::CompteConges,
+        m.salarie_a.octets(),
+        0,
+        b"{\"absence\":\"PAIE-EN-CLAIR\"}",
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        t.lire_documents(NatureDocument::PaieSalarie)
+            .await
+            .unwrap()
+            .len(),
+        1
+    );
     t.valider().await.unwrap();
     let admin = Administration::connecter(options_role("lp_administration"), &m.base.schema, 1)
         .await
@@ -1678,6 +1704,37 @@ async fn sec_effacement() {
         t.inscrire("dsn", b"x").await,
         Err(ErreurStockage::CleDetruite)
     ));
+    // Après destruction : plus aucun document lisible, ni écrivable.
+    for nature in [NatureDocument::PaieSalarie, NatureDocument::CompteConges] {
+        assert!(matches!(
+            t.lire_document(nature, m.salarie_a.octets()).await,
+            Err(ErreurStockage::CleDetruite)
+        ));
+        assert!(matches!(
+            t.lire_documents(nature).await,
+            Err(ErreurStockage::CleDetruite)
+        ));
+        assert!(matches!(
+            t.ecrire_document(nature, m.salarie_a.octets(), 1, b"x")
+                .await,
+            Err(ErreurStockage::CleDetruite)
+        ));
+    }
+    // Et rien en clair dans la table, lue par le superutilisateur.
+    let clairs: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM document_chiffre
+         WHERE position(convert_to('PAIE-EN-CLAIR', 'UTF8') IN contenu_chiffre) > 0
+            OR position(convert_to('2500.00', 'UTF8') IN contenu_chiffre) > 0",
+    )
+    .par_proprio(&m.base)
+    .await
+    .unwrap();
+    assert_eq!(clairs, 0);
+    let lignes: i64 = sqlx::query_scalar("SELECT count(*) FROM document_chiffre")
+        .par_proprio(&m.base)
+        .await
+        .unwrap();
+    assert_eq!(lignes, 2, "contrôle positif : les chiffrés sont là");
     // La chaîne reste vérifiable : elle porte sur les chiffrés.
     assert_eq!(t.verifier_registre().await.unwrap().longueur, 1);
     // Aucune clé ne peut être recréée ni ressuscitée.
@@ -2364,9 +2421,9 @@ async fn sec_role_execution_liste_blanche() {
         ),
         (
             "clé modifiable",
-            "GRANT UPDATE (dossier_id) ON salarie_paie TO lp_execution".into(),
-            "REVOKE UPDATE (dossier_id) ON salarie_paie FROM lp_execution".into(),
-            "UPDATE sur {s}.salarie_paie.dossier_id",
+            "GRANT UPDATE (contenu_chiffre) ON document_chiffre TO lp_execution".into(),
+            "REVOKE UPDATE (contenu_chiffre) ON document_chiffre FROM lp_execution".into(),
+            "UPDATE sur {s}.document_chiffre.contenu_chiffre",
         ),
         (
             "suppression des paramètres",
@@ -2539,7 +2596,8 @@ async fn sec_creer_cle_format_controle() {
     let m = monde().await;
     // Un dossier C sans clé, dont l'employeur est l'utilisateur de A.
     let c: Uuid = sqlx::query_scalar(
-        "INSERT INTO dossier (siren, raison_sociale) VALUES ('300000003', 'Gamma FICTIF') RETURNING id",
+        "INSERT INTO dossier (siren, raison_sociale, cabinet_createur)
+         VALUES ('300000003', 'Gamma FICTIF', (SELECT min(id::text)::uuid FROM cabinet)) RETURNING id",
     )
     .par_proprio(&m.base)
     .await
@@ -3005,15 +3063,10 @@ fn parametres_etablissement(nom: &str, at_mp: Option<&str>) -> ParametresEtablis
     }
 }
 
-fn paie(emploi: &str, salaire: &str) -> PaieSalarie {
-    PaieSalarie {
-        emploi: emploi.into(),
-        position: "2.1".into(),
-        coefficient: 115,
-        entrees: serde_json::json!({ "contrat": { "salaire_base_mensuel": salaire } }),
-        connu_a: datetime!(2026-12-20 10:00:00.123456 UTC),
-        variables_confirmees: false,
-    }
+/// Contenu d'un document de paie fictif : sa marque doit rester introuvable en clair en base.
+fn paie(emploi: &str, salaire: &str) -> Vec<u8> {
+    format!("{{\"emploi\":\"{emploi}\",\"salaire\":\"{salaire}\",\"marque\":\"PAIE-EN-CLAIR\"}}")
+        .into_bytes()
 }
 
 /// Écrit les trois structures de saisie d'un dossier par l'API, sous le contexte `qui`.
@@ -3039,9 +3092,17 @@ async fn ecrire_saisie(
     tx.ecrire_parametres_etablissement(etab, &parametres_etablissement(marque, Some("0.009")))
         .await
         .unwrap();
-    tx.ecrire_paie_salarie(sal, &paie(marque, "2500.00"))
+    assert_eq!(
+        tx.ecrire_document(
+            NatureDocument::PaieSalarie,
+            sal.octets(),
+            0,
+            &paie(marque, "2500.00")
+        )
         .await
-        .unwrap();
+        .unwrap(),
+        1
+    );
     tx.valider().await.unwrap();
 }
 
@@ -3070,7 +3131,7 @@ const REFUS_CREATION: &str = "création de dossier : contexte absent ou non auto
 const TABLES_SAISIE: &[&str] = &[
     "dossier_parametres",
     "etablissement_parametres",
-    "salarie_paie",
+    "document_chiffre",
 ];
 
 #[tokio::test]
@@ -3099,12 +3160,19 @@ async fn tenant_parametres_isoles() {
         etabs[0].1,
         Some(parametres_etablissement("Siège A", Some("0.009")))
     );
-    let paies = tx.paies_salaries().await.unwrap();
+    let paies = tx
+        .lire_documents(NatureDocument::PaieSalarie)
+        .await
+        .unwrap();
     assert_eq!(paies.len(), 1);
-    assert_eq!(paies[0].0, m.salarie_a);
-    assert_eq!(paies[0].1, paie("Siège A", "2500.00"));
-    assert_eq!(tx.lire_paie_salarie(m.salarie_b).await.unwrap(), None);
-    assert!(!tx.confirmer_variables(m.salarie_b).await.unwrap());
+    assert_eq!(paies[0].0, m.salarie_a.octets());
+    assert_eq!(*paies[0].1.contenu, paie("Siège A", "2500.00"));
+    assert_eq!(
+        tx.lire_document(NatureDocument::PaieSalarie, m.salarie_b.octets())
+            .await
+            .unwrap(),
+        None
+    );
     assert!(
         !tx.modifier_affectation(m.salarie_b, m.etab_a, "PIRATE")
             .await
@@ -3113,8 +3181,18 @@ async fn tenant_parametres_isoles() {
     let salaries = tx.salaries().await.unwrap();
     assert_eq!(salaries.len(), 1);
     assert_eq!(salaries[0].id, m.salarie_a);
-    // Contrôle positif : A confirme la saisie de son salarié.
-    assert!(tx.confirmer_variables(m.salarie_a).await.unwrap());
+    // Contrôle positif : A écrit la version suivante du document de son salarié.
+    assert_eq!(
+        tx.ecrire_document(
+            NatureDocument::PaieSalarie,
+            m.salarie_a.octets(),
+            1,
+            &paie("Siège A", "2600.00")
+        )
+        .await
+        .unwrap(),
+        2
+    );
     tx.annuler().await.unwrap();
 
     // Écrire chez B depuis A par l'API : la clé étrangère composite (dossier de A,
@@ -3133,11 +3211,18 @@ async fn tenant_parametres_isoles() {
                 .await
                 .unwrap_err()
         } else {
-            tx.ecrire_paie_salarie(m.salarie_b, &paie("X", "1.00"))
-                .await
-                .unwrap_err()
+            // Document sur le salarié de B, ou sur le dossier B lui-même : refusé par la base.
+            tx.ecrire_document(
+                NatureDocument::PaieSalarie,
+                m.salarie_b.octets(),
+                0,
+                &paie("X", "1.00"),
+            )
+            .await
+            .unwrap_err()
         };
-        assert_eq!(code_stockage(&e), "23503", "{e}");
+        let attendu = if essai == 0 { "23503" } else { "LPD01" };
+        assert_eq!(code_stockage(&e), attendu, "{e}");
         tx.annuler().await.unwrap();
     }
 
@@ -3158,10 +3243,19 @@ async fn tenant_parametres_isoles() {
                 .await
                 .unwrap();
         assert_eq!(n_a, 1, "{table} : contrôle positif, A voit sa ligne");
+        if *table == "document_chiffre" {
+            // Ajout seul : aucune modification, même de ses propres lignes.
+            let e = sqlx::query("UPDATE document_chiffre SET version = 9")
+                .execute(&mut *tx)
+                .await
+                .unwrap_err();
+            assert_eq!(code(&e), "42501", "{e}");
+            tx.rollback().await.unwrap();
+            continue;
+        }
         let colonne = match *table {
             "dossier_parametres" => "convention",
-            "etablissement_parametres" => "nom",
-            _ => "emploi",
+            _ => "nom",
         };
         let r = sqlx::query(sqlx::AssertSqlSafe(format!(
             "UPDATE {table} SET {colonne} = 'PIRATE' WHERE dossier_id = $1"
@@ -3197,8 +3291,12 @@ async fn tenant_parametres_isoles() {
         .await
         .unwrap();
     assert_eq!(
-        tx.lire_paie_salarie(m.salarie_b).await.unwrap(),
-        Some(paie("Siège B", "2500.00"))
+        *tx.lire_document(NatureDocument::PaieSalarie, m.salarie_b.octets())
+            .await
+            .unwrap()
+            .unwrap()
+            .contenu,
+        paie("Siège B", "2500.00")
     );
     tx.annuler().await.unwrap();
 }
@@ -3242,13 +3340,38 @@ async fn saisie_aller_retour() {
         .await
         .unwrap();
     assert_eq!(tx.etablissements_detailles().await.unwrap()[0].1, Some(pe));
-    tx.ecrire_paie_salarie(m.salarie_a, &paie("A", "1.00"))
-        .await
-        .unwrap();
-    let mut ps = paie("A bis", "3000.00");
-    ps.variables_confirmees = true;
-    tx.ecrire_paie_salarie(m.salarie_a, &ps).await.unwrap();
-    assert_eq!(tx.lire_paie_salarie(m.salarie_a).await.unwrap(), Some(ps));
+    let sa = m.salarie_a.octets();
+    let n = NatureDocument::PaieSalarie;
+    assert_eq!(
+        tx.ecrire_document(n, sa, 0, &paie("A", "1.00"))
+            .await
+            .unwrap(),
+        1
+    );
+    assert_eq!(
+        tx.ecrire_document(n, sa, 1, &paie("A bis", "3000.00"))
+            .await
+            .unwrap(),
+        2
+    );
+    let lu = tx.lire_document(n, sa).await.unwrap().unwrap();
+    assert_eq!(lu.version, 2);
+    assert_eq!(*lu.contenu, paie("A bis", "3000.00"));
+    // Version lue dépassée : refus typé, rien n'est écrit.
+    assert!(matches!(
+        tx.ecrire_document(n, sa, 1, b"x").await,
+        Err(ErreurStockage::VersionConcurrente)
+    ));
+    assert_eq!(tx.lire_document(n, sa).await.unwrap().unwrap().version, 2);
+    // Document de dossier : objet = le dossier, et rien d'autre.
+    let da = m.a.octets();
+    assert_eq!(
+        tx.ecrire_document(NatureDocument::ParametresDsn, da, 0, b"{}")
+            .await
+            .unwrap(),
+        1
+    );
+
     assert!(
         tx.modifier_affectation(m.salarie_a, m.etab_a, "M009")
             .await
@@ -3285,6 +3408,26 @@ async fn saisie_aller_retour() {
             .await
             .unwrap();
     }
+    tx.annuler().await.unwrap();
+    // Document de dossier dont l'objet n'est pas le dossier : refusé par la base.
+    let mut tx = m
+        .stockage
+        .ouvrir(ContexteDossier {
+            utilisateur: m.u_a,
+            dossier: m.a,
+        })
+        .await
+        .unwrap();
+    let e = tx
+        .ecrire_document(
+            NatureDocument::ParametrageConges,
+            m.salarie_a.octets(),
+            0,
+            b"{}",
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(code_stockage(&e), "LPD01", "{e}");
     tx.annuler().await.unwrap();
     // Identifiants relus depuis leur forme texte, et seulement elle.
     assert_eq!(
@@ -3502,15 +3645,54 @@ async fn tenant_dossiers_du_cabinet() {
     );
 }
 
+/// L'unicité du SIREN vaut par cabinet (ADR-0018) : deux cabinets créent chacun leur dossier du
+/// même SIREN, chacun ne voit que le sien, et aucun refus ne révèle le dossier de l'autre. Le
+/// même cabinet ne crée pas deux fois le même SIREN (contrôle positif du refus).
 #[tokio::test]
-async fn sec_creer_dossier_siren_existant() {
+async fn tenant_siren_unique_par_cabinet() {
     let m = monde().await;
     let c1 = cabinet_de(&m, m.u_cab_mandate).await;
-    // SIREN du dossier mandaté, puis d'un dossier d'un autre cabinet : même refus typé.
-    for siren in ["100000001", "200000002"] {
+    let c2 = cabinet_de(&m, m.u_cab_sans_mandat).await;
+    // Le cabinet 2 crée le SIREN de A, dossier du cabinet 1 : accepté, aucun oracle.
+    let tx = m
+        .stockage
+        .creer_dossier(m.u_cab_sans_mandat, c2, "100000001", "Alpha bis FICTIF")
+        .await
+        .unwrap();
+    let d2 = tx.dossier();
+    tx.valider().await.unwrap();
+    assert_ne!(d2, m.a);
+    assert_eq!(
+        m.stockage
+            .dossiers_du_cabinet(m.u_cab_sans_mandat, c2)
+            .await
+            .unwrap(),
+        vec![d2]
+    );
+    assert!(
+        !m.stockage
+            .dossiers_du_cabinet(m.u_cab_mandate, c1)
+            .await
+            .unwrap()
+            .contains(&d2)
+    );
+    let e = m
+        .stockage
+        .ouvrir(ContexteDossier {
+            utilisateur: m.u_cab_mandate,
+            dossier: d2,
+        })
+        .await
+        .unwrap_err();
+    assert!(matches!(e, ErreurStockage::ContexteRefuse), "{e:?}");
+    // Le même cabinet, deux fois le même SIREN : refus typé, sans la valeur.
+    for (qui, cab, siren) in [
+        (m.u_cab_mandate, c1, "100000001"),
+        (m.u_cab_sans_mandat, c2, "100000001"),
+    ] {
         let e = m
             .stockage
-            .creer_dossier(m.u_cab_mandate, c1, siren, "Doublon FICTIF")
+            .creer_dossier(qui, cab, siren, "Doublon FICTIF")
             .await
             .unwrap_err();
         assert!(matches!(e, ErreurStockage::SirenDejaEnregistre), "{e:?}");
@@ -3525,7 +3707,7 @@ async fn sec_creer_dossier_siren_existant() {
         matches!(e, ErreurStockage::IdentifiantInvalide { quoi: "SIREN" }),
         "{e:?}"
     );
-    // Contrôle positif : un SIREN libre est accepté.
+    // Contrôle positif : un SIREN libre dans le cabinet est accepté.
     m.stockage
         .creer_dossier(m.u_cab_mandate, c1, "500000005", "Libre FICTIF")
         .await
@@ -3540,7 +3722,8 @@ async fn sec_politique_creation_dossier() {
     let m = monde().await;
     let c1 = cabinet_de(&m, m.u_cab_mandate).await;
     let id = Uuid::new_v4();
-    let inserer = "INSERT INTO dossier (id, siren, raison_sociale) VALUES ($1, '600000006', 'X')";
+    let inserer = "INSERT INTO dossier (id, siren, raison_sociale, cabinet_createur)
+        VALUES ($1, '600000006', 'X', $2)";
     // lp_execution, même en posant `lp.dossier_cree` : aucun INSERT sur `dossier`.
     let mut tx = m.base.exec.begin().await.unwrap();
     sqlx::query(
@@ -3553,6 +3736,7 @@ async fn sec_politique_creation_dossier() {
     .unwrap();
     let e = sqlx::query(inserer)
         .bind(id)
+        .bind(u(c1))
         .execute(&mut *tx)
         .await
         .unwrap_err();
@@ -3562,6 +3746,7 @@ async fn sec_politique_creation_dossier() {
     let mut tx = m.base.su.begin().await.unwrap();
     let e = sqlx::query(inserer)
         .bind(id)
+        .bind(u(c1))
         .execute(&mut *tx)
         .await
         .unwrap_err();
@@ -3575,6 +3760,7 @@ async fn sec_politique_creation_dossier() {
         .unwrap();
     let e = sqlx::query(inserer)
         .bind(id)
+        .bind(u(c1))
         .execute(&mut *tx)
         .await
         .unwrap_err();
@@ -3589,6 +3775,7 @@ async fn sec_politique_creation_dossier() {
         .unwrap();
     sqlx::query(inserer)
         .bind(id)
+        .bind(u(c1))
         .execute(&mut *tx)
         .await
         .unwrap();
@@ -3601,4 +3788,139 @@ async fn sec_politique_creation_dossier() {
         .valider()
         .await
         .unwrap();
+}
+
+/// Un document chiffré remis à une autre version (ancienne version rejouée), déplacé vers un
+/// autre salarié ou vers un autre dossier est refusé au déchiffrement (données associées : dossier,
+/// nature, objet, version). Le contenu n'est jamais en clair en base.
+#[tokio::test]
+async fn sec_document_chiffre_lie_et_illisible_en_base() {
+    let m = monde().await;
+    ecrire_saisie(&m, m.u_a, m.a, m.etab_a, m.salarie_a, "Siège A").await;
+    ecrire_saisie(&m, m.u_b, m.b, m.etab_b, m.salarie_b, "Siège B").await;
+    let n = NatureDocument::PaieSalarie;
+    let mut tx = m
+        .stockage
+        .ouvrir(ContexteDossier {
+            utilisateur: m.u_a,
+            dossier: m.a,
+        })
+        .await
+        .unwrap();
+    tx.ecrire_document(n, m.salarie_a.octets(), 1, &paie("Siège A v2", "2600.00"))
+        .await
+        .unwrap();
+    tx.valider().await.unwrap();
+    // Rien en clair.
+    let clairs: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM document_chiffre
+         WHERE position(convert_to('PAIE-EN-CLAIR', 'UTF8') IN contenu_chiffre) > 0
+            OR position(convert_to('Siège', 'UTF8') IN contenu_chiffre) > 0",
+    )
+    .par_proprio(&m.base)
+    .await
+    .unwrap();
+    assert_eq!(clairs, 0);
+    let lire = |qui: UtilisateurId, d: DossierId, objet: [u8; 16]| {
+        let stockage = m.stockage.clone();
+        async move {
+            let mut tx = stockage
+                .ouvrir(ContexteDossier {
+                    utilisateur: qui,
+                    dossier: d,
+                })
+                .await
+                .unwrap();
+            let r = tx.lire_document(n, objet).await;
+            tx.annuler().await.unwrap();
+            r
+        }
+    };
+    // Contrôle positif : la version 2 se lit.
+    assert_eq!(
+        lire(m.u_a, m.a, m.salarie_a.octets())
+            .await
+            .unwrap()
+            .unwrap()
+            .version,
+        2
+    );
+    // Ancienne version rejouée en version 3 (superutilisateur, hors application).
+    sqlx::query(
+        "INSERT INTO document_chiffre (dossier_id, nature, objet, version, contenu_chiffre)
+         SELECT dossier_id, nature, objet, 3, contenu_chiffre FROM document_chiffre
+         WHERE dossier_id = $1 AND version = 1",
+    )
+    .bind(u(m.a))
+    .par_proprio(&m.base)
+    .await
+    .unwrap();
+    assert!(matches!(
+        lire(m.u_a, m.a, m.salarie_a.octets()).await,
+        Err(ErreurStockage::Dechiffrement)
+    ));
+    // Chiffré de A déplacé sur le salarié de B, dans le dossier B.
+    sqlx::query(
+        "INSERT INTO document_chiffre (dossier_id, nature, objet, version, contenu_chiffre)
+         SELECT $2, nature, $3, 2, contenu_chiffre FROM document_chiffre
+         WHERE dossier_id = $1 AND version = 2",
+    )
+    .bind(u(m.a))
+    .bind(u(m.b))
+    .bind(u(m.salarie_b))
+    .par_proprio(&m.base)
+    .await
+    .unwrap();
+    assert!(matches!(
+        lire(m.u_b, m.b, m.salarie_b.octets()).await,
+        Err(ErreurStockage::Dechiffrement)
+    ));
+}
+
+/// R4 : sans le contrôle d'appartenance de `creer_dossier`, la RLS du mandat refuse encore. Le
+/// propriétaire (comme dans la fonction) insère le dossier désigné, puis un mandat pour un cabinet
+/// dont l'utilisateur du contexte n'est pas membre : la politique `mandat_parties` le refuse.
+/// Contrôle positif : pour son propre cabinet, le mandat passe.
+#[tokio::test]
+async fn sec_creer_dossier_mandat_refuse_par_la_rls() {
+    let m = monde().await;
+    let c1 = cabinet_de(&m, m.u_cab_mandate).await;
+    let c2 = cabinet_de(&m, m.u_cab_sans_mandat).await;
+    for (cab, refuse) in [(c2, true), (c1, false)] {
+        let id = Uuid::new_v4();
+        let mut tx = m.base.su.begin().await.unwrap();
+        sqlx::query(
+            "SELECT set_config('lp.utilisateur_id', $1, true), set_config('lp.dossier_cree', $2, true)",
+        )
+        .bind(m.u_cab_mandate.to_string())
+        .bind(id.to_string())
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+        sqlx::query(
+            "INSERT INTO dossier (id, siren, raison_sociale, cabinet_createur)
+             VALUES ($1, '800000008', 'RLS FICTIF', $2)",
+        )
+        .bind(id)
+        .bind(u(cab))
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+        let r = sqlx::query("INSERT INTO mandat (cabinet_id, dossier_id) VALUES ($1, $2)")
+            .bind(u(cab))
+            .bind(id)
+            .execute(&mut *tx)
+            .await;
+        if refuse {
+            let e = r.unwrap_err();
+            assert_eq!(code(&e), "42501", "{e}");
+            assert!(
+                e.to_string().contains("row-level security"),
+                "refus de la RLS attendu : {e}"
+            );
+        } else {
+            r.unwrap();
+        }
+        tx.rollback().await.unwrap();
+    }
 }

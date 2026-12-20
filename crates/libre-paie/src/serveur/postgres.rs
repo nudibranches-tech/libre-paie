@@ -1,4 +1,4 @@
-//! Dépôt PostgreSQL : le trait [`Depot`] sur `paie-stockage` (ADR-0015, ADR-0017).
+//! Dépôt PostgreSQL : le trait [`Depot`] sur `paie-stockage` (ADR-0015, ADR-0018).
 //!
 //! - Chaque opération ouvre une transaction de dossier (`Stockage::ouvrir`) : le contexte
 //!   (`lp.utilisateur_id`, `lp.dossier_id`) est posé dans la transaction et la RLS forcée revérifie
@@ -10,27 +10,29 @@
 //!   « introuvable », exactement comme un dossier d'un autre cabinet.
 //! - L'identifiant de l'utilisateur de l'annuaire doit être l'UUID de `paie.utilisateur` : sinon,
 //!   le dépôt refuse (échec fermé), il ne devine aucune correspondance.
-//! - Nom, prénoms et NIR sont chiffrés par la clé du dossier (`paie-stockage`). Les entrées de paie
-//!   (contrat, variables, cumuls) sont stockées en clair, sous RLS (ADR-0017, risques).
+//! - Toute donnée personnelle est chiffrée par la clé du dossier (`paie-stockage`) : nom, prénoms
+//!   et NIR (colonnes de `salarie`) ; fiche de paie, données déclaratives DSN, paramétrage et
+//!   comptes de congés (documents chiffrés, versionnés, en ajout seul : `documents.rs`, ADR-0018).
+//!   En clair restent les données de l'entreprise (dossier, établissements) et le matricule.
+//! - Toute écriture de saisie remet la paie du mois « en saisie » dans la même transaction.
 
 use std::collections::BTreeMap;
 
-use paie_moteur::{
-    CategorieEffectif, CategorieEffectifHs, Contrat, Cumuls, Nombre, Regularisation, Variables,
-};
+use paie_moteur::{CategorieEffectif, CategorieEffectifHs, Nombre, Regularisation};
 use paie_referentiel::rationnel;
 use paie_stockage::{
-    ContexteDossier, DonneeSensible, ErreurStockage, NouveauSalarie, PaieSalarie,
+    ContexteDossier, DocumentLu, DonneeSensible, ErreurStockage, NatureDocument, NouveauSalarie,
     ParametresDossier, ParametresEtablissement, SalarieId, SalarieLu, Stockage, TransactionDossier,
     UtilisateurId,
 };
 use paie_types::{DossierId, EtablissementId, Periode};
-use serde::{Deserialize, Serialize};
 
 use super::depot::{
-    Cabinet, Cycle, Depot, Dossier, ErreurDepot, Etablissement, IdentiteSaisie, ResultatDepot,
-    SaisieDossier, SaisieEtablissement, SaisieSalarie, Salarie, Tenant,
+    Cabinet, CompteConges, Cycle, Depot, Dossier, ErreurDepot, Etablissement, IdentiteSaisie,
+    ParametrageConges, ParametresDsn, ResultatDepot, SaisieDossier, SaisieEtablissement,
+    SaisieSalarie, Salarie, Tenant,
 };
+use super::documents::{CompteStocke, Fiche, Illisible, ParametrageStocke};
 
 /// Dépôt PostgreSQL.
 #[derive(Debug, Clone)]
@@ -43,16 +45,6 @@ impl DepotPostgres {
     pub(crate) fn nouveau(stockage: Stockage) -> Self {
         Self { stockage }
     }
-}
-
-/// Parties de salarié des entrées du moteur, stockées dans `salarie_paie.entrees`.
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Parties {
-    salarie: paie_moteur::Salarie,
-    contrat: Contrat,
-    variables: Variables,
-    cumuls: Cumuls,
 }
 
 const INCOHERENT: &str = "données du dossier incohérentes en base";
@@ -79,7 +71,10 @@ fn refuse(motif: impl Into<String>) -> ErreurDepot {
 fn depuis(e: ErreurStockage) -> ErreurDepot {
     match e {
         ErreurStockage::ContexteRefuse => introuvable("dossier"),
-        ErreurStockage::SirenDejaEnregistre => refuse("SIREN déjà enregistré dans libre-paie"),
+        ErreurStockage::SirenDejaEnregistre => refuse("SIREN déjà enregistré dans ce cabinet"),
+        ErreurStockage::VersionConcurrente => ErreurDepot::Concurrence {
+            quoi: "donnée chiffrée du dossier".to_owned(),
+        },
         ErreurStockage::Base { .. } => {
             {
                 use std::io::Write as _;
@@ -181,22 +176,60 @@ fn parametres_etablissement(s: &SaisieEtablissement) -> ResultatDepot<Parametres
     })
 }
 
-fn paie_salarie(s: &SaisieSalarie, confirmees: bool) -> ResultatDepot<PaieSalarie> {
-    let parties = Parties {
-        salarie: s.salarie.clone(),
-        contrat: s.contrat.clone(),
-        variables: s.variables.clone(),
-        cumuls: s.cumuls.clone(),
-    };
-    Ok(PaieSalarie {
-        emploi: s.emploi.clone(),
-        position: s.position.clone(),
-        coefficient: i32::from(s.coefficient),
-        entrees: serde_json::to_value(&parties)
-            .map_err(|_| indisponible("entrées du salarié non sérialisables"))?,
-        connu_a: s.connu_a,
-        variables_confirmees: confirmees,
-    })
+fn illisible(e: Illisible) -> ErreurDepot {
+    indisponible(format!("donnée chiffrée illisible : {}", e.0))
+}
+
+fn json<T: serde::de::DeserializeOwned>(doc: &DocumentLu) -> ResultatDepot<T> {
+    serde_json::from_slice(&doc.contenu).map_err(|_| indisponible("document chiffré illisible"))
+}
+
+fn en_json<T: serde::Serialize>(v: &T) -> ResultatDepot<zeroize::Zeroizing<Vec<u8>>> {
+    serde_json::to_vec(v)
+        .map(zeroize::Zeroizing::new)
+        .map_err(|_| indisponible("document non sérialisable"))
+}
+
+/// Écrit la fiche de paie du salarié `id`, version suivant `version_lue`.
+async fn ecrire_fiche(
+    tx: &mut TransactionDossier,
+    id: SalarieId,
+    version_lue: i64,
+    fiche: &Fiche,
+) -> ResultatDepot<()> {
+    let contenu = en_json(fiche)?;
+    tx.ecrire_document(
+        NatureDocument::PaieSalarie,
+        id.octets(),
+        version_lue,
+        &contenu,
+    )
+    .await
+    .map_err(depuis)?;
+    Ok(())
+}
+
+/// Fiche de paie du salarié `id` et sa version ; introuvable sans fiche.
+async fn lire_fiche(tx: &mut TransactionDossier, id: SalarieId) -> ResultatDepot<(i64, Fiche)> {
+    let doc = tx
+        .lire_document(NatureDocument::PaieSalarie, id.octets())
+        .await
+        .map_err(depuis)?
+        .ok_or_else(|| introuvable("fiche de paie"))?;
+    Ok((doc.version, json(&doc)?))
+}
+
+/// Remet la paie du mois « en saisie », dans la transaction de l'écriture (R1).
+async fn rouvrir(tx: &mut TransactionDossier) -> ResultatDepot<()> {
+    if tx
+        .changer_cycle(texte_cycle(Cycle::Saisie))
+        .await
+        .map_err(depuis)?
+    {
+        Ok(())
+    } else {
+        Err(indisponible("paramètres de paie du dossier absents"))
+    }
 }
 
 /// Lit un dossier complet (identité, paramètres, établissements) dans sa transaction.
@@ -302,22 +335,10 @@ async fn lire_dossier(tx: &mut TransactionDossier) -> ResultatDepot<Dossier> {
     })
 }
 
-fn salarie(d: &Dossier, lu: SalarieLu, p: PaieSalarie) -> ResultatDepot<Salarie> {
-    let parties: Parties = serde_json::from_value(p.entrees)
-        .map_err(|_| indisponible("entrées de paie du salarié illisibles"))?;
-    let coefficient = u16::try_from(p.coefficient).map_err(|_| indisponible(INCOHERENT))?;
-    let saisie = SaisieSalarie {
-        matricule: lu.matricule.clone(),
-        emploi: p.emploi.clone(),
-        position: p.position,
-        coefficient,
-        etablissement: lu.etablissement.to_string(),
-        salarie: parties.salarie,
-        contrat: parties.contrat,
-        variables: parties.variables,
-        cumuls: parties.cumuls,
-        connu_a: p.connu_a,
-    };
+fn salarie(d: &Dossier, lu: SalarieLu, f: &Fiche) -> ResultatDepot<Salarie> {
+    let saisie = f
+        .saisie(lu.matricule.clone(), lu.etablissement.to_string())
+        .map_err(illisible)?;
     let entrees = saisie.entrees(d).ok_or_else(|| {
         indisponible("entrées du salarié incomplètes (établissement sans paramètres)")
     })?;
@@ -329,13 +350,13 @@ fn salarie(d: &Dossier, lu: SalarieLu, p: PaieSalarie) -> ResultatDepot<Salarie>
             lu.prenoms.exposer()
         ),
         matricule: lu.matricule,
-        emploi: p.emploi,
+        emploi: f.emploi.clone(),
         classification: Some(saisie.classification()),
         etablissement: saisie.etablissement.clone(),
         entrees,
-        connu_a: p.connu_a,
+        connu_a: saisie.connu_a,
         conge: None,
-        variables_confirmees: p.variables_confirmees,
+        variables_confirmees: f.variables_confirmees,
         cas_reference: None,
         saisie: Some(saisie),
     })
@@ -343,20 +364,26 @@ fn salarie(d: &Dossier, lu: SalarieLu, p: PaieSalarie) -> ResultatDepot<Salarie>
 
 /// Salariés du dossier, dans l'ordre des matricules.
 async fn lire_salaries(tx: &mut TransactionDossier, d: &Dossier) -> ResultatDepot<Vec<Salarie>> {
-    let mut paies: BTreeMap<SalarieId, PaieSalarie> = tx
-        .paies_salaries()
+    let mut fiches: BTreeMap<[u8; 16], DocumentLu> = tx
+        .lire_documents(NatureDocument::PaieSalarie)
         .await
         .map_err(depuis)?
         .into_iter()
         .collect();
     let mut v = Vec::new();
     for lu in tx.salaries().await.map_err(depuis)? {
-        let p = paies
-            .remove(&lu.id)
+        let doc = fiches
+            .remove(&lu.id.octets())
             .ok_or_else(|| indisponible("fiche de paie d'un salarié absente"))?;
-        v.push(salarie(d, lu, p)?);
+        let f: Fiche = json(&doc)?;
+        v.push(salarie(d, lu, &f)?);
     }
     Ok(v)
+}
+
+/// Identifiant (octets) du dossier lu.
+fn objet_dossier(d: &Dossier) -> ResultatDepot<[u8; 16]> {
+    uuid_octets(&d.code).ok_or_else(|| indisponible(INCOHERENT))
 }
 
 fn etablissement_id(code: &str) -> Option<EtablissementId> {
@@ -404,6 +431,22 @@ impl DepotPostgres {
 async fn fin_lecture<T>(tx: TransactionDossier, r: T) -> ResultatDepot<T> {
     tx.annuler().await.map_err(depuis)?;
     Ok(r)
+}
+
+/// Termine une lecture dont le résultat peut être une erreur : la transaction est annulée.
+async fn fin_lecture_r<T>(tx: TransactionDossier, r: ResultatDepot<T>) -> ResultatDepot<T> {
+    tx.annuler().await.map_err(depuis)?;
+    r
+}
+
+/// Le salarié `code` du dossier de la transaction ; introuvable sinon.
+async fn salarie_existant(tx: &mut TransactionDossier, code: &str) -> ResultatDepot<SalarieId> {
+    let id = salarie_id(code)?;
+    if tx.lire_salarie(id).await.map_err(depuis)?.is_some() {
+        Ok(id)
+    } else {
+        Err(introuvable(format!("salarié {code}")))
+    }
 }
 
 /// Termine une écriture : validée si `r` est un succès, annulée sinon.
@@ -522,11 +565,9 @@ impl Depot for DepotPostgres {
         let (mut tx, _d) = self.ouvrir_lire(t, dossier).await?;
         let r = async {
             let id = salarie_id(code)?;
-            if tx.confirmer_variables(id).await.map_err(depuis)? {
-                Ok(())
-            } else {
-                Err(introuvable(format!("salarié {code}")))
-            }
+            let (version, mut fiche) = lire_fiche(&mut tx, id).await?;
+            fiche.variables_confirmees = true;
+            ecrire_fiche(&mut tx, id, version, &fiche).await
         }
         .await;
         fin_ecriture(tx, r).await
@@ -575,13 +616,24 @@ impl Depot for DepotPostgres {
             tx.modifier_raison_sociale(&saisie.raison_sociale)
                 .await
                 .map_err(depuis)?;
-            tx.ecrire_parametres_dossier(&parametres_dossier(saisie, d.cycle))
+            tx.ecrire_parametres_dossier(&parametres_dossier(saisie, Cycle::Saisie))
                 .await
                 .map_err(depuis)?;
             if saisie.periode != d.periode {
-                for (id, mut p) in tx.paies_salaries().await.map_err(depuis)? {
-                    p.variables_confirmees = false;
-                    tx.ecrire_paie_salarie(id, &p).await.map_err(depuis)?;
+                for (objet, doc) in tx
+                    .lire_documents(NatureDocument::PaieSalarie)
+                    .await
+                    .map_err(depuis)?
+                {
+                    let mut fiche: Fiche = json(&doc)?;
+                    fiche.variables_confirmees = false;
+                    ecrire_fiche(
+                        &mut tx,
+                        SalarieId::depuis_octets(objet),
+                        doc.version,
+                        &fiche,
+                    )
+                    .await?;
                 }
             }
             Ok(())
@@ -609,6 +661,7 @@ impl Depot for DepotPostgres {
             tx.ecrire_parametres_etablissement(id, &params)
                 .await
                 .map_err(depuis)?;
+            rouvrir(&mut tx).await?;
             Ok(id.to_string())
         }
         .await;
@@ -633,7 +686,8 @@ impl Depot for DepotPostgres {
             let id = etablissement_id(code).ok_or_else(|| introuvable("établissement"))?;
             tx.ecrire_parametres_etablissement(id, &parametres_etablissement(saisie)?)
                 .await
-                .map_err(depuis)
+                .map_err(depuis)?;
+            rouvrir(&mut tx).await
         }
         .await;
         fin_ecriture(tx, r).await
@@ -665,9 +719,8 @@ impl Depot for DepotPostgres {
                 })
                 .await
                 .map_err(depuis)?;
-            tx.ecrire_paie_salarie(id, &paie_salarie(saisie, false)?)
-                .await
-                .map_err(depuis)?;
+            ecrire_fiche(&mut tx, id, 0, &Fiche::depuis(saisie, false)).await?;
+            rouvrir(&mut tx).await?;
             Ok(id.to_string())
         }
         .await;
@@ -700,9 +753,112 @@ impl Depot for DepotPostgres {
             {
                 return Err(introuvable(format!("salarié {code}")));
             }
-            tx.ecrire_paie_salarie(id, &paie_salarie(saisie, false)?)
+            let (version, _) = lire_fiche(&mut tx, id).await?;
+            ecrire_fiche(&mut tx, id, version, &Fiche::depuis(saisie, false)).await?;
+            rouvrir(&mut tx).await
+        }
+        .await;
+        fin_ecriture(tx, r).await
+    }
+
+    async fn parametres_dsn(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+    ) -> ResultatDepot<Option<ParametresDsn>> {
+        let (mut tx, d) = self.ouvrir_lire(t, dossier).await?;
+        let r = async {
+            let objet = objet_dossier(&d)?;
+            match tx
+                .lire_document(NatureDocument::ParametresDsn, objet)
                 .await
-                .map_err(depuis)
+                .map_err(depuis)?
+            {
+                Some(doc) => json(&doc).map(Some),
+                None => Ok(None),
+            }
+        }
+        .await;
+        fin_lecture_r(tx, r).await
+    }
+
+    async fn parametrage_conges(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+    ) -> ResultatDepot<Option<ParametrageConges>> {
+        let (mut tx, d) = self.ouvrir_lire(t, dossier).await?;
+        let r = async {
+            let objet = objet_dossier(&d)?;
+            match tx
+                .lire_document(NatureDocument::ParametrageConges, objet)
+                .await
+                .map_err(depuis)?
+            {
+                Some(doc) => json::<ParametrageStocke>(&doc)?
+                    .vers()
+                    .map(Some)
+                    .map_err(illisible),
+                None => Ok(None),
+            }
+        }
+        .await;
+        fin_lecture_r(tx, r).await
+    }
+
+    async fn compte_conges(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        salarie: &str,
+    ) -> ResultatDepot<Option<CompteConges>> {
+        let (mut tx, _d) = self.ouvrir_lire(t, dossier).await?;
+        let r = async {
+            let id = salarie_existant(&mut tx, salarie).await?;
+            match tx
+                .lire_document(NatureDocument::CompteConges, id.octets())
+                .await
+                .map_err(depuis)?
+            {
+                Some(doc) => {
+                    let version =
+                        u64::try_from(doc.version).map_err(|_| indisponible(INCOHERENT))?;
+                    json::<CompteStocke>(&doc)?
+                        .vers(version)
+                        .map(Some)
+                        .map_err(illisible)
+                }
+                None => Ok(None),
+            }
+        }
+        .await;
+        fin_lecture_r(tx, r).await
+    }
+
+    async fn enregistrer_compte_conges(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        salarie: &str,
+        compte: CompteConges,
+    ) -> ResultatDepot<()> {
+        let (mut tx, _d) = self.ouvrir_lire(t, dossier).await?;
+        let r = async {
+            let id = salarie_existant(&mut tx, salarie).await?;
+            let version_lue =
+                i64::try_from(compte.version).map_err(|_| ErreurDepot::Concurrence {
+                    quoi: "version du compte de congés".to_owned(),
+                })?;
+            let contenu = en_json(&CompteStocke::depuis(&compte))?;
+            tx.ecrire_document(
+                NatureDocument::CompteConges,
+                id.octets(),
+                version_lue,
+                &contenu,
+            )
+            .await
+            .map_err(depuis)?;
+            Ok(())
         }
         .await;
         fin_ecriture(tx, r).await

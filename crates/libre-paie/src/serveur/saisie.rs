@@ -44,9 +44,18 @@ const COEFFICIENT_MAX: u64 = 9999;
 /// Paramètre du référentiel dont les clés donnent les territoires du prélèvement à la source.
 const PARAMETRE_TERRITOIRES: &str = "pas-taux-non-personnalise";
 
-/// Champs d'un formulaire envoyé, sans le jeton CSRF (vérifié en amont).
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+/// Champs d'un formulaire envoyé, sans le jeton CSRF (vérifié en amont). `Debug` n'affiche que
+/// les noms des champs : les valeurs (nom, NIR, salaire…) n'en sortent jamais.
+#[derive(Clone, Default, PartialEq, Eq)]
 pub(crate) struct Champs(BTreeMap<String, String>);
+
+impl std::fmt::Debug for Champs {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_tuple("Champs")
+            .field(&self.0.keys().collect::<Vec<_>>())
+            .finish()
+    }
+}
 
 impl Champs {
     /// Lit les couples d'un formulaire : un champ en double ou hors de `admis` est refusé.

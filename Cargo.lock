@@ -985,6 +985,8 @@ dependencies = [
  "num-rational",
  "num-traits",
  "paie-bulletin",
+ "paie-conges",
+ "paie-dsn",
  "paie-moteur",
  "paie-referentiel",
  "paie-stockage",
@@ -1001,6 +1003,7 @@ dependencies = [
  "tower",
  "url",
  "uuid",
+ "zeroize",
 ]
 
 [[package]]

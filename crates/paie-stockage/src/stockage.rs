@@ -377,7 +377,7 @@ impl TransactionDossier {
         Ok(())
     }
 
-    async fn dek(&mut self) -> Resultat<&Dek> {
+    pub(crate) async fn dek(&mut self) -> Resultat<&Dek> {
         if self.dek.is_none() {
             let ligne: Option<(Option<Vec<u8>>, String)> = sqlx::query_as(
                 "SELECT dek_enveloppee, kek_empreinte FROM cle_dossier WHERE dossier_id = $1",

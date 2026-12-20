@@ -4,6 +4,7 @@ Binaire unique du projet : serveur axum, ligne de commande et worker de calcul.
 
 ## Décisions d'architecture
 - [ADR-0005](../../docs/adr/ADR-0005-architecture.md) : monolithe modulaire, un binaire.
+- [ADR-0017](../../docs/adr/ADR-0017-dsn-essai-et-conges-dans-le-serveur.md) : DSN d'essai et congés dans le serveur.
 
 ## Démarrer en deux minutes
 
@@ -41,7 +42,7 @@ théoriques, grille du taux non personnalisé, cumuls nuls. NIR fictif : 1800199
 - `libre-paie stockage verifier-role` : vérifie le rôle d'exécution par sa liste blanche fermée
   (ADR-0016), avec l'URL du serveur ; à lancer après chaque migration sur un environnement réel.
 - `libre-paie serveur [--adresse hôte:port] [--referentiel chemin] [--hote hôte:port]... [--annuaire fichier.toml]` :
-  sert l'interface (écrans 01 à 06) sur `127.0.0.1:8080` par défaut, jusqu'à Ctrl-C.
+  sert l'interface (écrans 01 à 09) sur `127.0.0.1:8080` par défaut, jusqu'à Ctrl-C.
   - Sans configuration OIDC : démonstration **locale** (gestionnaire fictif, sans connexion), et
     **refus de démarrer hors boucle locale** (code 1).
   - Avec la configuration OIDC (variables ci-dessous) et un annuaire : la découverte et le JWKS
@@ -64,21 +65,29 @@ théoriques, grille du taux non personnalisé, cumuls nuls. NIR fictif : 1800199
 | Saisie : dossier | `GET /dossiers/nouveau`, `POST /dossiers` ; `GET`/`POST /dossiers/{d}/modifier` | raison sociale, SIREN, adresse, période, effectifs, régularisation RGDU (Syntec) |
 | Saisie : établissement | `GET …/etablissements/nouveau`, `POST /dossiers/{d}/etablissements` ; `GET`/`POST …/etablissements/{e}/modifier` | SIRET, NAF, commune et code INSEE, territoire, versement mobilité, horaire collectif, taux AT/MP notifié |
 | Saisie : salarié | `GET …/salaries/nouveau`, `POST /dossiers/{d}/salaries` ; `GET`/`POST …/salaries/{s}/modifier` | identité et NIR (création seulement), emploi, statut, position, coefficient, contrat, prélèvement à la source, variables du mois, cumuls |
+| 07 DSN d'essai | `GET /dossiers/{d}/dsn` et `GET /dossiers/{d}/dsn/{établissement}/fichier` | DSN mensuelle **d'essai** par établissement (`paie-dsn`), rapport du validateur natif, non-émissibilité expliquée, téléchargement (octets exacts, `no-store`) ; aucun mode réel, rien n'est transmis |
+| 08 Congés du dossier | `GET /dossiers/{d}/conges` | paramétrage (unité, période de référence, fériés chômés), compteurs de chaque salarié, demandes en attente |
+| 09 Congés d'un salarié | `GET /dossiers/{d}/salaries/{s}/conges` | compteurs par période de référence (acquis, pris, solde, échéance), journal, demandes et historique ; saisie (`POST …/conges/demandes`), décisions (`POST …/conges/demandes/{n}/{valider-employeur,refuser-employeur,valider-gestionnaire,refuser-gestionnaire,annuler}`) |
 
-- **Données** (ADR-0017) : trait `Depot` (`depot.rs`), méthodes `async` natives ; toute lecture
+- **Données** (ADR-0018) : trait `Depot` (`depot.rs`), méthodes `async` natives ; toute lecture
   et toute écriture reçoivent le `Tenant` de la session. Deux implémentations :
   - en mémoire (`memoire.rs`), rangée par cabinet : démonstration et tests ;
   - PostgreSQL (`postgres.rs`) sur `paie-stockage` : une transaction de dossier par opération,
     contexte posé en base et RLS forcée ; le dépôt vérifie d'abord que le dossier fait partie
     des mandats actifs du cabinet du tenant. Codes d'URL = UUID. L'identifiant de l'annuaire doit
     être l'UUID de `paie.utilisateur` (sinon refus). Nom, prénoms et NIR sont chiffrés par la clé
-    du dossier ; contrat, variables et cumuls sont en clair sous RLS (ADR-0017, risques).
+    du dossier ; contrat, variables et cumuls sont en clair sous RLS (ADR-0018, risques).
 - **Saisie** (`saisie.rs`, `vues/saisie.rs`) : formulaires validés côté serveur par des fonctions
   pures, sans valeur par défaut (choix jamais présélectionnés, champ inconnu ou en double
   refusé), clés de SIREN, SIRET et NIR vérifiées, nombres exacts. Un refus réaffiche le
   formulaire (422) avec les erreurs sous chaque champ et un récapitulatif. Toute écriture rouvre
   la saisie du mois (calcul annulé) ; une fiche modifiée redevient « à confirmer ». Les dossiers
   de démonstration sont en lecture seule.
+- **DSN** (`dsn.rs`) : assemble l'entrée de `paie_dsn::generer` (données déclaratives + bulletins
+  scellés), **force l'essai** et refuse un résultat réel. Rien n'est transmis.
+- **Congés** (`conges.rs`) : seul module qui appelle `paie-conges` (décompte, solde, transitions,
+  prises, acquisitions). Un congé validé dans la période de paie **bloque** le calcul du salarié
+  (étape « congés ») : le bulletin ne sait pas encore le reprendre.
 - **Calcul** : `calcul.rs` résout l'instantané, appelle `paie_moteur::calculer_scelle` puis
   `paie_bulletin::produire(&BulletinScelle, …)`. Le contrôle et le bulletin ne lisent que la sortie scellée. L'interface n'additionne ni n'arrondit aucun montant. Le moteur étant
   pur, les issues sont gardées en mémoire, indexées par l'empreinte des entrées.
@@ -138,10 +147,10 @@ sequenceDiagram
 
   | Rôle | Accordé | MFA |
   |---|---|---|
-  | Responsable, Gestionnaire (cabinet) | écrans 01 à 06 des dossiers du cabinet, confirmation de la saisie, calcul | exigée |
-  | Employeur (un dossier) | lecture de son dossier (02 à 06) ; aucune action | exigée |
-  | Salarié | ses bulletins (06 et PDF) seulement | non |
-  | Manager (dossier, équipe) | congés de son équipe ; aucun écran encore | non |
+  | Responsable, Gestionnaire (cabinet) | écrans 01 à 09 des dossiers du cabinet, confirmation de la saisie, calcul, DSN d'essai, congés : saisie pour le salarié, décision du gestionnaire, annulation | exigée |
+  | Employeur (un dossier) | lecture de son dossier (02 à 06, 08, 09) ; décision de l'employeur sur une demande de congé | exigée |
+  | Salarié | ses bulletins (06 et PDF), ses congés (09) : demande et annulation | non |
+  | Manager (dossier, équipe) | congés de son équipe (09) : lecture et décision de premier niveau | non |
 
   Hors périmètre : 404, comme une donnée inexistante. Rôle insuffisant : 403.
 - **MFA** : `LIBRE_PAIE_MFA_ACR` et `LIBRE_PAIE_MFA_AMR` listent les valeurs qui prouvent un
@@ -217,7 +226,7 @@ UUID, `dossier`, `salarie`, `equipe` selon le rôle) ; tout champ inconnu est re
   post-quantique) : l'usage est assumé et commenté, faute d'autre fournisseur admis.
 
 ### Suites du branchement sur `paie-stockage`
-- **Données** : fait (ADR-0017), voir « Données » plus haut.
+- **Données** : fait (ADR-0018), voir « Données » plus haut.
 - **Annuaire** : une implémentation PostgreSQL du trait `Annuaire` lira `utilisateur`,
   `appartenance` et `mandat`. Correspondance des rôles : `cabinet_admin` → Responsable,
   `cabinet_gestionnaire` → Gestionnaire, `employeur_admin` et `employeur_gestionnaire` →

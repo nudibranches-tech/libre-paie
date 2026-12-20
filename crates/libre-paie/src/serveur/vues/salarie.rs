@@ -28,6 +28,7 @@ pub(crate) fn vue(ctx: &Contexte, d: &Dossier, s: &Salarie, bilan: &Bilan) -> Ma
                 a class="bouton bouton--second" href=(format!("{}/modifier", url_salarie(d, &s.code))) { "Modifier la fiche" }
             }
             a class="bouton bouton--second" href=(url_variables(d)) { "Variables du mois" }
+            a class="bouton bouton--second" href=(super::conges::url_conges_salarie(d, &s.code)) { "Congés" }
             a class="bouton" href=(url_bulletin(d, &s.code)) { "Bulletin du mois" }
         }),
         cycle: Some(cycle(d, bilan, "salarie")),

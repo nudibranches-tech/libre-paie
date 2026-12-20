@@ -7,12 +7,19 @@
 //! [`ErreurDepot::Introuvable`], exactement comme une donnée qui n'existe pas : le serveur ne
 //! révèle pas son existence.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
 
+use paie_conges::demande::{Demande, Role};
+use paie_conges::{ConfigConges, Journal};
+use paie_dsn::generateur::{
+    ContactEntree, EmetteurEntree, EntrepriseEntree, EnvoiEntree, EtablissementEntree,
+    OrganismeEntree, SalarieEntree,
+};
 use paie_moteur::EntreesBulletin;
 use paie_referentiel::time::{Date, OffsetDateTime};
 use paie_types::{CabinetId, Periode};
-
+use serde::Deserialize;
 use snafu::Snafu;
 
 use super::auth::autorisation::UtilisateurId;
@@ -73,6 +80,12 @@ pub(crate) enum ErreurDepot {
     Refuse {
         /// Motif.
         motif: String,
+    },
+    /// Écriture concurrente : la donnée a changé depuis sa lecture. Rien n'est écrit.
+    #[snafu(display("écriture concurrente : {quoi}"))]
+    Concurrence {
+        /// Ce qui a changé.
+        quoi: String,
     },
 }
 
@@ -152,7 +165,7 @@ impl Dossier {
 }
 
 /// Salarié d'un dossier, avec les entrées de paie du mois en cours.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub(crate) struct Salarie {
     /// Code court, unique dans le dossier.
     pub(crate) code: String,
@@ -244,7 +257,7 @@ impl IdentiteSaisie {
 
 /// Saisie de la fiche de paie d'un salarié : affectation, contrat Syntec, prélèvement à la source,
 /// variables du mois en cours et cumuls de l'année.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub(crate) struct SaisieSalarie {
     /// Matricule.
     pub(crate) matricule: String,
@@ -307,8 +320,136 @@ pub(crate) fn premier_jour(p: Periode) -> Option<Date> {
     Date::from_calendar_date(i32::from(p.annee()), mois, 1).ok()
 }
 
+/// Données déclaratives de la DSN d'un dossier : tout ce que la paie scellée ne porte pas
+/// (identification de l'émetteur, organismes, NIR, contrat au sens DSN). Elles sont saisies,
+/// jamais calculées ; le serveur n'y ajoute que le mois, l'instant de connaissance, la date de
+/// constitution et les salariés, et force l'essai.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ParametresDsn {
+    /// Envoi (logiciel, éditeur, point de dépôt).
+    pub(crate) envoi: EnvoiEntree,
+    /// Émetteur.
+    pub(crate) emetteur: EmetteurEntree,
+    /// Contact (`Debug` masqué par `paie-dsn`).
+    pub(crate) contact: ContactEntree,
+    /// Nature, type, fraction, numéro d'ordre, champ et devise de la déclaration.
+    pub(crate) declaration: NatureDeclaration,
+    /// Entreprise.
+    pub(crate) entreprise: EntrepriseEntree,
+    /// Établissements déclarés, par code d'établissement du dossier.
+    pub(crate) etablissements: BTreeMap<String, EtablissementDsn>,
+    /// Données déclaratives par code de salarié (`Debug` masqué par `paie-dsn`).
+    pub(crate) salaries: BTreeMap<String, SalarieEntree>,
+}
+
+/// Nature et forme de la déclaration (S20.G00.05), sans le mois ni la date de constitution.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct NatureDeclaration {
+    /// Nature.
+    pub(crate) nature: String,
+    /// Type.
+    pub(crate) type_declaration: String,
+    /// Fraction.
+    pub(crate) fraction: String,
+    /// Numéro d'ordre.
+    pub(crate) numero_ordre: String,
+    /// Champ.
+    pub(crate) champ: String,
+    /// Devise.
+    pub(crate) devise: String,
+}
+
+/// Un établissement déclaré et ses organismes destinataires.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct EtablissementDsn {
+    /// Établissement (NIC, adresse, IDCC).
+    pub(crate) entree: EtablissementEntree,
+    /// Urssaf.
+    pub(crate) urssaf: OrganismeEntree,
+    /// Groupe de protection sociale Agirc-Arrco.
+    pub(crate) retraite_complementaire: Option<OrganismeEntree>,
+}
+
+/// Choix du dossier pour les congés : configuration de `paie-conges` et calendrier des jours
+/// fériés chômés (une donnée du dossier, pas une règle).
+#[derive(Debug, Clone)]
+pub(crate) struct ParametrageConges {
+    /// Configuration (unité, politique de solde, début de la période de référence…).
+    pub(crate) config: ConfigConges,
+    /// Années civiles dont le calendrier des jours fériés chômés est déclaré. Une demande qui
+    /// touche une autre année est refusée (échec fermé) : un férié inconnu fausserait le décompte.
+    pub(crate) annees_calendrier: BTreeSet<i32>,
+    /// Jours fériés chômés de ces années.
+    pub(crate) feries_chomes: BTreeSet<Date>,
+}
+
+/// Ce qui s'est passé sur une demande de congé.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Geste {
+    /// Saisie de la demande.
+    Saisie,
+    /// Validée par l'employeur ou le manager.
+    ValideeEmployeur,
+    /// Refusée par l'employeur ou le manager.
+    RefuseeEmployeur,
+    /// Validée par le gestionnaire : la prise est inscrite au journal.
+    ValideeGestionnaire,
+    /// Refusée par le gestionnaire.
+    RefuseeGestionnaire,
+    /// Annulée.
+    Annulee,
+}
+
+/// Une ligne de l'historique d'une demande.
+#[derive(Clone, PartialEq, Eq)]
+pub(crate) struct Trace {
+    /// Date du geste (horloge de la bordure).
+    pub(crate) date: Date,
+    /// Geste.
+    pub(crate) geste: Geste,
+    /// Qualité de l'acteur dans le workflow.
+    pub(crate) role: Role,
+    /// Identifiant de l'utilisateur (jamais son nom).
+    pub(crate) utilisateur: String,
+    /// Avertissement remis au décideur (solde insuffisant signalé…).
+    pub(crate) avertissement: Option<String>,
+}
+
+/// Une demande de congé et son historique.
+#[derive(Clone, PartialEq, Eq)]
+pub(crate) struct DemandeConge {
+    /// La demande, telle que la machine à états de `paie-conges` l'a laissée.
+    pub(crate) demande: Demande,
+    /// Historique, du plus ancien au plus récent.
+    pub(crate) historique: Vec<Trace>,
+}
+
+/// Le compte de congés d'un salarié : son journal et ses demandes, versionnés ensemble.
+#[derive(Clone, PartialEq, Eq)]
+pub(crate) struct CompteConges {
+    /// Version lue : l'écriture n'aboutit que si elle n'a pas changé entre-temps.
+    pub(crate) version: u64,
+    /// Journal des mouvements (le compteur).
+    pub(crate) journal: Journal,
+    /// Demandes, dans l'ordre de leur identifiant.
+    pub(crate) demandes: Vec<DemandeConge>,
+    /// Une acquisition mensuelle a été refusée par `paie-conges` (congés d'ancienneté dus,
+    /// paramètre absent…) : le compteur est incomplet. Les congés payés de ce salarié ne peuvent
+    /// alors être ni demandés ni validés (échec fermé).
+    pub(crate) acquisition_refusee: Option<String>,
+}
+
 /// Le dépôt. Méthodes asynchrones natives (pas d'`async_trait`), futures `Send` pour axum.
 pub(crate) trait Depot: Send + Sync + 'static {
+    /// Vrai pour un dépôt de démonstration (données fictives) : seul cas où l'interface affiche
+    /// le bandeau « démonstration ».
+    fn demonstration(&self) -> bool {
+        false
+    }
+
     /// Le cabinet du tenant.
     fn cabinet(&self, t: &Tenant) -> impl Future<Output = ResultatDepot<Cabinet>> + Send;
 
@@ -353,7 +494,45 @@ pub(crate) trait Depot: Send + Sync + 'static {
         cycle: Cycle,
     ) -> impl Future<Output = ResultatDepot<()>> + Send;
 
+    /// Données déclaratives de la DSN d'un dossier ; `None` si elles ne sont pas saisies.
+    fn parametres_dsn(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+    ) -> impl Future<Output = ResultatDepot<Option<ParametresDsn>>> + Send;
+
+    /// Paramétrage des congés d'un dossier ; `None` s'il n'est pas saisi.
+    fn parametrage_conges(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+    ) -> impl Future<Output = ResultatDepot<Option<ParametrageConges>>> + Send;
+
+    /// Compte de congés d'un salarié du dossier ; `None` s'il n'a encore aucun mouvement ni
+    /// aucune demande (version 0).
+    fn compte_conges(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        salarie: &str,
+    ) -> impl Future<Output = ResultatDepot<Option<CompteConges>>> + Send;
+
+    /// Remplace le compte de congés d'un salarié si sa version est toujours `compte.version`
+    /// (0 : aucun compte) ; la version stockée devient `compte.version + 1`. Sinon :
+    /// [`ErreurDepot::Concurrence`], rien n'est écrit.
+    fn enregistrer_compte_conges(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        salarie: &str,
+        compte: CompteConges,
+    ) -> impl Future<Output = ResultatDepot<()>> + Send;
+
     // --- Saisie (création et modification) ---
+    //
+    // Chaque écriture de saisie remet la paie du mois du dossier « en saisie » (calcul annulé)
+    // dans la **même** transaction que l'écriture : aucun dossier ne reste « calculé » avec des
+    // données modifiées.
 
     /// Crée un dossier employeur dans le cabinet du tenant (avec le mandat du cabinet). Renvoie son
     /// code. Refus : SIREN déjà enregistré.
@@ -411,6 +590,9 @@ pub(crate) trait Depot: Send + Sync + 'static {
 /// Un dépôt partagé (deux sessions de test sur les mêmes données).
 #[cfg(test)]
 impl<D: Depot> Depot for std::sync::Arc<D> {
+    fn demonstration(&self) -> bool {
+        (**self).demonstration()
+    }
     fn cabinet(&self, t: &Tenant) -> impl Future<Output = ResultatDepot<Cabinet>> + Send {
         (**self).cabinet(t)
     }
@@ -450,6 +632,37 @@ impl<D: Depot> Depot for std::sync::Arc<D> {
         c: Cycle,
     ) -> impl Future<Output = ResultatDepot<()>> + Send {
         (**self).changer_cycle(t, d, c)
+    }
+    fn parametres_dsn(
+        &self,
+        t: &Tenant,
+        d: &str,
+    ) -> impl Future<Output = ResultatDepot<Option<ParametresDsn>>> + Send {
+        (**self).parametres_dsn(t, d)
+    }
+    fn parametrage_conges(
+        &self,
+        t: &Tenant,
+        d: &str,
+    ) -> impl Future<Output = ResultatDepot<Option<ParametrageConges>>> + Send {
+        (**self).parametrage_conges(t, d)
+    }
+    fn compte_conges(
+        &self,
+        t: &Tenant,
+        d: &str,
+        s: &str,
+    ) -> impl Future<Output = ResultatDepot<Option<CompteConges>>> + Send {
+        (**self).compte_conges(t, d, s)
+    }
+    fn enregistrer_compte_conges(
+        &self,
+        t: &Tenant,
+        d: &str,
+        s: &str,
+        c: CompteConges,
+    ) -> impl Future<Output = ResultatDepot<()>> + Send {
+        (**self).enregistrer_compte_conges(t, d, s, c)
     }
     fn creer_dossier(
         &self,
@@ -500,5 +713,49 @@ impl<D: Depot> Depot for std::sync::Arc<D> {
         s: &SaisieSalarie,
     ) -> impl Future<Output = ResultatDepot<()>> + Send {
         (**self).modifier_salarie(t, d, x, s)
+    }
+}
+
+/// `Debug` masqué : données personnelles ou de paie (checklist « Debug masqué »).
+impl std::fmt::Debug for Salarie {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Salarie")
+            .field("code", &self.code)
+            .finish_non_exhaustive()
+    }
+}
+
+/// `Debug` masqué : données personnelles ou de paie (checklist « Debug masqué »).
+impl std::fmt::Debug for SaisieSalarie {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SaisieSalarie")
+            .field("etablissement", &self.etablissement)
+            .finish_non_exhaustive()
+    }
+}
+
+/// `Debug` masqué : données personnelles ou de paie (checklist « Debug masqué »).
+impl std::fmt::Debug for Trace {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Trace")
+            .field("date", &self.date)
+            .field("geste", &self.geste)
+            .finish_non_exhaustive()
+    }
+}
+
+/// `Debug` masqué : données personnelles ou de paie (checklist « Debug masqué »).
+impl std::fmt::Debug for DemandeConge {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DemandeConge").finish_non_exhaustive()
+    }
+}
+
+/// `Debug` masqué : données personnelles ou de paie (checklist « Debug masqué »).
+impl std::fmt::Debug for CompteConges {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CompteConges")
+            .field("version", &self.version)
+            .finish_non_exhaustive()
     }
 }

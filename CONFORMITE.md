@@ -41,14 +41,17 @@ Rien n'est conforme : les règles `AcquisitionConges`, `ReportMaladie`, `Indemni
 - Échéance ordinaire d'un exercice (fin de l'exercice suivant), perte et restitution à la reprise : lectures non sourcées (question juridique ouverte : échéance et report).
 - Obligation d'information au retour d'arrêt (L. 3141-19-3) : le délai est calculé, aucun contenu n'est produit pour le bulletin.
 - Les variables de congés pour le moteur portent leurs valeurs `non_validee` (`VariablesCongesMois::emissible`) ; le moteur ne lit qu'un lot par mois (`docs/dev/demandes-de-contrat/paie-conges.md`).
+- Serveur (ADR-0017) : un congé validé dans l'interface n'est **pas** repris par le bulletin ; s'il touche la période de paie, le calcul du salarié est refusé (échec fermé), faute des rémunérations de la période de référence (L. 3141-24) et d'un moteur à plusieurs lots. Les compteurs affichés sont ceux de `paie-conges`, donc non validés eux aussi.
+- Calendrier des jours fériés chômés : donnée du dossier, non vérifiée par libre-paie (L. 3133-1 liste les fêtes légales ; leur chômage relève de l'accord ou de l'employeur, sauf le 1er mai).
 
 ## Périmètre visé
 Convention collective Syntec (IDCC 1486) d'abord ; paie, bulletin, DSN, DPAE, congés. Sont livrés, sur le périmètre ci-dessus : le
 calcul du bulletin (moteur), le bulletin clarifié (HTML et PDF) et le serveur avec authentification
 OIDC, branché sur le stockage PostgreSQL, avec la saisie des dossiers, établissements, salariés et
-contrats Syntec (ADR-0017). Le calcul des congés (`paie-conges`) est implémenté, non branché : aucune crate ne l'appelle.
-Pas de DPAE. La DSN mensuelle P27V01 est générée en **essai** seulement : format et contrôles
-déterministes du cahier vérifiés, correspondance des cotisations non validée.
+contrats Syntec (ADR-0018). Le calcul des congés (`paie-conges`) est branché sur le serveur (compteurs, demandes,
+décisions), **pas sur le bulletin**. Pas de DPAE. La DSN mensuelle P27V01 est générée en **essai**
+seulement, y compris depuis l'interface : format et contrôles déterministes du cahier vérifiés,
+correspondance des cotisations non validée.
 
 ## Écarts connus
 - Règles NV utilisées par tout bulletin : `Arrondis`, Agirc-Arrco (taux non relus),
@@ -141,7 +144,7 @@ déterministes du cahier vérifiés, correspondance des cotisations non validée
   des requêtes, écrans non adaptés aux rôles employeur et salarié. Constats mineurs ouverts : issue
   « Authentification : constats mineurs de la contre-revue de sécurité ».
 - Stockage PostgreSQL : **jamais exécuté contre une base gérée** (conteneurs jetables seulement) ; le
-  serveur s'y branche par `LIBRE_PAIE_DEPOT=postgresql` (ADR-0017). Le contexte de dossier posé en base n'est
+  serveur s'y branche par `LIBRE_PAIE_DEPOT=postgresql` (ADR-0018). Le contexte de dossier posé en base n'est
   pas prouvé : une session compromise du rôle d'exécution peut lire un autre dossier (issue
   « Stockage : contexte de dossier signé, vérifié en base »). Autres constats ouverts : issues
   « Stockage : constats de la dernière revue (gabarits, grands objets, isolation des tests) »,
@@ -149,7 +152,7 @@ déterministes du cahier vérifiés, correspondance des cotisations non validée
   les expressions des politiques RLS ». Préparation de la base gérée : issue « Préparer la base
   PostgreSQL gérée pour la liste blanche du rôle d'exécution » (action d'un mainteneur). Les tests
   `tenant_*` et `sec_*` de PostgreSQL sont sautés par `just ci` sans moteur de conteneurs.
-- Saisie (ADR-0017) : ni heures supplémentaires, ni congés pris, ni arrêt, ni indemnité
+- Saisie (ADR-0018) : ni heures supplémentaires, ni congés pris, ni arrêt, ni indemnité
   compensatrice, une seule prime ; pas de clôture du mois (les cumuls de l'année se saisissent à la
   main) ni d'historique daté du contrat ; la position et le coefficient Syntec ne sont pas contrôlés
   contre la grille de classification, ni le salaire contre les minima conventionnels (non calculés,

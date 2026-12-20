@@ -1,10 +1,13 @@
-//! Serveur HTTP de l'interface (axum, gabarits Maud, htmx vendoré) : écrans 01 à 06.
+//! Serveur HTTP de l'interface (axum, gabarits Maud, htmx vendoré) : écrans 01 à 06, DSN
+//! mensuelle d'essai (07) et congés (08, 09).
 //!
 //! - Données : un [`Depot`] (trait), en mémoire ([`memoire::DepotMemoire`], démonstration) ou
 //!   sur PostgreSQL ([`postgres::DepotPostgres`], `paie-stockage`), choisi par configuration
 //!   ([`config`]).
 //! - Saisie : formulaires ([`vues::saisie`]) validés côté serveur ([`saisie`]).
 //! - Calculs : [`calcul::Calculateur`], bordure qui appelle `paie-moteur` et `paie-bulletin`.
+//! - DSN : [`dsn`], bordure qui appelle `paie-dsn` en mode **essai** seulement ; rien n'est transmis.
+//! - Congés : [`conges`], bordure qui appelle `paie-conges`.
 //! - Authentification : [`auth`] (OIDC, sessions côté serveur, autorisations, CSRF, audit). Un
 //!   handler n'obtient un [`Tenant`] que par [`auth::Session::autoriser`].
 //! - Aucune ressource externe : polices et htmx sont servis par ce serveur, et la politique de
@@ -13,8 +16,11 @@
 pub(crate) mod auth;
 pub(crate) mod calcul;
 pub(crate) mod config;
+pub(crate) mod conges;
 pub(crate) mod demo;
 pub(crate) mod depot;
+pub(crate) mod documents;
+pub(crate) mod dsn;
 pub(crate) mod format;
 pub(crate) mod garde;
 pub(crate) mod memoire;
@@ -26,6 +32,7 @@ pub(crate) mod vues;
 #[cfg(test)]
 mod tests;
 
+use std::collections::BTreeMap;
 use std::net::SocketAddr;
 use std::sync::Arc;
 
@@ -36,15 +43,41 @@ use axum::middleware::{self, Next};
 use axum::response::{Html, IntoResponse, Redirect, Response};
 use axum::routing::{get, post};
 use maud::Html as Markup;
+use paie_conges::PeriodeConge;
+use paie_conges::demande::{Role, TypeConge};
+use paie_referentiel::time::format_description::well_known::Iso8601;
+use paie_referentiel::time::{Date, OffsetDateTime};
 
 use auth::autorisation::{Action, Refus};
 use auth::{Authentification, RefusAcces, Session};
 use calcul::{Calculateur, Issue};
-use depot::{Cycle, Depot, ErreurDepot, Tenant};
+use depot::{Cycle, Depot, ErreurDepot, Salarie, Tenant};
 use vues::Contexte;
 
 /// Politique de sécurité du contenu : rien d'autre que ce serveur.
 pub(crate) const CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'";
+
+/// Horloge de la bordure : la date du jour (workflow des congés) et l'instant de constitution
+/// d'une DSN. Injectée : les tests la fixent.
+#[derive(Clone)]
+pub(crate) struct Horloge(pub(crate) Arc<dyn Fn() -> OffsetDateTime + Send + Sync>);
+
+impl std::fmt::Debug for Horloge {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Horloge")
+    }
+}
+
+impl Horloge {
+    /// Horloge système (UTC).
+    pub(crate) fn systeme() -> Self {
+        Self(Arc::new(OffsetDateTime::now_utc))
+    }
+
+    fn maintenant(&self) -> OffsetDateTime {
+        (self.0)()
+    }
+}
 
 /// État partagé des requêtes.
 #[derive(Debug)]
@@ -53,6 +86,10 @@ pub(crate) struct Etat<D> {
     pub(crate) depot: D,
     /// La bordure de calcul.
     pub(crate) calculateur: Calculateur,
+    /// Catalogue DSN et table de correspondance.
+    pub(crate) dsn: Arc<dsn::OutilsDsn>,
+    /// Horloge de la bordure.
+    pub(crate) horloge: Horloge,
 }
 
 type Partage<D> = Arc<Etat<D>>;
@@ -68,7 +105,7 @@ pub(crate) enum Echec {
     Interne(String),
     /// Refus des autorisations ou journal d'audit indisponible.
     Acces(RefusAcces),
-    /// Requête mal formée (formulaire avec un champ inconnu ou en double).
+    /// Saisie illisible (date, choix inconnu).
     Requete(String),
 }
 
@@ -101,13 +138,20 @@ impl IntoResponse for Erreur {
                 "Données indisponibles",
                 format!("Le dépôt de données ne répond pas : {raison}. Réessayez."),
             ),
+            Echec::Depot(ErreurDepot::Concurrence { quoi }) => (
+                StatusCode::CONFLICT,
+                "Modification concurrente",
+                format!(
+                    "Les données ont changé pendant votre action ({quoi}) : rien n'a été enregistré. Rechargez la page et recommencez."
+                ),
+            ),
             Echec::Depot(ErreurDepot::Refuse { motif }) => (
                 StatusCode::CONFLICT,
                 "Écriture refusée",
                 format!("Écriture refusée : {motif}."),
             ),
             Echec::Conflit(m) => (StatusCode::CONFLICT, "Action refusée", m.clone()),
-            Echec::Requete(m) => (StatusCode::BAD_REQUEST, "Requête refusée", m.clone()),
+            Echec::Requete(m) => (StatusCode::BAD_REQUEST, "Saisie refusée", m.clone()),
             Echec::Interne(m) => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "Erreur interne",
@@ -169,6 +213,7 @@ async fn autoriser<D: Depot>(
             role: s.role(),
             csrf: s.csrf.clone(),
             oidc: s.oidc,
+            demonstration: e.depot.demonstration(),
         },
         t,
     ))
@@ -176,6 +221,33 @@ async fn autoriser<D: Depot>(
 
 fn echec(ctx: &Contexte) -> impl Fn(ErreurDepot) -> Erreur + '_ {
     move |e| Erreur::new(Some(ctx.clone()), e.into())
+}
+
+/// Bilan d'un dossier, avec l'échec fermé des congés : un salarié qui a un congé validé dans la
+/// période de paie n'est pas calculé (le bulletin ne sait pas encore le reprendre).
+async fn bilan<D: Depot>(
+    e: &Etat<D>,
+    t: &Tenant,
+    ctx: &Contexte,
+    d: &depot::Dossier,
+    salaries: Vec<Salarie>,
+) -> Result<calcul::Bilan, Erreur> {
+    let mut bloques = BTreeMap::new();
+    if d.cycle == Cycle::Calcule {
+        for s in &salaries {
+            let compte = e
+                .depot
+                .compte_conges(t, &d.code, &s.code)
+                .await
+                .map_err(echec(ctx))?;
+            if let Some(c) = compte
+                && let Some(dem) = conges::validees_dans(&c, d.periode).first()
+            {
+                bloques.insert(s.code.clone(), conges::motif_conge_non_repris(dem));
+            }
+        }
+    }
+    Ok(e.calculateur.bilan(d, salaries, &bloques))
 }
 
 /// `GET /` : écran 01.
@@ -195,7 +267,7 @@ async fn ecran_cabinet<D: Depot>(
     for d in e.depot.dossiers(t).await.map_err(echec(&ctx))? {
         let salaries = e.depot.salaries(t, &d.code).await.map_err(echec(&ctx))?;
         let nombre = salaries.len();
-        let bilan = e.calculateur.bilan(&d, salaries);
+        let bilan = bilan(&e, t, &ctx, &d, salaries).await?;
         lignes.push(vues::cabinet::LigneDossier {
             dossier: d,
             salaries: nombre,
@@ -215,7 +287,7 @@ async fn ecran_dossier<D: Depot>(
     let (ctx, t) = autoriser(&e, &s, Action::LireDossier { dossier: &code }).await?;
     let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
     let salaries = e.depot.salaries(&t, &code).await.map_err(echec(&ctx))?;
-    let bilan = e.calculateur.bilan(&d, salaries.clone());
+    let bilan = bilan(&e, &t, &ctx, &d, salaries.clone()).await?;
     Ok(html(&vues::dossier::vue(
         &ctx, &d, &salaries, &bilan, &filtre,
     )))
@@ -243,7 +315,7 @@ async fn ecran_salarie<D: Depot>(
         .await
         .map_err(echec(&ctx))?;
     let salaries = e.depot.salaries(&t, &code).await.map_err(echec(&ctx))?;
-    let bilan = e.calculateur.bilan(&d, salaries);
+    let bilan = bilan(&e, &t, &ctx, &d, salaries).await?;
     Ok(html(&vues::salarie::vue(&ctx, &d, &sal, &bilan)))
 }
 
@@ -256,7 +328,7 @@ async fn ecran_variables<D: Depot>(
     let (ctx, t) = autoriser(&e, &s, Action::LireDossier { dossier: &code }).await?;
     let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
     let salaries = e.depot.salaries(&t, &code).await.map_err(echec(&ctx))?;
-    let bilan = e.calculateur.bilan(&d, salaries.clone());
+    let bilan = bilan(&e, &t, &ctx, &d, salaries.clone()).await?;
     Ok(html(&vues::variables::vue(&ctx, &d, &salaries, &bilan)))
 }
 
@@ -323,7 +395,7 @@ async fn ecran_controle<D: Depot>(
     let (ctx, t) = autoriser(&e, &s, Action::LireDossier { dossier: &code }).await?;
     let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
     let salaries = e.depot.salaries(&t, &code).await.map_err(echec(&ctx))?;
-    let bilan = e.calculateur.bilan(&d, salaries);
+    let bilan = bilan(&e, &t, &ctx, &d, salaries).await?;
     Ok(html(&vues::controle::vue(
         &ctx,
         e.calculateur.referentiel(),
@@ -339,7 +411,7 @@ async fn calcul_salarie<D: Depot>(
     ctx: &Contexte,
     code: &str,
     matricule: &str,
-) -> Result<(depot::Dossier, depot::Salarie, calcul::Bilan, Issue), Erreur> {
+) -> Result<(depot::Dossier, depot::Salarie, calcul::Bilan, Arc<Issue>), Erreur> {
     let d = e.depot.dossier(t, code).await.map_err(echec(ctx))?;
     let sal = e
         .depot
@@ -347,7 +419,7 @@ async fn calcul_salarie<D: Depot>(
         .await
         .map_err(echec(ctx))?;
     let salaries = e.depot.salaries(t, code).await.map_err(echec(ctx))?;
-    let bilan = e.calculateur.bilan(&d, salaries);
+    let bilan = bilan(e, t, ctx, &d, salaries).await?;
     if d.cycle == Cycle::Saisie {
         return Err(Erreur::new(Some(ctx.clone()),
             Echec::Conflit(
@@ -356,7 +428,17 @@ async fn calcul_salarie<D: Depot>(
             ),
         ));
     }
-    let issue = e.calculateur.calculer(&d, &sal);
+    let issue = bilan
+        .issues
+        .iter()
+        .find(|(x, _)| x.code == sal.code)
+        .map(|(_, i)| Arc::clone(i))
+        .ok_or_else(|| {
+            Erreur::new(
+                Some(ctx.clone()),
+                Echec::Interne("salarié absent du bilan du dossier".to_owned()),
+            )
+        })?;
     Ok((d, sal, bilan, issue))
 }
 
@@ -376,7 +458,7 @@ async fn ecran_bulletin<D: Depot>(
     )
     .await?;
     let (d, sal, bilan, issue) = calcul_salarie(&e, &t, &ctx, &code, &matricule).await?;
-    match issue {
+    match &*issue {
         Issue::Calcule(c) => Ok(html(&vues::bulletin::vue(
             &ctx,
             &d,
@@ -410,7 +492,7 @@ async fn bulletin_pdf<D: Depot>(
     )
     .await?;
     let (_, sal, _, issue) = calcul_salarie(&e, &t, &ctx, &code, &matricule).await?;
-    match issue {
+    match &*issue {
         Issue::Calcule(c) => {
             let octets = c
                 .clarifie
@@ -437,6 +519,419 @@ async fn bulletin_pdf<D: Depot>(
                 "Pas de PDF : calcul refusé à l'étape « {etape} ». {motif}"
             )),
         )),
+    }
+}
+
+// ---------- DSN mensuelle d'essai (écran 07) ----------
+
+/// Prépare les DSN d'essai du dossier : refuse si la saisie n'est pas close.
+async fn preparer_dsn<D: Depot>(
+    e: &Etat<D>,
+    t: &Tenant,
+    ctx: &Contexte,
+    code: &str,
+) -> Result<
+    (
+        depot::Dossier,
+        calcul::Bilan,
+        Option<(depot::ParametresDsn, Vec<dsn::DsnEtablissement>)>,
+    ),
+    Erreur,
+> {
+    let d = e.depot.dossier(t, code).await.map_err(echec(ctx))?;
+    let salaries = e.depot.salaries(t, code).await.map_err(echec(ctx))?;
+    let b = bilan(e, t, ctx, &d, salaries).await?;
+    let parametres = e.depot.parametres_dsn(t, code).await.map_err(echec(ctx))?;
+    let prepare = match parametres {
+        Some(p) if d.cycle == Cycle::Calcule => {
+            let v = dsn::preparer(
+                &e.dsn,
+                e.calculateur.referentiel(),
+                &d,
+                &b,
+                &p,
+                e.horloge.maintenant(),
+            );
+            Some((p, v))
+        }
+        Some(_) | None => None,
+    };
+    Ok((d, b, prepare))
+}
+
+/// `GET /dossiers/{dossier}/dsn` : écran 07, DSN mensuelle d'essai de chaque établissement.
+async fn ecran_dsn<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin(code): Chemin<String>,
+) -> Reponse {
+    let (ctx, t) = autoriser(&e, &s, Action::PreparerDsn { dossier: &code }).await?;
+    let (d, b, prepare) = preparer_dsn(&e, &t, &ctx, &code).await?;
+    let configure = e
+        .depot
+        .parametres_dsn(&t, &code)
+        .await
+        .map_err(echec(&ctx))?
+        .is_some();
+    Ok(html(&vues::dsn::vue(
+        &ctx,
+        &d,
+        &b,
+        configure,
+        prepare.as_ref().map(|(_, v)| v.as_slice()),
+    )))
+}
+
+/// `GET /dossiers/{dossier}/dsn/{etablissement}/fichier` : le fichier d'essai, octet pour octet
+/// celui que `paie-dsn` a produit. Jamais mis en cache (il contient des NIR).
+async fn fichier_dsn<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin((code, etablissement)): Chemin<(String, String)>,
+) -> Reponse {
+    let (ctx, t) = autoriser(&e, &s, Action::PreparerDsn { dossier: &code }).await?;
+    let (d, _, prepare) = preparer_dsn(&e, &t, &ctx, &code).await?;
+    let refus = |m: &str| Erreur::new(Some(ctx.clone()), Echec::Conflit(m.to_owned()));
+    let Some((p, v)) = prepare else {
+        return Err(refus(
+            "Pas de DSN : la paie du mois n'est pas calculée ou les données déclaratives du dossier ne sont pas saisies.",
+        ));
+    };
+    let Some(x) = v.iter().find(|x| x.etablissement.code == etablissement) else {
+        return Err(Erreur::new(
+            Some(ctx.clone()),
+            Echec::Depot(ErreurDepot::Introuvable {
+                quoi: format!("établissement {etablissement}"),
+            }),
+        ));
+    };
+    let dsn::IssueDsn::Generee(g) = &x.issue else {
+        return Err(refus(
+            "Pas de fichier pour cet établissement : la DSN d'essai n'a pas pu être produite (voir l'écran DSN).",
+        ));
+    };
+    let nom = format!("attachment; filename=\"{}\"", dsn::nom_fichier(&p, &d, x));
+    Ok((
+        [
+            (header::CONTENT_TYPE, "application/octet-stream".to_owned()),
+            (header::CONTENT_DISPOSITION, nom),
+            (header::CACHE_CONTROL, "no-store".to_owned()),
+        ],
+        g.octets().to_vec(),
+    )
+        .into_response())
+}
+
+// ---------- Congés (écrans 08 et 09) ----------
+
+/// `GET /dossiers/{dossier}/conges` : compteurs et demandes de tous les salariés du dossier.
+async fn ecran_conges_dossier<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin(code): Chemin<String>,
+) -> Reponse {
+    let (ctx, t) = autoriser(&e, &s, Action::LireCongesDossier { dossier: &code }).await?;
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
+    let salaries = e.depot.salaries(&t, &code).await.map_err(echec(&ctx))?;
+    let parametrage = e
+        .depot
+        .parametrage_conges(&t, &code)
+        .await
+        .map_err(echec(&ctx))?;
+    let aujourdhui = e.horloge.maintenant().date();
+    let mut lignes = Vec::new();
+    if let Some(p) = &parametrage {
+        for sal in salaries {
+            let compte = e
+                .depot
+                .compte_conges(&t, &code, &sal.code)
+                .await
+                .map_err(echec(&ctx))?
+                .unwrap_or_else(|| conges::compte_vide(p));
+            lignes.push((sal, compte));
+        }
+    }
+    Ok(html(&vues::conges::vue_dossier(
+        &ctx,
+        &d,
+        parametrage.as_ref(),
+        &lignes,
+        aujourdhui,
+    )))
+}
+
+/// Ce que la session peut faire sur les congés d'un salarié (affichage ; le handler de chaque
+/// action repasse par `autoriser`).
+fn droits_conges(s: &Session, dossier: &str, salarie: &str) -> vues::conges::Droits {
+    vues::conges::Droits {
+        demander: s.peut(&Action::DemanderConge { dossier, salarie }),
+        employeur: s.peut(&Action::GererCongesEquipe { dossier, salarie }),
+        gestionnaire: s.peut(&Action::DeciderCongeGestionnaire { dossier, salarie }),
+        annuler: s.peut(&Action::AnnulerConge { dossier, salarie }),
+    }
+}
+
+/// Rend l'écran des congés d'un salarié, avec un message de refus éventuel.
+async fn rendre_conges_salarie<D: Depot>(
+    e: &Etat<D>,
+    s: &Session,
+    t: &Tenant,
+    ctx: &Contexte,
+    code: &str,
+    matricule: &str,
+    refus: Option<String>,
+) -> Reponse {
+    let d = e.depot.dossier(t, code).await.map_err(echec(ctx))?;
+    let sal = e
+        .depot
+        .salarie(t, code, matricule)
+        .await
+        .map_err(echec(ctx))?;
+    let parametrage = e
+        .depot
+        .parametrage_conges(t, code)
+        .await
+        .map_err(echec(ctx))?;
+    let compte = match &parametrage {
+        Some(p) => Some(
+            e.depot
+                .compte_conges(t, code, matricule)
+                .await
+                .map_err(echec(ctx))?
+                .unwrap_or_else(|| conges::compte_vide(p)),
+        ),
+        None => None,
+    };
+    let statut = if refus.is_some() {
+        StatusCode::CONFLICT
+    } else {
+        StatusCode::OK
+    };
+    let page = vues::conges::vue_salarie(
+        ctx,
+        &d,
+        &sal,
+        parametrage.as_ref().zip(compte.as_ref()),
+        e.horloge.maintenant().date(),
+        &droits_conges(s, code, matricule),
+        refus.as_deref(),
+    );
+    Ok((statut, Html(page.into_string())).into_response())
+}
+
+/// `GET /dossiers/{dossier}/salaries/{salarie}/conges` : compteurs, demandes, historique.
+async fn ecran_conges_salarie<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin((code, matricule)): Chemin<(String, String)>,
+) -> Reponse {
+    let (ctx, t) = autoriser(
+        &e,
+        &s,
+        Action::LireConges {
+            dossier: &code,
+            salarie: &matricule,
+        },
+    )
+    .await?;
+    rendre_conges_salarie(&e, &s, &t, &ctx, &code, &matricule, None).await
+}
+
+/// Formulaire de saisie d'une demande de congé.
+#[derive(Debug, serde::Deserialize)]
+pub(crate) struct FormDemande {
+    /// `conges_payes`, `conge_sans_solde` ou `evenement_familial`.
+    type_conge: String,
+    /// Premier jour (`AAAA-MM-JJ`).
+    du: String,
+    /// Dernier jour (`AAAA-MM-JJ`).
+    au: String,
+    /// Premier jour : après-midi seulement (case cochée).
+    demi_debut: Option<String>,
+    /// Dernier jour : matin seulement (case cochée).
+    demi_fin: Option<String>,
+}
+
+fn lire_date_saisie(ctx: &Contexte, champ: &str, v: &str) -> Result<Date, Erreur> {
+    Date::parse(v.trim(), &Iso8601::DATE).map_err(|_| {
+        Erreur::new(
+            Some(ctx.clone()),
+            Echec::Requete(format!("{champ} : date illisible (attendu AAAA-MM-JJ).")),
+        )
+    })
+}
+
+/// Charge le paramétrage et le compte d'un salarié (refus si le dossier n'a pas de paramétrage).
+async fn compte_et_parametrage<D: Depot>(
+    e: &Etat<D>,
+    t: &Tenant,
+    ctx: &Contexte,
+    code: &str,
+    matricule: &str,
+) -> Result<(depot::ParametrageConges, depot::CompteConges), Erreur> {
+    let p = e
+        .depot
+        .parametrage_conges(t, code)
+        .await
+        .map_err(echec(ctx))?
+        .ok_or_else(|| {
+            Erreur::new(
+                Some(ctx.clone()),
+                Echec::Conflit(
+                    "Le paramétrage des congés de ce dossier n'est pas saisi : aucune demande possible."
+                        .to_owned(),
+                ),
+            )
+        })?;
+    let c = e
+        .depot
+        .compte_conges(t, code, matricule)
+        .await
+        .map_err(echec(ctx))?
+        .unwrap_or_else(|| conges::compte_vide(&p));
+    Ok((p, c))
+}
+
+/// `POST /dossiers/{dossier}/salaries/{salarie}/conges/demandes` : saisie d'une demande.
+async fn demander_conge<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin((code, matricule)): Chemin<(String, String)>,
+    Form(f): Form<FormDemande>,
+) -> Reponse {
+    let (ctx, t) = autoriser(
+        &e,
+        &s,
+        Action::DemanderConge {
+            dossier: &code,
+            salarie: &matricule,
+        },
+    )
+    .await?;
+    let type_conge = match f.type_conge.as_str() {
+        "conges_payes" => TypeConge::CongesPayes,
+        "conge_sans_solde" => TypeConge::CongeSansSolde,
+        "evenement_familial" => TypeConge::EvenementFamilial,
+        _ => {
+            return Err(Erreur::new(
+                Some(ctx),
+                Echec::Requete("Type de congé inconnu.".to_owned()),
+            ));
+        }
+    };
+    let periode = PeriodeConge {
+        debut: lire_date_saisie(&ctx, "Premier jour", &f.du)?,
+        fin: lire_date_saisie(&ctx, "Dernier jour", &f.au)?,
+        demi_debut: f.demi_debut.is_some(),
+        demi_fin: f.demi_fin.is_some(),
+    };
+    let (p, compte) = compte_et_parametrage(&e, &t, &ctx, &code, &matricule).await?;
+    let role = if s.peut(&Action::DeciderCongeGestionnaire {
+        dossier: &code,
+        salarie: &matricule,
+    }) {
+        Role::Gestionnaire
+    } else {
+        Role::Salarie
+    };
+    let acte = conges::Acte {
+        date: e.horloge.maintenant().date(),
+        utilisateur: s.utilisateur.as_str().to_owned(),
+        role,
+    };
+    match conges::soumettre(&compte, &p, type_conge, periode, &acte) {
+        Ok(nouveau) => {
+            e.depot
+                .enregistrer_compte_conges(&t, &code, &matricule, nouveau)
+                .await
+                .map_err(echec(&ctx))?;
+            Ok(
+                Redirect::to(&format!("/dossiers/{code}/salaries/{matricule}/conges"))
+                    .into_response(),
+            )
+        }
+        Err(r) => {
+            rendre_conges_salarie(&e, &s, &t, &ctx, &code, &matricule, Some(r.to_string())).await
+        }
+    }
+}
+
+/// Formulaire d'une décision (motif obligatoire pour un refus).
+#[derive(Debug, Default, serde::Deserialize)]
+pub(crate) struct FormDecision {
+    /// Motif du refus.
+    #[serde(default)]
+    motif: String,
+}
+
+/// `POST /dossiers/{dossier}/salaries/{salarie}/conges/demandes/{id}/{decision}`.
+async fn decider_conge<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin((code, matricule, id, decision)): Chemin<(String, String, u64, String)>,
+    Form(f): Form<FormDecision>,
+) -> Reponse {
+    let (dossier, salarie) = (code.as_str(), matricule.as_str());
+    let (action, decision, role) = match decision.as_str() {
+        "valider-employeur" => (
+            Action::GererCongesEquipe { dossier, salarie },
+            conges::Decision::ValiderEmployeur,
+            Role::Manager,
+        ),
+        "refuser-employeur" => (
+            Action::GererCongesEquipe { dossier, salarie },
+            conges::Decision::RefuserEmployeur { motif: f.motif },
+            Role::Manager,
+        ),
+        "valider-gestionnaire" => (
+            Action::DeciderCongeGestionnaire { dossier, salarie },
+            conges::Decision::ValiderGestionnaire,
+            Role::Gestionnaire,
+        ),
+        "refuser-gestionnaire" => (
+            Action::DeciderCongeGestionnaire { dossier, salarie },
+            conges::Decision::RefuserGestionnaire { motif: f.motif },
+            Role::Gestionnaire,
+        ),
+        "annuler" => (
+            Action::AnnulerConge { dossier, salarie },
+            conges::Decision::Annuler,
+            if s.peut(&Action::DeciderCongeGestionnaire { dossier, salarie }) {
+                Role::Gestionnaire
+            } else {
+                Role::Salarie
+            },
+        ),
+        _ => {
+            return Err(Erreur::new(
+                None,
+                Echec::Depot(ErreurDepot::Introuvable {
+                    quoi: "décision".to_owned(),
+                }),
+            ));
+        }
+    };
+    let (ctx, t) = autoriser(&e, &s, action).await?;
+    let (p, compte) = compte_et_parametrage(&e, &t, &ctx, &code, &matricule).await?;
+    let acte = conges::Acte {
+        date: e.horloge.maintenant().date(),
+        utilisateur: s.utilisateur.as_str().to_owned(),
+        role,
+    };
+    match conges::decider(&compte, &p, id, &decision, &acte) {
+        Ok(nouveau) => {
+            e.depot
+                .enregistrer_compte_conges(&t, &code, &matricule, nouveau)
+                .await
+                .map_err(echec(&ctx))?;
+            Ok(
+                Redirect::to(&format!("/dossiers/{code}/salaries/{matricule}/conges"))
+                    .into_response(),
+            )
+        }
+        Err(r) => {
+            rendre_conges_salarie(&e, &s, &t, &ctx, &code, &matricule, Some(r.to_string())).await
+        }
     }
 }
 
@@ -484,20 +979,6 @@ fn saisissable(ctx: &Contexte, d: &depot::Dossier) -> Result<(), Erreur> {
             ),
         ))
     }
-}
-
-/// Après une écriture, la paie du mois redevient « en saisie » : un calcul déjà lancé ne
-/// correspond plus aux données (aucun bulletin n'est émis ni validé à ce stade).
-async fn rouvrir<D: Depot>(
-    e: &Etat<D>,
-    t: &Tenant,
-    ctx: &Contexte,
-    code: &str,
-) -> Result<(), Erreur> {
-    e.depot
-        .changer_cycle(t, code, Cycle::Saisie)
-        .await
-        .map_err(echec(ctx))
 }
 
 /// `GET /dossiers/nouveau`.
@@ -575,7 +1056,6 @@ async fn modifier_dossier<D: Depot>(
         Err(ErreurDepot::Refuse { motif }) => return Ok(refus(&saisie::Erreurs::generale(motif))),
         Err(x) => return Err(Erreur::new(Some(ctx.clone()), x.into())),
     }
-    rouvrir(&e, &t, &ctx, &code).await?;
     Ok(redirection(&format!("/dossiers/{code}")))
 }
 
@@ -630,7 +1110,6 @@ async fn creer_etablissement<D: Depot>(
         Err(ErreurDepot::Refuse { motif }) => return Ok(refus(&saisie::Erreurs::generale(motif))),
         Err(x) => return Err(Erreur::new(Some(ctx.clone()), x.into())),
     }
-    rouvrir(&e, &t, &ctx, &code).await?;
     Ok(redirection(&format!("/dossiers/{code}")))
 }
 
@@ -711,7 +1190,6 @@ async fn modifier_etablissement<D: Depot>(
         Err(ErreurDepot::Refuse { motif }) => return Ok(refus(&saisie::Erreurs::generale(motif))),
         Err(x) => return Err(Erreur::new(Some(ctx.clone()), x.into())),
     }
-    rouvrir(&e, &t, &ctx, &code).await?;
     Ok(redirection(&format!("/dossiers/{code}")))
 }
 
@@ -775,7 +1253,6 @@ async fn creer_salarie<D: Depot>(
         Err(ErreurDepot::Refuse { motif }) => return Ok(refus(&saisie::Erreurs::generale(motif))),
         Err(x) => return Err(Erreur::new(Some(ctx.clone()), x.into())),
     };
-    rouvrir(&e, &t, &ctx, &code).await?;
     Ok(redirection(&format!("/dossiers/{code}/salaries/{nouveau}")))
 }
 
@@ -833,7 +1310,6 @@ async fn modifier_salarie<D: Depot>(
         Err(ErreurDepot::Refuse { motif }) => return Ok(refus(&saisie::Erreurs::generale(motif))),
         Err(x) => return Err(Erreur::new(Some(ctx.clone()), x.into())),
     }
-    rouvrir(&e, &t, &ctx, &code).await?;
     Ok(redirection(&format!(
         "/dossiers/{code}/salaries/{matricule}"
     )))
@@ -923,6 +1399,24 @@ pub(crate) fn routeur<D: Depot>(
             "/dossiers/{dossier}/salaries/{salarie}/bulletin.pdf",
             get(bulletin_pdf::<D>),
         )
+        .route("/dossiers/{dossier}/dsn", get(ecran_dsn::<D>))
+        .route(
+            "/dossiers/{dossier}/dsn/{etablissement}/fichier",
+            get(fichier_dsn::<D>),
+        )
+        .route("/dossiers/{dossier}/conges", get(ecran_conges_dossier::<D>))
+        .route(
+            "/dossiers/{dossier}/salaries/{salarie}/conges",
+            get(ecran_conges_salarie::<D>),
+        )
+        .route(
+            "/dossiers/{dossier}/salaries/{salarie}/conges/demandes",
+            post(demander_conge::<D>),
+        )
+        .route(
+            "/dossiers/{dossier}/salaries/{salarie}/conges/demandes/{demande}/{decision}",
+            post(decider_conge::<D>),
+        )
         .with_state(partage)
         .merge(deconnexion)
         .layer(middleware::from_fn_with_state(auth, auth::authentifier))
@@ -940,6 +1434,23 @@ pub(crate) fn routeur<D: Depot>(
 /// sur PostgreSQL (`just demo-pg`) l'amorce tel quel dans `paie.utilisateur`.
 pub(crate) const UTILISATEUR_DEMO: &str = "0d0d0d0d-0000-4000-8000-000000000001";
 
+/// Habilitations de l'utilisateur de la démonstration locale : gestionnaire du cabinet, et aussi
+/// employeur fictif de chaque dossier, pour parcourir seul le workflow des congés (décision de
+/// l'employeur, puis du gestionnaire). Démonstration seulement : un annuaire réel sépare ces rôles.
+pub(crate) fn habilitations_demo() -> Result<Vec<auth::autorisation::Habilitation>, demo::ErreurDemo>
+{
+    let mut h = vec![auth::autorisation::Habilitation::Gestionnaire {
+        cabinet: demo::CABINET_DEMO,
+    }];
+    h.extend(demo::codes_dossiers_demo()?.into_iter().map(|dossier| {
+        auth::autorisation::Habilitation::Employeur {
+            cabinet: demo::CABINET_DEMO,
+            dossier,
+        }
+    }));
+    Ok(h)
+}
+
 /// Annuaire de la démonstration locale : le gestionnaire fictif du cabinet de démonstration.
 pub(crate) fn annuaire_demo() -> Result<auth::annuaire::AnnuaireMemoire, demo::ErreurDemo> {
     let a = auth::annuaire::AnnuaireMemoire::vide();
@@ -951,9 +1462,7 @@ pub(crate) fn annuaire_demo() -> Result<auth::annuaire::AnnuaireMemoire, demo::E
                 id,
                 nom: demo::gestionnaire_demo()?,
                 actif: true,
-                habilitations: vec![auth::autorisation::Habilitation::Gestionnaire {
-                    cabinet: demo::CABINET_DEMO,
-                }],
+                habilitations: habilitations_demo()?,
             },
         );
     }
@@ -1074,11 +1583,21 @@ async fn connecter_postgres(p: &config::ConfigPostgres) -> Result<postgres::Depo
 async fn servir<D: Depot>(
     depot: D,
     calculateur: Calculateur,
+    dsn: Arc<dsn::OutilsDsn>,
     auth: Arc<Authentification>,
     garde: garde::Garde,
     adresse: SocketAddr,
 ) -> Result<(), String> {
-    let routeur = routeur(Etat { depot, calculateur }, auth, garde);
+    let routeur = routeur(
+        Etat {
+            depot,
+            calculateur,
+            dsn,
+            horloge: Horloge::systeme(),
+        },
+        auth,
+        garde,
+    );
     let ecoute = tokio::net::TcpListener::bind(adresse)
         .await
         .map_err(|e| format!("écoute sur {adresse} : {e}"))?;
@@ -1109,16 +1628,17 @@ pub(crate) fn lancer(l: Lancement) -> Result<(), String> {
         let calculateur = Calculateur::nouveau(
             demo::referentiel_demo(&l.referentiel).map_err(|e| e.to_string())?,
         );
+        let dsn = Arc::new(dsn::OutilsDsn::p27v01()?);
         match &l.depot {
             config::ConfigDepot::Memoire => {
                 let depot = memoire::DepotMemoire::avec(vec![
-                    demo::cabinet_demo().map_err(|e| e.to_string())?,
+                    demo::cabinet_demo(calculateur.referentiel()).map_err(|e| e.to_string())?,
                 ]);
-                servir(depot, calculateur, auth, garde, l.adresse).await
+                servir(depot, calculateur, dsn, auth, garde, l.adresse).await
             }
             config::ConfigDepot::Postgresql(p) => {
                 let depot = connecter_postgres(p).await?;
-                servir(depot, calculateur, auth, garde, l.adresse).await
+                servir(depot, calculateur, dsn, auth, garde, l.adresse).await
             }
         }
     })

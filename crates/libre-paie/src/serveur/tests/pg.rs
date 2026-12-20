@@ -21,10 +21,10 @@ mod conteneur;
 use conteneur::{execution, grappe, options_role, options_su};
 
 use super::saisie::{envoyer, etablissement_de, fiche, paires, saisir_tout};
-use super::{auth_pour, calculateur, garde_locale, get};
+use super::{auth_pour, garde_locale, get};
 use crate::serveur::postgres::DepotPostgres;
 use crate::serveur::saisie::tests::DOSSIER_OK;
-use crate::serveur::{Etat, UTILISATEUR_DEMO, config, demo, routeur};
+use crate::serveur::{UTILISATEUR_DEMO, config, demo, routeur};
 
 /// Une base à la fois dans ce processus (la liste blanche parcourt tous les schémas).
 static SERIE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
@@ -123,10 +123,7 @@ async fn base() -> Base {
 /// dans l'annuaire (l'annuaire ne fait qu'autoriser : la base revérifie).
 fn routeur_pg(b: &Base, cabinet: CabinetId, utilisateur: &str) -> Router {
     routeur(
-        Etat {
-            depot: DepotPostgres::nouveau(b.stockage.clone()),
-            calculateur: calculateur(),
-        },
+        super::etat(DepotPostgres::nouveau(b.stockage.clone())),
         auth_pour(cabinet, utilisateur),
         garde_locale(),
     )
@@ -173,6 +170,28 @@ async fn tenant_pg_saisie_de_bout_en_bout() {
         compter(&b, "SELECT count(*) FROM salarie").await,
         1,
         "contrôle positif"
+    );
+    // Fiche de paie chiffrée (B1) : ni le salaire, ni l'emploi, ni la position en clair ;
+    // aucune colonne de paie en clair dans le schéma.
+    assert_eq!(
+        compter(
+            &b,
+            "SELECT count(*) FROM document_chiffre WHERE
+                position(convert_to('1897.39', 'UTF8') IN contenu_chiffre) > 0
+                OR position(convert_to('Technicien', 'UTF8') IN contenu_chiffre) > 0
+                OR position(convert_to('151.67', 'UTF8') IN contenu_chiffre) > 0"
+        )
+        .await,
+        0
+    );
+    assert!(
+        compter(
+            &b,
+            "SELECT count(*) FROM document_chiffre WHERE nature = 'paie_salarie'"
+        )
+        .await
+            >= 3,
+        "contrôle positif : création, confirmation, chaque état est une version"
     );
 }
 
@@ -231,10 +250,20 @@ async fn tenant_pg_un_cabinet_ne_voit_ni_ne_modifie_l_autre() {
     )
     .await;
     assert_eq!(st, StatusCode::SEE_OTHER);
-    // Risque résiduel documenté (ADR-0017) : le SIREN est unique dans toute la base.
+    // Unicité du SIREN par cabinet (B2) : B crée son propre dossier du même SIREN, sans rien
+    // apprendre de celui de A, et ne voit que le sien.
+    let (st, lieu, _) = envoyer(&r_b, "/dossiers", DOSSIER_OK).await;
+    assert_eq!(st, StatusCode::SEE_OTHER);
+    let d_b = lieu.unwrap().trim_start_matches("/dossiers/").to_owned();
+    assert_ne!(d_b, d);
+    assert_eq!(
+        get(&r_a, &format!("/dossiers/{d_b}")).await.0,
+        StatusCode::NOT_FOUND
+    );
+    // Le même cabinet ne le crée pas deux fois (contrôle positif du refus).
     let (st, _, corps) = envoyer(&r_b, "/dossiers", DOSSIER_OK).await;
     assert_eq!(st, StatusCode::UNPROCESSABLE_ENTITY);
-    assert!(corps.contains("SIREN déjà enregistré"));
+    assert!(corps.contains("SIREN déjà enregistré dans ce cabinet"));
 }
 
 /// L'annuaire ne suffit pas : un utilisateur que l'annuaire dit gestionnaire de A, mais sans
@@ -365,6 +394,7 @@ async fn sec_pg_demarrage_verifie_le_role() {
             ("LIBRE_PAIE_DATABASE_URL", url(role)),
             ("LIBRE_PAIE_KEK_FILE", kek.display().to_string()),
             ("LIBRE_PAIE_SCHEMA", b.schema.nom().to_owned()),
+            ("LIBRE_PAIE_DB_TLS", "desactive_boucle_locale".to_owned()),
         ];
         match config::lire_config(
             &|k| vars.iter().find(|(x, _)| *x == k).map(|(_, v)| v.clone()),
@@ -390,4 +420,137 @@ async fn sec_pg_demarrage_verifie_le_role() {
         !refus.contains(&g.mdp_roles),
         "aucun secret dans le message"
     );
+}
+
+/// Congés et DSN d'essai sur PostgreSQL : les méthodes du dépôt ne servent que le dossier du
+/// cabinet du tenant ; le compte de congés est chiffré, versionné (écriture concurrente refusée)
+/// et relu à l'identique. Contrôle positif : le cabinet A lit et écrit son compte.
+#[tokio::test]
+async fn tenant_pg_conges_et_dsn() {
+    use crate::serveur::depot::{Depot, ErreurDepot, Tenant};
+    use crate::serveur::documents::ParametrageStocke;
+    use paie_stockage::{ContexteDossier, NatureDocument};
+
+    let b = base().await;
+    let r = routeur_pg(&b, A, U_A);
+    let (d, s) = saisir_tout(&r).await;
+    let depot = DepotPostgres::nouveau(b.stockage.clone());
+    let ua = crate::serveur::auth::autorisation::UtilisateurId::nouveau(U_A).unwrap();
+    let ub = crate::serveur::auth::autorisation::UtilisateurId::nouveau(U_B).unwrap();
+    let ta = Tenant::nouveau(A, ua);
+    let tb = Tenant::nouveau(B, ub);
+    let demo_ = super::cabinet();
+    let (_, modele) = demo_.comptes.iter().next().unwrap();
+    let parametrage = demo_.conges.values().next().unwrap().clone();
+
+    // Rien de saisi : None, sans erreur.
+    assert!(depot.parametres_dsn(&ta, &d).await.unwrap().is_none());
+    assert!(depot.parametrage_conges(&ta, &d).await.unwrap().is_none());
+    assert!(depot.compte_conges(&ta, &d, &s).await.unwrap().is_none());
+
+    // Paramétrage des congés écrit par le stockage (aucun écran ne le saisit encore).
+    let id_d =
+        paie_types::DossierId::depuis_octets(crate::serveur::postgres::uuid_octets(&d).unwrap());
+    let mut tx = b
+        .stockage
+        .ouvrir(ContexteDossier {
+            utilisateur: paie_stockage::UtilisateurId::depuis_texte(U_A).unwrap(),
+            dossier: id_d,
+        })
+        .await
+        .unwrap();
+    let json = serde_json::to_vec(&ParametrageStocke::depuis(&parametrage)).unwrap();
+    tx.ecrire_document(NatureDocument::ParametrageConges, id_d.octets(), 0, &json)
+        .await
+        .unwrap();
+    // DSN : un document illisible est refusé (échec fermé), jamais lu comme vide.
+    tx.ecrire_document(NatureDocument::ParametresDsn, id_d.octets(), 0, b"{}")
+        .await
+        .unwrap();
+    tx.valider().await.unwrap();
+    let relu = depot.parametrage_conges(&ta, &d).await.unwrap().unwrap();
+    assert_eq!(relu.config, parametrage.config);
+    assert!(matches!(
+        depot.parametres_dsn(&ta, &d).await,
+        Err(ErreurDepot::Indisponible { .. })
+    ));
+
+    // Compte de congés : version 0 → 1, relu à l'identique ; version périmée refusée.
+    let compte = crate::serveur::depot::CompteConges {
+        version: 0,
+        ..modele.clone()
+    };
+    depot
+        .enregistrer_compte_conges(&ta, &d, &s, compte.clone())
+        .await
+        .unwrap();
+    let lu = depot.compte_conges(&ta, &d, &s).await.unwrap().unwrap();
+    assert_eq!(lu.version, 1);
+    assert_eq!(
+        lu,
+        crate::serveur::depot::CompteConges {
+            version: 1,
+            ..compte.clone()
+        }
+    );
+    assert!(matches!(
+        depot
+            .enregistrer_compte_conges(&ta, &d, &s, compte.clone())
+            .await,
+        Err(ErreurDepot::Concurrence { .. })
+    ));
+
+    // Le cabinet B : rien, par aucune des quatre méthodes.
+    assert!(matches!(
+        depot.parametres_dsn(&tb, &d).await,
+        Err(ErreurDepot::Introuvable { .. })
+    ));
+    assert!(matches!(
+        depot.parametrage_conges(&tb, &d).await,
+        Err(ErreurDepot::Introuvable { .. })
+    ));
+    assert!(matches!(
+        depot.compte_conges(&tb, &d, &s).await,
+        Err(ErreurDepot::Introuvable { .. })
+    ));
+    assert!(matches!(
+        depot
+            .enregistrer_compte_conges(&tb, &d, &s, lu.clone())
+            .await,
+        Err(ErreurDepot::Introuvable { .. })
+    ));
+    // Contrôle positif : A écrit la version suivante.
+    depot
+        .enregistrer_compte_conges(&ta, &d, &s, lu.clone())
+        .await
+        .unwrap();
+    assert_eq!(
+        depot
+            .compte_conges(&ta, &d, &s)
+            .await
+            .unwrap()
+            .unwrap()
+            .version,
+        2
+    );
+    // Salarié inconnu du dossier : introuvable.
+    assert!(matches!(
+        depot
+            .compte_conges(&ta, &d, "00000000-0000-4000-8000-000000000000")
+            .await,
+        Err(ErreurDepot::Introuvable { .. })
+    ));
+    // Chiffré : les dates des demandes ne sont pas en clair.
+    if let Some(dem) = compte.demandes.first() {
+        let debut = paie_moteur::nombre::ecrire_date(dem.demande.periode.debut);
+        let n: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM document_chiffre
+             WHERE position(convert_to($1, 'UTF8') IN contenu_chiffre) > 0",
+        )
+        .bind(debut)
+        .fetch_one(&b.admin)
+        .await
+        .unwrap();
+        assert_eq!(n, 0);
+    }
 }

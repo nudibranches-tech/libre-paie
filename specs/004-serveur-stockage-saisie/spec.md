@@ -1,7 +1,7 @@
 # Spécification : serveur branché sur le stockage, et saisie
 
 **Statut** : en cours (issue « Serveur branché sur paie-stockage, saisie des dossiers, salariés et contrats »)
-**Décisions** : `docs/adr/ADR-0017-serveur-sur-stockage-et-saisie.md` ; ADR-0005, ADR-0014, ADR-0015, ADR-0016.
+**Décisions** : `docs/adr/ADR-0018-serveur-sur-stockage-et-saisie.md` ; ADR-0005, ADR-0014, ADR-0015, ADR-0016.
 
 ## Contexte
 

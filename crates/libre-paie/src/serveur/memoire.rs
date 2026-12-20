@@ -10,8 +10,9 @@ use std::sync::RwLock;
 use paie_types::CabinetId;
 
 use super::depot::{
-    Cabinet, Cycle, Depot, Dossier, ErreurDepot, Etablissement, IdentiteSaisie, ResultatDepot,
-    SaisieDossier, SaisieEtablissement, SaisieSalarie, Salarie, Tenant,
+    Cabinet, CompteConges, Cycle, Depot, Dossier, ErreurDepot, Etablissement, IdentiteSaisie,
+    ParametrageConges, ParametresDsn, ResultatDepot, SaisieDossier, SaisieEtablissement,
+    SaisieSalarie, Salarie, Tenant,
 };
 
 /// Données d'un cabinet.
@@ -21,6 +22,12 @@ pub(crate) struct DonneesCabinet {
     pub(crate) cabinet: Cabinet,
     /// Ses dossiers, chacun avec ses salariés.
     pub(crate) dossiers: Vec<(Dossier, Vec<Salarie>)>,
+    /// Données déclaratives DSN, par code de dossier.
+    pub(crate) dsn: BTreeMap<String, ParametresDsn>,
+    /// Paramétrage des congés, par code de dossier.
+    pub(crate) conges: BTreeMap<String, ParametrageConges>,
+    /// Comptes de congés, par (dossier, salarié).
+    pub(crate) comptes: BTreeMap<(String, String), CompteConges>,
 }
 
 /// Dépôt en mémoire, cloisonné par cabinet.
@@ -87,6 +94,18 @@ fn trouver<'a>(d: &'a DonneesCabinet, dossier: &str) -> ResultatDepot<&'a (Dossi
         .ok_or_else(|| introuvable(format!("dossier {dossier}")))
 }
 
+fn trouver_salarie<'a>(
+    d: &'a DonneesCabinet,
+    dossier: &str,
+    salarie: &str,
+) -> ResultatDepot<&'a Salarie> {
+    trouver(d, dossier)?
+        .1
+        .iter()
+        .find(|s| s.code == salarie)
+        .ok_or_else(|| introuvable(format!("salarié {salarie}")))
+}
+
 fn trouver_mut<'a>(
     d: &'a mut DonneesCabinet,
     dossier: &str,
@@ -98,6 +117,10 @@ fn trouver_mut<'a>(
 }
 
 impl Depot for DepotMemoire {
+    fn demonstration(&self) -> bool {
+        true
+    }
+
     fn cabinet(&self, t: &Tenant) -> impl Future<Output = ResultatDepot<Cabinet>> + Send {
         ready(self.lire(t, |d| Ok(d.cabinet.clone())))
     }
@@ -224,6 +247,70 @@ impl Depot for DepotMemoire {
     ) -> impl Future<Output = ResultatDepot<()>> + Send {
         ready(self.modifier_salarie_sync(t, dossier, salarie, saisie))
     }
+
+    fn parametres_dsn(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+    ) -> impl Future<Output = ResultatDepot<Option<ParametresDsn>>> + Send {
+        ready(self.lire(t, |d| {
+            trouver(d, dossier)?;
+            Ok(d.dsn.get(dossier).cloned())
+        }))
+    }
+
+    fn parametrage_conges(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+    ) -> impl Future<Output = ResultatDepot<Option<ParametrageConges>>> + Send {
+        ready(self.lire(t, |d| {
+            trouver(d, dossier)?;
+            Ok(d.conges.get(dossier).cloned())
+        }))
+    }
+
+    fn compte_conges(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        salarie: &str,
+    ) -> impl Future<Output = ResultatDepot<Option<CompteConges>>> + Send {
+        ready(self.lire(t, |d| {
+            trouver_salarie(d, dossier, salarie)?;
+            Ok(d.comptes
+                .get(&(dossier.to_owned(), salarie.to_owned()))
+                .cloned())
+        }))
+    }
+
+    fn enregistrer_compte_conges(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        salarie: &str,
+        compte: CompteConges,
+    ) -> impl Future<Output = ResultatDepot<()>> + Send {
+        ready(self.ecrire(t, |d| {
+            trouver_salarie(d, dossier, salarie)?;
+            let cle = (dossier.to_owned(), salarie.to_owned());
+            let stockee = d.comptes.get(&cle).map_or(0, |c| c.version);
+            if stockee != compte.version {
+                return Err(ErreurDepot::Concurrence {
+                    quoi: format!("compte de congés du salarié {salarie}"),
+                });
+            }
+            let version =
+                compte
+                    .version
+                    .checked_add(1)
+                    .ok_or_else(|| ErreurDepot::Concurrence {
+                        quoi: "version du compte de congés".to_owned(),
+                    })?;
+            d.comptes.insert(cle, CompteConges { version, ..compte });
+            Ok(())
+        }))
+    }
 }
 
 /// Le dossier `(d, salaries)` accepte-t-il la saisie ? Non pour un dossier de démonstration.
@@ -337,6 +424,7 @@ impl DepotMemoire {
                     s.variables_confirmees = false;
                 }
             }
+            nouveau.cycle = Cycle::Saisie;
             *d = nouveau;
             *salaries = copie;
             Ok(())
@@ -358,6 +446,7 @@ impl DepotMemoire {
             let e = etablissement(saisie);
             let code = e.code.clone();
             d.etablissements.push(e);
+            d.cycle = Cycle::Saisie;
             Ok(code)
         })
     }
@@ -389,6 +478,7 @@ impl DepotMemoire {
             *e = remplacant;
             let mut copie = salaries.clone();
             reassembler(&nouveau, &mut copie)?;
+            nouveau.cycle = Cycle::Saisie;
             *d = nouveau;
             *salaries = copie;
             Ok(())
@@ -432,6 +522,7 @@ impl DepotMemoire {
                 cas_reference: None,
                 saisie: Some(saisie.clone()),
             });
+            d.cycle = Cycle::Saisie;
             Ok(code)
         })
     }
@@ -466,6 +557,7 @@ impl DepotMemoire {
             s.emploi.clone_from(&saisie.emploi);
             s.connu_a = saisie.connu_a;
             s.variables_confirmees = false;
+            d.cycle = Cycle::Saisie;
             Ok(())
         })
     }

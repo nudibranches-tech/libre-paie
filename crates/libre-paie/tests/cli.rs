@@ -22,13 +22,14 @@ const VARIABLES_OIDC: [&str; 8] = [
 ];
 
 /// Variables du stockage, retirées elles aussi.
-const VARIABLES_STOCKAGE: [&str; 6] = [
+const VARIABLES_STOCKAGE: [&str; 7] = [
     "LIBRE_PAIE_DEPOT",
     "LIBRE_PAIE_DATABASE_URL",
     "LIBRE_PAIE_DATABASE_URL_FILE",
     "LIBRE_PAIE_KEK_FILE",
     "LIBRE_PAIE_SCHEMA",
     "LIBRE_PAIE_DB_CONNEXIONS",
+    "LIBRE_PAIE_DB_TLS",
 ];
 
 fn lance_avec(args: &[&str], env: &[(&str, &str)]) -> Output {

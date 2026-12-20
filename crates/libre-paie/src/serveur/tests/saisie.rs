@@ -8,14 +8,14 @@ use axum::http::{Request, StatusCode, header};
 use paie_types::CabinetId;
 use tower::ServiceExt;
 
-use super::{CSRF, HOTE, auth_locale, calculateur, garde_locale, get, verifier_accessibilite};
+use super::{CSRF, HOTE, auth_locale, garde_locale, get, verifier_accessibilite};
 use crate::serveur::depot::Cabinet;
 use crate::serveur::memoire::{DepotMemoire, DonneesCabinet};
-use crate::serveur::{Etat, demo, routeur};
+use crate::serveur::{demo, routeur};
 
 /// Cabinet vide (`id`), plus le cabinet de démonstration.
 fn routeur_saisie(session: CabinetId, cabinets: &[CabinetId]) -> Router {
-    let mut donnees = vec![demo::cabinet_demo().unwrap()];
+    let mut donnees = vec![super::cabinet()];
     for c in cabinets {
         donnees.push(DonneesCabinet {
             cabinet: Cabinet {
@@ -23,13 +23,13 @@ fn routeur_saisie(session: CabinetId, cabinets: &[CabinetId]) -> Router {
                 nom: format!("Cabinet {} (fictif)", c.octets()[0]),
             },
             dossiers: Vec::new(),
+            dsn: std::collections::BTreeMap::new(),
+            conges: std::collections::BTreeMap::new(),
+            comptes: std::collections::BTreeMap::new(),
         });
     }
     routeur(
-        Etat {
-            depot: DepotMemoire::avec(donnees),
-            calculateur: calculateur(),
-        },
+        super::etat(DepotMemoire::avec(donnees)),
         auth_locale(session),
         garde_locale(),
     )
@@ -388,6 +388,9 @@ async fn tenant_saisie_d_un_autre_cabinet_refusee() {
                 nom: "Cabinet A (fictif)".to_owned(),
             },
             dossiers: Vec::new(),
+            dsn: std::collections::BTreeMap::new(),
+            conges: std::collections::BTreeMap::new(),
+            comptes: std::collections::BTreeMap::new(),
         },
         DonneesCabinet {
             cabinet: Cabinet {
@@ -395,6 +398,9 @@ async fn tenant_saisie_d_un_autre_cabinet_refusee() {
                 nom: "Cabinet B (fictif)".to_owned(),
             },
             dossiers: Vec::new(),
+            dsn: std::collections::BTreeMap::new(),
+            conges: std::collections::BTreeMap::new(),
+            comptes: std::collections::BTreeMap::new(),
         },
     ]);
     let etat = std::sync::Arc::new(depot);
@@ -451,10 +457,7 @@ async fn tenant_saisie_d_un_autre_cabinet_refusee() {
 /// Deux routeurs (deux sessions) sur le même dépôt.
 fn routeur_partage(depot: &std::sync::Arc<DepotMemoire>, session: CabinetId) -> Router {
     routeur(
-        Etat {
-            depot: std::sync::Arc::clone(depot),
-            calculateur: calculateur(),
-        },
+        super::etat(std::sync::Arc::clone(depot)),
         auth_locale(session),
         garde_locale(),
     )
@@ -462,4 +465,85 @@ fn routeur_partage(depot: &std::sync::Arc<DepotMemoire>, session: CabinetId) -> 
 
 fn neuf_mille() -> String {
     crate::serveur::format::euros(paie_types::Montant::depuis_centimes(999_900))
+}
+
+/// B3 : chaque type porteur de données personnelles ou de paie a un `Debug` masqué. On formate
+/// chacun seul et on cherche ses valeurs : nom, prénoms, NIR, salaire, emploi, dates de congé.
+#[tokio::test]
+async fn debug_masque_sur_chaque_type_personnel() {
+    use crate::serveur::documents::{CompteStocke, Fiche};
+    use crate::serveur::saisie::{Champs, tests as fx, valider_fiche, valider_identite};
+
+    let mut champs = Champs::default();
+    for (k, v) in identite() {
+        champs.poser(k, v);
+    }
+    for (k, v) in FICHE_OK {
+        champs.poser(k, *v);
+    }
+    let d = fx::dossier_saisi();
+    let instant = paie_referentiel::instant_exact("2026-12-19T15:00:00Z").unwrap();
+    let fiche = valider_fiche(&champs, &d, instant).unwrap();
+    let identite = valider_identite(&champs).unwrap();
+    let salarie = crate::serveur::depot::Salarie {
+        code: "s-1".to_owned(),
+        nom: identite.nom_affiche(),
+        matricule: fiche.matricule.clone(),
+        emploi: fiche.emploi.clone(),
+        classification: Some(fiche.classification()),
+        etablissement: fiche.etablissement.clone(),
+        entrees: fiche.entrees(&d).unwrap(),
+        connu_a: instant,
+        conge: None,
+        variables_confirmees: false,
+        cas_reference: None,
+        saisie: Some(fiche.clone()),
+    };
+    let stockee = Fiche::depuis(&fiche, false);
+    let cabinet = super::cabinet();
+    let compte = cabinet
+        .comptes
+        .values()
+        .find(|c| !c.demandes.is_empty())
+        .unwrap()
+        .clone();
+    let demande = compte.demandes[0].clone();
+    let trace = demande.historique[0].clone();
+    let debut = paie_moteur::nombre::ecrire_date(demande.demande.periode.debut);
+    let rendus = [
+        ("Champs", format!("{champs:?}")),
+        ("IdentiteSaisie", format!("{identite:?}")),
+        ("SaisieSalarie", format!("{fiche:?}")),
+        ("Salarie", format!("{salarie:?}")),
+        ("Fiche", format!("{stockee:?}")),
+        ("CompteConges", format!("{compte:?}")),
+        ("DemandeConge", format!("{demande:?}")),
+        ("Trace", format!("{trace:?}")),
+        (
+            "CompteStocke",
+            format!("{:?}", CompteStocke::depuis(&compte)),
+        ),
+    ];
+    let secrets = [
+        "Fictif",
+        "FICTIF",
+        "Camille",
+        "180019999999940",
+        "1897",
+        "Technicien",
+        "151",
+        debut.as_str(),
+        &trace.utilisateur,
+    ];
+    for (type_, texte) in &rendus {
+        for secret in &secrets {
+            assert!(
+                !texte.contains(secret),
+                "{type_} laisse voir {secret:?} : {texte}"
+            );
+        }
+    }
+    // Contrôle positif : les champs du formulaire sont nommés, et le test trouverait une valeur.
+    assert!(rendus[0].1.contains("nir"));
+    assert!(format!("{:?}", fiche.contrat).contains("1897"));
 }

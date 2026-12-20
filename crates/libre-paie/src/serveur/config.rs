@@ -9,6 +9,14 @@
 //! | `LIBRE_PAIE_KEK_FILE` | fichier de la KEK (64 chiffres hexadécimaux, mode 0400 ou 0600) |
 //! | `LIBRE_PAIE_SCHEMA` | schéma des tables, `paie` par défaut |
 //! | `LIBRE_PAIE_DB_CONNEXIONS` | taille du pool, 8 par défaut (1 à 64) |
+//! | `LIBRE_PAIE_DB_TLS` | seule valeur admise : `desactive_boucle_locale` (voir plus bas) |
+//!
+//! **TLS exigé** vers PostgreSQL : l'URL doit porter `sslmode=verify-full`, `verify-ca` ou
+//! `require` (rustls, racines du système). Sans `sslmode`, ou avec `disable`, `allow` ou `prefer`
+//! (rétrogradation en clair possible), le démarrage est refusé. Seule exception, explicite et
+//! nommée : `LIBRE_PAIE_DB_TLS=desactive_boucle_locale`, admise seulement si l'hôte de l'URL est la
+//! boucle locale (`127.0.0.1`, `::1`, `localhost`) ; elle sert au conteneur jetable de
+//! `just demo-pg`.
 //!
 //! L'URL n'est jamais écrite : ni dans un message d'erreur, ni dans un journal, ni par `Debug`.
 
@@ -18,14 +26,59 @@ use std::path::{Path, PathBuf};
 use paie_stockage::NomSchema;
 
 /// Variables qui configurent le stockage PostgreSQL.
-pub(crate) const VARIABLES: [&str; 6] = [
+pub(crate) const VARIABLES: [&str; 7] = [
     "LIBRE_PAIE_DEPOT",
     "LIBRE_PAIE_DATABASE_URL",
     "LIBRE_PAIE_DATABASE_URL_FILE",
     "LIBRE_PAIE_KEK_FILE",
     "LIBRE_PAIE_SCHEMA",
     "LIBRE_PAIE_DB_CONNEXIONS",
+    "LIBRE_PAIE_DB_TLS",
 ];
+
+/// Valeur de `LIBRE_PAIE_DB_TLS` qui admet une connexion sans TLS, vers la boucle locale seulement.
+pub(crate) const TLS_DESACTIVE_BOUCLE_LOCALE: &str = "desactive_boucle_locale";
+
+/// Vérifie que l'URL exige TLS, ou qu'elle relève de l'exception nommée de la boucle locale.
+/// Les messages ne citent jamais l'URL.
+pub(crate) fn verifier_tls(url: &str, exception: Option<&str>) -> Result<(), String> {
+    let u = url::Url::parse(url).map_err(|_| "URL de base de données illisible".to_owned())?;
+    let modes: Vec<String> = u
+        .query_pairs()
+        .filter(|(k, _)| k == "sslmode")
+        .map(|(_, v)| v.into_owned())
+        .collect();
+    let exige = matches!(
+        modes.as_slice(),
+        [m] if m == "verify-full" || m == "verify-ca" || m == "require"
+    );
+    match exception {
+        None if exige => Ok(()),
+        None => Err("TLS exigé vers PostgreSQL : ajoutez sslmode=verify-full (ou verify-ca, require) à l'URL".to_owned()),
+        Some(v) if v != TLS_DESACTIVE_BOUCLE_LOCALE => {
+            Err(format!("LIBRE_PAIE_DB_TLS : seule la valeur {TLS_DESACTIVE_BOUCLE_LOCALE} est admise"))
+        }
+        Some(_) => {
+            // Hôte d'un schéma non spécial (`postgres://`) : chaîne opaque, lue ici comme adresse.
+            let hote = u
+                .host_str()
+                .unwrap_or_default()
+                .trim_start_matches('[')
+                .trim_end_matches(']');
+            let locale = hote == "localhost"
+                || hote
+                    .parse::<std::net::IpAddr>()
+                    .is_ok_and(|ip| ip.is_loopback());
+            if locale {
+                Ok(())
+            } else {
+                Err(format!(
+                    "LIBRE_PAIE_DB_TLS={TLS_DESACTIVE_BOUCLE_LOCALE} n'est admis que vers la boucle locale"
+                ))
+            }
+        }
+    }
+}
 
 /// URL de connexion : un secret (mot de passe), jamais affiché.
 #[derive(Clone, PartialEq, Eq)]
@@ -117,6 +170,7 @@ pub(crate) fn lire_config(
                         .to_owned(),
                 );
             }
+            verifier_tls(&url, posee("LIBRE_PAIE_DB_TLS").as_deref())?;
             let kek = posee("LIBRE_PAIE_KEK_FILE")
                 .ok_or("LIBRE_PAIE_DEPOT=postgresql exige LIBRE_PAIE_KEK_FILE")?;
             let schema = match posee("LIBRE_PAIE_SCHEMA") {
@@ -147,7 +201,7 @@ mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
 
-    const URL: &str = "postgres://lp_execution:secret-de-test@127.0.0.1:5432/libre_paie";
+    const URL: &str = "postgres://lp_execution:secret-de-test@base.exemple.invalid:5432/libre_paie?sslmode=verify-full";
 
     fn config(vars: &[(&str, &str)]) -> Result<ConfigDepot, String> {
         let vars: Vec<(String, String)> = vars
@@ -251,6 +305,68 @@ mod tests {
             let e = config(&incomplet).unwrap_err();
             assert!(!e.contains("secret-de-test"), "l'URL ne fuit pas : {e}");
         }
+    }
+
+    /// TLS exigé ; l'exception nommée n'ouvre que la boucle locale (contrôle positif inclus).
+    #[test]
+    fn tls_exige_sauf_boucle_locale_nommee() {
+        let base = |url: &str, tls: Option<&str>| {
+            let mut v = vec![
+                ("LIBRE_PAIE_DEPOT", "postgresql".to_owned()),
+                ("LIBRE_PAIE_DATABASE_URL", url.to_owned()),
+                ("LIBRE_PAIE_KEK_FILE", "/k".to_owned()),
+            ];
+            if let Some(t) = tls {
+                v.push(("LIBRE_PAIE_DB_TLS", t.to_owned()));
+            }
+            let v: Vec<(&str, &str)> = v.iter().map(|(k, x)| (*k, x.as_str())).collect();
+            config(&v)
+        };
+        let hors = "postgres://u:secret-de-test@base.exemple.invalid/b";
+        let local = "postgres://u:secret-de-test@127.0.0.1:5432/b";
+        for mode in ["verify-full", "verify-ca", "require"] {
+            assert!(
+                base(&format!("{hors}?sslmode={mode}"), None).is_ok(),
+                "{mode}"
+            );
+        }
+        for url in [
+            hors.to_owned(),
+            format!("{hors}?sslmode=disable"),
+            format!("{hors}?sslmode=prefer"),
+            format!("{hors}?sslmode=allow"),
+            format!("{hors}?sslmode=require&sslmode=disable"),
+            local.to_owned(),
+        ] {
+            let e = base(&url, None).unwrap_err();
+            assert!(e.contains("TLS exigé"), "{url} : {e}");
+            assert!(!e.contains("secret-de-test"));
+        }
+        // Exception nommée : boucle locale seulement, et sous ce nom seulement.
+        assert!(
+            base(
+                &format!("{local}?sslmode=disable"),
+                Some("desactive_boucle_locale")
+            )
+            .is_ok()
+        );
+        assert!(base("postgres://u:p@[::1]/b", Some("desactive_boucle_locale")).is_ok());
+        assert!(
+            base(
+                "postgres://u:p@localhost/b",
+                Some("desactive_boucle_locale")
+            )
+            .is_ok()
+        );
+        assert!(base(hors, Some("desactive_boucle_locale")).is_err());
+        assert!(
+            base(
+                "postgres://u:p@127.0.0.2.exemple.invalid/b",
+                Some("desactive_boucle_locale")
+            )
+            .is_err()
+        );
+        assert!(base(local, Some("oui")).is_err());
     }
 
     #[test]

@@ -1,12 +1,14 @@
--- Saisie des dossiers depuis l'application : paramètres du dossier, de l'établissement et de
--- la paie du salarié, et création d'un dossier par un membre de cabinet.
+-- Saisie des dossiers depuis l'application (ADR-0018) : paramètres du dossier et de
+-- l'établissement (données de l'entreprise, en clair), documents chiffrés (données personnelles
+-- et de paie), création d'un dossier par un membre de cabinet, unicité du SIREN par cabinet.
 --
 -- Les trois tables suivent la règle des tables métier : clé `dossier_id`, RLS forcée,
--- politique `dossier_courant`, aucune suppression. Elles ne portent aucune donnée
--- nominative : nom, prénoms et NIR restent chiffrés dans `salarie`.
+-- politique `dossier_courant`, aucune suppression. Aucune donnée personnelle en clair : nom,
+-- prénoms et NIR sont chiffrés dans `salarie`, tout le reste du salarié dans `document_chiffre`.
 --
--- Code SQLSTATE : 42501 pour une création de dossier refusée (contexte absent ou non
--- autorisé), comme `creer_cle_dossier`.
+-- Codes SQLSTATE : 42501 pour une création de dossier refusée (contexte absent ou non
+-- autorisé), comme `creer_cle_dossier` ; LPD01 pour un document refusé (objet étranger au
+-- dossier, version non consécutive).
 
 -- Paramètres du dossier employeur. `periode` est le mois de paie en cours (AAAA-MM),
 -- `cycle` l'état de sa saisie.
@@ -50,27 +52,69 @@ CREATE TABLE etablissement_parametres (
     FOREIGN KEY (dossier_id, etablissement_id) REFERENCES etablissement (dossier_id, id)
 );
 
--- Paie du salarié : emploi, classification et entrées du moteur (JSON, sans donnée
--- nominative : salarié, contrat, variables et cumuls du mois en cours).
-CREATE TABLE salarie_paie (
-    dossier_id uuid NOT NULL,
-    salarie_id uuid NOT NULL,
-    emploi text NOT NULL CHECK (length(emploi) BETWEEN 1 AND 200),
-    position text NOT NULL CHECK (length(position) BETWEEN 1 AND 20),
-    coefficient integer NOT NULL CHECK (coefficient BETWEEN 1 AND 9999),
-    entrees jsonb NOT NULL CHECK (jsonb_typeof(entrees) = 'object'),
-    connu_a timestamptz NOT NULL,
-    variables_confirmees boolean NOT NULL,
-    PRIMARY KEY (dossier_id, salarie_id),
-    FOREIGN KEY (dossier_id, salarie_id) REFERENCES salarie (dossier_id, id)
+-- Documents chiffrés d'un dossier (ADR-0018) : données personnelles et de paie (fiche de paie
+-- d'un salarié, données déclaratives de la DSN, paramétrage et comptes de congés). Contenu chiffré
+-- par la DEK du dossier ; données associées : dossier, nature, objet, version. En ajout seul : une
+-- écriture ajoute la version suivante, jamais de modification d'une colonne chiffrée (ADR-0015).
+-- L'effacement (destruction de la DEK) les rend illisibles.
+CREATE TABLE document_chiffre (
+    dossier_id uuid NOT NULL REFERENCES dossier (id),
+    nature text NOT NULL
+        CHECK (nature IN ('paie_salarie', 'parametres_dsn', 'parametrage_conges', 'compte_conges')),
+    objet uuid NOT NULL,
+    version integer NOT NULL CHECK (version >= 1),
+    contenu_chiffre bytea NOT NULL CHECK (octet_length(contenu_chiffre) BETWEEN 29 AND 1048576),
+    cree_le timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (dossier_id, nature, objet, version)
 );
+
+-- L'objet d'un document de salarié est un salarié du même dossier ; celui d'un document de
+-- dossier est le dossier lui-même. La version écrite suit la dernière (1, 2, 3…).
+CREATE FUNCTION document_avant_insertion() RETURNS trigger
+    LANGUAGE plpgsql SECURITY INVOKER
+    SET search_path FROM CURRENT
+    AS $$
+BEGIN
+    IF NEW.nature IN ('paie_salarie', 'compte_conges') THEN
+        IF NOT EXISTS (SELECT 1 FROM salarie s WHERE s.dossier_id = NEW.dossier_id AND s.id = NEW.objet) THEN
+            RAISE EXCEPTION USING ERRCODE = 'LPD01', MESSAGE = 'document : salarié inconnu du dossier';
+        END IF;
+    ELSIF NEW.objet IS DISTINCT FROM NEW.dossier_id THEN
+        RAISE EXCEPTION USING ERRCODE = 'LPD01', MESSAGE = 'document : objet différent du dossier';
+    END IF;
+    IF NEW.version <> coalesce((SELECT max(d.version) FROM document_chiffre d
+            WHERE d.dossier_id = NEW.dossier_id AND d.nature = NEW.nature AND d.objet = NEW.objet), 0) + 1 THEN
+        RAISE EXCEPTION USING ERRCODE = 'LPD01', MESSAGE = 'document : version non consécutive';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+CREATE TRIGGER objet_et_version BEFORE INSERT ON document_chiffre
+    FOR EACH ROW EXECUTE FUNCTION document_avant_insertion();
+CREATE TRIGGER ajout_seul BEFORE UPDATE OR DELETE ON document_chiffre
+    FOR EACH ROW EXECUTE FUNCTION refuser_modification();
+CREATE TRIGGER ajout_seul_troncature BEFORE TRUNCATE ON document_chiffre
+    FOR EACH STATEMENT EXECUTE FUNCTION refuser_modification();
+REVOKE ALL ON FUNCTION document_avant_insertion() FROM PUBLIC;
+
+-- Unicité du SIREN par cabinet créateur, et non dans toute la base : un cabinet n'apprend rien
+-- des dossiers des autres (ni oracle d'existence, ni SIREN « réservé » par un autre cabinet).
+-- Les dossiers existants reçoivent le cabinet de leur premier mandat ; un dossier sans mandat
+-- fait échouer la migration (échec fermé).
+ALTER TABLE dossier ADD COLUMN cabinet_createur uuid REFERENCES cabinet (id);
+UPDATE dossier d SET cabinet_createur = (
+    SELECT m.cabinet_id FROM mandat m WHERE m.dossier_id = d.id ORDER BY m.debut, m.id LIMIT 1);
+ALTER TABLE dossier ALTER COLUMN cabinet_createur SET NOT NULL;
+ALTER TABLE dossier DROP CONSTRAINT dossier_siren_key;
+ALTER TABLE dossier ADD CONSTRAINT dossier_cabinet_siren UNIQUE (cabinet_createur, siren);
 
 ALTER TABLE dossier_parametres ENABLE ROW LEVEL SECURITY;
 ALTER TABLE dossier_parametres FORCE ROW LEVEL SECURITY;
 ALTER TABLE etablissement_parametres ENABLE ROW LEVEL SECURITY;
 ALTER TABLE etablissement_parametres FORCE ROW LEVEL SECURITY;
-ALTER TABLE salarie_paie ENABLE ROW LEVEL SECURITY;
-ALTER TABLE salarie_paie FORCE ROW LEVEL SECURITY;
+ALTER TABLE document_chiffre ENABLE ROW LEVEL SECURITY;
+ALTER TABLE document_chiffre FORCE ROW LEVEL SECURITY;
 
 CREATE POLICY dossier_courant ON dossier_parametres TO lp_execution, CURRENT_USER
     USING (dossier_id = (SELECT dossier_courant()))
@@ -78,20 +122,18 @@ CREATE POLICY dossier_courant ON dossier_parametres TO lp_execution, CURRENT_USE
 CREATE POLICY dossier_courant ON etablissement_parametres TO lp_execution, CURRENT_USER
     USING (dossier_id = (SELECT dossier_courant()))
     WITH CHECK (dossier_id = (SELECT dossier_courant()));
-CREATE POLICY dossier_courant ON salarie_paie TO lp_execution, CURRENT_USER
+CREATE POLICY dossier_courant ON document_chiffre TO lp_execution, CURRENT_USER
     USING (dossier_id = (SELECT dossier_courant()))
     WITH CHECK (dossier_id = (SELECT dossier_courant()));
 
 -- Aucune clé n'est modifiable ; aucune suppression.
-GRANT SELECT, INSERT ON dossier_parametres, etablissement_parametres, salarie_paie TO lp_execution;
+GRANT SELECT, INSERT ON dossier_parametres, etablissement_parametres, document_chiffre TO lp_execution;
 GRANT UPDATE (adresse, idcc, convention, categorie_effectif, categorie_effectif_hs,
               regularisation_rgdu, periode, cycle)
     ON dossier_parametres TO lp_execution;
 GRANT UPDATE (nom, naf, commune_libelle, commune_insee, territoire, assujetti_versement_mobilite,
               horaire_collectif_mensuel, at_mp_taux, at_mp_source)
     ON etablissement_parametres TO lp_execution;
-GRANT UPDATE (emploi, position, coefficient, entrees, connu_a, variables_confirmees)
-    ON salarie_paie TO lp_execution;
 
 -- Création d'un dossier par le propriétaire, dans la seule fonction `creer_dossier` : la
 -- politique `dossier_courant` exige un mandat, qui ne peut exister avant le dossier (clé
@@ -124,7 +166,8 @@ BEGIN
             MESSAGE = 'création de dossier : contexte absent ou non autorisé';
     END IF;
     PERFORM set_config('lp.dossier_cree', d::text, true);
-    INSERT INTO dossier (id, siren, raison_sociale) VALUES (d, p_siren, p_raison_sociale);
+    INSERT INTO dossier (id, siren, raison_sociale, cabinet_createur)
+    VALUES (d, p_siren, p_raison_sociale, p_cabinet);
     PERFORM set_config('lp.dossier_cree', '', true);
     INSERT INTO mandat (cabinet_id, dossier_id) VALUES (p_cabinet, d);
     RETURN d;

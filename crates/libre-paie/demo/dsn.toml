@@ -1,0 +1,819 @@
+# Données déclaratives DSN de la démonstration : ENTIÈREMENT FICTIVES (voir README.md).
+# Générées une fois à partir de cabinet.toml, des cas de tests/golden/cas/ et des modèles de
+# crates/paie-dsn/tests/donnees/ ; ce sont des données saisies, que le serveur ne recalcule pas.
+# NIR de la commune 999 de Paris, qui n'existe pas (les arrondissements vont de 101 à 120) :
+# aucun NIR réel ne peut avoir cette forme.
+
+[[dossier]]
+code = "alpha"
+
+[dossier.envoi]
+logiciel = "LIBRE-PAIE"
+editeur = "NUDIBRANCHES TECH"
+version_logiciel = "0.0.0-FICT"
+point_depot = "01"
+type_envoi = "01"
+
+[dossier.emetteur]
+siren = "999999980"
+nic = "00017"
+raison_sociale = "SOCIETE EXEMPLE ALPHA SAS"
+adresse = { voie = "1 RUE DE L EXEMPLE", code_postal = "75008", localite = "PARIS" }
+
+[dossier.contact]
+nom = "CONTACT FICTIF"
+mel = "contact@exemple.invalid"
+telephone = "0100000000"
+
+[dossier.declaration]
+nature = "01"
+type_declaration = "01"
+fraction = "11"
+numero_ordre = "0"
+champ = "01"
+devise = "01"
+
+[dossier.entreprise]
+siren = "999999980"
+nic_siege = "00017"
+adresse = { voie = "1 RUE DE L EXEMPLE", code_postal = "75008", localite = "PARIS" }
+idcc = "1486"
+
+[[dossier.etablissement]]
+code = "siege"
+[dossier.etablissement.entree]
+nic = "00017"
+adresse = { voie = "1 RUE DE L EXEMPLE", code_postal = "75008", localite = "PARIS" }
+idcc = "1486"
+[dossier.etablissement.urssaf]
+identifiant = "78861779300013"
+mode_paiement = "02"
+[dossier.etablissement.retraite_complementaire]
+identifiant = "77568291700015"
+mode_paiement = "02"
+
+[[dossier.etablissement]]
+code = "agence-nord"
+[dossier.etablissement.entree]
+nic = "00025"
+adresse = { voie = "1 RUE DE L EXEMPLE", code_postal = "75008", localite = "PARIS" }
+idcc = "1486"
+[dossier.etablissement.urssaf]
+identifiant = "78861779300013"
+mode_paiement = "02"
+[dossier.etablissement.retraite_complementaire]
+identifiant = "77568291700015"
+mode_paiement = "02"
+
+[[dossier.salarie]]
+code = "a-0007"
+[dossier.salarie.dsn]
+date_versement = "2026-12-31"
+identifiant_taux_pas = "100000001"
+[dossier.salarie.dsn.identite]
+nir = "1900375999001"
+nom = "EXEMPLE"
+prenoms = "ALICE"
+date_naissance = "15031990"
+lieu_naissance = "PARIS"
+adresse = { voie = "2 RUE DU MODELE", code_postal = "69001", localite = "LYON" }
+codification_ue = "01"
+departement_naissance = "75"
+pays_naissance = "FR"
+[dossier.salarie.dsn.contrat]
+numero = "C2021-0001"
+statut_conventionnel = "04"
+statut_categoriel = "01"
+pcs_ese = "388a"
+libelle_emploi = "INGENIEURE D ETUDES"
+nature = "01"
+dispositif = "99"
+quotite_reference = "18.17"
+quotite = "18.17"
+modalite_temps = "10"
+complement_regime = "99"
+regime_maladie = "200"
+lieu_travail = "99999998000017"
+regime_vieillesse = "200"
+travailleur_etranger = "99"
+statut_emploi = "99"
+emplois_multiples = "01"
+employeurs_multiples = "01"
+regime_at = "200"
+code_risque_at = "723ZAB"
+code_regime_retraite = "RUAA"
+[[dossier.salarie.dsn.anciennetes]]
+type_anciennete = "07"
+unite = "02"
+valeur = "70"
+
+[[dossier.salarie]]
+code = "a-0012"
+[dossier.salarie.dsn]
+date_versement = "2026-12-31"
+heures_remunerees = "152.00"
+[dossier.salarie.dsn.identite]
+nir = "2921175999002"
+nom = "MODELE"
+prenoms = "BRUNO"
+date_naissance = "22111992"
+lieu_naissance = "PARIS"
+adresse = { voie = "3 RUE DE LA FIXTURE", code_postal = "33000", localite = "BORDEAUX" }
+codification_ue = "01"
+departement_naissance = "75"
+pays_naissance = "FR"
+[dossier.salarie.dsn.contrat]
+numero = "C2026-0002"
+statut_conventionnel = "05"
+statut_categoriel = "04"
+pcs_ese = "478a"
+libelle_emploi = "TECHNICIEN SUPPORT"
+nature = "01"
+dispositif = "99"
+quotite_reference = "151.67"
+quotite = "151.67"
+modalite_temps = "10"
+complement_regime = "99"
+regime_maladie = "200"
+lieu_travail = "99999998000017"
+regime_vieillesse = "200"
+travailleur_etranger = "99"
+statut_emploi = "99"
+emplois_multiples = "01"
+employeurs_multiples = "01"
+regime_at = "200"
+code_risque_at = "723ZAB"
+code_regime_retraite = "RUAA"
+[[dossier.salarie.dsn.anciennetes]]
+type_anciennete = "07"
+unite = "02"
+valeur = "1"
+
+[[dossier.salarie]]
+code = "a-0031"
+[dossier.salarie.dsn]
+date_versement = "2026-12-31"
+identifiant_taux_pas = "100000003"
+heures_remunerees = "97.00"
+[dossier.salarie.dsn.identite]
+nir = "2921175999003"
+nom = "SORTANT"
+prenoms = "INES"
+date_naissance = "22111992"
+lieu_naissance = "PARIS"
+adresse = { voie = "3 RUE DE LA FIXTURE", code_postal = "33000", localite = "BORDEAUX" }
+codification_ue = "01"
+departement_naissance = "75"
+pays_naissance = "FR"
+[dossier.salarie.dsn.contrat]
+numero = "C2022-0003"
+statut_conventionnel = "05"
+statut_categoriel = "04"
+pcs_ese = "478a"
+libelle_emploi = "ASSISTANTE DE PROJET"
+nature = "01"
+dispositif = "99"
+quotite_reference = "151.67"
+quotite = "151.67"
+modalite_temps = "10"
+complement_regime = "99"
+regime_maladie = "200"
+lieu_travail = "99999998000017"
+regime_vieillesse = "200"
+travailleur_etranger = "99"
+statut_emploi = "99"
+emplois_multiples = "01"
+employeurs_multiples = "01"
+regime_at = "200"
+code_risque_at = "723ZAB"
+code_regime_retraite = "RUAA"
+[[dossier.salarie.dsn.anciennetes]]
+type_anciennete = "07"
+unite = "02"
+valeur = "57"
+
+[[dossier.salarie]]
+code = "a-0044"
+[dossier.salarie.dsn]
+date_versement = "2026-12-31"
+heures_remunerees = "152.00"
+[dossier.salarie.dsn.identite]
+nir = "2921175999004"
+nom = "DEMO"
+prenoms = "DANIEL"
+date_naissance = "22111992"
+lieu_naissance = "PARIS"
+adresse = { voie = "3 RUE DE LA FIXTURE", code_postal = "33000", localite = "BORDEAUX" }
+codification_ue = "01"
+departement_naissance = "75"
+pays_naissance = "FR"
+[dossier.salarie.dsn.contrat]
+numero = "C2026-0004"
+statut_conventionnel = "05"
+statut_categoriel = "04"
+pcs_ese = "478a"
+libelle_emploi = "TECHNICIEN D ESSAIS"
+nature = "01"
+dispositif = "99"
+quotite_reference = "151.67"
+quotite = "151.67"
+modalite_temps = "10"
+complement_regime = "99"
+regime_maladie = "200"
+lieu_travail = "99999998000025"
+regime_vieillesse = "200"
+travailleur_etranger = "99"
+statut_emploi = "99"
+emplois_multiples = "01"
+employeurs_multiples = "01"
+regime_at = "200"
+code_risque_at = "723ZAB"
+code_regime_retraite = "RUAA"
+[[dossier.salarie.dsn.anciennetes]]
+type_anciennete = "07"
+unite = "02"
+valeur = "1"
+
+[[dossier]]
+code = "beta"
+
+[dossier.envoi]
+logiciel = "LIBRE-PAIE"
+editeur = "NUDIBRANCHES TECH"
+version_logiciel = "0.0.0-FICT"
+point_depot = "01"
+type_envoi = "01"
+
+[dossier.emetteur]
+siren = "999999964"
+nic = "00011"
+raison_sociale = "BETA CONSEIL SARL"
+adresse = { voie = "1 RUE DE L EXEMPLE", code_postal = "75008", localite = "PARIS" }
+
+[dossier.contact]
+nom = "CONTACT FICTIF"
+mel = "contact@exemple.invalid"
+telephone = "0100000000"
+
+[dossier.declaration]
+nature = "01"
+type_declaration = "01"
+fraction = "11"
+numero_ordre = "0"
+champ = "01"
+devise = "01"
+
+[dossier.entreprise]
+siren = "999999964"
+nic_siege = "00011"
+adresse = { voie = "1 RUE DE L EXEMPLE", code_postal = "75008", localite = "PARIS" }
+idcc = "1486"
+
+[[dossier.etablissement]]
+code = "siege"
+[dossier.etablissement.entree]
+nic = "00011"
+adresse = { voie = "1 RUE DE L EXEMPLE", code_postal = "75008", localite = "PARIS" }
+idcc = "1486"
+[dossier.etablissement.urssaf]
+identifiant = "78861779300013"
+mode_paiement = "02"
+[dossier.etablissement.retraite_complementaire]
+identifiant = "77568291700015"
+mode_paiement = "02"
+
+[[dossier.salarie]]
+code = "b-0003"
+[dossier.salarie.dsn]
+date_versement = "2026-11-30"
+identifiant_taux_pas = "100000005"
+heures_remunerees = "83.00"
+[dossier.salarie.dsn.identite]
+nir = "2921175999005"
+nom = "NOUVEAU"
+prenoms = "HUGO"
+date_naissance = "22111992"
+lieu_naissance = "PARIS"
+adresse = { voie = "3 RUE DE LA FIXTURE", code_postal = "33000", localite = "BORDEAUX" }
+codification_ue = "01"
+departement_naissance = "75"
+pays_naissance = "FR"
+[dossier.salarie.dsn.contrat]
+numero = "C2026-0005"
+statut_conventionnel = "05"
+statut_categoriel = "04"
+pcs_ese = "478a"
+libelle_emploi = "CONSULTANT JUNIOR"
+nature = "01"
+dispositif = "99"
+quotite_reference = "151.67"
+quotite = "151.67"
+modalite_temps = "10"
+complement_regime = "99"
+regime_maladie = "200"
+lieu_travail = "99999996400011"
+regime_vieillesse = "200"
+travailleur_etranger = "99"
+statut_emploi = "99"
+emplois_multiples = "01"
+employeurs_multiples = "01"
+regime_at = "200"
+code_risque_at = "723ZAB"
+code_regime_retraite = "RUAA"
+[[dossier.salarie.dsn.anciennetes]]
+type_anciennete = "07"
+unite = "02"
+valeur = "1"
+
+[[dossier.salarie]]
+code = "b-0005"
+[dossier.salarie.dsn]
+date_versement = "2026-11-30"
+identifiant_taux_pas = "100000006"
+heures_remunerees = "99.00"
+[dossier.salarie.dsn.identite]
+nir = "2921175999006"
+nom = "FICTIF"
+prenoms = "EVA"
+date_naissance = "22111992"
+lieu_naissance = "PARIS"
+adresse = { voie = "3 RUE DE LA FIXTURE", code_postal = "33000", localite = "BORDEAUX" }
+codification_ue = "01"
+departement_naissance = "75"
+pays_naissance = "FR"
+[dossier.salarie.dsn.contrat]
+numero = "C2023-0006"
+statut_conventionnel = "05"
+statut_categoriel = "04"
+pcs_ese = "478a"
+libelle_emploi = "CHARGEE D ETUDES"
+nature = "01"
+dispositif = "99"
+quotite_reference = "151.67"
+quotite = "151.67"
+modalite_temps = "10"
+complement_regime = "99"
+regime_maladie = "200"
+lieu_travail = "99999996400011"
+regime_vieillesse = "200"
+travailleur_etranger = "99"
+statut_emploi = "99"
+emplois_multiples = "01"
+employeurs_multiples = "01"
+regime_at = "200"
+code_risque_at = "723ZAB"
+code_regime_retraite = "RUAA"
+[[dossier.salarie.dsn.anciennetes]]
+type_anciennete = "07"
+unite = "02"
+valeur = "42"
+
+[[dossier]]
+code = "gamma"
+
+[dossier.envoi]
+logiciel = "LIBRE-PAIE"
+editeur = "NUDIBRANCHES TECH"
+version_logiciel = "0.0.0-FICT"
+point_depot = "01"
+type_envoi = "01"
+
+[dossier.emetteur]
+siren = "999999956"
+nic = "00017"
+raison_sociale = "GAMMA INGENIERIE SAS"
+adresse = { voie = "1 RUE DE L EXEMPLE", code_postal = "75008", localite = "PARIS" }
+
+[dossier.contact]
+nom = "CONTACT FICTIF"
+mel = "contact@exemple.invalid"
+telephone = "0100000000"
+
+[dossier.declaration]
+nature = "01"
+type_declaration = "01"
+fraction = "11"
+numero_ordre = "0"
+champ = "01"
+devise = "01"
+
+[dossier.entreprise]
+siren = "999999956"
+nic_siege = "00017"
+adresse = { voie = "1 RUE DE L EXEMPLE", code_postal = "75008", localite = "PARIS" }
+idcc = "1486"
+
+[[dossier.etablissement]]
+code = "siege"
+[dossier.etablissement.entree]
+nic = "00017"
+adresse = { voie = "1 RUE DE L EXEMPLE", code_postal = "75008", localite = "PARIS" }
+idcc = "1486"
+[dossier.etablissement.urssaf]
+identifiant = "78861779300013"
+mode_paiement = "02"
+[dossier.etablissement.retraite_complementaire]
+identifiant = "77568291700015"
+mode_paiement = "02"
+
+[[dossier.salarie]]
+code = "g-0002"
+[dossier.salarie.dsn]
+date_versement = "2026-10-31"
+identifiant_taux_pas = "100000007"
+heures_remunerees = "104.00"
+[dossier.salarie.dsn.identite]
+nir = "2921175999007"
+nom = "PARTIEL"
+prenoms = "CAMILLE"
+date_naissance = "22111992"
+lieu_naissance = "PARIS"
+adresse = { voie = "3 RUE DE LA FIXTURE", code_postal = "33000", localite = "BORDEAUX" }
+codification_ue = "01"
+departement_naissance = "75"
+pays_naissance = "FR"
+[dossier.salarie.dsn.contrat]
+numero = "C2023-0007"
+statut_conventionnel = "05"
+statut_categoriel = "04"
+pcs_ese = "478a"
+libelle_emploi = "DESSINATRICE PROJETEUSE"
+nature = "01"
+dispositif = "99"
+quotite_reference = "151.67"
+quotite = "104.00"
+modalite_temps = "20"
+complement_regime = "99"
+regime_maladie = "200"
+lieu_travail = "99999995600017"
+regime_vieillesse = "200"
+travailleur_etranger = "99"
+statut_emploi = "99"
+emplois_multiples = "01"
+employeurs_multiples = "01"
+regime_at = "200"
+code_risque_at = "723ZAB"
+code_regime_retraite = "RUAA"
+[[dossier.salarie.dsn.anciennetes]]
+type_anciennete = "07"
+unite = "02"
+valeur = "38"
+
+[[dossier.salarie]]
+code = "g-0009"
+[dossier.salarie.dsn]
+date_versement = "2026-10-31"
+identifiant_taux_pas = "100000008"
+heures_remunerees = "152.00"
+[dossier.salarie.dsn.identite]
+nir = "2921175999008"
+nom = "TEST"
+prenoms = "CHLOE"
+date_naissance = "22111992"
+lieu_naissance = "PARIS"
+adresse = { voie = "3 RUE DE LA FIXTURE", code_postal = "33000", localite = "BORDEAUX" }
+codification_ue = "01"
+departement_naissance = "75"
+pays_naissance = "FR"
+[dossier.salarie.dsn.contrat]
+numero = "C2020-0008"
+statut_conventionnel = "05"
+statut_categoriel = "04"
+pcs_ese = "478a"
+libelle_emploi = "TECHNICIENNE DE BUREAU D ETUDES"
+nature = "01"
+dispositif = "99"
+quotite_reference = "151.67"
+quotite = "151.67"
+modalite_temps = "10"
+complement_regime = "99"
+regime_maladie = "200"
+lieu_travail = "99999995600017"
+regime_vieillesse = "200"
+travailleur_etranger = "99"
+statut_emploi = "99"
+emplois_multiples = "01"
+employeurs_multiples = "01"
+regime_at = "200"
+code_risque_at = "723ZAB"
+code_regime_retraite = "RUAA"
+[[dossier.salarie.dsn.anciennetes]]
+type_anciennete = "07"
+unite = "02"
+valeur = "81"
+
+[[dossier]]
+code = "delta"
+
+[dossier.envoi]
+logiciel = "LIBRE-PAIE"
+editeur = "NUDIBRANCHES TECH"
+version_logiciel = "0.0.0-FICT"
+point_depot = "01"
+type_envoi = "01"
+
+[dossier.emetteur]
+siren = "999999949"
+nic = "00012"
+raison_sociale = "DELTA STUDIO SAS"
+adresse = { voie = "1 RUE DE L EXEMPLE", code_postal = "75008", localite = "PARIS" }
+
+[dossier.contact]
+nom = "CONTACT FICTIF"
+mel = "contact@exemple.invalid"
+telephone = "0100000000"
+
+[dossier.declaration]
+nature = "01"
+type_declaration = "01"
+fraction = "11"
+numero_ordre = "0"
+champ = "01"
+devise = "01"
+
+[dossier.entreprise]
+siren = "999999949"
+nic_siege = "00012"
+adresse = { voie = "1 RUE DE L EXEMPLE", code_postal = "75008", localite = "PARIS" }
+idcc = "1486"
+
+[[dossier.etablissement]]
+code = "siege"
+[dossier.etablissement.entree]
+nic = "00012"
+adresse = { voie = "1 RUE DE L EXEMPLE", code_postal = "75008", localite = "PARIS" }
+idcc = "1486"
+[dossier.etablissement.urssaf]
+identifiant = "78861779300013"
+mode_paiement = "02"
+[dossier.etablissement.retraite_complementaire]
+identifiant = "77568291700015"
+mode_paiement = "02"
+
+[[dossier.salarie]]
+code = "d-0004"
+[dossier.salarie.dsn]
+date_versement = "2026-09-30"
+identifiant_taux_pas = "100000009"
+heures_remunerees = "152.00"
+[dossier.salarie.dsn.identite]
+nir = "2921175999009"
+nom = "HEURES"
+prenoms = "KARIM"
+date_naissance = "22111992"
+lieu_naissance = "PARIS"
+adresse = { voie = "3 RUE DE LA FIXTURE", code_postal = "33000", localite = "BORDEAUX" }
+codification_ue = "01"
+departement_naissance = "75"
+pays_naissance = "FR"
+[dossier.salarie.dsn.contrat]
+numero = "C2022-0009"
+statut_conventionnel = "05"
+statut_categoriel = "04"
+pcs_ese = "478a"
+libelle_emploi = "INTEGRATEUR"
+nature = "01"
+dispositif = "99"
+quotite_reference = "151.67"
+quotite = "151.67"
+modalite_temps = "10"
+complement_regime = "99"
+regime_maladie = "200"
+lieu_travail = "99999994900012"
+regime_vieillesse = "200"
+travailleur_etranger = "99"
+statut_emploi = "99"
+emplois_multiples = "01"
+employeurs_multiples = "01"
+regime_at = "200"
+code_risque_at = "723ZAB"
+code_regime_retraite = "RUAA"
+[[dossier.salarie.dsn.anciennetes]]
+type_anciennete = "07"
+unite = "02"
+valeur = "57"
+
+[[dossier]]
+code = "epsilon"
+
+[dossier.envoi]
+logiciel = "LIBRE-PAIE"
+editeur = "NUDIBRANCHES TECH"
+version_logiciel = "0.0.0-FICT"
+point_depot = "01"
+type_envoi = "01"
+
+[dossier.emetteur]
+siren = "999999931"
+nic = "00010"
+raison_sociale = "EPSILON ETUDES SARL"
+adresse = { voie = "1 RUE DE L EXEMPLE", code_postal = "75008", localite = "PARIS" }
+
+[dossier.contact]
+nom = "CONTACT FICTIF"
+mel = "contact@exemple.invalid"
+telephone = "0100000000"
+
+[dossier.declaration]
+nature = "01"
+type_declaration = "01"
+fraction = "11"
+numero_ordre = "0"
+champ = "01"
+devise = "01"
+
+[dossier.entreprise]
+siren = "999999931"
+nic_siege = "00010"
+adresse = { voie = "1 RUE DE L EXEMPLE", code_postal = "75008", localite = "PARIS" }
+idcc = "1486"
+
+[[dossier.etablissement]]
+code = "siege"
+[dossier.etablissement.entree]
+nic = "00010"
+adresse = { voie = "1 RUE DE L EXEMPLE", code_postal = "75008", localite = "PARIS" }
+idcc = "1486"
+[dossier.etablissement.urssaf]
+identifiant = "78861779300013"
+mode_paiement = "02"
+[dossier.etablissement.retraite_complementaire]
+identifiant = "77568291700015"
+mode_paiement = "02"
+
+[[dossier.salarie]]
+code = "e-0001"
+[dossier.salarie.dsn]
+date_versement = "2026-07-31"
+identifiant_taux_pas = "100000010"
+heures_remunerees = "152.00"
+[dossier.salarie.dsn.identite]
+nir = "2921175999010"
+nom = "CONGE"
+prenoms = "LEA"
+date_naissance = "22111992"
+lieu_naissance = "PARIS"
+adresse = { voie = "3 RUE DE LA FIXTURE", code_postal = "33000", localite = "BORDEAUX" }
+codification_ue = "01"
+departement_naissance = "75"
+pays_naissance = "FR"
+[dossier.salarie.dsn.contrat]
+numero = "C2019-0010"
+statut_conventionnel = "05"
+statut_categoriel = "04"
+pcs_ese = "478a"
+libelle_emploi = "CHEFFE DE PROJET"
+nature = "01"
+dispositif = "99"
+quotite_reference = "151.67"
+quotite = "151.67"
+modalite_temps = "10"
+complement_regime = "99"
+regime_maladie = "200"
+lieu_travail = "99999993100010"
+regime_vieillesse = "200"
+travailleur_etranger = "99"
+statut_emploi = "99"
+emplois_multiples = "01"
+employeurs_multiples = "01"
+regime_at = "200"
+code_risque_at = "723ZAB"
+code_regime_retraite = "RUAA"
+[[dossier.salarie.dsn.anciennetes]]
+type_anciennete = "07"
+unite = "02"
+valeur = "83"
+
+[[dossier.salarie]]
+code = "e-0002"
+[dossier.salarie.dsn]
+date_versement = "2026-07-31"
+identifiant_taux_pas = "100000011"
+heures_remunerees = "152.00"
+[dossier.salarie.dsn.identite]
+nir = "1900375999011"
+nom = "PLAFOND"
+prenoms = "MARC"
+date_naissance = "15031990"
+lieu_naissance = "PARIS"
+adresse = { voie = "2 RUE DU MODELE", code_postal = "69001", localite = "LYON" }
+codification_ue = "01"
+departement_naissance = "75"
+pays_naissance = "FR"
+[dossier.salarie.dsn.contrat]
+numero = "C2018-0011"
+statut_conventionnel = "04"
+statut_categoriel = "01"
+pcs_ese = "388a"
+libelle_emploi = "DIRECTEUR TECHNIQUE"
+nature = "01"
+dispositif = "99"
+quotite_reference = "151.67"
+quotite = "151.67"
+modalite_temps = "10"
+complement_regime = "99"
+regime_maladie = "200"
+lieu_travail = "99999993100010"
+regime_vieillesse = "200"
+travailleur_etranger = "99"
+statut_emploi = "99"
+emplois_multiples = "01"
+employeurs_multiples = "01"
+regime_at = "200"
+code_risque_at = "723ZAB"
+code_regime_retraite = "RUAA"
+[[dossier.salarie.dsn.anciennetes]]
+type_anciennete = "07"
+unite = "02"
+valeur = "103"
+
+[[dossier]]
+code = "zeta"
+
+[dossier.envoi]
+logiciel = "LIBRE-PAIE"
+editeur = "NUDIBRANCHES TECH"
+version_logiciel = "0.0.0-FICT"
+point_depot = "01"
+type_envoi = "01"
+
+[dossier.emetteur]
+siren = "999999923"
+nic = "00017"
+raison_sociale = "ZETA LOGICIELS SAS"
+adresse = { voie = "1 RUE DE L EXEMPLE", code_postal = "75008", localite = "PARIS" }
+
+[dossier.contact]
+nom = "CONTACT FICTIF"
+mel = "contact@exemple.invalid"
+telephone = "0100000000"
+
+[dossier.declaration]
+nature = "01"
+type_declaration = "01"
+fraction = "11"
+numero_ordre = "0"
+champ = "01"
+devise = "01"
+
+[dossier.entreprise]
+siren = "999999923"
+nic_siege = "00017"
+adresse = { voie = "1 RUE DE L EXEMPLE", code_postal = "75008", localite = "PARIS" }
+idcc = "1486"
+
+[[dossier.etablissement]]
+code = "siege"
+[dossier.etablissement.entree]
+nic = "00017"
+adresse = { voie = "1 RUE DE L EXEMPLE", code_postal = "75008", localite = "PARIS" }
+idcc = "1486"
+[dossier.etablissement.urssaf]
+identifiant = "78861779300013"
+mode_paiement = "02"
+[dossier.etablissement.retraite_complementaire]
+identifiant = "77568291700015"
+mode_paiement = "02"
+
+[[dossier.salarie]]
+code = "z-0001"
+[dossier.salarie.dsn]
+date_versement = "2027-01-31"
+identifiant_taux_pas = "100000012"
+heures_remunerees = "152.00"
+[dossier.salarie.dsn.identite]
+nir = "2921175999012"
+nom = "JANVIER"
+prenoms = "NOE"
+date_naissance = "22111992"
+lieu_naissance = "PARIS"
+adresse = { voie = "3 RUE DE LA FIXTURE", code_postal = "33000", localite = "BORDEAUX" }
+codification_ue = "01"
+departement_naissance = "75"
+pays_naissance = "FR"
+[dossier.salarie.dsn.contrat]
+numero = "C2024-0012"
+statut_conventionnel = "05"
+statut_categoriel = "04"
+pcs_ese = "478a"
+libelle_emploi = "DEVELOPPEUR"
+nature = "01"
+dispositif = "99"
+quotite_reference = "151.67"
+quotite = "151.67"
+modalite_temps = "10"
+complement_regime = "99"
+regime_maladie = "200"
+lieu_travail = "99999992300017"
+regime_vieillesse = "200"
+travailleur_etranger = "99"
+statut_emploi = "99"
+emplois_multiples = "01"
+employeurs_multiples = "01"
+regime_at = "200"
+code_risque_at = "723ZAB"
+code_regime_retraite = "RUAA"
+[[dossier.salarie.dsn.anciennetes]]
+type_anciennete = "07"
+unite = "02"
+valeur = "37"

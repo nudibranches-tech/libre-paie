@@ -95,7 +95,10 @@ chmod 600 "$secrets/url-migrations" "$secrets/url-execution" "$secrets/kek"
 cargo build --quiet -p libre-paie
 binaire="${CARGO_TARGET_DIR:-target}/debug/libre-paie"
 
+# Conteneur jetable sur la boucle locale, sans TLS : exception explicite et nommée (refusée
+# hors de la boucle locale).
 env -u LIBRE_PAIE_MIGRATIONS_DATABASE_URL \
+  LIBRE_PAIE_DB_TLS=desactive_boucle_locale \
   LIBRE_PAIE_MIGRATIONS_DATABASE_URL_FILE="$secrets/url-migrations" \
   "$binaire" stockage migrer
 
@@ -112,6 +115,7 @@ echo "demo-pg : base prête ; serveur sur http://$adresse/ (Ctrl-C pour tout arr
 statut=0
 env -u OIDC_ISSUER_URL -u LIBRE_PAIE_DATABASE_URL \
   LIBRE_PAIE_DEPOT=postgresql \
+  LIBRE_PAIE_DB_TLS=desactive_boucle_locale \
   LIBRE_PAIE_DATABASE_URL_FILE="$secrets/url-execution" \
   LIBRE_PAIE_KEK_FILE="$secrets/kek" \
   "$binaire" serveur --adresse "$adresse" --referentiel referentiel || statut=$?

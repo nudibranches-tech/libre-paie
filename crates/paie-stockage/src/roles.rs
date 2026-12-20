@@ -86,6 +86,7 @@ pub const LISTE_EXECUTION: ListeBlanche = ListeBlanche {
         table("appartenance", &["SELECT"]),
         table("cabinet", &["SELECT"]),
         table("cle_dossier", &["SELECT"]),
+        table("document_chiffre", &["INSERT", "SELECT"]),
         DroitsTable {
             table: "dossier",
             table_privs: &["SELECT"],
@@ -134,19 +135,6 @@ pub const LISTE_EXECUTION: ListeBlanche = ListeBlanche {
             colonnes_select: &[],
             colonnes_update: &["etablissement_id", "matricule"],
         },
-        DroitsTable {
-            table: "salarie_paie",
-            table_privs: &["INSERT", "SELECT"],
-            colonnes_select: &[],
-            colonnes_update: &[
-                "coefficient",
-                "connu_a",
-                "emploi",
-                "entrees",
-                "position",
-                "variables_confirmees",
-            ],
-        },
         table("utilisateur", &["SELECT"]),
     ],
     fonctions: &[
@@ -178,6 +166,7 @@ pub const TABLES_METIER: &[&str] = &[
     "appartenance",
     "cabinet",
     "cle_dossier",
+    "document_chiffre",
     "dossier",
     "dossier_parametres",
     "etablissement",
@@ -187,12 +176,16 @@ pub const TABLES_METIER: &[&str] = &[
     "parametre_validation",
     "registre",
     "salarie",
-    "salarie_paie",
     "utilisateur",
 ];
 
 /// Tables en ajout seul.
-pub const TABLES_AJOUT_SEUL: &[&str] = &["registre", "parametre_surcharge", "parametre_validation"];
+pub const TABLES_AJOUT_SEUL: &[&str] = &[
+    "registre",
+    "parametre_surcharge",
+    "parametre_validation",
+    "document_chiffre",
+];
 
 /// Politiques attendues, (table, nom), et seulement elles.
 pub const POLITIQUES: &[(&str, &str)] = &[
@@ -200,6 +193,7 @@ pub const POLITIQUES: &[(&str, &str)] = &[
     ("cabinet", "cabinet_membre"),
     ("cle_dossier", "administration_effacement"),
     ("cle_dossier", "dossier_courant"),
+    ("document_chiffre", "dossier_courant"),
     ("dossier", "creation_dossier"),
     ("dossier", "dossier_courant"),
     ("dossier_parametres", "dossier_courant"),
@@ -210,7 +204,6 @@ pub const POLITIQUES: &[(&str, &str)] = &[
     ("parametre_validation", "dossier_courant"),
     ("registre", "dossier_courant"),
     ("salarie", "dossier_courant"),
-    ("salarie_paie", "dossier_courant"),
     ("utilisateur", "utilisateur_soi"),
 ];
 
@@ -228,6 +221,9 @@ const CREATION_DOSSIER_WITH_CHECK: &str =
 pub const DECLENCHEURS: &[(&str, &str)] = &[
     ("cle_dossier", "cycle_de_vie"),
     ("cle_dossier", "sans_troncature"),
+    ("document_chiffre", "ajout_seul"),
+    ("document_chiffre", "ajout_seul_troncature"),
+    ("document_chiffre", "objet_et_version"),
     ("etablissement", "siret_du_dossier"),
     ("parametre_surcharge", "ajout_seul"),
     ("parametre_surcharge", "ajout_seul_troncature"),

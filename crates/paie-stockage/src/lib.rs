@@ -12,6 +12,7 @@
 
 mod administration;
 mod chiffrement;
+mod document;
 mod erreur;
 mod migrations;
 mod registre;
@@ -24,6 +25,7 @@ mod surcharges;
 
 pub use administration::Administration;
 pub use chiffrement::Kek;
+pub use document::{DocumentLu, NatureDocument};
 pub use erreur::{ErreurStockage, Resultat};
 pub use migrations::{MIGRATIONS, Migration, appliquer_migrations};
 pub use registre::{ChaineVerifiee, EMPREINTE_INITIALE, EntreeStockee, empreinte, verifier_chaine};
@@ -33,7 +35,7 @@ pub use roles::{
     TABLES_METIER, analyser, collecter, verifier_role, verifier_role_administration,
     verifier_role_execution,
 };
-pub use saisie::{PaieSalarie, ParametresDossier, ParametresEtablissement};
+pub use saisie::{ParametresDossier, ParametresEtablissement};
 pub use schema::NomSchema;
 pub use sensible::DonneeSensible;
 pub use stockage::{
