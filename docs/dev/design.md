@@ -10,7 +10,7 @@ second fichier CSS, n'écris jamais d'attribut `style=` ni de script en ligne : 
 - **Échec fermé visible.** Un calcul refusé ou un bulletin « non émissible » se montre avec `alerte--bloquante` ou la pastille `non-emissible` (hachurée), jamais avec une simple note.
 - **Montants** : classe `num` sur chaque cellule de chiffres (alignée à droite, chiffres tabulaires). Les montants viennent du moteur ; la vue n'en calcule aucun.
 - **Aucune ressource externe** : polices auto-hébergées (`statique/polices/`), icônes en SVG en ligne, aucune image distante.
-- **Clair et sombre** : n'écris jamais une couleur en dur. Utilise les variables (`--surface`, `--encre`, `--bleu`, `--rouge`, `--bord-*`…) ; le mode sombre les redéfinit (`prefers-color-scheme`), et le contraste WCAG AA est tenu dans les deux jeux.
+- **Clair et sombre** : n'écris jamais une couleur en dur. Utilise les variables (`--surface`, `--encre`, `--bleu`, `--rouge`, `--bord-*`…) ; le mode sombre les redéfinit (`prefers-color-scheme`), et le contraste WCAG AA a été calculé à la main sur les paires texte/fond principales des deux jeux (sans test automatisé : recalcule les paires que tu ajoutes).
 - **Impression** : l'en-tête, les boutons et les filtres disparaissent ; le bulletin (`.feuille`) ne se coupe pas.
 
 ## Gabarit d'une page
@@ -44,7 +44,7 @@ Le bandeau fournit le fil d'Ariane (`.fil`), le seul `h1`, les actions (`.titre_
 - Un bouton dit l'action (« Enregistrer le salarié »), et garde le même nom dans la confirmation.
 - Phrases en minuscules sauf initiale ; vocabulaire de l'utilisateur, pas celui du code.
 
-## Accessibilité (RGAA)
+## Accessibilité (visée RGAA, aucun audit réalisé)
 Un `h1` par page, tableaux avec légende et `scope`, champs étiquetés, focus visible (`:focus-visible`), lien d'évitement, `prefers-reduced-motion` respecté, aucun état porté par la seule couleur. Les tests du serveur contrôlent plusieurs de ces points ; ajoute le tien quand tu ajoutes un écran.
 
 ## Logo et icônes
