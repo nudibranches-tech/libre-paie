@@ -347,11 +347,11 @@ mod cloture;
 
 // ---------- Congés ----------
 
-/// Compteurs affichés : ceux de `paie-conges`. Gamma, PARTIEL Camille : reprise de 10 jours sur
-/// 2025-2026 ; acquisitions de juin à septembre 2026 ; 5 jours pris du 17 au 21 août 2026 sur
+/// Compteurs affichés : ceux de `paie-conges`. Gamma, PARTIEL Camille : reprise de 2025-2026
+/// (25 jours de droit, 15 déjà pris dans l'ancien logiciel) ; acquisitions de juin à septembre 2026 ; 5 jours pris du 17 au 21 août 2026 sur
 /// la période la plus ancienne. Attendus refaits à la main : 4 mois × 2,5 = 10 jours ouvrables
 /// (C. trav. L. 3141-3), soit 10 × 5/6 = 8,3333 jours ouvrés (équivalence Syntec 5.1 du
-/// référentiel) ; 2025-2026 : 10 acquis, 5 pris, solde 5 ; disponible : 13,3333.
+/// référentiel) ; 2025-2026 : 25 acquis, 15 + 5 = 20 pris, solde 5 ; disponible : 13,3333.
 #[tokio::test]
 async fn conges_compteurs_du_salarie() {
     let r = routeur_avec(vec![gestionnaire()]);
@@ -363,7 +363,7 @@ async fn conges_compteurs_du_salarie() {
         "{t}"
     );
     assert!(
-        t.contains("du 01/06/2025 au 31/05/2026 10 5 5 31/05/2027"),
+        t.contains("du 01/06/2025 au 31/05/2026 25 20 5 31/05/2027"),
         "{t}"
     );
     assert!(
@@ -469,7 +469,7 @@ async fn conges_workflow_complet_et_transitions_interdites() {
         "{t}"
     );
     assert!(
-        t.contains("du 01/06/2025 au 31/05/2026 10 10 0 31/05/2027"),
+        t.contains("du 01/06/2025 au 31/05/2026 25 25 0 31/05/2027"),
         "{t}"
     );
 
@@ -481,7 +481,7 @@ async fn conges_workflow_complet_et_transitions_interdites() {
     assert!(t.contains("annulée par le gestionnaire"), "{t}");
     assert!(t.contains("Annulation de la prise, demande n° 3 5"), "{t}");
     assert!(
-        t.contains("du 01/06/2025 au 31/05/2026 10 5 5 31/05/2027"),
+        t.contains("du 01/06/2025 au 31/05/2026 25 20 5 31/05/2027"),
         "{t}"
     );
 

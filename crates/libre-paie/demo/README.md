@@ -37,8 +37,9 @@ organismes destinataires sont ceux des fixtures de `paie-dsn` (identifiants publ
 ## Congés (`conges.toml`)
 
 Paramétrage de chaque dossier (jours ouvrés, période de référence au 1er juin, convention Syntec,
-toutes les fêtes légales de 2026 et 2027 chômées) et historique rejoué au chargement : reprise du
-solde de la période précédente (régularisation motivée), acquisitions mensuelles calculées par la
+toutes les fêtes légales de 2026 et 2027 chômées) et historique rejoué au chargement : reprise de
+la période précédente, par la même validation que le formulaire de l'écran 09 (une donnée invalide
+fait échouer le démarrage), acquisitions mensuelles calculées par la
 règle Catala de `paie-conges` (mois entiers de travail effectif, référentiel connu au
 2026-12-19T18:00:00Z), demandes rejouées par la machine à états. Reprises complètes d'exercice
 (`reprise_exercice` : jours de droit, jours supplémentaires, jours pris, rémunérations de

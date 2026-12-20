@@ -29,7 +29,7 @@ use paie_dsn::generateur::{
 use super::conges::{self, Acte, Decision};
 use super::depot::{
     Cabinet, CompteConges, Cycle, Dossier, Etablissement, EtablissementDsn, NatureDeclaration,
-    OrigineRemuneration, ParametrageConges, ParametresDsn, RemunerationReference, Salarie,
+    ParametrageConges, ParametresDsn, Salarie,
 };
 use super::memoire::DonneesCabinet;
 
@@ -435,7 +435,6 @@ struct FichierCongesDossier {
 #[serde(deny_unknown_fields)]
 struct FichierCongesSalarie {
     code: String,
-    reprise: Option<String>,
     reprise_exercice: Option<FichierRepriseExercice>,
     date_anciennete: Option<String>,
     acquis_du: Option<String>,
@@ -560,74 +559,11 @@ fn compte_demo(
     let mut compte = conges::compte_vide(p);
     compte.date_anciennete = s.date_anciennete.as_deref().map(date).transpose()?;
     if let Some(r) = &s.reprise_exercice {
-        if s.reprise.is_some() {
-            return Err(erreur(format!("{} : reprise et reprise_exercice", s.code)));
-        }
-        let exercice = Exercice(r.exercice);
-        let le = p
-            .config
-            .debut_exercice(exercice)
-            .map_err(|e| erreur(e.to_string()))?;
-        let nombre = |x: &str| {
-            paie_referentiel::rationnel(x).ok_or_else(|| erreur(format!("{} : nombre {x}", s.code)))
-        };
-        let montant = |x: &str| {
-            x.parse::<paie_types::Montant>()
-                .map_err(|e| erreur(format!("{} : montant {x} : {e}", s.code)))
-        };
-        let motif = "reprise de l'ancien logiciel (démonstration)";
-        compte
-            .journal
-            .reprendre_exercice(&paie_conges::RepriseExercice {
-                date: le,
-                exercice,
-                droit: nombre(&r.droit)?,
-                supplementaires: nombre(&r.supplementaires)?,
-                pris: nombre(&r.pris)?,
-                couverture: paie_conges::Couverture {
-                    jusqu_a: periode(&r.jusqu_a)?,
-                    cumul: paie_conges::CumulMois {
-                        travail_effectif: paie_moteur::Nombre(nombre(&r.mois)?),
-                        arret_non_professionnel: paie_moteur::Nombre::zero(),
-                        arret_avec_maintien: paie_moteur::Nombre::zero(),
-                    },
-                },
-                motif: motif.to_owned(),
-                auteur: AUTEUR_GESTIONNAIRE.to_owned(),
-            })
+        compte = reprise_demo(&compte, p, r, referentiel, connu_a, sal.entrees.periode)
             .map_err(|e| erreur(format!("{} : reprise : {e}", s.code)))?;
-        compte.remunerations.push(RemunerationReference {
-            exercice,
-            brut: montant(&r.remuneration)?,
-            arrets_non_professionnels: montant(&r.arrets_non_professionnels)?,
-            origine: OrigineRemuneration::Reprise {
-                jusqu_a: periode(&r.jusqu_a)?,
-                le,
-                par: AUTEUR_GESTIONNAIRE.to_owned(),
-                motif: motif.to_owned(),
-            },
-        });
     }
     let premier = |x: &Option<String>| x.as_deref().map(periode).transpose();
     let (du, au) = (premier(&s.acquis_du)?, premier(&s.acquis_au)?);
-    if let Some(r) = &s.reprise {
-        let debut = du.unwrap_or(sal.entrees.periode);
-        let jour = date(&format!("{:04}-{:02}-01", debut.annee(), debut.mois()))?;
-        let courant = p.config.exercice_de(jour);
-        let jours = paie_referentiel::rationnel(r).ok_or_else(|| erreur(format!("reprise {r}")))?;
-        compte
-            .journal
-            .regulariser(
-                p.config
-                    .debut_exercice(courant)
-                    .map_err(|e| erreur(e.to_string()))?,
-                Exercice(courant.0.saturating_sub(1)),
-                jours,
-                "reprise du solde de la période précédente (démonstration)",
-                AUTEUR_GESTIONNAIRE,
-            )
-            .map_err(|e| erreur(format!("{} : reprise : {e}", s.code)))?;
-    }
     if let (Some(du), Some(au)) = (du, au) {
         for mois in mois_entre(du, au)? {
             conges::acquerir_mois_entier(&mut compte, p, referentiel, connu_a, mois);
@@ -689,6 +625,48 @@ fn compte_demo(
         }
     }
     Ok(compte)
+}
+
+/// Reprise d'une période de référence de la démonstration, par **la même validation que le
+/// formulaire de l'écran 09** (`conges::reprendre_exercice`) : une donnée de démonstration qui ne
+/// passerait pas la saisie fait échouer le démarrage.
+fn reprise_demo(
+    compte: &CompteConges,
+    p: &ParametrageConges,
+    r: &FichierRepriseExercice,
+    referentiel: &Referentiel,
+    connu_a: paie_referentiel::time::OffsetDateTime,
+    periode_en_cours: Periode,
+) -> Result<CompteConges, ErreurDemo> {
+    let nombre =
+        |x: &str| paie_referentiel::rationnel(x).ok_or_else(|| erreur(format!("nombre {x}")));
+    let montant = |x: &str| {
+        x.parse::<paie_types::Montant>()
+            .map_err(|e| erreur(format!("montant {x} : {e}")))
+    };
+    let jusqu_a = periode(&r.jusqu_a)?;
+    let saisie = conges::SaisieReprise {
+        exercice: Exercice(r.exercice),
+        droit: nombre(&r.droit)?,
+        supplementaires: nombre(&r.supplementaires)?,
+        pris: nombre(&r.pris)?,
+        mois_acquis: nombre(&r.mois)?,
+        jusqu_a,
+        remuneration: montant(&r.remuneration)?,
+        arrets_non_professionnels: montant(&r.arrets_non_professionnels)?,
+        motif: "reprise de l'ancien logiciel (démonstration)".to_owned(),
+    };
+    let params = conges::parametres_du_mois(referentiel, connu_a, jusqu_a).map_err(erreur)?;
+    let acte = Acte {
+        date: p
+            .config
+            .debut_exercice(saisie.exercice)
+            .map_err(|e| erreur(e.to_string()))?,
+        utilisateur: AUTEUR_GESTIONNAIRE.to_owned(),
+        role: Role::Gestionnaire,
+    };
+    conges::reprendre_exercice(compte, p, &params, periode_en_cours, &saisie, &acte)
+        .map_err(|e| erreur(e.to_string()))
 }
 
 type Comptes = BTreeMap<(String, String), CompteConges>;
@@ -782,4 +760,86 @@ pub(crate) fn referentiel_demo(racine: &Path) -> Result<Referentiel, ErreurDemo>
         }
     }
     Referentiel::depuis_fichiers(&base).map_err(|e| erreur(format!("référentiel : {e}")))
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use super::*;
+    use crate::serveur::tests::calculateur;
+
+    /// La démonstration se charge entièrement : chaque reprise passe la validation du formulaire.
+    #[test]
+    fn demo_chargee_par_la_validation_du_formulaire() {
+        let c = cabinet_demo(calculateur().referentiel()).unwrap();
+        let repris = c
+            .comptes
+            .values()
+            .filter(|x| !x.remunerations.is_empty())
+            .count();
+        assert!(repris >= 9, "{repris} comptes repris");
+    }
+
+    /// Une reprise de démonstration qui ne passerait pas la saisie fait échouer le chargement :
+    /// 20 jours pour 11 mois (au moins 22,9167), dernier mois égal à la paie en cours.
+    #[test]
+    fn reprise_de_demonstration_invalide_refusee() {
+        let f: FichierConges = toml::from_str(CONGES).unwrap();
+        let d = f.dossier.into_iter().find(|d| d.code == "gamma").unwrap();
+        let p = ParametrageConges {
+            config: config_demo(&d).unwrap(),
+            annees_calendrier: d.annees_calendrier.iter().copied().collect(),
+            feries_chomes: BTreeSet::new(),
+        };
+        let connu_a = instant_exact("2026-12-19T18:00:00Z").unwrap();
+        let periode = Periode::new(2026, 10).unwrap();
+        let reprise = |droit: &str, jusqu_a: &str| FichierRepriseExercice {
+            exercice: 2025,
+            droit: droit.to_owned(),
+            supplementaires: "0".to_owned(),
+            pris: "0".to_owned(),
+            mois: "11".to_owned(),
+            jusqu_a: jusqu_a.to_owned(),
+            remuneration: "34100.00".to_owned(),
+            arrets_non_professionnels: "0.00".to_owned(),
+        };
+        let r = calculateur();
+        let vide = conges::compte_vide(&p);
+        assert!(
+            reprise_demo(
+                &vide,
+                &p,
+                &reprise("22.92", "2026-04"),
+                r.referentiel(),
+                connu_a,
+                periode
+            )
+            .is_ok()
+        );
+        let e = reprise_demo(
+            &vide,
+            &p,
+            &reprise("20", "2026-04"),
+            r.referentiel(),
+            connu_a,
+            periode,
+        )
+        .unwrap_err();
+        assert!(e.to_string().contains("inférieurs au droit"), "{e}");
+        let tard = Periode::new(2026, 4).unwrap();
+        let e = reprise_demo(
+            &vide,
+            &p,
+            &reprise("22.92", "2026-04"),
+            r.referentiel(),
+            connu_a,
+            tard,
+        )
+        .unwrap_err();
+        assert!(
+            e.to_string().contains("doit précéder la paie en cours"),
+            "{e}"
+        );
+    }
 }

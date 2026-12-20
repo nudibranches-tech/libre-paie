@@ -2,8 +2,7 @@
 # Le calendrier des jours fériés chômés est un choix du dossier (L. 3133-1 liste les fêtes légales ;
 # leur chômage, hors 1er mai, relève de l'accord ou de l'employeur) : ici, toutes les fêtes légales
 # de 2026 et 2027 sont chômées. Une demande hors de ces années est refusée.
-# Pour chaque salarié : `reprise` = jours de la période de référence précédente repris d'un ancien
-# logiciel (régularisation motivée) ; `acquis_du` / `acquis_au` = mois entiers de travail effectif
+# Pour chaque salarié : `acquis_du` / `acquis_au` = mois entiers de travail effectif
 # dont l'acquisition est calculée au chargement par la règle Catala de paie-conges ; `demande` =
 # demandes rejouées par la machine à états, chacune à sa date.
 # `reprise_exercice` : reprise complète d'une période de référence d'un ancien logiciel (jours de
@@ -29,12 +28,13 @@ feries_chomes = ["2026-01-01", "2026-04-06", "2026-05-01", "2026-05-08", "2026-0
 [[dossier.salarie]]
 code = "a-0007"
 date_anciennete = "2021-03-01"
-reprise_exercice = { exercice = 2025, droit = "22.5", supplementaires = "0", pris = "17", mois = "11", jusqu_a = "2026-04", remuneration = "62700.00", arrets_non_professionnels = "0.00" }
+reprise_exercice = { exercice = 2025, droit = "22.92", supplementaires = "0", pris = "17", mois = "11", jusqu_a = "2026-04", remuneration = "60500.00", arrets_non_professionnels = "0.00" }
 acquis_du = "2026-05"
 acquis_au = "2026-11"
 
 [[dossier.salarie]]
 code = "a-0012"
+date_anciennete = "2026-12-01"
 [[dossier.salarie.demande]]
 type = "conges_payes"
 du = "2027-02-15"
@@ -46,7 +46,8 @@ gestes = [
 
 [[dossier.salarie]]
 code = "a-0031"
-reprise = "6.5"
+date_anciennete = "2022-04-04"
+reprise_exercice = { exercice = 2025, droit = "25", supplementaires = "0", pris = "18.5", mois = "12", jusqu_a = "2026-05", remuneration = "26400.00", arrets_non_professionnels = "0.00" }
 acquis_du = "2026-06"
 acquis_au = "2026-11"
 [[dossier.salarie.demande]]
@@ -60,6 +61,7 @@ gestes = [
 
 [[dossier.salarie]]
 code = "a-0044"
+date_anciennete = "2026-12-01"
 acquis_du = "2026-06"
 acquis_au = "2026-11"
 [[dossier.salarie.demande]]
@@ -79,10 +81,12 @@ feries_chomes = ["2026-01-01", "2026-04-06", "2026-05-01", "2026-05-08", "2026-0
 
 [[dossier.salarie]]
 code = "b-0003"
+date_anciennete = "2026-11-16"
 
 [[dossier.salarie]]
 code = "b-0005"
-reprise = "12"
+date_anciennete = "2023-06-01"
+reprise_exercice = { exercice = 2025, droit = "25", supplementaires = "0", pris = "13", mois = "12", jusqu_a = "2026-05", remuneration = "30000.00", arrets_non_professionnels = "0.00" }
 acquis_du = "2026-06"
 acquis_au = "2026-10"
 
@@ -97,7 +101,8 @@ feries_chomes = ["2026-01-01", "2026-04-06", "2026-05-01", "2026-05-08", "2026-0
 
 [[dossier.salarie]]
 code = "g-0002"
-reprise = "10"
+date_anciennete = "2023-09-01"
+reprise_exercice = { exercice = 2025, droit = "25", supplementaires = "0", pris = "15", mois = "12", jusqu_a = "2026-05", remuneration = "21600.00", arrets_non_professionnels = "0.00" }
 acquis_du = "2026-06"
 acquis_au = "2026-09"
 [[dossier.salarie.demande]]
@@ -150,7 +155,8 @@ feries_chomes = ["2026-01-01", "2026-04-06", "2026-05-01", "2026-05-08", "2026-0
 
 [[dossier.salarie]]
 code = "d-0004"
-reprise = "9"
+date_anciennete = "2022-01-03"
+reprise_exercice = { exercice = 2025, droit = "25", supplementaires = "0", pris = "16", mois = "12", jusqu_a = "2026-05", remuneration = "27600.00", arrets_non_professionnels = "0.00" }
 acquis_du = "2026-06"
 acquis_au = "2026-08"
 
@@ -187,7 +193,7 @@ gestes = [
 # compteur est incomplet (aucune valeur par défaut) : ses congés payés sont bloqués.
 [[dossier.salarie]]
 code = "e-0002"
-reprise_exercice = { exercice = 2025, droit = "22.5", supplementaires = "0", pris = "2.5", mois = "11", jusqu_a = "2026-04", remuneration = "198000.00", arrets_non_professionnels = "0.00" }
+reprise_exercice = { exercice = 2025, droit = "22.92", supplementaires = "0", pris = "2.5", mois = "11", jusqu_a = "2026-04", remuneration = "198000.00", arrets_non_professionnels = "0.00" }
 acquis_du = "2026-05"
 acquis_au = "2026-06"
 
@@ -202,6 +208,7 @@ feries_chomes = ["2026-01-01", "2026-04-06", "2026-05-01", "2026-05-08", "2026-0
 
 [[dossier.salarie]]
 code = "z-0001"
-reprise = "7"
+date_anciennete = "2024-01-02"
+reprise_exercice = { exercice = 2025, droit = "25", supplementaires = "0", pris = "18", mois = "12", jusqu_a = "2026-05", remuneration = "30000.00", arrets_non_professionnels = "0.00" }
 acquis_du = "2026-06"
 acquis_au = "2026-12"
