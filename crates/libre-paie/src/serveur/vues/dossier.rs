@@ -11,6 +11,51 @@ use crate::serveur::calcul::Bilan;
 use crate::serveur::depot::{Dossier, Salarie};
 use crate::serveur::format;
 
+/// Où en est la saisie des données déclaratives et du paramétrage des congés d'un dossier saisi.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct EtatDeclaratif {
+    /// Déclarant saisi.
+    pub(crate) declarant: bool,
+    /// Établissements déclarés, sur le nombre d'établissements saisis.
+    pub(crate) etablissements: (usize, usize),
+    /// Salariés déclarés, sur le nombre de salariés saisis.
+    pub(crate) salaries: (usize, usize),
+    /// Paramétrage des congés saisi.
+    pub(crate) conges: bool,
+}
+
+fn etat_ligne(fait: bool, libelle: &str, detail: &str, lien: &str, texte_lien: &str) -> Markup {
+    html! {
+        li {
+            @if fait {
+                span class="pastille pastille--ok" { span class="pastille__picto" aria-hidden="true" { "✓" } "Saisi" }
+            } @else {
+                span class="pastille pastille--attention" { span class="pastille__picto" aria-hidden="true" { "!" } "À saisir" }
+            }
+            " " strong { (libelle) } " " span class="secondaire" { (detail) } " "
+            a href=(lien) { (texte_lien) }
+        }
+    }
+}
+
+fn etat_declaratif(d: &Dossier, x: &EtatDeclaratif) -> Markup {
+    let (ed, et) = x.etablissements;
+    let (sd, st) = x.salaries;
+    html! {
+        section class="panneau" aria-labelledby="titre-declaratif" {
+            h2 id="titre-declaratif" { "DSN, DPAE et congés : données à saisir" }
+            div class="panneau__corps" {
+                ul class="pile" {
+                    (etat_ligne(x.declarant, "Déclarant et envoi", "émetteur, contact, siège, date de versement", &super::declaratif::url_declarant(d), "Saisir"))
+                    (etat_ligne(et > 0 && ed == et, "Établissements", &format!("{ed} déclaré(s) sur {et}"), "#titre-etablissements", "Voir la liste"))
+                    (etat_ligne(st > 0 && sd == st, "Salariés", &format!("{sd} déclaré(s) sur {st} (fiche de chaque salarié, « Déclarations »)"), "#titre-salaries", "Voir la liste"))
+                    (etat_ligne(x.conges, "Paramétrage des congés", "unité, période de référence, jours fériés chômés", &super::declaratif::url_conges(d), "Saisir"))
+                }
+            }
+        }
+    }
+}
+
 /// Filtre des salariés.
 #[derive(Debug, Default, Clone, serde::Deserialize)]
 pub(crate) struct FiltreSalaries {
@@ -130,6 +175,7 @@ pub(crate) fn vue(
     salaries: &[Salarie],
     bilan: &Bilan,
     filtre: &FiltreSalaries,
+    declaratif: Option<&EtatDeclaratif>,
 ) -> Markup {
     let bandeau = Bandeau {
         fil: vec![
@@ -145,6 +191,8 @@ pub(crate) fn vue(
                 a class="bouton bouton--second" href=(format!("/dossiers/{}/protection-sociale", d.code)) {
                     @if d.contrats_psc.is_some() { "Prévoyance et santé" } @else { "Prévoyance et santé (à saisir)" }
                 }
+                a class="bouton bouton--second" href=(super::declaratif::url_declarant(d)) { "Déclarant et envoi" }
+                a class="bouton bouton--second" href=(super::declaratif::url_conges(d)) { "Paramétrage des congés" }
             }
             a class="bouton bouton--second" href=(url_variables(d)) { "Variables du mois" }
             a class="bouton bouton--second" href=(super::conges::url_conges_dossier(d)) { "Congés" }
@@ -193,11 +241,11 @@ pub(crate) fn vue(
                         }
                     }
                     p class="note" {
-                        "Pas encore à l'écran : mutuelle, prévoyance, modalité par défaut des IC, jour de paiement "
-                        "(le moteur ne calcule pas encore la protection sociale complémentaire)."
+                        "Pas encore à l'écran : modalité par défaut des IC."
                     }
                 }
             }
+            @if let Some(x) = declaratif { (etat_declaratif(d, x)) }
         }
         section class="section" aria-labelledby="titre-etablissements" {
             h2 id="titre-etablissements" { "Établissements" }
@@ -246,6 +294,8 @@ pub(crate) fn vue(
                                     td {
                                         @if e.paie.is_some() {
                                             a href=(format!("/dossiers/{}/etablissements/{}/modifier", d.code, e.code)) { "Modifier" span class="sr-only" { " " (e.nom) } }
+                                            " · "
+                                            a href=(super::declaratif::url_etablissement(d, &e.code)) { "Déclarations" span class="sr-only" { " " (e.nom) } }
                                         }
                                     }
                                 }

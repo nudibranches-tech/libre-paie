@@ -20,6 +20,7 @@ zeroize = { version = "1", default-features = false, features = ["alloc"] }
 sqlx = { version = "0.9.1", default-features = false, features = ["postgres", "runtime-tokio", "tls-rustls-ring-native-roots"] }
 paie-dsn = { path = "../paie-dsn" }
 paie-conges = { path = "../paie-conges" }
+paie-dpae = { path = "../paie-dpae" }
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "form", "query"] }
 tokio = { version = "1", features = ["rt-multi-thread", "net", "signal", "macros", "time"] }
 maud = "0.28.0"

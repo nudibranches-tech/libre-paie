@@ -9,6 +9,7 @@ use std::sync::RwLock;
 
 use paie_types::CabinetId;
 
+use super::declaratif::{DonneesDeclaratives, assembler_dsn, change_la_tenue};
 use super::depot::{
     Cabinet, Cloture, CompteConges, Cycle, Depot, Dossier, ErreurDepot, Etablissement,
     IdentiteSaisie, ParametrageConges, ParametresDsn, ResultatDepot, SaisieDossier,
@@ -30,6 +31,11 @@ pub(crate) struct DonneesCabinet {
     pub(crate) comptes: BTreeMap<(String, String), CompteConges>,
     /// Clôtures, par code de dossier, de la plus ancienne à la plus récente.
     pub(crate) clotures: BTreeMap<String, Vec<Cloture>>,
+    /// Identités saisies à la création des salariés, par (dossier, salarié) : la mémoire du
+    /// processus seulement (le dépôt PostgreSQL les chiffre).
+    pub(crate) identites: BTreeMap<(String, String), IdentiteSaisie>,
+    /// Données déclaratives saisies, par code de dossier.
+    pub(crate) declaratifs: BTreeMap<String, DonneesDeclaratives>,
 }
 
 /// Dépôt en mémoire, cloisonné par cabinet.
@@ -47,6 +53,9 @@ fn refuse(motif: impl Into<String>) -> ErreurDepot {
         motif: motif.into(),
     }
 }
+
+/// Refus d'un paramétrage des congés qui changerait la tenue d'un compteur existant.
+pub(crate) const TENUE: &str = "des comptes de congés existent : l'unité, la période de référence et les jours décomptés ne se modifient plus (le compteur est tenu avec eux)";
 
 const DEMONSTRATION: &str = "dossier de démonstration en lecture seule : ses entrées sont celles des bulletins de référence";
 
@@ -265,8 +274,97 @@ impl Depot for DepotMemoire {
         dossier: &str,
     ) -> impl Future<Output = ResultatDepot<Option<ParametresDsn>>> + Send {
         ready(self.lire(t, |d| {
+            let (dos, _) = trouver(d, dossier)?;
+            if let Some(p) = d.dsn.get(dossier) {
+                return Ok(Some(p.clone()));
+            }
+            let Some(x) = d.declaratifs.get(dossier) else {
+                return Ok(None);
+            };
+            let identites: BTreeMap<String, IdentiteSaisie> = d
+                .identites
+                .iter()
+                .filter(|((dd, _), _)| dd == dossier)
+                .map(|((_, s), i)| (s.clone(), i.clone()))
+                .collect();
+            Ok(assembler_dsn(dos, x, &identites))
+        }))
+    }
+
+    fn donnees_declaratives(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+    ) -> impl Future<Output = ResultatDepot<DonneesDeclaratives>> + Send {
+        ready(self.lire(t, |d| {
             trouver(d, dossier)?;
-            Ok(d.dsn.get(dossier).cloned())
+            Ok(d.declaratifs.get(dossier).cloned().unwrap_or_default())
+        }))
+    }
+
+    fn enregistrer_donnees_declaratives(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        donnees: DonneesDeclaratives,
+    ) -> impl Future<Output = ResultatDepot<()>> + Send {
+        ready(self.ecrire(t, |c| {
+            let (d, salaries) = trouver(c, dossier)?;
+            saisissable(d)?;
+            if donnees
+                .etablissements
+                .keys()
+                .any(|e| d.etablissement(e).is_none())
+            {
+                return Err(introuvable("établissement"));
+            }
+            if donnees
+                .salaries
+                .keys()
+                .any(|s| !salaries.iter().any(|x| &x.code == s))
+            {
+                return Err(introuvable("salarié"));
+            }
+            let stockee = c.declaratifs.get(dossier).map_or(0, |x| x.version);
+            if stockee != donnees.version {
+                return Err(ErreurDepot::Concurrence {
+                    quoi: "données déclaratives du dossier".to_owned(),
+                });
+            }
+            let version =
+                donnees
+                    .version
+                    .checked_add(1)
+                    .ok_or_else(|| ErreurDepot::Concurrence {
+                        quoi: "version des données déclaratives".to_owned(),
+                    })?;
+            c.declaratifs.insert(
+                dossier.to_owned(),
+                DonneesDeclaratives { version, ..donnees },
+            );
+            Ok(())
+        }))
+    }
+
+    fn enregistrer_parametrage_conges(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        parametrage: &ParametrageConges,
+    ) -> impl Future<Output = ResultatDepot<()>> + Send {
+        ready(self.ecrire(t, |c| {
+            let (d, _) = trouver(c, dossier)?;
+            saisissable(d)?;
+            let comptes = c.comptes.keys().any(|(x, _)| x == dossier);
+            if let Some(avant) = c.conges.get(dossier)
+                && comptes
+                && change_la_tenue(avant, parametrage)
+            {
+                return Err(refuse(TENUE));
+            }
+            c.conges.insert(dossier.to_owned(), parametrage.clone());
+            trouver_mut(c, dossier)?.0.cycle = Cycle::Saisie;
+            Ok(())
         }))
     }
 
@@ -623,6 +721,8 @@ impl DepotMemoire {
                 saisie: Some(saisie.clone()),
             });
             d.cycle = Cycle::Saisie;
+            c.identites
+                .insert((dossier.to_owned(), code.clone()), identite.clone());
             Ok(code)
         })
     }

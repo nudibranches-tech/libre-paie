@@ -123,7 +123,7 @@ superutilisateur ou `BYPASSRLS`** (`RoleNonConforme`).
   Table en **ajout seul** : `lp_execution` n'a que `SELECT` et `INSERT`, les déclencheurs
   `ajout_seul` refusent toute modification, `objet_et_version` impose un objet du dossier
   (`LPD01`) et une version consécutive. L'écriture est **à version attendue**
-  (`VersionConcurrente` sinon), sérialisée par un verrou consultatif. La dernière version fait
+  (`VersionConcurrente` sinon), sérialisée par un verrou consultatif. `verrouiller_nature` prend un verrou consultatif de transaction sur toute une nature de documents du dossier, pour une écriture qui décide d'après leur existence (figement du paramétrage des congés, ADR-0022). La dernière version fait
   foi ; les précédentes forment l'historique. Détruire la DEK les rend toutes illisibles.
 - **Unicité du SIREN par cabinet** : `dossier_cabinet_siren` (`UNIQUE (cabinet_createur,
   siren)`) remplace l'unicité globale ; `creer_dossier` pose le cabinet créateur. Aucun refus ne

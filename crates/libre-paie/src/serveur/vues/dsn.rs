@@ -143,6 +143,12 @@ fn etablissement(d: &Dossier, x: &DsnEtablissement) -> Markup {
                         div class="alerte alerte--bloquante" role="alert" {
                             p class="alerte__titre" { "Données déclaratives manquantes : pas de DSN" }
                             ul { @for x in m { li { (x) } } }
+                            @if d.paie.is_some() {
+                                p {
+                                    a href=(super::declaratif::url_etablissement(d, id)) { "Déclarations de l'établissement" }
+                                    " ; chaque salarié se déclare depuis sa fiche (« Déclarations (DSN, DPAE) »)."
+                                }
+                            }
                         }
                     }
                     IssueDsn::BulletinsRefuses(v) => {
@@ -202,6 +208,9 @@ pub(crate) fn vue(
             div class="alerte alerte--bloquante" role="alert" {
                 p class="alerte__titre" { "Données déclaratives non saisies" }
                 p { "Identifiants de l'émetteur, organismes destinataires, NIR et contrats au sens DSN : sans elles, aucune DSN." }
+                @if d.paie.is_some() {
+                    p { a href=(super::declaratif::url_declarant(d)) { "Saisir le déclarant et l'envoi" } ", puis les déclarations de chaque établissement et de chaque salarié depuis l'écran du dossier." }
+                }
             }
         }
         @if let Some(v) = dsn {

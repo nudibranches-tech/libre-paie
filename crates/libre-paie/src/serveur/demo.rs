@@ -342,6 +342,8 @@ pub(crate) fn cabinet_demo(referentiel: &Referentiel) -> Result<DonneesCabinet, 
         conges,
         comptes,
         clotures: BTreeMap::new(),
+        identites: BTreeMap::new(),
+        declaratifs: BTreeMap::new(),
     })
 }
 

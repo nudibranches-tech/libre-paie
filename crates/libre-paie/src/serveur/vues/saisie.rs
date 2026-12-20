@@ -22,6 +22,7 @@ use crate::serveur::saisie::{CUMULS, Champs, Erreurs, GARANTIES_PSC};
 fn libelle(nom: &str) -> &str {
     LIBELLES
         .iter()
+        .chain(super::declaratif::LIBELLES.iter())
         .find(|(k, _)| *k == nom)
         .map_or(nom, |(_, l)| l)
 }
@@ -86,23 +87,23 @@ const LIBELLES: &[(&str, &str)] = &[
 ];
 
 /// Ce qu'il faut pour rendre un champ : valeurs et erreurs du formulaire.
-struct F<'a> {
-    c: &'a Champs,
-    e: &'a Erreurs,
+pub(super) struct F<'a> {
+    pub(super) c: &'a Champs,
+    pub(super) e: &'a Erreurs,
 }
 
 /// Attributs d'un champ de saisie.
 #[derive(Clone, Copy, Default)]
-struct Attr<'a> {
-    type_: &'a str,
-    aide: Option<&'a str>,
-    facultatif: bool,
-    lecture_seule: bool,
-    mode: Option<&'a str>,
+pub(super) struct Attr<'a> {
+    pub(super) type_: &'a str,
+    pub(super) aide: Option<&'a str>,
+    pub(super) facultatif: bool,
+    pub(super) lecture_seule: bool,
+    pub(super) mode: Option<&'a str>,
 }
 
 impl F<'_> {
-    fn erreur(&self, nom: &str) -> Markup {
+    pub(super) fn erreur(&self, nom: &str) -> Markup {
         html! {
             @if let Some(m) = self.e.de(nom) {
                 p class="champ__erreur" id=(format!("{nom}-erreur")) { "Erreur : " (m) }
@@ -110,7 +111,7 @@ impl F<'_> {
         }
     }
 
-    fn decrit(&self, nom: &str, aide: bool) -> Option<String> {
+    pub(super) fn decrit(&self, nom: &str, aide: bool) -> Option<String> {
         let mut ids = Vec::new();
         if aide {
             ids.push(format!("{nom}-aide"));
@@ -121,7 +122,7 @@ impl F<'_> {
         (!ids.is_empty()).then(|| ids.join(" "))
     }
 
-    fn texte(&self, nom: &str, etiquette: &str, a: Attr<'_>) -> Markup {
+    pub(super) fn texte(&self, nom: &str, etiquette: &str, a: Attr<'_>) -> Markup {
         let type_ = if a.type_.is_empty() { "text" } else { a.type_ };
         html! {
             div class="champ" {
@@ -140,7 +141,7 @@ impl F<'_> {
         }
     }
 
-    fn zone(&self, nom: &str, etiquette: &str, aide: &str) -> Markup {
+    pub(super) fn zone(&self, nom: &str, etiquette: &str, aide: &str) -> Markup {
         html! {
             div class="champ" {
                 label for=(nom) { (etiquette) }
@@ -154,7 +155,7 @@ impl F<'_> {
     }
 
     /// Liste déroulante sans valeur présélectionnée (« — choisir — »).
-    fn liste(
+    pub(super) fn liste(
         &self,
         nom: &str,
         etiquette: &str,
@@ -180,7 +181,7 @@ impl F<'_> {
     }
 
     /// Boutons radio, aucun coché d'office.
-    fn radios(
+    pub(super) fn radios(
         &self,
         nom: &str,
         legende: &str,
@@ -205,13 +206,13 @@ impl F<'_> {
         }
     }
 
-    fn oui_non(&self, nom: &str, legende: &str, aide: Option<&str>) -> Markup {
+    pub(super) fn oui_non(&self, nom: &str, legende: &str, aide: Option<&str>) -> Markup {
         self.radios(nom, legende, &[("oui", "Oui"), ("non", "Non")], aide)
     }
 }
 
 /// Récapitulatif des erreurs, en tête du formulaire.
-fn recapitulatif(e: &Erreurs) -> Markup {
+pub(super) fn recapitulatif(e: &Erreurs) -> Markup {
     html! {
         @if !e.vide() {
             div class="alerte alerte--bloquante" role="alert" tabindex="-1" id="erreurs" {
@@ -232,7 +233,7 @@ fn recapitulatif(e: &Erreurs) -> Markup {
 }
 
 /// Jeton CSRF de la session, dans chaque formulaire `POST`.
-fn jeton(csrf: &str) -> Markup {
+pub(super) fn jeton(csrf: &str) -> Markup {
     html! { input type="hidden" name="_csrf" value=(csrf); }
 }
 

@@ -64,4 +64,5 @@ Le serveur lisait un dépôt en mémoire, rempli au démarrage par les données 
   - les documents gardent toutes leurs versions jusqu'à l'effacement du dossier : le volume croît avec les modifications ;
   - la liste blanche compare les politiques par nom (ADR-0015) : une politique d'une des nouvelles tables relâchée hors de l'application démarrerait ; seuls les tests l'arrêtent ;
   - le dépôt PostgreSQL ouvre une transaction par dossier pour l'écran du cabinet : coût linéaire en nombre de dossiers.
-- Non fait : clôture du mois et passage au mois suivant, heures supplémentaires, congés et arrêts à la saisie de la paie, IBAN, saisie à l'écran des données déclaratives DSN et du paramétrage des congés (sur PostgreSQL ils ne s'écrivent encore que par le stockage), annuaire et sessions en base, gestion des utilisateurs dans l'application.
+- La saisie à l'écran des données déclaratives DSN et du paramétrage des congés est faite par l'ADR-0022.
+- Non fait : clôture du mois et passage au mois suivant, heures supplémentaires, congés et arrêts à la saisie de la paie, IBAN, annuaire et sessions en base, gestion des utilisateurs dans l'application.

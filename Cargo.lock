@@ -986,6 +986,7 @@ dependencies = [
  "num-traits",
  "paie-bulletin",
  "paie-conges",
+ "paie-dpae",
  "paie-dsn",
  "paie-moteur",
  "paie-referentiel",

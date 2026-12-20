@@ -26,6 +26,8 @@ pub(crate) fn vue(ctx: &Contexte, d: &Dossier, s: &Salarie, bilan: &Bilan) -> Ma
         actions: Some(html! {
             @if s.saisie.is_some() {
                 a class="bouton bouton--second" href=(format!("{}/modifier", url_salarie(d, &s.code))) { "Modifier la fiche" }
+                a class="bouton bouton--second" href=(super::declaratif::url_salarie_dsn(d, &s.code)) { "Déclarations (DSN, DPAE)" }
+                a class="bouton bouton--second" href=(super::dpae::url_dpae(d, &s.code)) { "DPAE d'essai" }
             }
             a class="bouton bouton--second" href=(url_variables(d)) { "Variables du mois" }
             a class="bouton bouton--second" href=(super::conges::url_conges_salarie(d, &s.code)) { "Congés" }
@@ -58,7 +60,7 @@ pub(crate) fn vue(ctx: &Contexte, d: &Dossier, s: &Salarie, bilan: &Bilan) -> Ma
                         dt { "Établissement" } dd { (d.etablissement(&s.etablissement).map_or("inconnu", |x| x.nom.as_str())) }
                         dt { "Ancienneté" } dd class="chiffres" { (e.salarie.anciennete_annees) " an" (if e.salarie.anciennete_annees > 1 { "s" } else { "" }) }
                         dt { "NIR, IBAN" } dd { span class="vide" {
-                            @if s.saisie.is_some() { "NIR jamais affiché : chiffré avec la clé du dossier dans le stockage PostgreSQL (le dépôt de démonstration en mémoire ne le conserve pas) ; IBAN non saisi." }
+                            @if s.saisie.is_some() { "NIR jamais affiché : chiffré avec la clé du dossier dans le stockage PostgreSQL (le dépôt de démonstration en mémoire le garde dans la mémoire du processus) ; IBAN non saisi." }
                             @else { "Non affichés : démonstration sans NIR ni IBAN." }
                         } }
                     }

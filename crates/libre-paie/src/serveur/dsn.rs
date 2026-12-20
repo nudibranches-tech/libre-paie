@@ -42,6 +42,11 @@ impl OutilsDsn {
             Correspondance::p27v01(&norme).map_err(|e| format!("correspondance DSN : {e}"))?;
         Ok(Self { norme, table })
     }
+
+    /// Catalogue de la norme (contrôle des codes saisis).
+    pub(crate) fn norme(&self) -> &Norme {
+        &self.norme
+    }
 }
 
 /// Issue de la DSN d'essai d'un établissement.
