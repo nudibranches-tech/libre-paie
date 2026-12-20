@@ -27,10 +27,17 @@ fn refuse(motif: impl Into<String>) -> ErreurDepot {
 /// NIR fictif valide (clé calculée) : homme, né en janvier 1980 à l'étranger (département 99),
 /// pays 999, numéro d'ordre `rang`.
 fn nir_fictif(rang: u64) -> String {
-    let corps = 1_800_199_999_000_u64.saturating_add(rang % 1000);
-    let cle = 97_u64.saturating_sub(corps % 97);
+    let corps = format!("{PREFIXE_NIR_FICTIF}{:03}", rang % ORDRES_NIR);
+    let n: u64 = corps.parse().unwrap_or_default();
+    let cle = MODULE_CLE_NIR.saturating_sub(n % MODULE_CLE_NIR);
     format!("{corps}{cle:02}")
 }
+
+/// Début de NIR fictif : sexe 1, né en 1980, janvier, département 99 (étranger), pays 999.
+const PREFIXE_NIR_FICTIF: &str = "1800199999";
+/// Numéros d'ordre sur trois chiffres ; module de la clé du NIR (format de l'INSEE).
+const ORDRES_NIR: u64 = 1000;
+const MODULE_CLE_NIR: u64 = 97;
 
 /// « NOM Prénoms » → (nom, prénoms) : les mots en capitales forment le nom.
 fn identite(nom_affiche: &str, rang: u64) -> IdentiteSaisie {
