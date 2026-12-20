@@ -11,7 +11,7 @@
 
 use num_bigint::BigInt;
 use num_rational::BigRational;
-use num_traits::Signed;
+use num_traits::{Signed, Zero};
 use paie_moteur::Nombre;
 use paie_referentiel::time::Date;
 use paie_regles::conges_payes::{
@@ -129,6 +129,35 @@ pub fn droit_du_cumul(
     cumul: &CumulMois,
 ) -> Resultat<BigRational> {
     dans_l_unite(config, params, &total_ouvrables(config, params, cumul)?)
+}
+
+/// Droit de la période **avant** l'arrondi à l'entier supérieur de L. 3141-7, pour un cumul de
+/// mois de travail effectif sans arrêt : jours par mois × mois, au plus le plafond (L. 3141-3),
+/// dans l'unité du dossier. Borne basse d'un droit repris en cours de période (un autre logiciel
+/// peut ne pas avoir arrondi avant la fin de la période) ; [`droit_du_cumul`] est la borne haute.
+///
+/// # Errors
+/// Cumul avec des mois d'arrêt (non pris en charge), équivalence de l'unité refusée.
+pub fn droit_du_cumul_avant_arrondi(
+    config: &ConfigConges,
+    params: &ParametresConges,
+    cumul: &CumulMois,
+) -> Resultat<BigRational> {
+    if !cumul.arret_non_professionnel.valeur().is_zero()
+        || !cumul.arret_avec_maintien.valeur().is_zero()
+    {
+        return NonPrisEnChargeSnafu {
+            quoi: "borne du droit d'un cumul avec des mois d'arrêt".to_owned(),
+        }
+        .fail();
+    }
+    let ouvrables = mul(&params.jours_par_mois, cumul.travail_effectif.valeur())?;
+    let plafonne = if ouvrables > params.plafond {
+        params.plafond.clone()
+    } else {
+        ouvrables
+    };
+    dans_l_unite(config, params, &plafonne)
 }
 
 /// Convertit des jours ouvrables dans l'unité du dossier.

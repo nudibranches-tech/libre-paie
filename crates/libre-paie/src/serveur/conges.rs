@@ -665,11 +665,22 @@ pub(crate) fn reprendre_exercice(
             arret_avec_maintien: Nombre::zero(),
         },
     };
+    let plancher = paie_conges::droit_du_cumul_avant_arrondi(&p.config, params, &couverture.cumul)?;
+    if saisie.droit < plancher {
+        return refus(format!(
+            "les jours de droit repris ({}) sont inférieurs au droit de {} mois de travail effectif \
+             (au moins {} : L. 3141-3, avant l'arrondi de L. 3141-7) ; corrigez le droit ou le \
+             nombre de mois",
+            jours(&saisie.droit),
+            jours(&saisie.mois_acquis),
+            jours(&plancher)
+        ));
+    }
     let plafond = paie_conges::droit_du_cumul(&p.config, params, &couverture.cumul)?;
     if saisie.droit > plafond {
         return refus(format!(
             "les jours de droit repris ({}) dépassent le droit de {} mois de travail effectif \
-             ({} : L. 3141-3, arrondi de L. 3141-7) ; les jours en plus sont des jours \
+             (au plus {} : L. 3141-3, arrondi de L. 3141-7) ; les jours en plus sont des jours \
              supplémentaires",
             jours(&saisie.droit),
             jours(&saisie.mois_acquis),

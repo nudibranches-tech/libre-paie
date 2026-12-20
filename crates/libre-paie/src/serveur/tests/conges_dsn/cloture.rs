@@ -166,7 +166,7 @@ async fn conges_saisi_valide_puis_paye_par_le_bulletin() {
         let (jusqu_a, droit, mois) = if complet {
             ("2026-05", "25", "12")
         } else {
-            ("2026-04", "22,5", "11")
+            ("2026-04", "22,92", "11")
         };
         let (s, _, _) = poster(
             &r,
@@ -1179,6 +1179,27 @@ async fn compte_saisies_anciennete_et_reprise() {
             saisie("2026-04", "2025", "20", "-1", "34100"),
             "compris entre 0",
         ),
+        // Revue 3 : 20 jours pour 11 mois, sous le droit de 11 mois avant arrondi
+        // (11 × 2,5 = 27,5 jours ouvrables × 5/6 = 22,9167 jours ouvrés).
+        (
+            saisie("2026-04", "2025", "20", "11", "34100"),
+            "sont inférieurs au droit de 11 mois",
+        ),
+        // Revue 3 : arrêts repris négatifs.
+        (
+            [
+                ("exercice", "2025"),
+                ("droit", "22,92"),
+                ("supplementaires", "0"),
+                ("pris", "0"),
+                ("mois_acquis", "11"),
+                ("jusqu_a", "2026-04"),
+                ("remuneration", "34100"),
+                ("arrets_non_professionnels", "-1"),
+                ("motif", "reprise"),
+            ],
+            "positives ou nulles",
+        ),
         (
             saisie("2026-04", "2025", "20", "12", "34100"),
             "compris entre 0",
@@ -1198,7 +1219,7 @@ async fn compte_saisies_anciennete_et_reprise() {
     let (s, _, _) = poster(
         &r,
         "/dossiers/alpha/salaries/a-0012/conges/reprise",
-        &saisie("2026-11", "2026", "10", "6", "13800"),
+        &saisie("2026-11", "2026", "12,5", "6", "13800"),
         true,
     )
     .await;
