@@ -40,11 +40,12 @@ use std::time::{Duration, Instant};
 use paie_referentiel::{Cle, Contenu, Portee, Referentiel, Statut, rationnel};
 use paie_stockage::{
     Administration, Avis, ContexteDossier, DonneeSensible, ErreurStockage, Kek, NomSchema,
-    NouveauSalarie, NouvelleAnnulation, NouvelleSurcharge, NouvelleValidation, PorteeSurcharge,
-    SalarieId, Source, Stockage, UtilisateurId, ValeurSurcharge, appliquer_migrations,
-    verifier_role_administration, verifier_role_execution,
+    NouveauSalarie, NouvelleAnnulation, NouvelleSurcharge, NouvelleValidation, PaieSalarie,
+    ParametresDossier, ParametresEtablissement, PorteeSurcharge, SalarieId, Source, Stockage,
+    UtilisateurId, ValeurSurcharge, appliquer_migrations, verifier_role_administration,
+    verifier_role_execution,
 };
-use paie_types::{DossierId, EtablissementId};
+use paie_types::{CabinetId, DossierId, EtablissementId};
 use sqlx::postgres::{PgArguments, PgConnectOptions, PgPoolOptions, PgQueryResult};
 use sqlx::query::{Query, QueryScalar};
 use sqlx::{Connection, Executor, PgConnection, PgPool, Postgres, Transaction};
@@ -484,6 +485,9 @@ const TABLES_DOSSIER: &[&str] = &[
     "cle_dossier",
     "parametre_surcharge",
     "registre",
+    "dossier_parametres",
+    "etablissement_parametres",
+    "salarie_paie",
 ];
 
 /// Nombre de lignes visibles du dossier `d`, toutes tables métier confondues.
@@ -2345,6 +2349,32 @@ async fn sec_role_execution_liste_blanche() {
             "INSERT sur {s}.registre",
         ),
         (
+            "politique de création ouverte à l'application",
+            "ALTER POLICY creation_dossier ON dossier TO lp_execution, lp_migrations".into(),
+            "ALTER POLICY creation_dossier ON dossier TO lp_migrations".into(),
+            "politique creation_dossier sur {s}.dossier : rôles",
+        ),
+        (
+            "politique de création élargie",
+            "ALTER POLICY creation_dossier ON dossier WITH CHECK (true)".into(),
+            "ALTER POLICY creation_dossier ON dossier WITH CHECK \
+             (id = nullif(current_setting('lp.dossier_cree', true), '')::uuid)"
+                .into(),
+            "politique creation_dossier sur {s}.dossier : condition",
+        ),
+        (
+            "clé modifiable",
+            "GRANT UPDATE (dossier_id) ON salarie_paie TO lp_execution".into(),
+            "REVOKE UPDATE (dossier_id) ON salarie_paie FROM lp_execution".into(),
+            "UPDATE sur {s}.salarie_paie.dossier_id",
+        ),
+        (
+            "suppression des paramètres",
+            "GRANT DELETE ON dossier_parametres TO lp_execution".into(),
+            "REVOKE DELETE ON dossier_parametres FROM lp_execution".into(),
+            "DELETE sur {s}.dossier_parametres",
+        ),
+        (
             "politique ouverte à PUBLIC",
             "ALTER POLICY dossier_courant ON salarie TO PUBLIC".into(),
             "ALTER POLICY dossier_courant ON salarie TO lp_execution, lp_migrations".into(),
@@ -2926,6 +2956,618 @@ async fn sec_migrations_refusent_un_role_qui_contourne_la_rls() {
         .execute(sqlx::AssertSqlSafe(format!(
             "DROP SCHEMA \"{nom}\" CASCADE; DROP SCHEMA \"{nom}_migrations\" CASCADE"
         )))
+        .await
+        .unwrap();
+}
+
+// ---------- Saisie (migration 4) ----------
+
+fn cabinet(u: Uuid) -> CabinetId {
+    CabinetId::depuis_octets(*u.as_bytes())
+}
+
+/// Cabinet d'appartenance de `qui` (préparation, superutilisateur).
+async fn cabinet_de(m: &Monde, qui: UtilisateurId) -> CabinetId {
+    let c: Uuid = sqlx::query_scalar(
+        "SELECT cabinet_id FROM appartenance WHERE utilisateur_id = $1 AND cabinet_id IS NOT NULL",
+    )
+    .bind(u(qui))
+    .par_proprio(&m.base)
+    .await
+    .unwrap();
+    cabinet(c)
+}
+
+fn parametres_dossier(periode: &str) -> ParametresDossier {
+    ParametresDossier {
+        adresse: vec!["1 rue de l'Exemple".into(), "75008 Paris".into()],
+        idcc: Some("1486".into()),
+        convention: "Bureaux d'études techniques (Syntec)".into(),
+        categorie_effectif: "moins_de_50".into(),
+        categorie_effectif_hs: "20_et_plus".into(),
+        regularisation_rgdu: "progressive".into(),
+        periode: periode.into(),
+        cycle: "saisie".into(),
+    }
+}
+
+fn parametres_etablissement(nom: &str, at_mp: Option<&str>) -> ParametresEtablissement {
+    ParametresEtablissement {
+        nom: nom.into(),
+        naf: "6202A".into(),
+        commune_libelle: "Paris 8e".into(),
+        commune_insee: "75108".into(),
+        territoire: "metropole".into(),
+        assujetti_versement_mobilite: true,
+        horaire_collectif_mensuel: Some("151.67".into()),
+        at_mp_taux: at_mp.map(str::to_owned),
+        at_mp_source: at_mp.map(|_| "Notification FICTIVE".to_owned()),
+    }
+}
+
+fn paie(emploi: &str, salaire: &str) -> PaieSalarie {
+    PaieSalarie {
+        emploi: emploi.into(),
+        position: "2.1".into(),
+        coefficient: 115,
+        entrees: serde_json::json!({ "contrat": { "salaire_base_mensuel": salaire } }),
+        connu_a: datetime!(2026-12-20 10:00:00.123456 UTC),
+        variables_confirmees: false,
+    }
+}
+
+/// Écrit les trois structures de saisie d'un dossier par l'API, sous le contexte `qui`.
+async fn ecrire_saisie(
+    m: &Monde,
+    qui: UtilisateurId,
+    d: DossierId,
+    etab: EtablissementId,
+    sal: SalarieId,
+    marque: &str,
+) {
+    let mut tx = m
+        .stockage
+        .ouvrir(ContexteDossier {
+            utilisateur: qui,
+            dossier: d,
+        })
+        .await
+        .unwrap();
+    tx.ecrire_parametres_dossier(&parametres_dossier("2026-12"))
+        .await
+        .unwrap();
+    tx.ecrire_parametres_etablissement(etab, &parametres_etablissement(marque, Some("0.009")))
+        .await
+        .unwrap();
+    tx.ecrire_paie_salarie(sal, &paie(marque, "2500.00"))
+        .await
+        .unwrap();
+    tx.valider().await.unwrap();
+}
+
+const TABLES_SAISIE: &[&str] = &[
+    "dossier_parametres",
+    "etablissement_parametres",
+    "salarie_paie",
+];
+
+#[tokio::test]
+async fn tenant_parametres_isoles() {
+    let m = monde().await;
+    ecrire_saisie(&m, m.u_a, m.a, m.etab_a, m.salarie_a, "Siège A").await;
+    ecrire_saisie(&m, m.u_b, m.b, m.etab_b, m.salarie_b, "Siège B").await;
+
+    // Par l'API, sous le contexte de A : seulement A.
+    let mut tx = m
+        .stockage
+        .ouvrir(ContexteDossier {
+            utilisateur: m.u_a,
+            dossier: m.a,
+        })
+        .await
+        .unwrap();
+    assert_eq!(
+        tx.lire_parametres_dossier().await.unwrap(),
+        Some(parametres_dossier("2026-12"))
+    );
+    let etabs = tx.etablissements_detailles().await.unwrap();
+    assert_eq!(etabs.len(), 1);
+    assert_eq!(etabs[0].0.id, m.etab_a);
+    assert_eq!(
+        etabs[0].1,
+        Some(parametres_etablissement("Siège A", Some("0.009")))
+    );
+    let paies = tx.paies_salaries().await.unwrap();
+    assert_eq!(paies.len(), 1);
+    assert_eq!(paies[0].0, m.salarie_a);
+    assert_eq!(paies[0].1, paie("Siège A", "2500.00"));
+    assert_eq!(tx.lire_paie_salarie(m.salarie_b).await.unwrap(), None);
+    assert!(!tx.confirmer_variables(m.salarie_b).await.unwrap());
+    assert!(
+        !tx.modifier_affectation(m.salarie_b, m.etab_a, "PIRATE")
+            .await
+            .unwrap()
+    );
+    let salaries = tx.salaries().await.unwrap();
+    assert_eq!(salaries.len(), 1);
+    assert_eq!(salaries[0].id, m.salarie_a);
+    // Contrôle positif : A confirme la saisie de son salarié.
+    assert!(tx.confirmer_variables(m.salarie_a).await.unwrap());
+    tx.annuler().await.unwrap();
+
+    // Écrire chez B depuis A par l'API : la clé étrangère composite (dossier de A,
+    // établissement ou salarié de B) refuse.
+    for essai in 0..2 {
+        let mut tx = m
+            .stockage
+            .ouvrir(ContexteDossier {
+                utilisateur: m.u_a,
+                dossier: m.a,
+            })
+            .await
+            .unwrap();
+        let e = if essai == 0 {
+            tx.ecrire_parametres_etablissement(m.etab_b, &parametres_etablissement("X", None))
+                .await
+                .unwrap_err()
+        } else {
+            tx.ecrire_paie_salarie(m.salarie_b, &paie("X", "1.00"))
+                .await
+                .unwrap_err()
+        };
+        assert_eq!(code_stockage(&e), "23503", "{e}");
+        tx.annuler().await.unwrap();
+    }
+
+    // En SQL direct, sous le contexte de A : rien de B n'est lisible ni modifiable.
+    for table in TABLES_SAISIE {
+        let mut tx = tx_ctx(&m.base.exec, m.u_a, m.a).await;
+        let n: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+            "SELECT count(*) FROM {table} WHERE dossier_id = $1"
+        )))
+        .bind(u(m.b))
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap();
+        assert_eq!(n, 0, "{table} : B lisible depuis A");
+        let n_a: i64 =
+            sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT count(*) FROM {table}")))
+                .fetch_one(&mut *tx)
+                .await
+                .unwrap();
+        assert_eq!(n_a, 1, "{table} : contrôle positif, A voit sa ligne");
+        let colonne = match *table {
+            "dossier_parametres" => "convention",
+            "etablissement_parametres" => "nom",
+            _ => "emploi",
+        };
+        let r = sqlx::query(sqlx::AssertSqlSafe(format!(
+            "UPDATE {table} SET {colonne} = 'PIRATE' WHERE dossier_id = $1"
+        )))
+        .bind(u(m.b))
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+        assert_eq!(r.rows_affected(), 0, "{table} : B modifiable depuis A");
+        tx.rollback().await.unwrap();
+    }
+    // Insertion d'une ligne étiquetée B depuis A : refusée par WITH CHECK (la ligne de B
+    // existe déjà, mais la politique est évaluée avant l'unicité).
+    let mut tx = tx_ctx(&m.base.exec, m.u_a, m.a).await;
+    let e = sqlx::query(
+        "INSERT INTO dossier_parametres (dossier_id, adresse, convention, categorie_effectif,
+             categorie_effectif_hs, regularisation_rgdu, periode, cycle)
+         VALUES ($1, '[\"x\"]', 'x', 'moins_de_50', 'moins_de_20', 'annuelle', '2026-12', 'saisie')",
+    )
+    .bind(u(m.b))
+    .execute(&mut *tx)
+    .await
+    .unwrap_err();
+    assert_eq!(code(&e), "42501", "{e}");
+    tx.rollback().await.unwrap();
+    // Contrôle positif : B lit toujours ses propres valeurs, intactes.
+    let mut tx = m
+        .stockage
+        .ouvrir(ContexteDossier {
+            utilisateur: m.u_b,
+            dossier: m.b,
+        })
+        .await
+        .unwrap();
+    assert_eq!(
+        tx.lire_paie_salarie(m.salarie_b).await.unwrap(),
+        Some(paie("Siège B", "2500.00"))
+    );
+    tx.annuler().await.unwrap();
+}
+
+#[tokio::test]
+async fn saisie_aller_retour() {
+    let m = monde().await;
+    let mut tx = m
+        .stockage
+        .ouvrir(ContexteDossier {
+            utilisateur: m.u_a,
+            dossier: m.a,
+        })
+        .await
+        .unwrap();
+    // Sans paramètres : rien à lire, cycle non modifiable.
+    assert_eq!(tx.lire_parametres_dossier().await.unwrap(), None);
+    assert!(!tx.changer_cycle("calcule").await.unwrap());
+    assert_eq!(tx.etablissements_detailles().await.unwrap()[0].1, None);
+    tx.ecrire_parametres_dossier(&parametres_dossier("2026-11"))
+        .await
+        .unwrap();
+    // Mise à jour (insertion puis remplacement).
+    let mut p = parametres_dossier("2026-12");
+    p.idcc = None;
+    p.adresse = vec!["Ligne unique".into()];
+    tx.ecrire_parametres_dossier(&p).await.unwrap();
+    assert!(tx.changer_cycle("calcule").await.unwrap());
+    p.cycle = "calcule".into();
+    assert_eq!(tx.lire_parametres_dossier().await.unwrap(), Some(p));
+    tx.modifier_raison_sociale("Alpha RENOMMÉE").await.unwrap();
+    assert_eq!(
+        tx.lire_dossier().await.unwrap().unwrap().raison_sociale,
+        "Alpha RENOMMÉE"
+    );
+    tx.ecrire_parametres_etablissement(m.etab_a, &parametres_etablissement("A", None))
+        .await
+        .unwrap();
+    let pe = parametres_etablissement("A bis", Some("0.0123"));
+    tx.ecrire_parametres_etablissement(m.etab_a, &pe)
+        .await
+        .unwrap();
+    assert_eq!(tx.etablissements_detailles().await.unwrap()[0].1, Some(pe));
+    tx.ecrire_paie_salarie(m.salarie_a, &paie("A", "1.00"))
+        .await
+        .unwrap();
+    let mut ps = paie("A bis", "3000.00");
+    ps.variables_confirmees = true;
+    tx.ecrire_paie_salarie(m.salarie_a, &ps).await.unwrap();
+    assert_eq!(tx.lire_paie_salarie(m.salarie_a).await.unwrap(), Some(ps));
+    assert!(
+        tx.modifier_affectation(m.salarie_a, m.etab_a, "M009")
+            .await
+            .unwrap()
+    );
+    let s = tx.salaries().await.unwrap();
+    assert_eq!(s[0].matricule, "M009");
+    assert_eq!(s[0].nom.exposer(), "FICTIF");
+    // Valeurs refusées par la base : cycle inconnu, taux sans source, adresse vide.
+    for essai in 0..3 {
+        let e = match essai {
+            0 => tx.changer_cycle("valide").await.unwrap_err(),
+            1 => {
+                let mut x = parametres_etablissement("A", Some("0.01"));
+                x.at_mp_source = None;
+                tx.ecrire_parametres_etablissement(m.etab_a, &x)
+                    .await
+                    .unwrap_err()
+            }
+            _ => {
+                let mut x = parametres_dossier("2026-12");
+                x.adresse = vec![String::new()];
+                tx.ecrire_parametres_dossier(&x).await.unwrap_err()
+            }
+        };
+        assert_eq!(code_stockage(&e), "23514", "{e}");
+        tx.annuler().await.unwrap();
+        tx = m
+            .stockage
+            .ouvrir(ContexteDossier {
+                utilisateur: m.u_a,
+                dossier: m.a,
+            })
+            .await
+            .unwrap();
+    }
+    tx.annuler().await.unwrap();
+    // Identifiants relus depuis leur forme texte, et seulement elle.
+    assert_eq!(
+        SalarieId::depuis_texte(&m.salarie_a.to_string()),
+        Some(m.salarie_a)
+    );
+    assert_eq!(UtilisateurId::depuis_texte(&m.u_a.to_string()), Some(m.u_a));
+    let majuscules = m.u_a.to_string().to_uppercase();
+    assert_eq!(UtilisateurId::depuis_texte(&majuscules), None);
+    assert_eq!(
+        SalarieId::depuis_texte(&u(m.salarie_a).simple().to_string()),
+        None
+    );
+}
+
+#[tokio::test]
+async fn tenant_creer_dossier_reserve_au_cabinet() {
+    let m = monde().await;
+    let c1 = cabinet_de(&m, m.u_cab_mandate).await;
+    let c2 = cabinet_de(&m, m.u_cab_sans_mandat).await;
+    // Contrôle positif : un gestionnaire du cabinet crée un dossier, sa clé et ses données.
+    let mut tx = m
+        .stockage
+        .creer_dossier(m.u_cab_mandate, c1, "300000003", "Gamma FICTIF")
+        .await
+        .unwrap();
+    let g = tx.dossier();
+    tx.creer_cle().await.unwrap();
+    let etab = tx.ajouter_etablissement("30000000300013").await.unwrap();
+    tx.ecrire_parametres_dossier(&parametres_dossier("2026-12"))
+        .await
+        .unwrap();
+    tx.ecrire_parametres_etablissement(etab, &parametres_etablissement("Siège G", None))
+        .await
+        .unwrap();
+    tx.valider().await.unwrap();
+    let liste = m
+        .stockage
+        .dossiers_du_cabinet(m.u_cab_mandate, c1)
+        .await
+        .unwrap();
+    assert!(liste.contains(&g) && liste.contains(&m.a), "{liste:?}");
+    let mut tx = m
+        .stockage
+        .ouvrir(ContexteDossier {
+            utilisateur: m.u_cab_mandate,
+            dossier: g,
+        })
+        .await
+        .unwrap();
+    assert_eq!(tx.lire_dossier().await.unwrap().unwrap().siren, "300000003");
+    tx.annuler().await.unwrap();
+
+    // Le dossier créé est invisible d'un autre cabinet et de l'employeur d'un autre dossier.
+    for qui in [m.u_cab_sans_mandat, m.u_a, m.u_b] {
+        let e = m
+            .stockage
+            .ouvrir(ContexteDossier {
+                utilisateur: qui,
+                dossier: g,
+            })
+            .await
+            .unwrap_err();
+        assert!(matches!(e, ErreurStockage::ContexteRefuse), "{e:?}");
+    }
+    assert!(
+        !m.stockage
+            .dossiers_du_cabinet(m.u_cab_sans_mandat, c2)
+            .await
+            .unwrap()
+            .contains(&g)
+    );
+
+    // Refus : membre d'un autre cabinet, employeur, salarié, utilisateur inconnu.
+    let inconnu = utilisateur(Uuid::new_v4());
+    for (qui, cab) in [
+        (m.u_cab_sans_mandat, c1),
+        (m.u_cab_mandate, c2),
+        (m.u_a, c1),
+        (m.u_salarie_a, c1),
+        (inconnu, c1),
+    ] {
+        let e = m
+            .stockage
+            .creer_dossier(qui, cab, "400000004", "Refusé FICTIF")
+            .await
+            .unwrap_err();
+        assert!(matches!(e, ErreurStockage::ContexteRefuse), "{e:?}");
+    }
+    // Sans contexte, en SQL direct : refusé.
+    let mut c = m.base.connexion("lp_execution").await;
+    let e = sqlx::query("SELECT creer_dossier($1, '400000004', 'Refusé FICTIF')")
+        .bind(u(c1))
+        .execute(&mut c)
+        .await
+        .unwrap_err();
+    assert_eq!(code(&e), "42501", "{e}");
+
+    // Membre révoqué, puis utilisateur désactivé : refusés ; actifs, ils créaient.
+    let membre: Uuid =
+        sqlx::query_scalar("INSERT INTO utilisateur (sujet_oidc) VALUES ('u-cree') RETURNING id")
+            .par_proprio(&m.base)
+            .await
+            .unwrap();
+    let appartenance: Uuid = sqlx::query_scalar(
+        "INSERT INTO appartenance (utilisateur_id, cabinet_id, role)
+         VALUES ($1, $2, 'cabinet_admin') RETURNING id",
+    )
+    .bind(membre)
+    .bind(u(c1))
+    .par_proprio(&m.base)
+    .await
+    .unwrap();
+    let tx = m
+        .stockage
+        .creer_dossier(utilisateur(membre), c1, "400000004", "Admin FICTIF")
+        .await
+        .unwrap();
+    // Sans validation, rien n'est créé : le SIREN reste libre.
+    tx.annuler().await.unwrap();
+    assert_eq!(
+        m.stockage
+            .dossiers_du_cabinet(m.u_cab_mandate, c1)
+            .await
+            .unwrap()
+            .len(),
+        2
+    );
+    sqlx::query("UPDATE utilisateur SET desactive_le = now() WHERE id = $1")
+        .bind(membre)
+        .par_proprio(&m.base)
+        .await
+        .unwrap();
+    let e = m
+        .stockage
+        .creer_dossier(utilisateur(membre), c1, "400000004", "Admin FICTIF")
+        .await
+        .unwrap_err();
+    assert!(matches!(e, ErreurStockage::ContexteRefuse), "{e:?}");
+    sqlx::query("UPDATE utilisateur SET desactive_le = NULL WHERE id = $1")
+        .bind(membre)
+        .par_proprio(&m.base)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE appartenance SET revoque_le = now() WHERE id = $1")
+        .bind(appartenance)
+        .par_proprio(&m.base)
+        .await
+        .unwrap();
+    let e = m
+        .stockage
+        .creer_dossier(utilisateur(membre), c1, "400000004", "Admin FICTIF")
+        .await
+        .unwrap_err();
+    assert!(matches!(e, ErreurStockage::ContexteRefuse), "{e:?}");
+}
+
+#[tokio::test]
+async fn tenant_dossiers_du_cabinet() {
+    let m = monde().await;
+    let c1 = cabinet_de(&m, m.u_cab_mandate).await;
+    let c2 = cabinet_de(&m, m.u_cab_sans_mandat).await;
+    // Contrôle positif : le cabinet mandaté sur A liste A, et lit sa dénomination.
+    assert_eq!(
+        m.stockage
+            .dossiers_du_cabinet(m.u_cab_mandate, c1)
+            .await
+            .unwrap(),
+        vec![m.a]
+    );
+    assert_eq!(
+        m.stockage.cabinet(m.u_cab_mandate, c1).await.unwrap(),
+        Some("Cabinet mandaté".to_owned())
+    );
+    // Cabinet dont l'utilisateur n'est pas membre, cabinet sans mandat, employeur de A (qui
+    // voit le mandat sur son dossier, mais n'est membre d'aucun cabinet) : rien.
+    for (qui, cab) in [
+        (m.u_cab_mandate, c2),
+        (m.u_cab_sans_mandat, c1),
+        (m.u_cab_sans_mandat, c2),
+        (m.u_a, c1),
+    ] {
+        assert!(
+            m.stockage
+                .dossiers_du_cabinet(qui, cab)
+                .await
+                .unwrap()
+                .is_empty(),
+            "{qui} {cab:?}"
+        );
+    }
+    assert_eq!(m.stockage.cabinet(m.u_cab_mandate, c2).await.unwrap(), None);
+    assert_eq!(m.stockage.cabinet(m.u_a, c1).await.unwrap(), None);
+    // Mandat révoqué : plus listé.
+    sqlx::query("UPDATE mandat SET revoque_le = now() WHERE dossier_id = $1")
+        .bind(u(m.a))
+        .par_proprio(&m.base)
+        .await
+        .unwrap();
+    assert!(
+        m.stockage
+            .dossiers_du_cabinet(m.u_cab_mandate, c1)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[tokio::test]
+async fn sec_creer_dossier_siren_existant() {
+    let m = monde().await;
+    let c1 = cabinet_de(&m, m.u_cab_mandate).await;
+    // SIREN du dossier mandaté, puis d'un dossier d'un autre cabinet : même refus typé.
+    for siren in ["100000001", "200000002"] {
+        let e = m
+            .stockage
+            .creer_dossier(m.u_cab_mandate, c1, siren, "Doublon FICTIF")
+            .await
+            .unwrap_err();
+        assert!(matches!(e, ErreurStockage::SirenDejaEnregistre), "{e:?}");
+        assert!(!e.to_string().contains(siren));
+    }
+    let e = m
+        .stockage
+        .creer_dossier(m.u_cab_mandate, c1, "12345678", "Court FICTIF")
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(e, ErreurStockage::IdentifiantInvalide { quoi: "SIREN" }),
+        "{e:?}"
+    );
+    // Contrôle positif : un SIREN libre est accepté.
+    m.stockage
+        .creer_dossier(m.u_cab_mandate, c1, "500000005", "Libre FICTIF")
+        .await
+        .unwrap()
+        .valider()
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn sec_politique_creation_dossier() {
+    let m = monde().await;
+    let c1 = cabinet_de(&m, m.u_cab_mandate).await;
+    let id = Uuid::new_v4();
+    let inserer = "INSERT INTO dossier (id, siren, raison_sociale) VALUES ($1, '600000006', 'X')";
+    // lp_execution, même en posant `lp.dossier_cree` : aucun INSERT sur `dossier`.
+    let mut tx = m.base.exec.begin().await.unwrap();
+    sqlx::query(
+        "SELECT set_config('lp.utilisateur_id', $1, true), set_config('lp.dossier_cree', $2, true)",
+    )
+    .bind(m.u_cab_mandate.to_string())
+    .bind(id.to_string())
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    let e = sqlx::query(inserer)
+        .bind(id)
+        .execute(&mut *tx)
+        .await
+        .unwrap_err();
+    assert_eq!(code(&e), "42501", "{e}");
+    tx.rollback().await.unwrap();
+    // Le propriétaire lui-même n'insère que la ligne désignée par `lp.dossier_cree`.
+    let mut tx = m.base.su.begin().await.unwrap();
+    let e = sqlx::query(inserer)
+        .bind(id)
+        .execute(&mut *tx)
+        .await
+        .unwrap_err();
+    assert_eq!(code(&e), "42501", "{e}");
+    tx.rollback().await.unwrap();
+    let mut tx = m.base.su.begin().await.unwrap();
+    sqlx::query("SELECT set_config('lp.dossier_cree', $1, true)")
+        .bind(Uuid::new_v4().to_string())
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let e = sqlx::query(inserer)
+        .bind(id)
+        .execute(&mut *tx)
+        .await
+        .unwrap_err();
+    assert_eq!(code(&e), "42501", "{e}");
+    tx.rollback().await.unwrap();
+    // Contrôle positif : la ligne désignée passe la politique (annulée ensuite).
+    let mut tx = m.base.su.begin().await.unwrap();
+    sqlx::query("SELECT set_config('lp.dossier_cree', $1, true)")
+        .bind(id.to_string())
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    sqlx::query(inserer)
+        .bind(id)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    tx.rollback().await.unwrap();
+    // Et la fonction, elle, crée bien pour un membre.
+    m.stockage
+        .creer_dossier(m.u_cab_mandate, c1, "600000006", "Créé FICTIF")
+        .await
+        .unwrap()
+        .valider()
         .await
         .unwrap();
 }
