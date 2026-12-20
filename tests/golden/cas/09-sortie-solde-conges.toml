@@ -112,7 +112,7 @@
 
 [cas]
 description = "ETAM sorti le 18/12/2026 : absence hors contrat, indemnité compensatrice, régularisation annuelle de la RGDU"
-connu_a = "2026-12-20T03:00:00Z"
+connu_a = "2026-12-20T11:00:00Z"
 at_mp_taux = "0.009"
 
 [entree]
@@ -138,6 +138,7 @@ categorie_prevoyance = "non_cadre"
 modalite = 1
 date_debut = "2022-04-04"
 date_fin = "2026-12-18"
+nature = "cdi"
 salaire_base_mensuel = "2200.00"
 temps_travail = { type = "heures", heures_mensuelles = "151.67", temps_partiel = false, proratiser_plafond = false }
 assujetti_assurance_chomage = true

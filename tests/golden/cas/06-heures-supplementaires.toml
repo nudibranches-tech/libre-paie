@@ -107,7 +107,7 @@
 
 [cas]
 description = "ETAM 35 h avec 8 h à 25 % et 4 h à 50 %, moins de 20 salariés, septembre 2026"
-connu_a = "2026-12-20T03:00:00Z"
+connu_a = "2026-12-20T11:00:00Z"
 at_mp_taux = "0.009"
 
 [entree]
@@ -132,6 +132,7 @@ statut = "etam"
 categorie_prevoyance = "non_cadre"
 modalite = 1
 date_debut = "2022-01-03"
+nature = "cdi"
 salaire_base_mensuel = "2300.00"
 temps_travail = { type = "heures", heures_mensuelles = "151.67", temps_partiel = false, proratiser_plafond = false }
 assujetti_assurance_chomage = true

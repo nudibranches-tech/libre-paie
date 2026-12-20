@@ -169,6 +169,18 @@ pub fn valider(e: &EntreesBulletin) -> Resultat<()> {
             jours_annuels.valeur(),
         )?;
     }
+    if let Some(h) = &e.contrat.heures_hebdomadaires {
+        if matches!(
+            e.contrat.temps_travail,
+            crate::entrees::TempsTravail::ForfaitJours { .. }
+        ) {
+            return refus(
+                "contrat.heures_hebdomadaires",
+                "durée hebdomadaire en heures sans objet pour un forfait en jours",
+            );
+        }
+        positif("contrat.heures_hebdomadaires", h.valeur())?;
+    }
     let premier = paie_referentiel::time::Date::from_calendar_date(
         i32::from(e.periode.annee()),
         paie_referentiel::time::Month::try_from(e.periode.mois()).map_err(|_| {

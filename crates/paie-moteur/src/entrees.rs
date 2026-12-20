@@ -169,6 +169,17 @@ pub enum TempsTravail {
     },
 }
 
+/// Nature du contrat de travail, pour la durée du contrat (CSS L. 911-7-1 III, D. 911-7).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NatureContrat {
+    /// Contrat à durée indéterminée : il n'a pas de durée, même s'il prend fin dans le mois.
+    Cdi,
+    /// Contrat à durée déterminée : sa durée va de `date_debut` à `date_fin` ; sans `date_fin`, le
+    /// contrat est sans terme précis (C. trav. L. 1242-7) et sa durée est inconnue.
+    Cdd,
+}
+
 /// Contrat de travail.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -186,11 +197,20 @@ pub struct Contrat {
     /// Dernier jour du contrat, s'il est connu.
     #[serde(default, with = "date_iso_opt")]
     pub date_fin: Option<Date>,
+    /// Nature du contrat. Absente : le moteur refuse le calcul, faute de savoir si le salarié
+    /// peut relever du versement santé (CSS L. 911-7-1 III, D. 911-7).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub nature: Option<NatureContrat>,
     /// Salaire de base mensuel brut pour un mois complet.
     #[serde(with = "euros")]
     pub salaire_base_mensuel: Montant,
     /// Temps de travail.
     pub temps_travail: TempsTravail,
+    /// Durée hebdomadaire du travail prévue au contrat, en heures, pour un contrat en heures.
+    /// Exigée pour un temps partiel (CSS D. 911-7 : seuil en heures par semaine) ; sans objet pour un
+    /// forfait en jours.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heures_hebdomadaires: Option<Nombre>,
     /// Soumis à l'assurance chômage (et donc éligible à la RGDU, L. 241-13 II CSS).
     pub assujetti_assurance_chomage: bool,
     /// Contrat de deux mois au plus, dans ses deux premiers mois (CGI 204 H III 1 d).

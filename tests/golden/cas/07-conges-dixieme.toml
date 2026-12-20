@@ -100,7 +100,7 @@
 
 [cas]
 description = "ETAM, 5 jours de congés payés en octobre 2026, la règle du dixième l'emporte"
-connu_a = "2026-12-20T03:00:00Z"
+connu_a = "2026-12-20T11:00:00Z"
 at_mp_taux = "0.009"
 
 [entree]
@@ -125,6 +125,7 @@ statut = "etam"
 categorie_prevoyance = "non_cadre"
 modalite = 1
 date_debut = "2020-02-03"
+nature = "cdi"
 salaire_base_mensuel = "2600.00"
 temps_travail = { type = "heures", heures_mensuelles = "151.67", temps_partiel = false, proratiser_plafond = false }
 assujetti_assurance_chomage = true

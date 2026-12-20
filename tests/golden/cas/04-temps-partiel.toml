@@ -97,7 +97,7 @@
 
 [cas]
 description = "ETAM à temps partiel 104 h/mois, plafond proratisé, octobre 2026"
-connu_a = "2026-12-20T03:00:00Z"
+connu_a = "2026-12-20T11:00:00Z"
 at_mp_taux = "0.009"
 
 [entree]
@@ -122,8 +122,10 @@ statut = "etam"
 categorie_prevoyance = "non_cadre"
 modalite = 1
 date_debut = "2023-09-01"
+nature = "cdi"
 salaire_base_mensuel = "1800.00"
 temps_travail = { type = "heures", heures_mensuelles = "104", temps_partiel = true, proratiser_plafond = true }
+heures_hebdomadaires = "24"
 assujetti_assurance_chomage = true
 contrat_court_premiers_mois = false
 [entree.variables]

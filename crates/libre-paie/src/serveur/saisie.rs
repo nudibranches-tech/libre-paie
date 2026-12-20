@@ -19,8 +19,8 @@ use num_traits::{CheckedDiv, CheckedMul, Signed, Zero};
 use paie_moteur::nombre::lire_date;
 use paie_moteur::{
     Absence, CategorieEffectif, CategorieEffectifHs, CategoriePrevoyance, Contrat, ContratsPsc,
-    Cumuls, GarantiesCategorie, NatureAbsence, Nombre, Prime, Regularisation, Statut, TempsTravail,
-    Variables,
+    Cumuls, GarantiesCategorie, NatureAbsence, NatureContrat, Nombre, Prime, Regularisation,
+    Statut, TempsTravail, Variables,
 };
 use paie_referentiel::time::OffsetDateTime;
 use paie_referentiel::{Referentiel, rationnel};
@@ -981,11 +981,13 @@ pub(crate) const CHAMPS_FICHE: &[&str] = &[
     "categorie_prevoyance",
     "date_debut",
     "date_fin",
+    "nature_contrat",
     "anciennete",
     "salaire_base",
     "temps",
     "heures_mensuelles",
     "temps_partiel",
+    "heures_hebdomadaires",
     "proratiser_plafond",
     "jours_annuels",
     "assurance_chomage",
@@ -1132,15 +1134,31 @@ pub(crate) fn valider_fiche(
     let modalite = l.choix("modalite", &[("1", 1_u8), ("2", 2), ("3", 3)]);
     let debut = l.date("date_debut");
     let fin = l.date_facultative("date_fin");
+    let nature = l.choix(
+        "nature_contrat",
+        &[("cdi", NatureContrat::Cdi), ("cdd", NatureContrat::Cdd)],
+    );
     let anciennete: Option<u32> = l.entier("anciennete", 0, 80);
     let salaire = l.montant("salaire_base");
     if salaire.is_some_and(|m| m == Montant::ZERO) {
         l.e.ajouter("salaire_base", "doit être strictement positif");
     }
+    let mut hebdo: Option<Option<Nombre>> = Some(None);
     let temps = match l.choix("temps", &[("heures", true), ("forfait_jours", false)]) {
         Some(true) => {
             let h = l.nombre_positif("heures_mensuelles");
             let partiel = l.oui_non("temps_partiel");
+            // Versement santé (CSS D. 911-7) : seuil en heures par semaine, exigé du temps partiel.
+            hebdo = match (partiel, c.valeur("heures_hebdomadaires")) {
+                (Some(true), "") => l.erreur(
+                    "heures_hebdomadaires",
+                    "exigée pour un temps partiel (versement santé, CSS D. 911-7)",
+                ),
+                (_, "") => Some(None),
+                _ => l
+                    .nombre_positif("heures_hebdomadaires")
+                    .map(|x| Some(Nombre(x))),
+            };
             let proratiser = match (partiel, c.valeur("proratiser_plafond")) {
                 (Some(true), _) => l.oui_non("proratiser_plafond"),
                 (_, "" | "non") => Some(false),
@@ -1157,11 +1175,18 @@ pub(crate) fn valider_fiche(
                 })
             })()
         }
-        Some(false) => l
-            .nombre_positif("jours_annuels")
-            .map(|j| TempsTravail::ForfaitJours {
-                jours_annuels: Nombre(j),
-            }),
+        Some(false) => {
+            if !c.valeur("heures_hebdomadaires").is_empty() {
+                hebdo = l.erreur(
+                    "heures_hebdomadaires",
+                    "sans objet pour un forfait en jours : laisser vide",
+                );
+            }
+            l.nombre_positif("jours_annuels")
+                .map(|j| TempsTravail::ForfaitJours {
+                    jours_annuels: Nombre(j),
+                })
+        }
         None => None,
     };
     let chomage = l.oui_non("assurance_chomage");
@@ -1284,8 +1309,10 @@ pub(crate) fn valider_fiche(
                 modalite: modalite?,
                 date_debut: debut?,
                 date_fin: fin?,
+                nature: Some(nature?),
                 salaire_base_mensuel: salaire?,
                 temps_travail: temps?,
+                heures_hebdomadaires: hebdo?,
                 assujetti_assurance_chomage: chomage?,
                 contrat_court_premiers_mois: court?,
                 apprenti: false,
@@ -1338,6 +1365,18 @@ pub(crate) fn champs_salarie(s: &Salarie) -> Champs {
     );
     if let Some(fin) = f.contrat.date_fin {
         c.poser("date_fin", paie_moteur::nombre::ecrire_date(fin));
+    }
+    if let Some(n) = f.contrat.nature {
+        c.poser(
+            "nature_contrat",
+            match n {
+                NatureContrat::Cdi => "cdi",
+                NatureContrat::Cdd => "cdd",
+            },
+        );
+    }
+    if let Some(h) = &f.contrat.heures_hebdomadaires {
+        c.poser("heures_hebdomadaires", nombre_texte(h));
     }
     c.poser("anciennete", f.salarie.anciennete_annees.to_string());
     c.poser("salaire_base", f.contrat.salaire_base_mensuel.to_string());
@@ -1608,6 +1647,7 @@ pub(crate) mod tests {
         ("modalite", "1"),
         ("categorie_prevoyance", "non_cadre"),
         ("date_debut", "2026-12-01"),
+        ("nature_contrat", "cdi"),
         ("anciennete", "0"),
         ("salaire_base", "1897,39"),
         ("temps", "heures"),
@@ -1799,15 +1839,50 @@ pub(crate) mod tests {
         );
         c.poser("jours_annuels", "218");
         assert!(valider_fiche(&c, &d, instant()).is_ok());
-        // Temps partiel : le choix de proratisation devient obligatoire.
+        // Temps partiel : le choix de proratisation et la durée hebdomadaire (versement santé,
+        // CSS D. 911-7) deviennent obligatoires.
         c = champs(FICHE_OK);
         c.poser("temps_partiel", "oui");
+        let e = valider_fiche(&c, &d, instant()).unwrap_err();
+        assert!(e.de("proratiser_plafond").is_some());
+        assert!(e.de("heures_hebdomadaires").is_some());
+        c.poser("proratiser_plafond", "non");
+        c.poser("heures_hebdomadaires", "24");
+        let f = valider_fiche(&c, &d, instant()).unwrap();
+        assert_eq!(
+            f.contrat.heures_hebdomadaires.unwrap().valeur(),
+            &rationnel("24").unwrap()
+        );
+        c.poser("heures_hebdomadaires", "0");
         assert!(
             valider_fiche(&c, &d, instant())
                 .unwrap_err()
-                .de("proratiser_plafond")
+                .de("heures_hebdomadaires")
                 .is_some()
         );
+        // Durée hebdomadaire sans objet pour un forfait en jours.
+        c = champs(FICHE_OK);
+        c.poser("temps", "forfait_jours");
+        c.poser("jours_annuels", "218");
+        c.poser("heures_hebdomadaires", "35");
+        assert!(
+            valider_fiche(&c, &d, instant())
+                .unwrap_err()
+                .de("heures_hebdomadaires")
+                .is_some()
+        );
+        // Nature du contrat : CDI ou CDD seulement, reprise dans la fiche.
+        c = champs(FICHE_OK);
+        c.poser("nature_contrat", "interim");
+        assert!(
+            valider_fiche(&c, &d, instant())
+                .unwrap_err()
+                .de("nature_contrat")
+                .is_some()
+        );
+        c.poser("nature_contrat", "cdd");
+        let f = valider_fiche(&c, &d, instant()).unwrap();
+        assert_eq!(f.contrat.nature, Some(NatureContrat::Cdd));
         // Prime : libellé et montant vont ensemble.
         c = champs(FICHE_OK);
         c.poser("prime_montant", "100");
@@ -1875,7 +1950,14 @@ pub(crate) mod tests {
         c.poser("prime_libelle", "Prime exceptionnelle (fictive)");
         c.poser("prime_montant", "150,00");
         c.poser("absence_non_remuneree", "7");
+        c.poser("nature_contrat", "cdd");
+        c.poser("date_fin", "2027-05-31");
+        c.poser("temps_partiel", "oui");
+        c.poser("proratiser_plafond", "non");
+        c.poser("heures_hebdomadaires", "24,5");
         let f = valider_fiche(&c, &d, instant()).unwrap();
+        assert_eq!(f.contrat.nature, Some(NatureContrat::Cdd));
+        assert!(f.contrat.heures_hebdomadaires.is_some());
         let s = Salarie {
             code: "s-1".to_owned(),
             nom: "FICTIF Camille".to_owned(),

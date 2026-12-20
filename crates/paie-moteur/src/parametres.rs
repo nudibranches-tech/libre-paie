@@ -106,6 +106,9 @@ pub mod ids {
         "psc-deduction-ir-fraction-remuneration";
     pub const PSC_DEDUCTION_IR_PLAFOND_FRACTION: &str = "psc-deduction-ir-plafond-fraction";
     pub const PSC_DEDUCTION_IR_PLAFOND_MULTIPLE: &str = "psc-deduction-ir-plafond-multiple";
+    pub const VERSEMENT_SANTE_CONTRAT_MOIS_MAX: &str = "versement-sante-contrat-mois-max";
+    pub const VERSEMENT_SANTE_HEURES_HEBDOMADAIRES_MAX: &str =
+        "versement-sante-heures-hebdomadaires-max";
     pub const FORFAIT_SOCIAL_PREVOYANCE: &str = "forfait-social-prevoyance";
 }
 
@@ -281,6 +284,9 @@ pub fn besoins(e: &EntreesBulletin) -> Vec<Besoin> {
         b.push(sans_cle(id));
     }
     b.push(sans_cle(FORFAIT_SOCIAL_PREVOYANCE));
+    // Versement santé (CSS D. 911-7) : salariés hors du régime collectif, refusés.
+    b.push(sans_cle(VERSEMENT_SANTE_CONTRAT_MOIS_MAX));
+    b.push(sans_cle(VERSEMENT_SANTE_HEURES_HEBDOMADAIRES_MAX));
     if e.dossier.idcc.as_deref() == Some("1486") {
         b.push(avec_cle(PSC_PREVOYANCE_PART_SALARIE_MAX, "idcc", "1486"));
     }

@@ -47,6 +47,7 @@ lecture » : règle lue sans recalcul de cas.
 | Indemnité de congés payés, dixième ou maintien | `IndemniteConges` | NV | `regle_golden_conges_dixieme`, `regle_golden_conges_maintien`, `regle_golden_sortie_solde_conges`, `regle_reprise_conges_reproduit_les_bulletins_de_reference_07_et_08`, `regle_indemnite_non_diluee_par_l_anciennete` | cas 07 (revue juridique 1) ; cas 09 (revue juridique 2) ; cas 08 : aucun avis juridique | — |
 | Congés d'ancienneté Syntec | `CongesAnciennete` (CCN 5.1, 2.) | NV | `regle_anciennete_syntec_paliers_a_la_date_d_ouverture`, `regle_cloture_de_mai_attribue_l_anciennete` | aucun (attendus de l'auteur) | — |
 | Protection sociale complémentaire : prévoyance (taux du contrat du dossier, tranches 1 et 2), frais de santé (forfait du contrat), forfait social, CSG et CRDS sur les contributions patronales, part patronale de santé au net imposable ; planchers et limites contrôlés, refus au-delà | `ProtectionSocialeComplementaire` | NV | `regle_golden_*` (10 cas recalculés), `regle_psc_*` (12 tests de bout en bout), `TestPscNonCadre`, `TestPscCadre`, `TestPscPlanchers`, `TestPscLimites`, `regle_dsn_montant_net_verse_avant_pas` | cas 01 (cadre) et 02 (ETAM) recalculés par un relecteur indépendant, hors du moteur, avant la revue de la PR ; revue juridique à faire | — |
+| Versement santé, échec fermé : refus du salarié qui peut relever du versement santé au lieu du régime collectif de frais de santé (contrat à durée déterminée de trois mois au plus, durée du travail prévue au contrat de quinze heures par semaine au plus, bornes comprises) et du contrat dont la nature, le terme ou la durée hebdomadaire d'un temps partiel manque ; le versement n'est pas calculé | `ChampVersementSante` | É T R (revue juridique en attente) | `regle_versement_sante_*` (9 tests de bout en bout, `crates/paie-moteur/tests/versement_sante.rs`), 14 tests Catala (`regles/tests/test_versement_sante.catala_fr`) | aucun (attendus de l'auteur, tirés de CSS D. 911-7 et des accords Syntec) | — |
 
 ## Congés payés (`paie-conges`) : écarts connus
 Rien n'est conforme : les règles `AcquisitionConges`, `ReportMaladie`, `IndemniteConges`, `PeriodePrise`, `Fractionnement`, `EquivalenceOuvres` sont NV (`regles/README.md`) et toutes les valeurs de `referentiel/conges/` et des paramètres Syntec de congés sont `non_validee`. Écarts :
@@ -164,10 +165,30 @@ correspondance des cotisations non validée.
     (employeur Syntec adhérent au régime de branche, 0,85 % sur la tranche 1, complété par la
     santé) : échec fermé, à trancher avant le premier client (question « Protection sociale
     complémentaire : tranche 2, cumuls, contrôles mensuels et forfait de santé », point 4).
+- Versement santé (règle `ChampVersementSante` ; issue « Versement santé Syntec : contrats de trois
+  mois au plus et temps très partiel non reconnus par le moteur » ; ADR-0023) :
+  - **refusé, non calculé** : le salarié en contrat à durée déterminée de trois mois au plus, ou dont
+    la durée du travail prévue au contrat est de quinze heures par semaine au plus (CSS
+    L. 911-7-1 III, D. 911-7 ; Syntec : accord du 07/10/2015, art. 3.2, accord du 27/05/2026,
+    art. 4.2), ainsi que le contrat sans nature (CDI ou CDD), le CDD sans terme précis et le temps
+    partiel sans durée hebdomadaire saisie ; le montant du versement (D. 911-8), son plafond
+    conventionnel, son régime social et fiscal, sa ligne de bulletin et sa déclaration ne sont pas
+    faits (question juridique « Complémentaire santé Syntec : versement santé avant 2027, accord du
+    27/05/2026 absent de KALI, contrats de trois mois ») ;
+  - lectures prudentes, qui refusent plus large que le texte : le même refus s'applique hors Syntec
+    (un accord d'entreprise ou une décision unilatérale peut y placer ces salariés : un dossier qui
+    les couvre par son régime collectif est refusé à tort) ; décompte des trois mois de date à date
+    et premier jour compris à la fois ; forfait annuel en jours de moins de 218 jours refusé (question
+    juridique « Versement santé : forfait annuel en jours réduit et seuil de quinze heures par
+    semaine ») ; renouvellements et contrats successifs non cumulés ;
+  - la durée hebdomadaire est celle **saisie** au contrat, jamais déduite de l'horaire mensuel ; la
+    nature du contrat du moteur n'est pas rapprochée de celle déclarée en DSN (S21.G00.40.007) ;
+  - plafonds du référentiel (`versement-sante-contrat-mois-max`, `versement-sante-heures-hebdomadaires-max`)
+    relevés sur la source primaire (LEGI) par l'auteur, `non_validee` tant qu'un autre ne les a pas relus.
 - Bulletins de référence sur 2026 seulement : **aucun bulletin de 2027 ne se calcule** (SMIC de
   référence de la RGDU 2027 **ambigu**, non saisi : échec fermé ; question « RGDU 2027 : SMIC de référence et
   dérogation de branche »). L'Apec 2026 est dans le référentiel depuis le 20/12/2026 ; les bulletins
-  de référence, lus à un instant antérieur, lisent encore leur complément de test.
+  de référence, lus désormais à 11 h UTC, voient aussi leur complément de test (mêmes valeurs), qui reste à retirer.
 - Valeurs du référentiel : toutes les relectures viennent d'agents de revue, aucune d'un humain
   (issue « Relecture humaine des valeurs du référentiel »). Les 41 valeurs relues seulement sur le BOSS, urssaf.fr, service-public.gouv.fr ou le BOFiP sont
   requalifiées `non_validee` (ADR-0021). Restent ainsi sans relecture sur la source

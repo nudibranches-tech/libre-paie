@@ -103,7 +103,7 @@
 
 [cas]
 description = "Cadre au forfait jours, 5 500 €/mois, décembre 2026, au-dessus du plafond, RGDU nulle"
-connu_a = "2026-12-20T03:00:00Z"
+connu_a = "2026-12-20T11:00:00Z"
 at_mp_taux = "0.009"
 
 [entree]
@@ -128,6 +128,7 @@ statut = "ingenieur_cadre"
 categorie_prevoyance = "cadre"
 modalite = 3
 date_debut = "2021-03-01"
+nature = "cdi"
 salaire_base_mensuel = "5500.00"
 temps_travail = { type = "forfait_jours", jours_annuels = "218" }
 assujetti_assurance_chomage = true

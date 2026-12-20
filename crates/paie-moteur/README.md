@@ -31,6 +31,7 @@ valeur, statut) ; l'arrondi nommé.
 | # | Étape | Où | Détail |
 |---|---|---|---|
 | 0 | Validation et refus | moteur | `valider` : tout nombre négatif (liste `CHAMPS_SIGNES` des exceptions, vide), taux PAS hors de [0, 1], dénominateurs nuls, modalité, dates → `EntreeInvalide { champ }`. Refus avant tout appel aux règles : apprenti, subrogation, maintien hors Syntec (aucun paramètre conventionnel demandé), absence non rémunérée, absence maladie sans données d'arrêt, arrêt sans absence, complément contractuel, mois sans rémunération → `NonPrisEnCharge`. Instantané d'une autre date → `DateInstantane`. |
+| 0 bis | Versement santé | `ChampVersementSante` | salarié qui peut relever du versement santé au lieu du régime collectif (CSS L. 911-7-1 III, D. 911-7), ou contrat sans nature, sans terme, temps partiel sans durée hebdomadaire → `NonPrisEnCharge` (ADR-0023). |
 | 1 | Salaire de base | moteur | `salaire_base_mensuel`. |
 | 2 | Absences | moteur | une ligne négative par absence : `salaire_base × unités / unites_theoriques_mois`, arrondi au centime le plus proche, demi-centime s'éloignant de zéro (`ModeArrondi::PlusProcheDemiHorsZero`). Méthode des unités réelles : aucune méthode légale n'est imposée (jurisprudence, recherche préalable) ; c'est un choix du moteur, à porter en Catala. |
 | 3 | Congés pris | `IndemniteConges` | ligne « absence congés payés » `−remuneration_maintien`, ligne « indemnité de congés payés » = `indemnite` (max du dixième au prorata et du maintien). |
@@ -151,7 +152,11 @@ l'instantané (`Instantane::empreinte`), avec sa date d'effet et son instant de 
 - **Non pris en charge (refus `NonPrisEnCharge` avant tout appel aux règles)** : apprentis ;
   subrogation des IJSS ; maintien hors Syntec ; absence de nature « non rémunérée » (congé sans
   solde : les jours calendaires ne sont pas saisis) ; absence maladie sans données d'arrêt ; arrêt
-  avec complément contractuel ; mois sans rémunération (division par zéro dans `CoefficientRgdu`). La réduction du plafond pour les jours d'arrêt sans aucune rémunération est, elle,
+  avec complément contractuel ; mois sans rémunération (division par zéro dans `CoefficientRgdu`) ;
+  salarié qui peut relever du **versement santé** (CDD de trois mois au plus, quinze heures par
+  semaine au plus, ou contrat sans nature, sans terme ou temps partiel sans durée hebdomadaire :
+  règle `ChampVersementSante`, appelée juste après la validation, ADR-0023) ; le versement
+  (CSS D. 911-8) n'est pas calculé. La réduction du plafond pour les jours d'arrêt sans aucune rémunération est, elle,
   formalisée (`PlafondPeriode.jours_absence_non_remuneree`, R. 242-2 I ; BOSS Assiette § 840 à 900).
 - **Absent du calcul** : formation professionnelle et taxe
   d'apprentissage ; pour la protection sociale complémentaire : dispense d'adhésion, garanties

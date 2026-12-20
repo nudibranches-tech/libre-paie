@@ -173,3 +173,7 @@ Toutefois, cette indemnité ne sera pas exigible si l'organisme assureur ne pour
 A l'inverse, dans le cas d'une entreprise relevant du champ d'application de la convention collective qui déciderait de rejoindre le régime conventionnel avant l'expiration de la période transitoire, celle-ci devra s'assurer auprès de l'assureur dont le contrat aura été résilié que les prestations nées ou à naître sont intégralement provisionnées. A défaut, et en cas de reprise des engagements par les organismes désignés, l'entreprise devra procéder au paiement du solde restant à provisionner. 
 Les dispositions de l'article 26 de la loi susvisée relatives au provisionnement sont d'ordre public.
 
+#### art. 3.2 | KALIARTI000044040185 | VIGUEUR_ETEN | Versement santé
+Peuvent bénéficier du « versement santé », sous réserve de respecter les conditions prévues à l'article 3, les salariés dont la durée du contrat de travail est inférieure ou égale à 3 mois et les salariés dont la durée effective du travail prévue par le contrat de travail est inférieure ou égale à 15 heures par semaine. 
+Conformément à l'article L. 911-7-1 III du code de la sécurité sociale, ces salariés relèvent exclusivement du dispositif du « versement santé » et n'entrent pas dans le champ d'application du régime complémentaire santé collectif mis en place à titre obligatoire.
+

@@ -30,7 +30,8 @@ pub use calcul::{calculer, empreinte_entrees, version_moteur};
 pub use entrees::{
     Absence, ArretMaladie, CategorieEffectif, CategorieEffectifHs, CongesPris, Contrat, Cumuls,
     Dossier, EntreesBulletin, Etablissement, IndemniteCompensatrice, LotHeuresSupplementaires,
-    NatureAbsence, OrigineArret, Prime, Regularisation, Salarie, Statut, TempsTravail, Variables,
+    NatureAbsence, NatureContrat, OrigineArret, Prime, Regularisation, Salarie, Statut,
+    TempsTravail, Variables,
 };
 pub use erreur::{ErreurCalcul, Resultat};
 pub use justification::{EtapeMoteur, Justification, Origine, RegleCatala, regle};

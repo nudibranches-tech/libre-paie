@@ -65,11 +65,13 @@ const LIBELLES: &[(&str, &str)] = &[
     ("modalite", "Modalité Syntec"),
     ("date_debut", "Date d'entrée"),
     ("date_fin", "Date de fin"),
+    ("nature_contrat", "Nature du contrat"),
     ("anciennete", "Ancienneté"),
     ("salaire_base", "Salaire de base"),
     ("temps", "Temps de travail"),
     ("heures_mensuelles", "Heures mensuelles"),
     ("temps_partiel", "Temps partiel"),
+    ("heures_hebdomadaires", "Durée hebdomadaire"),
     ("proratiser_plafond", "Proratisation du plafond"),
     ("jours_annuels", "Jours du forfait"),
     ("assurance_chomage", "Assurance chômage"),
@@ -505,13 +507,16 @@ pub(crate) fn salarie(
             fieldset class="formulaire__groupe panneau" {
                 legend { "Contrat de travail" }
                 (f.texte("date_debut", "Date d'entrée", Attr { type_: "date", ..Attr::default() }))
-                (f.texte("date_fin", "Date de fin du contrat", Attr { type_: "date", aide: Some("Laisser vide pour un contrat à durée indéterminée."), facultatif: true, ..Attr::default() }))
+                (f.radios("nature_contrat", "Nature du contrat", &[("cdi", "Contrat à durée indéterminée (CDI)"), ("cdd", "Contrat à durée déterminée (CDD)")],
+                    Some("Un CDD de trois mois au plus relève du versement santé, que le logiciel ne calcule pas encore : son bulletin est refusé.")))
+                (f.texte("date_fin", "Date de fin du contrat", Attr { type_: "date", aide: Some("CDD : terme prévu au contrat (vide s'il est sans terme précis). CDI : date de sortie, si elle est connue."), facultatif: true, ..Attr::default() }))
                 (f.texte("anciennete", "Ancienneté, en années révolues", Attr { aide: Some("Sert au maintien de salaire en cas d'arrêt."), mode: Some("numeric"), ..Attr::default() }))
                 (f.texte("salaire_base", "Salaire de base mensuel brut, en euros", num("Pour un mois complet ; par exemple 2 500,00.")))
                 (f.liste("modalite", "Modalité Syntec du temps de travail", &[("1", "1 (standard)"), ("2", "2 (réalisation de missions)"), ("3", "3 (forfait en jours)")], None))
                 (f.radios("temps", "Décompte du temps de travail", &[("heures", "En heures par mois"), ("forfait_jours", "Forfait annuel en jours")], None))
                 (f.texte("heures_mensuelles", "Heures mensuelles du contrat", facultatif("Décompte en heures seulement ; par exemple 130,5.")))
                 (f.oui_non("temps_partiel", "Temps partiel ? (décompte en heures)", None))
+                (f.texte("heures_hebdomadaires", "Durée hebdomadaire prévue au contrat, en heures", facultatif("Exigée pour un temps partiel ; par exemple 24. Quinze heures ou moins relèvent du versement santé, que le logiciel ne calcule pas encore : le bulletin est refusé.")))
                 (f.oui_non("proratiser_plafond", "Proratiser le plafond de sécurité sociale ? (temps partiel)", Some("Option de l'employeur (article R. 242-2 du Code de la sécurité sociale). « Non » hors temps partiel.")))
                 (f.texte("jours_annuels", "Jours du forfait annuel", facultatif("Forfait en jours seulement ; par exemple 218.")))
                 (f.oui_non("assurance_chomage", "Soumis à l'assurance chômage ?", None))

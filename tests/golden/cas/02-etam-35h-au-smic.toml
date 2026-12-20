@@ -90,7 +90,7 @@
 
 [cas]
 description = "ETAM 35 h au SMIC de décembre 2026, entré le 01/12/2026, RGDU proche du maximum, grille PAS"
-connu_a = "2026-12-20T03:00:00Z"
+connu_a = "2026-12-20T11:00:00Z"
 at_mp_taux = "0.009"
 
 [entree]
@@ -114,6 +114,7 @@ statut = "etam"
 categorie_prevoyance = "non_cadre"
 modalite = 1
 date_debut = "2026-12-01"
+nature = "cdi"
 salaire_base_mensuel = "1897.39"
 temps_travail = { type = "heures", heures_mensuelles = "151.67", temps_partiel = false, proratiser_plafond = false }
 assujetti_assurance_chomage = true

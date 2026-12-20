@@ -97,7 +97,7 @@
 
 [cas]
 description = "ETAM augmenté en avril, 10 jours de congés payés en juillet 2026, le maintien l'emporte"
-connu_a = "2026-12-20T03:00:00Z"
+connu_a = "2026-12-20T11:00:00Z"
 at_mp_taux = "0.009"
 
 [entree]
@@ -122,6 +122,7 @@ statut = "etam"
 categorie_prevoyance = "non_cadre"
 modalite = 1
 date_debut = "2019-09-02"
+nature = "cdi"
 salaire_base_mensuel = "3000.00"
 temps_travail = { type = "heures", heures_mensuelles = "151.67", temps_partiel = false, proratiser_plafond = false }
 assujetti_assurance_chomage = true
