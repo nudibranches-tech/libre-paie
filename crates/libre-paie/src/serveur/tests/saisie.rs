@@ -26,6 +26,7 @@ fn routeur_saisie(session: CabinetId, cabinets: &[CabinetId]) -> Router {
             dsn: std::collections::BTreeMap::new(),
             conges: std::collections::BTreeMap::new(),
             comptes: std::collections::BTreeMap::new(),
+            clotures: std::collections::BTreeMap::new(),
         });
     }
     routeur(
@@ -398,6 +399,7 @@ async fn tenant_saisie_d_un_autre_cabinet_refusee() {
             dsn: std::collections::BTreeMap::new(),
             conges: std::collections::BTreeMap::new(),
             comptes: std::collections::BTreeMap::new(),
+            clotures: std::collections::BTreeMap::new(),
         },
         DonneesCabinet {
             cabinet: Cabinet {
@@ -408,6 +410,7 @@ async fn tenant_saisie_d_un_autre_cabinet_refusee() {
             dsn: std::collections::BTreeMap::new(),
             conges: std::collections::BTreeMap::new(),
             comptes: std::collections::BTreeMap::new(),
+            clotures: std::collections::BTreeMap::new(),
         },
     ]);
     let etat = std::sync::Arc::new(depot);
@@ -639,6 +642,7 @@ async fn roles_sur_chaque_route_de_saisie() {
         dsn: std::collections::BTreeMap::new(),
         conges: std::collections::BTreeMap::new(),
         comptes: std::collections::BTreeMap::new(),
+        clotures: std::collections::BTreeMap::new(),
     }]));
     let gestionnaire = routeur_partage(&depot, A);
     let (d, s) = saisir_tout(&gestionnaire).await;
@@ -707,6 +711,26 @@ async fn roles_sur_chaque_route_de_saisie() {
         ),
         (format!("/dossiers/{d}/variables/{s}/confirmer"), Vec::new()),
         (format!("/dossiers/{d}/calcul"), Vec::new()),
+        // Routes de la clôture et des saisies du compte de congés (ADR-0020).
+        (format!("/dossiers/{d}/cloture"), Vec::new()),
+        (
+            format!("/dossiers/{d}/salaries/{s}/conges/anciennete"),
+            vec![("date_anciennete", "2020-02-03")],
+        ),
+        (
+            format!("/dossiers/{d}/salaries/{s}/conges/reprise"),
+            vec![
+                ("exercice", "2025"),
+                ("droit", "25"),
+                ("supplementaires", "0"),
+                ("pris", "0"),
+                ("mois_acquis", "12"),
+                ("jusqu_a", "2026-05"),
+                ("remuneration", "30000"),
+                ("arrets_non_professionnels", "0"),
+                ("motif", "reprise"),
+            ],
+        ),
     ];
     for (nom, r) in &roles {
         for uri in &formulaires {

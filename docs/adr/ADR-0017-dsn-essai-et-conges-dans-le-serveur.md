@@ -1,6 +1,6 @@
 # ADR-0017 : DSN d'essai et congés dans le serveur
 
-- Statut : proposée (2026-12-20)
+- Statut : proposée (2026-12-20) ; « Bulletin, échec fermé » remplacé pour les congés payés du cas couvert par l'ADR-0020.
 - Contexte : `paie-dsn` génère et valide une DSN mensuelle, `paie-conges` tient des compteurs et
   une machine à états de demande, mais aucun écran ne les montre. Il faut les rendre utilisables
   pour un test de bout en bout, sans ouvrir de voie vers un envoi réel ni vers une règle de droit

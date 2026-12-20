@@ -28,11 +28,11 @@ use paie_stockage::{
 use paie_types::{DossierId, EtablissementId, Periode};
 
 use super::depot::{
-    Cabinet, CompteConges, Cycle, Depot, Dossier, ErreurDepot, Etablissement, IdentiteSaisie,
-    ParametrageConges, ParametresDsn, ResultatDepot, SaisieDossier, SaisieEtablissement,
-    SaisieSalarie, Salarie, Tenant,
+    Cabinet, Cloture, CompteConges, Cycle, Depot, Dossier, ErreurDepot, Etablissement,
+    IdentiteSaisie, ParametrageConges, ParametresDsn, ResultatDepot, SaisieDossier,
+    SaisieEtablissement, SaisieSalarie, Salarie, Tenant,
 };
-use super::documents::{CompteStocke, Fiche, Illisible, ParametrageStocke};
+use super::documents::{ClotureStockees, CompteStocke, Fiche, Illisible, ParametrageStocke};
 
 /// Dépôt PostgreSQL.
 #[derive(Debug, Clone)]
@@ -44,6 +44,32 @@ impl DepotPostgres {
     /// Dépôt sur ce stockage (pool `lp_execution` connecté, rôle vérifié par l'appelant).
     pub(crate) fn nouveau(stockage: Stockage) -> Self {
         Self { stockage }
+    }
+
+    /// Écrit le paramétrage des congés d'un dossier du cabinet du tenant (version suivante du
+    /// document chiffré). Aucun écran ne le saisit encore : sert à l'amorçage de la démonstration.
+    pub(crate) async fn amorcer_parametrage_conges(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        p: &ParametrageConges,
+    ) -> ResultatDepot<()> {
+        let (mut tx, d) = self.ouvrir_lire(t, dossier).await?;
+        let r = async {
+            let objet = objet_dossier(&d)?;
+            let version = tx
+                .lire_document(NatureDocument::ParametrageConges, objet)
+                .await
+                .map_err(depuis)?
+                .map_or(0, |doc| doc.version);
+            let contenu = en_json(&ParametrageStocke::depuis(p))?;
+            tx.ecrire_document(NatureDocument::ParametrageConges, objet, version, &contenu)
+                .await
+                .map_err(depuis)?;
+            Ok(())
+        }
+        .await;
+        fin_ecriture(tx, r).await
     }
 }
 
@@ -908,6 +934,89 @@ impl Depot for DepotPostgres {
         }
         .await;
         fin_ecriture(tx, r).await
+    }
+
+    async fn clotures(&self, t: &Tenant, dossier: &str) -> ResultatDepot<Vec<Cloture>> {
+        let (mut tx, d) = self.ouvrir_lire(t, dossier).await?;
+        let r = async { Ok(lire_clotures(&mut tx, &d).await?.1) }.await;
+        fin_lecture_r(tx, r).await
+    }
+
+    /// Clôture **atomique** : dans une seule transaction, la liste des clôtures (document
+    /// `clotures`, à version attendue) et chaque compte de congés (à version attendue). La période
+    /// doit être celle du dossier et ne pas être déjà close ; deux clôtures concurrentes ne passent
+    /// pas toutes les deux (verrou consultatif et version : la seconde voit la version dépassée).
+    async fn cloturer(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        cloture: Cloture,
+        comptes: Vec<(String, CompteConges)>,
+    ) -> ResultatDepot<()> {
+        let (mut tx, d) = self.ouvrir_lire(t, dossier).await?;
+        let r = async {
+            if d.periode != cloture.periode {
+                return Err(ErreurDepot::Concurrence {
+                    quoi: format!(
+                        "la période close ({}) n'est pas la période en cours du dossier ({})",
+                        cloture.periode, d.periode
+                    ),
+                });
+            }
+            let (version, mut liste) = lire_clotures(&mut tx, &d).await?;
+            if liste.iter().any(|c| c.periode == cloture.periode) {
+                return Err(ErreurDepot::Concurrence {
+                    quoi: format!("la période {} est déjà close", cloture.periode),
+                });
+            }
+            for (salarie, compte) in &comptes {
+                let id = salarie_existant(&mut tx, salarie).await?;
+                let version_lue =
+                    i64::try_from(compte.version).map_err(|_| ErreurDepot::Concurrence {
+                        quoi: "version du compte de congés".to_owned(),
+                    })?;
+                let contenu = en_json(&CompteStocke::depuis(compte))?;
+                tx.ecrire_document(
+                    NatureDocument::CompteConges,
+                    id.octets(),
+                    version_lue,
+                    &contenu,
+                )
+                .await
+                .map_err(depuis)?;
+            }
+            liste.push(cloture);
+            let contenu = en_json(&ClotureStockees::depuis(&liste))?;
+            tx.ecrire_document(
+                NatureDocument::Clotures,
+                objet_dossier(&d)?,
+                version,
+                &contenu,
+            )
+            .await
+            .map_err(depuis)?;
+            Ok(())
+        }
+        .await;
+        fin_ecriture(tx, r).await
+    }
+}
+
+/// Clôtures du dossier et version du document (0 : aucune clôture).
+async fn lire_clotures(
+    tx: &mut TransactionDossier,
+    d: &Dossier,
+) -> ResultatDepot<(i64, Vec<Cloture>)> {
+    match tx
+        .lire_document(NatureDocument::Clotures, objet_dossier(d)?)
+        .await
+        .map_err(depuis)?
+    {
+        Some(doc) => Ok((
+            doc.version,
+            json::<ClotureStockees>(&doc)?.vers().map_err(illisible)?,
+        )),
+        None => Ok((0, Vec::new())),
     }
 }
 

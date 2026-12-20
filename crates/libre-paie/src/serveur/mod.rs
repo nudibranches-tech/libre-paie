@@ -7,14 +7,17 @@
 //! - Saisie : formulaires ([`vues::saisie`]) validés côté serveur ([`saisie`]).
 //! - Calculs : [`calcul::Calculateur`], bordure qui appelle `paie-moteur` et `paie-bulletin`.
 //! - DSN : [`dsn`], bordure qui appelle `paie-dsn` en mode **essai** seulement ; rien n'est transmis.
-//! - Congés : [`conges`], bordure qui appelle `paie-conges`.
+//! - Congés : [`conges`], [`reprise_conges`] et [`cloture`], bordure qui appelle `paie-conges` :
+//!   compteurs et demandes, reprise des congés validés dans le bulletin, clôture mensuelle.
 //! - Authentification : [`auth`] (OIDC, sessions côté serveur, autorisations, CSRF, audit). Un
 //!   handler n'obtient un [`Tenant`] que par [`auth::Session::autoriser`].
 //! - Aucune ressource externe : polices et htmx sont servis par ce serveur, et la politique de
 //!   sécurité du contenu (`default-src 'self'`) interdit au navigateur d'en charger d'autres.
 
+pub(crate) mod amorce;
 pub(crate) mod auth;
 pub(crate) mod calcul;
+pub(crate) mod cloture;
 pub(crate) mod config;
 pub(crate) mod conges;
 pub(crate) mod demo;
@@ -25,6 +28,7 @@ pub(crate) mod format;
 pub(crate) mod garde;
 pub(crate) mod memoire;
 pub(crate) mod postgres;
+pub(crate) mod reprise_conges;
 pub(crate) mod saisie;
 pub(crate) mod statique;
 pub(crate) mod vues;
@@ -223,8 +227,9 @@ fn echec(ctx: &Contexte) -> impl Fn(ErreurDepot) -> Erreur + '_ {
     move |e| Erreur::new(Some(ctx.clone()), e.into())
 }
 
-/// Bilan d'un dossier, avec l'échec fermé des congés : un salarié qui a un congé validé dans la
-/// période de paie n'est pas calculé (le bulletin ne sait pas encore le reprendre).
+/// Bilan d'un dossier, avec la reprise des congés : un congé validé dans la période de paie
+/// devient les variables de congés du salarié ([`reprise_conges::preparer`]) ; hors du cas
+/// couvert, le calcul du salarié est refusé à l'étape « congés », avec son motif.
 async fn bilan<D: Depot>(
     e: &Etat<D>,
     t: &Tenant,
@@ -233,21 +238,38 @@ async fn bilan<D: Depot>(
     salaries: Vec<Salarie>,
 ) -> Result<calcul::Bilan, Erreur> {
     let mut bloques = BTreeMap::new();
+    let mut prepares = Vec::with_capacity(salaries.len());
     if d.cycle == Cycle::Calcule {
-        for s in &salaries {
+        let p = e
+            .depot
+            .parametrage_conges(t, &d.code)
+            .await
+            .map_err(echec(ctx))?;
+        for s in salaries {
             let compte = e
                 .depot
                 .compte_conges(t, &d.code, &s.code)
                 .await
                 .map_err(echec(ctx))?;
-            if let Some(c) = compte
-                && let Some(dem) = conges::validees_dans(&c, d.periode).first()
-            {
-                bloques.insert(s.code.clone(), conges::motif_conge_non_repris(dem));
+            match reprise_conges::preparer(
+                d.periode,
+                &s,
+                compte.as_ref(),
+                p.as_ref(),
+                e.calculateur.referentiel(),
+            ) {
+                Ok(Some(repris)) => prepares.push(repris),
+                Ok(None) => prepares.push(s),
+                Err(motif) => {
+                    bloques.insert(s.code.clone(), motif);
+                    prepares.push(s);
+                }
             }
         }
+    } else {
+        prepares = salaries;
     }
-    Ok(e.calculateur.bilan(d, salaries, &bloques))
+    Ok(e.calculateur.bilan(d, prepares, &bloques))
 }
 
 /// `GET /` : écran 01.
@@ -396,12 +418,15 @@ async fn ecran_controle<D: Depot>(
     let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
     let salaries = e.depot.salaries(&t, &code).await.map_err(echec(&ctx))?;
     let bilan = bilan(&e, &t, &ctx, &d, salaries).await?;
+    let clotures = e.depot.clotures(&t, &code).await.map_err(echec(&ctx))?;
     Ok(html(&vues::controle::vue(
         &ctx,
         e.calculateur.referentiel(),
         &d,
         &bilan,
         &choix,
+        cloture::close(&clotures, d.periode),
+        s.peut(&Action::CloturerPeriode { dossier: &code }),
     )))
 }
 
@@ -668,6 +693,7 @@ fn droits_conges(s: &Session, dossier: &str, salarie: &str) -> vues::conges::Dro
         employeur: s.peut(&Action::GererCongesEquipe { dossier, salarie }),
         gestionnaire: s.peut(&Action::DeciderCongeGestionnaire { dossier, salarie }),
         annuler: s.peut(&Action::AnnulerConge { dossier, salarie }),
+        compte: s.peut(&Action::GererCompteConges { dossier, salarie }),
     }
 }
 
@@ -826,6 +852,19 @@ async fn demander_conge<D: Depot>(
         demi_fin: f.demi_fin.is_some(),
     };
     let (p, compte) = compte_et_parametrage(&e, &t, &ctx, &code, &matricule).await?;
+    let clotures = e.depot.clotures(&t, &code).await.map_err(echec(&ctx))?;
+    if let Some(clos) = cloture::mois_clos_touche(&clotures, periode.debut, periode.fin) {
+        return rendre_conges_salarie(
+            &e,
+            &s,
+            &t,
+            &ctx,
+            &code,
+            &matricule,
+            Some(motif_mois_clos(clos)),
+        )
+        .await;
+    }
     let role = if s.peut(&Action::DeciderCongeGestionnaire {
         dossier: &code,
         salarie: &matricule,
@@ -913,6 +952,25 @@ async fn decider_conge<D: Depot>(
     };
     let (ctx, t) = autoriser(&e, &s, action).await?;
     let (p, compte) = compte_et_parametrage(&e, &t, &ctx, &code, &matricule).await?;
+    let clotures = e.depot.clotures(&t, &code).await.map_err(echec(&ctx))?;
+    if let Some(dem) = compte.demandes.iter().find(|x| x.demande.id == id)
+        && let Some(clos) = cloture::mois_clos_touche(
+            &clotures,
+            dem.demande.periode.debut,
+            dem.demande.periode.fin,
+        )
+    {
+        return rendre_conges_salarie(
+            &e,
+            &s,
+            &t,
+            &ctx,
+            &code,
+            &matricule,
+            Some(motif_mois_clos(clos)),
+        )
+        .await;
+    }
     let acte = conges::Acte {
         date: e.horloge.maintenant().date(),
         utilisateur: s.utilisateur.as_str().to_owned(),
@@ -1364,6 +1422,229 @@ async fn modifier_salarie<D: Depot>(
     )))
 }
 
+/// Formulaire de la date d'ancienneté.
+#[derive(Debug, serde::Deserialize)]
+pub(crate) struct FormAnciennete {
+    /// Date (`AAAA-MM-JJ`).
+    date_anciennete: String,
+}
+
+/// Formulaire de reprise d'une période de référence.
+#[derive(Debug, serde::Deserialize)]
+pub(crate) struct FormReprise {
+    /// Année du premier jour de la période de référence.
+    exercice: String,
+    /// Jours de droit.
+    droit: String,
+    /// Jours supplémentaires déjà accordés.
+    supplementaires: String,
+    /// Jours déjà pris.
+    pris: String,
+    /// Mois de travail effectif ou assimilés jusqu'au dernier mois repris.
+    mois_acquis: String,
+    /// Dernier mois couvert (`AAAA-MM`).
+    jusqu_a: String,
+    /// Rémunération brute de la période jusqu'à ce mois.
+    remuneration: String,
+    /// Rémunération réputée perçue pendant les arrêts non professionnels.
+    arrets_non_professionnels: String,
+    /// Motif.
+    motif: String,
+}
+
+fn requete(ctx: &Contexte, m: String) -> Erreur {
+    Erreur::new(Some(ctx.clone()), Echec::Requete(m))
+}
+
+fn lire_nombre(ctx: &Contexte, champ: &str, v: &str) -> Result<num_rational::BigRational, Erreur> {
+    paie_referentiel::rationnel(&v.trim().replace(',', ".")).ok_or_else(|| {
+        requete(
+            ctx,
+            format!("{champ} : nombre illisible (chiffres, avec une virgule décimale si besoin)."),
+        )
+    })
+}
+
+fn lire_montant(ctx: &Contexte, champ: &str, v: &str) -> Result<paie_types::Montant, Erreur> {
+    let texte: String = v.chars().filter(|c| !c.is_whitespace()).collect();
+    texte
+        .replace(',', ".")
+        .parse::<paie_types::Montant>()
+        .map_err(|_| {
+            requete(
+                ctx,
+                format!("{champ} : montant illisible (euros, centimes après la virgule)."),
+            )
+        })
+}
+
+fn lire_mois(ctx: &Contexte, champ: &str, v: &str) -> Result<paie_types::Periode, Erreur> {
+    let illisible = || requete(ctx, format!("{champ} : mois illisible (attendu AAAA-MM)."));
+    let (a, m) = v.trim().split_once('-').ok_or_else(illisible)?;
+    let a: u16 = a.parse().map_err(|_| illisible())?;
+    let m: u8 = m.parse().map_err(|_| illisible())?;
+    paie_types::Periode::new(a, m).map_err(|_| illisible())
+}
+
+/// Enregistre le compte modifié, ou rend l'écran avec le refus.
+async fn ecrire_compte<D: Depot>(
+    e: &Etat<D>,
+    s: &Session,
+    t: &Tenant,
+    ctx: &Contexte,
+    (code, matricule): (&str, &str),
+    resultat: Result<depot::CompteConges, conges::RefusConges>,
+) -> Reponse {
+    match resultat {
+        Ok(nouveau) => {
+            e.depot
+                .enregistrer_compte_conges(t, code, matricule, nouveau)
+                .await
+                .map_err(echec(ctx))?;
+            Ok(
+                Redirect::to(&format!("/dossiers/{code}/salaries/{matricule}/conges"))
+                    .into_response(),
+            )
+        }
+        Err(r) => rendre_conges_salarie(e, s, t, ctx, code, matricule, Some(r.to_string())).await,
+    }
+}
+
+/// `POST /dossiers/{dossier}/salaries/{salarie}/conges/anciennete` : date d'ancienneté déclarée.
+async fn declarer_anciennete<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin((code, matricule)): Chemin<(String, String)>,
+    Form(f): Form<FormAnciennete>,
+) -> Reponse {
+    let (ctx, t) = autoriser(
+        &e,
+        &s,
+        Action::GererCompteConges {
+            dossier: &code,
+            salarie: &matricule,
+        },
+    )
+    .await?;
+    let date = lire_date_saisie(&ctx, "Date d'ancienneté", &f.date_anciennete)?;
+    let (_, compte) = compte_et_parametrage(&e, &t, &ctx, &code, &matricule).await?;
+    let r = conges::declarer_anciennete(&compte, date);
+    ecrire_compte(&e, &s, &t, &ctx, (&code, &matricule), r).await
+}
+
+/// `POST /dossiers/{dossier}/salaries/{salarie}/conges/reprise` : reprise d'une période de
+/// référence tenue par un autre logiciel.
+async fn reprendre_exercice<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin((code, matricule)): Chemin<(String, String)>,
+    Form(f): Form<FormReprise>,
+) -> Reponse {
+    let (ctx, t) = autoriser(
+        &e,
+        &s,
+        Action::GererCompteConges {
+            dossier: &code,
+            salarie: &matricule,
+        },
+    )
+    .await?;
+    let exercice: i32 = f
+        .exercice
+        .trim()
+        .parse()
+        .map_err(|_| requete(&ctx, "Période de référence : année illisible.".to_owned()))?;
+    let saisie = conges::SaisieReprise {
+        exercice: paie_conges::Exercice(exercice),
+        droit: lire_nombre(&ctx, "Jours de droit", &f.droit)?,
+        supplementaires: lire_nombre(&ctx, "Jours supplémentaires", &f.supplementaires)?,
+        pris: lire_nombre(&ctx, "Jours déjà pris", &f.pris)?,
+        mois_acquis: lire_nombre(&ctx, "Mois de travail effectif", &f.mois_acquis)?,
+        jusqu_a: lire_mois(&ctx, "Dernier mois repris", &f.jusqu_a)?,
+        remuneration: lire_montant(&ctx, "Rémunération brute", &f.remuneration)?,
+        arrets_non_professionnels: lire_montant(
+            &ctx,
+            "Rémunération des arrêts",
+            &f.arrets_non_professionnels,
+        )?,
+        motif: f.motif.trim().to_owned(),
+    };
+    let (p, compte) = compte_et_parametrage(&e, &t, &ctx, &code, &matricule).await?;
+    let acte = conges::Acte {
+        date: e.horloge.maintenant().date(),
+        utilisateur: s.utilisateur.as_str().to_owned(),
+        role: Role::Gestionnaire,
+    };
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
+    let params = conges::parametres_du_mois(
+        e.calculateur.referentiel(),
+        e.horloge.maintenant(),
+        saisie.jusqu_a,
+    )
+    .map_err(|m| Erreur::new(Some(ctx.clone()), Echec::Conflit(m)))?;
+    let r = conges::reprendre_exercice(&compte, &p, &params, d.periode, &saisie, &acte);
+    ecrire_compte(&e, &s, &t, &ctx, (&code, &matricule), r).await
+}
+
+fn motif_mois_clos(p: paie_types::Periode) -> String {
+    format!(
+        "la paie de {} est close : un congé qui touche ce mois ne peut plus être saisi, validé ni \
+         annulé (la clôture ne se rouvre pas ; une erreur se corrige par une régularisation motivée)",
+        format::periode(p)
+    )
+}
+
+// ---------- Clôture mensuelle ----------
+
+/// `POST /dossiers/{dossier}/cloture` : clôture de la période en cours (gestionnaire ou
+/// responsable du cabinet, jeton CSRF exigé par la couche d'authentification). Enregistrée
+/// atomiquement avec les comptes de congés qu'elle modifie ; une seconde clôture est refusée.
+async fn cloturer_periode<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin(code): Chemin<String>,
+) -> Reponse {
+    let (ctx, t) = autoriser(&e, &s, Action::CloturerPeriode { dossier: &code }).await?;
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
+    let salaries = e.depot.salaries(&t, &code).await.map_err(echec(&ctx))?;
+    let b = bilan(&e, &t, &ctx, &d, salaries).await?;
+    let p = e
+        .depot
+        .parametrage_conges(&t, &code)
+        .await
+        .map_err(echec(&ctx))?;
+    let mut comptes = BTreeMap::new();
+    for (sal, _) in &b.issues {
+        comptes.insert(
+            sal.code.clone(),
+            e.depot
+                .compte_conges(&t, &code, &sal.code)
+                .await
+                .map_err(echec(&ctx))?,
+        );
+    }
+    let clotures = e.depot.clotures(&t, &code).await.map_err(echec(&ctx))?;
+    let preparation = cloture::preparer(
+        &d,
+        &b,
+        &comptes,
+        p.as_ref(),
+        e.calculateur.referentiel(),
+        &clotures,
+        cloture::ActeCloture {
+            le: e.horloge.maintenant().date(),
+            par: s.utilisateur.as_str(),
+            connu_a: e.horloge.maintenant(),
+        },
+    )
+    .map_err(|r| Erreur::new(Some(ctx.clone()), Echec::Conflit(r.to_string())))?;
+    e.depot
+        .cloturer(&t, &code, preparation.cloture, preparation.comptes)
+        .await
+        .map_err(echec(&ctx))?;
+    Ok(Redirect::to(&format!("/dossiers/{code}/controle")).into_response())
+}
+
 /// Entêtes de sécurité sur toutes les réponses.
 async fn entetes(requete: Request, suite: Next) -> Response {
     let mut r = suite.run(requete).await;
@@ -1440,6 +1721,7 @@ pub(crate) fn routeur<D: Depot>(
         )
         .route("/dossiers/{dossier}/calcul", post(lancer_calcul::<D>))
         .route("/dossiers/{dossier}/controle", get(ecran_controle::<D>))
+        .route("/dossiers/{dossier}/cloture", post(cloturer_periode::<D>))
         .route(
             "/dossiers/{dossier}/salaries/{salarie}",
             get(ecran_salarie::<D>),
@@ -1465,6 +1747,14 @@ pub(crate) fn routeur<D: Depot>(
         .route(
             "/dossiers/{dossier}/salaries/{salarie}/conges/demandes",
             post(demander_conge::<D>),
+        )
+        .route(
+            "/dossiers/{dossier}/salaries/{salarie}/conges/anciennete",
+            post(declarer_anciennete::<D>),
+        )
+        .route(
+            "/dossiers/{dossier}/salaries/{salarie}/conges/reprise",
+            post(reprendre_exercice::<D>),
         )
         .route(
             "/dossiers/{dossier}/salaries/{salarie}/conges/demandes/{demande}/{decision}",
@@ -1604,7 +1894,9 @@ async fn preparer(l: &Lancement) -> Result<(Arc<Authentification>, Vec<String>),
 
 /// Ouvre le dépôt PostgreSQL : KEK lue, rôle d'exécution vérifié par sa liste blanche fermée
 /// (ADR-0016), pool ouvert. Tout échec arrête le démarrage. L'URL n'est jamais écrite.
-async fn connecter_postgres(p: &config::ConfigPostgres) -> Result<postgres::DepotPostgres, String> {
+pub(crate) async fn connecter_postgres(
+    p: &config::ConfigPostgres,
+) -> Result<postgres::DepotPostgres, String> {
     use sqlx::Connection as _;
     // Les options vérifiées par la configuration (TLS, hôte) sont celles de la connexion.
     let options = p.options.exposer().clone();
@@ -1692,4 +1984,31 @@ pub(crate) fn lancer(l: Lancement) -> Result<(), String> {
             }
         }
     })
+}
+
+/// `libre-paie stockage amorcer-demo` : recrée les dossiers fictifs de la démonstration dans le
+/// stockage PostgreSQL configuré, au nom du gestionnaire de démonstration (cabinet de
+/// démonstration). Pour `just demo-pg` seulement : refus si le cabinet a déjà des dossiers.
+pub(crate) fn amorcer_demonstration(
+    depot: config::ConfigDepot,
+    referentiel: &std::path::Path,
+) -> Result<usize, String> {
+    let config::ConfigDepot::Postgresql(p) = depot else {
+        return Err("amorcer-demo exige LIBRE_PAIE_DEPOT=postgresql".to_owned());
+    };
+    let referentiel = demo::referentiel_demo(referentiel).map_err(|e| e.to_string())?;
+    let donnees = demo::cabinet_demo(&referentiel).map_err(|e| e.to_string())?;
+    let utilisateur = auth::autorisation::UtilisateurId::nouveau(UTILISATEUR_DEMO)
+        .ok_or("identifiant de démonstration invalide")?;
+    let t = depot::Tenant::nouveau(demo::CABINET_DEMO, utilisateur);
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(|e| format!("runtime : {e}"))?
+        .block_on(async move {
+            let depot = connecter_postgres(&p).await?;
+            amorce::amorcer(&depot, &t, &donnees)
+                .await
+                .map_err(|e| e.to_string())
+        })
 }

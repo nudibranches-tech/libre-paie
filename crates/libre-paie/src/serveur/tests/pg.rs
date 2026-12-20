@@ -677,3 +677,191 @@ async fn tenant_pg_contrats_psc() {
         contrats
     );
 }
+
+/// Démonstration amorcée **par le dépôt PostgreSQL** (`stockage amorcer-demo`) ; parcours du
+/// congé de TEST Chloé (Gamma, octobre 2026) : bulletin du cas 07 (indemnité 744,00 €, absence
+/// 590,91 €, net 1 994,72 €), puis clôture par la route, non rejouable. Tout passe par le chemin
+/// PostgreSQL (documents chiffrés).
+#[tokio::test]
+async fn tenant_pg_demonstration_conges_et_cloture() {
+    use crate::serveur::auth::autorisation::UtilisateurId as IdAnnuaire;
+    use crate::serveur::depot::{Depot, Tenant};
+
+    let b = base().await;
+    let depot = DepotPostgres::nouveau(b.stockage.clone());
+    let ta = Tenant::nouveau(A, IdAnnuaire::nouveau(U_A).unwrap());
+    let n = crate::serveur::amorce::amorcer(&depot, &ta, &super::cabinet())
+        .await
+        .unwrap();
+    assert_eq!(n, super::cabinet().dossiers.len());
+    // Pas de double amorçage.
+    assert!(
+        crate::serveur::amorce::amorcer(&depot, &ta, &super::cabinet())
+            .await
+            .is_err()
+    );
+    let gamma = depot
+        .dossiers(&ta)
+        .await
+        .unwrap()
+        .into_iter()
+        .find(|d| d.raison_sociale.contains("Gamma"))
+        .unwrap()
+        .code;
+    let salaries = depot.salaries(&ta, &gamma).await.unwrap();
+    let chloe = salaries
+        .iter()
+        .find(|s| s.nom.contains("Chloé"))
+        .unwrap()
+        .code
+        .clone();
+    let r = routeur_pg(&b, A, U_A);
+    for s in &salaries {
+        let (st, _, _) = envoyer(
+            &r,
+            &format!("/dossiers/{gamma}/variables/{}/confirmer", s.code),
+            &[],
+        )
+        .await;
+        assert_eq!(st, StatusCode::SEE_OTHER);
+    }
+    let (st, _, _) = envoyer(&r, &format!("/dossiers/{gamma}/calcul"), &[]).await;
+    assert_eq!(st, StatusCode::SEE_OTHER);
+    let (st, page) = get(&r, &format!("/dossiers/{gamma}/salaries/{chloe}/bulletin")).await;
+    assert_eq!(st, StatusCode::OK, "{page}");
+    let texte = page.replace(['\u{a0}', '\u{202f}'], " ");
+    for attendu in ["744,00", "590,91", "1 994,72", "12/10/2026", "16/10/2026"] {
+        assert!(texte.contains(attendu), "{attendu} absent");
+    }
+    // Compteurs de congés lus sur PostgreSQL.
+    let (st, conges) = get(&r, &format!("/dossiers/{gamma}/salaries/{chloe}/conges")).await;
+    assert_eq!(st, StatusCode::OK);
+    assert!(conges.contains("Chloé"));
+    // Clôture par la route, puis refusée une seconde fois (non rejouable).
+    let (st, _, corps) = envoyer(&r, &format!("/dossiers/{gamma}/cloture"), &[]).await;
+    assert_eq!(st, StatusCode::SEE_OTHER, "{corps}");
+    assert_eq!(depot.clotures(&ta, &gamma).await.unwrap().len(), 1);
+    let (st, _, _) = envoyer(&r, &format!("/dossiers/{gamma}/cloture"), &[]).await;
+    assert_eq!(st, StatusCode::CONFLICT);
+    assert_eq!(depot.clotures(&ta, &gamma).await.unwrap().len(), 1);
+    // Chiffré : le nom de la salariée n'est nulle part en clair.
+    assert_eq!(
+        compter(
+            &b,
+            "SELECT count(*) FROM document_chiffre WHERE position(convert_to('Chloé', 'UTF8') IN contenu_chiffre) > 0"
+        )
+        .await,
+        0
+    );
+}
+
+/// Clôture PostgreSQL au niveau du dépôt : isolation (cabinet B, utilisateur de deux cabinets),
+/// période vérifiée, non rejouable, atomique (un compte périmé annule tout), et deux clôtures
+/// concurrentes dont une seule passe. Contrôles positifs.
+#[tokio::test]
+async fn tenant_pg_cloture() {
+    use crate::serveur::auth::autorisation::UtilisateurId as IdAnnuaire;
+    use crate::serveur::depot::{Cloture, CompteConges, Depot, ErreurDepot, Tenant};
+
+    let b = base().await;
+    let r = routeur_pg(&b, A, U_A);
+    let (d, s) = saisir_tout(&r).await;
+    let depot = DepotPostgres::nouveau(b.stockage.clone());
+    let ta = Tenant::nouveau(A, IdAnnuaire::nouveau(U_A).unwrap());
+    let tb = Tenant::nouveau(B, IdAnnuaire::nouveau(U_B).unwrap());
+    let modele = super::cabinet().comptes.values().next().unwrap().clone();
+    let compte = CompteConges {
+        version: 0,
+        ..modele
+    };
+    let periode = depot.dossier(&ta, &d).await.unwrap().periode;
+    let cloture = Cloture {
+        periode,
+        le: paie_moteur::nombre::lire_date("2026-12-31").unwrap(),
+        par: U_A.to_owned(),
+        salaries: Vec::new(),
+    };
+    let introuvable =
+        |r: Result<(), ErreurDepot>| matches!(r, Err(ErreurDepot::Introuvable { .. }));
+    // Cabinet B, et utilisateur membre des deux cabinets au titre de B : introuvable.
+    assert!(matches!(
+        depot.clotures(&tb, &d).await,
+        Err(ErreurDepot::Introuvable { .. })
+    ));
+    assert!(introuvable(
+        depot
+            .cloturer(&tb, &d, cloture.clone(), vec![(s.clone(), compte.clone())])
+            .await
+    ));
+    b.admin
+        .execute(sqlx::AssertSqlSafe(format!(
+            "INSERT INTO appartenance (utilisateur_id, cabinet_id, role) VALUES ('{U_A}', '{CABINET_B}', 'cabinet_gestionnaire')"
+        )))
+        .await
+        .unwrap();
+    let ta_en_b = Tenant::nouveau(B, IdAnnuaire::nouveau(U_A).unwrap());
+    assert!(introuvable(
+        depot
+            .cloturer(
+                &ta_en_b,
+                &d,
+                cloture.clone(),
+                vec![(s.clone(), compte.clone())]
+            )
+            .await
+    ));
+    // Période autre que celle du dossier : refusée.
+    let autre = Cloture {
+        periode: periode.precedente().unwrap(),
+        ..cloture.clone()
+    };
+    assert!(matches!(
+        depot.cloturer(&ta, &d, autre, Vec::new()).await,
+        Err(ErreurDepot::Concurrence { .. })
+    ));
+    // Atomique : un compte de version périmée annule toute la clôture.
+    let perime = CompteConges {
+        version: 7,
+        ..compte.clone()
+    };
+    assert!(matches!(
+        depot
+            .cloturer(&ta, &d, cloture.clone(), vec![(s.clone(), perime)])
+            .await,
+        Err(ErreurDepot::Concurrence { .. })
+    ));
+    assert!(depot.clotures(&ta, &d).await.unwrap().is_empty());
+    assert!(depot.compte_conges(&ta, &d, &s).await.unwrap().is_none());
+    // Deux clôtures concurrentes de la même période : une seule passe.
+    let (r1, r2) = tokio::join!(
+        depot.cloturer(&ta, &d, cloture.clone(), vec![(s.clone(), compte.clone())]),
+        depot.cloturer(&ta, &d, cloture.clone(), vec![(s.clone(), compte.clone())])
+    );
+    assert_eq!(
+        usize::from(r1.is_ok()) + usize::from(r2.is_ok()),
+        1,
+        "{r1:?} {r2:?}"
+    );
+    assert_eq!(
+        depot.clotures(&ta, &d).await.unwrap(),
+        vec![cloture.clone()]
+    );
+    assert_eq!(
+        depot
+            .compte_conges(&ta, &d, &s)
+            .await
+            .unwrap()
+            .unwrap()
+            .version,
+        1
+    );
+    // Non rejouable : même période, compte à jour : refusée.
+    let a_jour = depot.compte_conges(&ta, &d, &s).await.unwrap().unwrap();
+    assert!(matches!(
+        depot
+            .cloturer(&ta, &d, cloture.clone(), vec![(s.clone(), a_jour)])
+            .await,
+        Err(ErreurDepot::Concurrence { .. })
+    ));
+    assert_eq!(depot.clotures(&ta, &d).await.unwrap().len(), 1);
+}

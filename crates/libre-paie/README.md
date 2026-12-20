@@ -5,6 +5,7 @@ Binaire unique du projet : serveur axum, ligne de commande et worker de calcul.
 ## Décisions d'architecture
 - [ADR-0005](../../docs/adr/ADR-0005-architecture.md) : monolithe modulaire, un binaire.
 - [ADR-0017](../../docs/adr/ADR-0017-dsn-essai-et-conges-dans-le-serveur.md) : DSN d'essai et congés dans le serveur.
+- [ADR-0020](../../docs/adr/ADR-0020-conges-bulletin-cloture.md) : congés dans le bulletin, clôture mensuelle, congés d'ancienneté Syntec.
 
 ## Démarrer en deux minutes
 
@@ -91,9 +92,12 @@ contrats de `tests/golden/contrats-psc.toml` (non-cadres : prévoyance 0,4 % et 
   de démonstration sont en lecture seule.
 - **DSN** (`dsn.rs`) : assemble l'entrée de `paie_dsn::generer` (données déclaratives + bulletins
   scellés), **force l'essai** et refuse un résultat réel. Rien n'est transmis.
-- **Congés** (`conges.rs`) : seul module qui appelle `paie-conges` (décompte, solde, transitions,
-  prises, acquisitions). Un congé validé dans la période de paie **bloque** le calcul du salarié
-  (étape « congés ») : le bulletin ne sait pas encore le reprendre.
+- **Congés** (`conges.rs`, `reprise_conges.rs`, `cloture.rs`) : seuls modules qui appellent
+  `paie-conges` (décompte, solde, transitions, prises, acquisitions). Un congé payé validé dans la
+  période de paie est repris par le bulletin dans le cas couvert (ADR-0020) ; tout autre congé
+  validé **bloque** le calcul du salarié (étape « congés »), avec son motif. La clôture mensuelle
+  (`POST /dossiers/{d}/cloture`, écran 05) fige le mois, acquiert les congés, attribue en mai les
+  congés d'ancienneté Syntec et cumule les rémunérations de référence.
 - **Calcul** : `calcul.rs` résout l'instantané, appelle `paie_moteur::calculer_scelle` puis
   `paie_bulletin::produire(&BulletinScelle, …)`. Le contrôle et le bulletin ne lisent que la sortie scellée. L'interface n'additionne ni n'arrondit aucun montant. Le moteur étant
   pur, les issues sont gardées en mémoire, indexées par l'empreinte des entrées.
@@ -153,7 +157,7 @@ sequenceDiagram
 
   | Rôle | Accordé | MFA |
   |---|---|---|
-  | Responsable, Gestionnaire (cabinet) | écrans 01 à 09 des dossiers du cabinet, confirmation de la saisie, calcul, DSN d'essai, congés : saisie pour le salarié, décision du gestionnaire, annulation | exigée |
+  | Responsable, Gestionnaire (cabinet) | écrans 01 à 09 des dossiers du cabinet, confirmation de la saisie, calcul, clôture du mois, DSN d'essai, congés : saisie pour le salarié, décision du gestionnaire, annulation | exigée |
   | Employeur (un dossier) | lecture de son dossier (02 à 06, 08, 09) ; décision de l'employeur sur une demande de congé | exigée |
   | Salarié | ses bulletins (06 et PDF), ses congés (09) : demande et annulation | non |
   | Manager (dossier, équipe) | congés de son équipe (09) : lecture et décision de premier niveau | non |

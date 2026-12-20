@@ -112,6 +112,30 @@ pub enum Source {
         #[serde(with = "date_iso")]
         date_information: Date,
     },
+    /// Congés d'ancienneté de la convention Syntec (art. 5.1, 2.), accordés à la date d'ouverture
+    /// de la période de prise selon l'ancienneté acquise à cette date.
+    AncienneteSyntec {
+        /// Ancienneté en années révolues à `appreciee_le`.
+        annees: u32,
+        /// Date d'ouverture de la période de prise, où l'ancienneté est appréciée.
+        #[serde(with = "date_iso")]
+        appreciee_le: Date,
+    },
+    /// Reprise de l'historique d'un exercice tenu par un autre logiciel : une part du compteur à la
+    /// date de reprise (voir [`Journal::reprendre_exercice`]).
+    Reprise {
+        /// Part reprise.
+        part: PartReprise,
+        /// Motif (obligatoire).
+        motif: String,
+        /// Auteur (obligatoire, non nominatif : identifiant d'utilisateur).
+        auteur: String,
+        /// Pour la part « droit » : mois couverts par la reprise et cumul de l'exercice à ce
+        /// mois. Les acquisitions suivantes partent de ce cumul (l'arrondi de L. 3141-7 et le
+        /// plafond de L. 3141-3 portent sur toute la période) et refusent un mois déjà couvert.
+        #[serde(default)]
+        couverture: Option<Couverture>,
+    },
     /// Régularisation manuelle, motivée et attribuée.
     Saisie {
         /// Motif (obligatoire).
@@ -119,6 +143,51 @@ pub enum Source {
         /// Auteur (obligatoire, non nominatif : identifiant d'utilisateur).
         auteur: String,
     },
+}
+
+/// Part d'un exercice reprise d'un autre logiciel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PartReprise {
+    /// Jours de droit acquis au titre de L. 3141-3 et des périodes assimilées (régularisation
+    /// positive) : ceux qui fondent l'indemnité du dixième (L. 3141-24 I).
+    Droit,
+    /// Jours supplémentaires (ancienneté conventionnelle, fractionnement) déjà accordés
+    /// (acquisition) : ils ne diluent pas le dixième (L. 3141-24 I, dernier alinéa).
+    Supplementaires,
+    /// Jours déjà pris dans l'ancien logiciel (prise) : payés par lui, jamais par la paie.
+    Pris,
+}
+
+/// Ce qu'une reprise couvre : le dernier mois repris et le cumul des mois de l'exercice jusqu'à
+/// lui.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Couverture {
+    /// Dernier mois couvert par la reprise.
+    pub jusqu_a: Periode,
+    /// Mois de travail effectif et d'arrêt de l'exercice jusqu'à ce mois.
+    pub cumul: CumulMois,
+}
+
+/// Historique d'un exercice repris d'un autre logiciel.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RepriseExercice {
+    /// Date d'effet de la reprise.
+    pub date: Date,
+    /// Exercice repris.
+    pub exercice: Exercice,
+    /// Jours de droit (hors jours supplémentaires), positifs.
+    pub droit: BigRational,
+    /// Jours supplémentaires déjà accordés (ancienneté, fractionnement), positifs ou nuls.
+    pub supplementaires: BigRational,
+    /// Jours déjà pris, positifs ou nuls.
+    pub pris: BigRational,
+    /// Mois couverts et cumul de l'exercice à la reprise.
+    pub couverture: Couverture,
+    /// Motif.
+    pub motif: String,
+    /// Auteur.
+    pub auteur: String,
 }
 
 /// Mouvement avant son inscription au journal (l'identifiant est attribué par le journal).
@@ -202,9 +271,27 @@ fn controler(n: &NouveauMouvement) -> Resultat<()> {
         (&n.nature, &n.source),
         (
             Nature::Acquisition,
-            Source::Acquisition { .. } | Source::Fractionnement { .. }
-        ) | (Nature::Prise, Source::Demande { .. })
-            | (Nature::Perte, Source::Echeance { .. })
+            Source::Acquisition { .. }
+                | Source::Fractionnement { .. }
+                | Source::AncienneteSyntec { .. }
+                | Source::Reprise {
+                    part: PartReprise::Supplementaires,
+                    ..
+                }
+        ) | (
+            Nature::Prise,
+            Source::Demande { .. }
+                | Source::Reprise {
+                    part: PartReprise::Pris,
+                    ..
+                }
+        ) | (
+            Nature::Regularisation,
+            Source::Reprise {
+                part: PartReprise::Droit,
+                ..
+            }
+        ) | (Nature::Perte, Source::Echeance { .. })
             | (Nature::Report, Source::ReportMaladie { .. })
             | (
                 Nature::Regularisation,
@@ -225,7 +312,7 @@ fn controler(n: &NouveauMouvement) -> Resultat<()> {
             "seul un report porte une nouvelle échéance, et il en porte toujours une",
         ));
     }
-    if let Source::Saisie { motif, auteur } = &n.source
+    if let Source::Saisie { motif, auteur } | Source::Reprise { motif, auteur, .. } = &n.source
         && (motif.trim().is_empty() || auteur.trim().is_empty())
     {
         return Err(refus("une régularisation exige un motif et un auteur"));
@@ -352,13 +439,171 @@ impl Journal {
                 .filter(|m| {
                     matches!(
                         (&m.nature, &m.source),
-                        (Nature::Prise, Source::Demande { .. })
-                            | (Nature::Regularisation, Source::AnnulationDemande { .. })
+                        (
+                            Nature::Prise,
+                            Source::Demande { .. }
+                                | Source::Reprise {
+                                    part: PartReprise::Pris,
+                                    ..
+                                }
+                        ) | (Nature::Regularisation, Source::AnnulationDemande { .. })
                     )
                 })
                 .map(|m| m.jours.valeur()),
         )?;
         crate::calc::oppose(&net)
+    }
+
+    /// Jours supplémentaires d'un exercice qui ne diluent pas l'indemnité du dixième
+    /// (L. 3141-24 I, dernier alinéa : « proportionnellement à la durée du congé effectivement
+    /// dû ») : congés d'ancienneté Syntec et jours supplémentaires repris. Les jours de
+    /// fractionnement ont leur propre compte ([`Journal::jours_fractionnement`]).
+    ///
+    /// # Errors
+    /// Dépassement de calcul.
+    pub fn jours_supplementaires_conventionnels(&self, e: Exercice) -> Resultat<BigRational> {
+        somme(
+            self.mouvements
+                .iter()
+                .filter(|m| m.exercice == e && m.nature == Nature::Acquisition)
+                .filter(|m| {
+                    matches!(
+                        m.source,
+                        Source::AncienneteSyntec { .. }
+                            | Source::Reprise {
+                                part: PartReprise::Supplementaires,
+                                ..
+                            }
+                    )
+                })
+                .map(|m| m.jours.valeur()),
+        )
+    }
+
+    /// Couverture de la reprise d'un exercice, s'il y en a une.
+    #[must_use]
+    pub fn couverture_reprise(&self, e: Exercice) -> Option<&Couverture> {
+        self.mouvements
+            .iter()
+            .filter(|m| m.exercice == e)
+            .find_map(|m| match &m.source {
+                Source::Reprise {
+                    couverture: Some(c),
+                    ..
+                } => Some(c),
+                _ => None,
+            })
+    }
+
+    /// Jours acquis au titre de L. 3141-3 et des périodes assimilées pour un exercice : les
+    /// acquisitions mensuelles et le droit repris (hors jours supplémentaires et régularisations).
+    ///
+    /// # Errors
+    /// Dépassement de calcul.
+    pub fn acquis_legaux(&self, e: Exercice) -> Resultat<BigRational> {
+        somme(
+            self.mouvements
+                .iter()
+                .filter(|m| m.exercice == e)
+                .filter(|m| {
+                    matches!(
+                        m.source,
+                        Source::Acquisition { .. }
+                            | Source::Reprise {
+                                part: PartReprise::Droit,
+                                ..
+                            }
+                    )
+                })
+                .map(|m| m.jours.valeur()),
+        )
+    }
+
+    /// Jours de congés d'ancienneté Syntec attribués à un exercice.
+    ///
+    /// # Errors
+    /// Dépassement de calcul.
+    pub fn jours_anciennete(&self, e: Exercice) -> Resultat<BigRational> {
+        somme(
+            self.mouvements
+                .iter()
+                .filter(|m| m.exercice == e && matches!(m.source, Source::AncienneteSyntec { .. }))
+                .map(|m| m.jours.valeur()),
+        )
+    }
+
+    /// Reprend l'historique d'un exercice tenu par un autre logiciel : jours de droit
+    /// (régularisation), jours supplémentaires déjà accordés (acquisition) et jours déjà pris
+    /// (prise), chacun sourcé [`Source::Reprise`]. Séparer le droit et les jours supplémentaires
+    /// garde exacte l'assiette du dixième ; les jours repris comme pris ne sont jamais payés par la
+    /// paie ([`Journal::jours_pris_du_mois`] ne lit que les prises des demandes). Atomique.
+    ///
+    /// # Errors
+    /// Exercice qui a déjà un mouvement, droit non strictement positif, nombre négatif, motif ou
+    /// auteur vide.
+    pub fn reprendre_exercice(&mut self, r: &RepriseExercice) -> Resultat<Vec<u64>> {
+        if self.mouvements.iter().any(|m| m.exercice == r.exercice) {
+            return Err(refus(format!(
+                "l'exercice {} a déjà des mouvements : une reprise ne s'ajoute qu'à un exercice vide",
+                r.exercice.0
+            )));
+        }
+        if !r.droit.is_positive() || r.supplementaires.is_negative() || r.pris.is_negative() {
+            return Err(refus(
+                "une reprise porte un droit strictement positif, des jours supplémentaires et des \
+                 jours pris positifs ou nuls",
+            ));
+        }
+        let c = &r.couverture.cumul;
+        if [
+            &c.travail_effectif,
+            &c.arret_non_professionnel,
+            &c.arret_avec_maintien,
+        ]
+        .iter()
+        .any(|x| x.valeur().is_negative())
+            || c.arret_avec_maintien.valeur() > c.arret_non_professionnel.valeur()
+        {
+            return Err(refus(
+                "le cumul repris porte des mois positifs ou nuls, l'arrêt avec maintien inclus \
+                 dans l'arrêt non professionnel",
+            ));
+        }
+        let mut copie = self.clone();
+        let mut ids = Vec::new();
+        let parts = [
+            (PartReprise::Droit, Nature::Regularisation, r.droit.clone()),
+            (
+                PartReprise::Supplementaires,
+                Nature::Acquisition,
+                r.supplementaires.clone(),
+            ),
+            (
+                PartReprise::Pris,
+                Nature::Prise,
+                crate::calc::oppose(&r.pris)?,
+            ),
+        ];
+        for (part, nature, jours) in parts {
+            if jours == zero() {
+                continue;
+            }
+            ids.push(copie.ajouter(NouveauMouvement {
+                date: r.date,
+                exercice: r.exercice,
+                nature,
+                jours,
+                nouvelle_echeance: None,
+                source: Source::Reprise {
+                    part,
+                    motif: r.motif.clone(),
+                    auteur: r.auteur.clone(),
+                    couverture: (part == PartReprise::Droit).then(|| r.couverture.clone()),
+                },
+            })?);
+        }
+        *self = copie;
+        Ok(ids)
     }
 
     /// Échéance d'un exercice : celle du dernier report, sinon l'échéance ordinaire.

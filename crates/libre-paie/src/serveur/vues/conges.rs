@@ -11,7 +11,9 @@ use crate::serveur::conges::{
     self, LigneCompteur, compteurs, libelle_etat, libelle_geste, libelle_mouvement, libelle_role,
     type_fr,
 };
-use crate::serveur::depot::{CompteConges, DemandeConge, Dossier, ParametrageConges, Salarie};
+use crate::serveur::depot::{
+    CompteConges, DemandeConge, Dossier, OrigineRemuneration, ParametrageConges, Salarie,
+};
 use crate::serveur::format;
 
 /// Ce que la session peut faire (calculé par le handler avec `Session::peut`).
@@ -25,6 +27,152 @@ pub(crate) struct Droits {
     pub(crate) gestionnaire: bool,
     /// Annuler une demande.
     pub(crate) annuler: bool,
+    /// Tenir le compte : date d'ancienneté, reprise d'une période de référence.
+    pub(crate) compte: bool,
+}
+
+/// Rémunérations de la période de référence (L. 3141-24 I) et date d'ancienneté déclarée :
+/// ce que le bulletin lit pour payer un congé ; formulaires de saisie pour le gestionnaire.
+fn remunerations(
+    ctx: &Contexte,
+    d: &Dossier,
+    s: &Salarie,
+    c: &CompteConges,
+    droits: &Droits,
+) -> Markup {
+    let base = url_conges_salarie(d, &s.code);
+    html! {
+        section class="panneau section" aria-labelledby="titre-remunerations" {
+            div class="panneau__tete" { h2 id="titre-remunerations" { "Ancienneté et rémunérations de référence" } }
+            div class="panneau__corps pile" {
+                p class="aide" {
+                    "Assiette de l'indemnité du dixième (C. trav. L. 3141-24 I) : reprise d'un ancien logiciel et brut des mois clos. "
+                    "Un congé n'est payé par le bulletin que si chaque mois de sa période de référence est couvert."
+                }
+                dl class="fiche" {
+                    dt { "Date d'ancienneté (congés d'ancienneté Syntec)" }
+                    dd {
+                        @match c.date_anciennete {
+                            Some(x) => { (format::date(x)) }
+                            None => { span class="pastille pastille--attention" { "⚠ non déclarée" } " : la clôture de mai refusera l'acquisition (échec fermé)" }
+                        }
+                    }
+                }
+                @if c.remunerations.is_empty() {
+                    p class="etat-vide" { "Aucune rémunération de référence. Saisissez la reprise de la période en cours ou précédente." }
+                } @else {
+                    div class="tableau-cadre" {
+                        table class="grille grille--compacte" {
+                            caption { "Par période de référence, montants en euros" }
+                            thead { tr {
+                                th scope="col" { "Période" }
+                                th scope="col" { "Origine" }
+                                th scope="col" class="num" { "Brut" }
+                                th scope="col" class="num" { "Arrêts non professionnels" }
+                            } }
+                            tbody {
+                                @for r in &c.remunerations {
+                                    tr {
+                                        td { (r.exercice.0) "–" (r.exercice.0.saturating_add(1)) }
+                                        td {
+                                            @match &r.origine {
+                                                OrigineRemuneration::Reprise { jusqu_a, motif, .. } => {
+                                                    "Reprise jusqu'en " (format::periode(*jusqu_a)) " : " (motif)
+                                                }
+                                                OrigineRemuneration::Cloture { mois, refus: None } => {
+                                                    "Clôture de " (format::periode(*mois))
+                                                }
+                                                OrigineRemuneration::Cloture { mois, refus: Some(m) } => {
+                                                    "Clôture de " (format::periode(*mois)) " : non cumulé (" (m) ")"
+                                                }
+                                            }
+                                        }
+                                        td class="num" { (format::montant(r.brut)) }
+                                        td class="num" { (format::montant(r.arrets_non_professionnels)) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                @if droits.compte {
+                    form class="formulaire" method="post" action=(format!("{base}/anciennete")) {
+                        (csrf(ctx))
+                        fieldset class="groupe" {
+                            legend { "Date d'ancienneté" }
+                            div class="champ" {
+                                label for="date_anciennete" class="obligatoire" { "Ancienneté comptée depuis le" }
+                                input id="date_anciennete" name="date_anciennete" type="date" required aria-describedby="aide-anciennete";
+                                p class="aide" id="aide-anciennete" {
+                                    "Déclarez la date déjà corrigée selon l'article 3.7 de la convention Syntec : contrats antérieurs déduits ou non selon leur fin, "
+                                    "arrêts de travail de plus de six mois ininterrompus non comptés. libre-paie compte ensuite les années révolues au 1er mai "
+                                    "(article 5.1, 2. : congés d'ancienneté). Non modifiable après une attribution."
+                                }
+                            }
+                            div class="actions" { button class="bouton" type="submit" { "Enregistrer la date d'ancienneté" } }
+                        }
+                    }
+                    form class="formulaire formulaire--large" method="post" action=(format!("{base}/reprise")) {
+                        (csrf(ctx))
+                        fieldset class="groupe" {
+                            legend { "Reprise d'une période de référence (ancien logiciel)" }
+                            p class="aide" {
+                                "Séparez les jours de droit (assiette du dixième), les jours supplémentaires déjà accordés (ancienneté, fractionnement) "
+                                "et les jours déjà pris : un solde seul fausserait l'indemnité. Une reprise ne s'ajoute qu'à une période vide."
+                            }
+                            div class="formulaire__ligne" {
+                                div class="champ" {
+                                    label for="exercice" class="obligatoire" { "Période commençant en" }
+                                    input id="exercice" name="exercice" class="num" inputmode="numeric" required placeholder="AAAA";
+                                }
+                                div class="champ" {
+                                    label for="jusqu_a" class="obligatoire" { "Dernier mois repris" }
+                                    input id="jusqu_a" name="jusqu_a" type="month" required;
+                                }
+                            }
+                            div class="formulaire__ligne" {
+                                div class="champ" {
+                                    label for="droit" class="obligatoire" { "Jours de droit" }
+                                    input id="droit" name="droit" class="num" inputmode="decimal" required;
+                                }
+                                div class="champ" {
+                                    label for="supplementaires" class="obligatoire" { "Jours supplémentaires" }
+                                    input id="supplementaires" name="supplementaires" class="num" inputmode="decimal" required value="0";
+                                }
+                                div class="champ" {
+                                    label for="pris" class="obligatoire" { "Jours déjà pris" }
+                                    input id="pris" name="pris" class="num" inputmode="decimal" required value="0";
+                                }
+                            }
+                            div class="champ" {
+                                label for="mois_acquis" class="obligatoire" { "Mois de travail effectif ou assimilés repris" }
+                                input id="mois_acquis" name="mois_acquis" class="num" inputmode="decimal" required aria-describedby="aide-mois-acquis";
+                                p class="aide" id="aide-mois-acquis" {
+                                    "Nombre de mois de la période jusqu'au dernier mois repris : l'arrondi et le plafond légaux portent sur toute la période, reprise comprise. "
+                                    "Le dernier mois repris précède la paie en cours ; les suivants s'acquièrent par la clôture."
+                                }
+                            }
+                            div class="formulaire__ligne" {
+                                div class="champ" {
+                                    label for="remuneration" class="obligatoire" { "Rémunération brute de la période (€)" }
+                                    input id="remuneration" name="remuneration" class="num" inputmode="decimal" required;
+                                }
+                                div class="champ" {
+                                    label for="arrets_non_professionnels" class="obligatoire" { "Dont arrêts non professionnels (€)" }
+                                    input id="arrets_non_professionnels" name="arrets_non_professionnels" class="num" inputmode="decimal" required value="0";
+                                }
+                            }
+                            div class="champ" {
+                                label for="motif" class="obligatoire" { "Motif" }
+                                input id="motif" name="motif" required placeholder="Reprise du logiciel précédent";
+                            }
+                            div class="actions" { button class="bouton" type="submit" { "Enregistrer la reprise" } }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 /// Lien de l'écran des congés du dossier.
@@ -463,6 +611,7 @@ pub(crate) fn vue_salarie(
                     }
                     (journal(p, c))
                 }
+                (remunerations(ctx, d, s, c, droits))
                 (demandes(ctx, d, s, c, droits))
                 @if droits.demander { (formulaire(ctx, d, s)) }
             }

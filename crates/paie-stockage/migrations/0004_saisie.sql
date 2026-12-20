@@ -62,7 +62,7 @@ CREATE TABLE document_chiffre (
     dossier_id uuid NOT NULL REFERENCES dossier (id),
     nature text NOT NULL
         CHECK (nature IN ('paie_salarie', 'parametres_dsn', 'parametrage_conges', 'compte_conges',
-                          'contrats_psc')),
+                          'contrats_psc', 'clotures')),
     objet uuid NOT NULL,
     version integer NOT NULL CHECK (version >= 1),
     contenu_chiffre bytea NOT NULL CHECK (octet_length(contenu_chiffre) BETWEEN 29 AND 1048576),

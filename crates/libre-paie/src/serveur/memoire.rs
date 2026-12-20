@@ -10,9 +10,9 @@ use std::sync::RwLock;
 use paie_types::CabinetId;
 
 use super::depot::{
-    Cabinet, CompteConges, Cycle, Depot, Dossier, ErreurDepot, Etablissement, IdentiteSaisie,
-    ParametrageConges, ParametresDsn, ResultatDepot, SaisieDossier, SaisieEtablissement,
-    SaisieSalarie, Salarie, Tenant,
+    Cabinet, Cloture, CompteConges, Cycle, Depot, Dossier, ErreurDepot, Etablissement,
+    IdentiteSaisie, ParametrageConges, ParametresDsn, ResultatDepot, SaisieDossier,
+    SaisieEtablissement, SaisieSalarie, Salarie, Tenant,
 };
 
 /// Données d'un cabinet.
@@ -28,6 +28,8 @@ pub(crate) struct DonneesCabinet {
     pub(crate) conges: BTreeMap<String, ParametrageConges>,
     /// Comptes de congés, par (dossier, salarié).
     pub(crate) comptes: BTreeMap<(String, String), CompteConges>,
+    /// Clôtures, par code de dossier, de la plus ancienne à la plus récente.
+    pub(crate) clotures: BTreeMap<String, Vec<Cloture>>,
 }
 
 /// Dépôt en mémoire, cloisonné par cabinet.
@@ -290,6 +292,70 @@ impl Depot for DepotMemoire {
             Ok(d.comptes
                 .get(&(dossier.to_owned(), salarie.to_owned()))
                 .cloned())
+        }))
+    }
+
+    fn clotures(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+    ) -> impl Future<Output = ResultatDepot<Vec<Cloture>>> + Send {
+        ready(self.lire(t, |d| {
+            trouver(d, dossier)?;
+            Ok(d.clotures.get(dossier).cloned().unwrap_or_default())
+        }))
+    }
+
+    fn cloturer(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        cloture: Cloture,
+        comptes: Vec<(String, CompteConges)>,
+    ) -> impl Future<Output = ResultatDepot<()>> + Send {
+        ready(self.ecrire(t, |d| {
+            let (dos, _) = trouver(d, dossier)?;
+            if dos.periode != cloture.periode {
+                return Err(ErreurDepot::Concurrence {
+                    quoi: format!(
+                        "la période close ({}) n'est pas la période en cours du dossier ({})",
+                        cloture.periode, dos.periode
+                    ),
+                });
+            }
+            if d.clotures
+                .get(dossier)
+                .is_some_and(|v| v.iter().any(|c| c.periode == cloture.periode))
+            {
+                return Err(ErreurDepot::Concurrence {
+                    quoi: format!("la période {} est déjà close", cloture.periode),
+                });
+            }
+            let mut nouveaux = Vec::with_capacity(comptes.len());
+            for (salarie, compte) in comptes {
+                trouver_salarie(d, dossier, &salarie)?;
+                let cle = (dossier.to_owned(), salarie.clone());
+                let stockee = d.comptes.get(&cle).map_or(0, |c| c.version);
+                if stockee != compte.version {
+                    return Err(ErreurDepot::Concurrence {
+                        quoi: format!("compte de congés du salarié {salarie}"),
+                    });
+                }
+                let version =
+                    compte
+                        .version
+                        .checked_add(1)
+                        .ok_or_else(|| ErreurDepot::Concurrence {
+                            quoi: "version du compte de congés".to_owned(),
+                        })?;
+                nouveaux.push((cle, CompteConges { version, ..compte }));
+            }
+            d.comptes.extend(nouveaux);
+            d.clotures
+                .entry(dossier.to_owned())
+                .or_default()
+                .push(cloture);
+            Ok(())
         }))
     }
 

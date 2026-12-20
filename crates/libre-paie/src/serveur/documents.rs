@@ -17,7 +17,12 @@ use paie_referentiel::instant_exact;
 use paie_referentiel::time::OffsetDateTime;
 use serde::{Deserialize, Serialize};
 
-use super::depot::{CompteConges, DemandeConge, Geste, ParametrageConges, SaisieSalarie, Trace};
+use super::depot::{
+    Cloture, ClotureSalarie, CompteConges, DemandeConge, Geste, OrigineRemuneration,
+    ParametrageConges, RemunerationReference, SaisieSalarie, Trace,
+};
+use paie_conges::Exercice;
+use paie_types::{Montant, Periode};
 
 /// Document illisible ou incohérent : le dépôt refuse (jamais de valeur par défaut).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -107,7 +112,6 @@ pub(crate) struct ParametrageStocke {
 debug_masque!(ParametrageStocke);
 
 impl ParametrageStocke {
-    #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) fn depuis(p: &ParametrageConges) -> Self {
         Self {
             config: p.config.clone(),
@@ -204,6 +208,32 @@ struct DemandeStockee {
     historique: Vec<TraceStockee>,
 }
 
+#[derive(Serialize, Deserialize)]
+#[serde(tag = "origine", rename_all = "snake_case", deny_unknown_fields)]
+enum OrigineStockee {
+    Reprise {
+        jusqu_a: Periode,
+        le: String,
+        par: String,
+        motif: String,
+    },
+    Cloture {
+        mois: Periode,
+        refus: Option<String>,
+    },
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RemunerationStockee {
+    exercice: Exercice,
+    #[serde(with = "paie_moteur::nombre::euros")]
+    brut: Montant,
+    #[serde(with = "paie_moteur::nombre::euros")]
+    arrets_non_professionnels: Montant,
+    origine: OrigineStockee,
+}
+
 /// Compte de congés d'un salarié (document `compte_conges`). La version est celle du document.
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -212,6 +242,8 @@ pub(crate) struct CompteStocke {
     mouvements: Vec<Mouvement>,
     demandes: Vec<DemandeStockee>,
     acquisition_refusee: Option<String>,
+    date_anciennete: Option<String>,
+    remunerations: Vec<RemunerationStockee>,
 }
 debug_masque!(CompteStocke);
 
@@ -258,6 +290,33 @@ impl CompteStocke {
                 })
                 .collect(),
             acquisition_refusee: c.acquisition_refusee.clone(),
+            date_anciennete: c.date_anciennete.map(ecrire_date),
+            remunerations: c
+                .remunerations
+                .iter()
+                .map(|r| RemunerationStockee {
+                    exercice: r.exercice,
+                    brut: r.brut,
+                    arrets_non_professionnels: r.arrets_non_professionnels,
+                    origine: match &r.origine {
+                        OrigineRemuneration::Reprise {
+                            jusqu_a,
+                            le,
+                            par,
+                            motif,
+                        } => OrigineStockee::Reprise {
+                            jusqu_a: *jusqu_a,
+                            le: ecrire_date(*le),
+                            par: par.clone(),
+                            motif: motif.clone(),
+                        },
+                        OrigineRemuneration::Cloture { mois, refus } => OrigineStockee::Cloture {
+                            mois: *mois,
+                            refus: refus.clone(),
+                        },
+                    },
+                })
+                .collect(),
         }
     }
 
@@ -304,12 +363,113 @@ impl CompteStocke {
                 historique,
             });
         }
+        let date_anciennete = match &self.date_anciennete {
+            Some(d) => Some(date(d)?),
+            None => None,
+        };
+        let mut remunerations = Vec::new();
+        for r in self.remunerations {
+            remunerations.push(RemunerationReference {
+                exercice: r.exercice,
+                brut: r.brut,
+                arrets_non_professionnels: r.arrets_non_professionnels,
+                origine: match r.origine {
+                    OrigineStockee::Reprise {
+                        jusqu_a,
+                        le,
+                        par,
+                        motif,
+                    } => OrigineRemuneration::Reprise {
+                        jusqu_a,
+                        le: date(&le)?,
+                        par,
+                        motif,
+                    },
+                    OrigineStockee::Cloture { mois, refus } => {
+                        OrigineRemuneration::Cloture { mois, refus }
+                    }
+                },
+            });
+        }
         Ok(CompteConges {
             version,
             journal,
             demandes,
             acquisition_refusee: self.acquisition_refusee,
+            date_anciennete,
+            remunerations,
         })
+    }
+}
+
+// ---------- Clôtures ----------
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ClotureSalarieStockee {
+    salarie: String,
+    empreinte_bulletin: String,
+    compte_rendu: Vec<String>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ClotureStockee {
+    periode: Periode,
+    le: String,
+    par: String,
+    salaries: Vec<ClotureSalarieStockee>,
+}
+
+/// Clôtures d'un dossier (document `clotures`, objet : le dossier), de la plus ancienne à la plus
+/// récente. Une clôture ajoute une version qui porte toute la liste.
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ClotureStockees(Vec<ClotureStockee>);
+debug_masque!(ClotureStockees);
+
+impl ClotureStockees {
+    pub(crate) fn depuis(v: &[Cloture]) -> Self {
+        Self(
+            v.iter()
+                .map(|c| ClotureStockee {
+                    periode: c.periode,
+                    le: ecrire_date(c.le),
+                    par: c.par.clone(),
+                    salaries: c
+                        .salaries
+                        .iter()
+                        .map(|s| ClotureSalarieStockee {
+                            salarie: s.salarie.clone(),
+                            empreinte_bulletin: s.empreinte_bulletin.clone(),
+                            compte_rendu: s.compte_rendu.clone(),
+                        })
+                        .collect(),
+                })
+                .collect(),
+        )
+    }
+
+    pub(crate) fn vers(self) -> Result<Vec<Cloture>, Illisible> {
+        self.0
+            .into_iter()
+            .map(|c| {
+                Ok(Cloture {
+                    periode: c.periode,
+                    le: date(&c.le)?,
+                    par: c.par,
+                    salaries: c
+                        .salaries
+                        .into_iter()
+                        .map(|s| ClotureSalarie {
+                            salarie: s.salarie,
+                            empreinte_bulletin: s.empreinte_bulletin,
+                            compte_rendu: s.compte_rendu,
+                        })
+                        .collect(),
+                })
+            })
+            .collect()
     }
 }
 
@@ -360,6 +520,27 @@ mod tests {
             let s: CompteStocke = serde_json::from_value(v).unwrap();
             assert_eq!(s.vers(1).unwrap_err(), Illisible("type de congé"));
         }
+    }
+
+    /// Aller-retour d'une liste de clôtures fictive.
+    #[test]
+    fn clotures_aller_retour() {
+        let v = vec![Cloture {
+            periode: Periode::new(2026, 10).unwrap(),
+            le: lire_date("2026-11-02").unwrap(),
+            par: "0d0d0d0d-0000-4000-8000-000000000001".to_owned(),
+            salaries: vec![ClotureSalarie {
+                salarie: "s-1".to_owned(),
+                empreinte_bulletin: "abc".to_owned(),
+                compte_rendu: vec!["2,5 jours acquis".to_owned()],
+            }],
+        }];
+        let json = serde_json::to_vec(&ClotureStockees::depuis(&v)).unwrap();
+        let relu = serde_json::from_slice::<ClotureStockees>(&json)
+            .unwrap()
+            .vers()
+            .unwrap();
+        assert_eq!(relu, v);
     }
 
     #[test]

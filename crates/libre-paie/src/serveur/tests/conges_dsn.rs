@@ -343,13 +343,15 @@ fn dsn_explications_groupees_et_nommees() {
     );
 }
 
+mod cloture;
+
 // ---------- Congés ----------
 
-/// Compteurs affichés : ceux de `paie-conges`. Gamma, PARTIEL Camille : reprise de 10 jours sur
-/// 2025-2026 ; acquisitions de juin à septembre 2026 ; 5 jours pris du 17 au 21 août 2026 sur
+/// Compteurs affichés : ceux de `paie-conges`. Gamma, PARTIEL Camille : reprise de 2025-2026
+/// (25 jours de droit, 15 déjà pris dans l'ancien logiciel) ; acquisitions de juin à septembre 2026 ; 5 jours pris du 17 au 21 août 2026 sur
 /// la période la plus ancienne. Attendus refaits à la main : 4 mois × 2,5 = 10 jours ouvrables
 /// (C. trav. L. 3141-3), soit 10 × 5/6 = 8,3333 jours ouvrés (équivalence Syntec 5.1 du
-/// référentiel) ; 2025-2026 : 10 acquis, 5 pris, solde 5 ; disponible : 13,3333.
+/// référentiel) ; 2025-2026 : 25 acquis, 15 + 5 = 20 pris, solde 5 ; disponible : 13,3333.
 #[tokio::test]
 async fn conges_compteurs_du_salarie() {
     let r = routeur_avec(vec![gestionnaire()]);
@@ -361,17 +363,39 @@ async fn conges_compteurs_du_salarie() {
         "{t}"
     );
     assert!(
-        t.contains("du 01/06/2025 au 31/05/2026 10 5 5 31/05/2027"),
+        t.contains("du 01/06/2025 au 31/05/2026 25 20 5 31/05/2027"),
         "{t}"
     );
     assert!(
         t.contains("du 01/06/2026 au 31/05/2027 ≈ 8,3333 0 ≈ 8,3333 31/05/2028"),
         "{t}"
     );
+    // Alpha, EXEMPLE Alice : 2025-2026 repris jusqu'en avril (22,5 jours de droit, 17 pris),
+    // mai 2026 acquis (3 jours ouvrables × 5/6 = 2,5) et 1 jour d'ancienneté Syntec (entrée le
+    // 01/03/2021, 5 ans révolus au 01/05/2026, CCN 5.1, 2.) : 22,5 + 2,5 + 1 = 26 acquis,
+    // 17 pris, solde 9.
     let (_, page) = get(&r, "/dossiers/alpha/salaries/a-0007/conges").await;
     let t = texte(&page);
-    assert!(t.contains("Compteur incomplet : congés payés bloqués"));
-    assert!(t.contains("congés d'ancienneté Syntec"));
+    assert!(!t.contains("Compteur incomplet"), "{t}");
+    assert!(
+        t.contains("Congés d'ancienneté Syntec, 5 an(s) au 01/05/2026"),
+        "{t}"
+    );
+    assert!(
+        t.contains("du 01/06/2025 au 31/05/2026 26 17 9 31/05/2027"),
+        "{t}"
+    );
+    // Epsilon, PLAFOND Marc : date d'ancienneté non déclarée, mai 2026 refusé (échec fermé).
+    let (_, page) = get(&r, "/dossiers/epsilon/salaries/e-0002/conges").await;
+    let t = texte(&page);
+    assert!(
+        t.contains("Compteur incomplet : congés payés bloqués"),
+        "{t}"
+    );
+    assert!(
+        t.contains("date d'ancienneté du salarié non déclarée"),
+        "{t}"
+    );
 }
 
 /// Workflow complet : saisie, mauvais ordre refusé, employeur, gestionnaire (prise au journal),
@@ -445,7 +469,7 @@ async fn conges_workflow_complet_et_transitions_interdites() {
         "{t}"
     );
     assert!(
-        t.contains("du 01/06/2025 au 31/05/2026 10 10 0 31/05/2027"),
+        t.contains("du 01/06/2025 au 31/05/2026 25 25 0 31/05/2027"),
         "{t}"
     );
 
@@ -457,7 +481,7 @@ async fn conges_workflow_complet_et_transitions_interdites() {
     assert!(t.contains("annulée par le gestionnaire"), "{t}");
     assert!(t.contains("Annulation de la prise, demande n° 3 5"), "{t}");
     assert!(
-        t.contains("du 01/06/2025 au 31/05/2026 10 5 5 31/05/2027"),
+        t.contains("du 01/06/2025 au 31/05/2026 25 20 5 31/05/2027"),
         "{t}"
     );
 
@@ -549,7 +573,7 @@ async fn conges_saisies_refusees() {
             "précède",
         ),
         (
-            "alpha/salaries/a-0007",
+            "epsilon/salaries/e-0002",
             "conges_payes",
             "2027-02-15",
             "2027-02-16",
@@ -563,7 +587,7 @@ async fn conges_saisies_refusees() {
         assert!(texte(&page).contains(motif), "{s} {t} {du} {au} : {motif}");
     }
     let (st, _, _) = demande(
-        "alpha/salaries/a-0007",
+        "epsilon/salaries/e-0002",
         "conge_sans_solde",
         "2027-02-15",
         "2027-02-16",
@@ -801,8 +825,10 @@ async fn tenant_conges_controle_positif() {
     assert_eq!(s, StatusCode::SEE_OTHER);
 }
 
-/// Échec fermé : un congé validé dans la période de paie n'est pas repris par le bulletin ; le
-/// calcul du salarié est refusé (bulletin, contrôle, DSN), jamais un bulletin qui l'ignore.
+/// Échec fermé : un congé validé dans la période de paie que le bulletin ne sait pas reprendre
+/// (ici un congé sans solde : absence non rémunérée refusée par le moteur) refuse le calcul du
+/// salarié (bulletin, contrôle, DSN), jamais un bulletin qui l'ignore. Les congés payés du cas
+/// couvert sont repris : voir `cloture::conges_valide_produit_le_bulletin`.
 #[tokio::test]
 async fn conges_valide_dans_la_periode_bloque_bulletin_et_dsn() {
     let r = routeur_avec(vec![gestionnaire(), employeur("gamma")]);

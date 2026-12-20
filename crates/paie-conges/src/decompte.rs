@@ -96,3 +96,23 @@ pub fn decompter(
     let mois = decompter_par_mois(config, p, non_decomptes)?;
     mois.iter().try_fold(entier(0), |acc, (_, j)| add(&acc, j))
 }
+
+/// Jours décomptés d'un mois civil entier (les jours de la semaine du dossier, hors
+/// `non_decomptes`) : le dénominateur de [`crate::maintien_au_prorata`].
+///
+/// # Errors
+/// Date hors du calendrier.
+pub fn jours_decomptes_du_mois(
+    config: &ConfigConges,
+    mois: paie_types::Periode,
+    non_decomptes: &BTreeSet<Date>,
+) -> Resultat<BigRational> {
+    let annee = i32::from(mois.annee());
+    let p = PeriodeConge {
+        debut: crate::calc::date(annee, mois.mois(), 1)?,
+        fin: crate::calc::date(annee, mois.mois(), mois.nombre_de_jours())?,
+        demi_debut: false,
+        demi_fin: false,
+    };
+    decompter(config, &p, non_decomptes)
+}

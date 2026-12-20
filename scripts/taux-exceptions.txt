@@ -28,3 +28,4 @@ crates/libre-paie/src/serveur/saisie.rs:^const (LONGUEUR_[A-Z]+: usize|COEFFICIE
 crates/libre-paie/src/serveur/saisie.rs:BigInt::from\(100\) # facteur d'un pourcentage saisi (1 = 100 %), pas un paramètre réglementaire
 crates/libre-paie/src/serveur/saisie.rs:par exemple # exemple de format dans un message d'erreur de saisie ; jamais lu par le calcul, rien de réglementaire
 crates/libre-paie/src/serveur/vues/saisie.rs:(P|p)ar exemple # exemple de format dans un texte d'aide de formulaire ; jamais lu par le calcul, rien de réglementaire
+crates/libre-paie/src/serveur/vues/conges.rs:^"(Déclarez la date déjà corrigée selon l'article 3\.7 de la convention Syntec : |\(article 5\.1, 2\. : congés d'ancienneté\)\. ) # numéros d'articles de la CCN Syntec cités dans l'aide du formulaire de la date d'ancienneté, pas un paramètre réglementaire

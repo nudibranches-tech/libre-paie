@@ -11,8 +11,8 @@ use num_rational::BigRational;
 use num_traits::One;
 use paie_conges::demande::{self, Avertissement, Contexte, Demande, Effet, Etat, Role, TypeConge};
 use paie_conges::{
-    ErreurConges, Exercice, Journal, MoisAcquisition, Nature, ParametresConges, PeriodeConge,
-    Source, besoins_conges, decompter,
+    ErreurConges, Exercice, Journal, MoisAcquisition, Nature, ParametresConges, PartReprise,
+    PeriodeConge, Source, besoins_conges, decompter,
 };
 use paie_moteur::{Nombre, resoudre_instantane};
 use paie_referentiel::time::{Date, OffsetDateTime};
@@ -116,6 +116,8 @@ pub(crate) enum RefusConges {
     },
     /// Refus de `paie-conges` (chevauchement, solde, période, motif absent…).
     Conges(ErreurConges),
+    /// Saisie refusée par la bordure (motif en français).
+    Saisie(String),
 }
 
 impl From<ErreurConges> for RefusConges {
@@ -143,6 +145,7 @@ impl std::fmt::Display for RefusConges {
                 "« {decision} » n'est pas possible : la demande est {etat}"
             ),
             Self::Conges(e) => write!(f, "{}", expliquer(e)),
+            Self::Saisie(m) => write!(f, "{m}"),
         }
     }
 }
@@ -230,6 +233,8 @@ pub(crate) fn compte_vide(p: &ParametrageConges) -> CompteConges {
         journal: Journal::nouveau(p.config.unite),
         demandes: Vec::new(),
         acquisition_refusee: None,
+        date_anciennete: None,
+        remunerations: Vec::new(),
     }
 }
 
@@ -416,25 +421,52 @@ pub(crate) fn decider(
     Ok(suivant)
 }
 
-/// Inscrit au compte l'acquisition d'un mois entier de travail effectif, calculée par la règle
-/// Catala de `paie-conges` avec les paramètres du référentiel en vigueur le dernier jour du mois,
-/// tels que connus à `connu_a`. Un refus de `paie-conges` est consigné dans
-/// [`CompteConges::acquisition_refusee`] et arrête les acquisitions suivantes.
+/// Paramètres de congés en vigueur le dernier jour de `mois`, tels que connus à `connu_a`.
 ///
 /// # Errors
-/// Paramètres du référentiel irrésolubles (rendus dans `acquisition_refusee`, jamais ignorés).
+/// Paramètre irrésoluble (message en français).
+pub(crate) fn parametres_du_mois(
+    referentiel: &Referentiel,
+    connu_a: OffsetDateTime,
+    mois: Periode,
+) -> Result<ParametresConges, String> {
+    let fin = paie_referentiel::time::Date::from_calendar_date(
+        i32::from(mois.annee()),
+        paie_referentiel::time::Month::try_from(mois.mois()).map_err(|e| e.to_string())?,
+        mois.nombre_de_jours(),
+    )
+    .map_err(|e| e.to_string())?;
+    let instantane = resoudre_instantane(
+        referentiel,
+        &besoins_conges(),
+        fin,
+        connu_a,
+        &SansSurcharges,
+    )
+    .map_err(|e| e.to_string())?;
+    ParametresConges::depuis_instantane(&instantane).map_err(|e| e.to_string())
+}
+
+/// Inscrit au compte l'acquisition d'un mois entier de travail effectif ou assimilé (L. 3141-5
+/// 1° : les congés payés pris comptent), calculée par la règle Catala de `paie-conges` avec les
+/// paramètres du référentiel en vigueur le dernier jour du mois, tels que connus à `connu_a`. Le
+/// mois d'ouverture de la période de prise, `paie-conges` attribue aussi les congés d'ancienneté
+/// Syntec, à partir de [`CompteConges::date_anciennete`]. Un refus de `paie-conges` est consigné
+/// dans [`CompteConges::acquisition_refusee`] et arrête les acquisitions suivantes.
+///
+/// Renvoie le compte rendu en français (jours acquis, congés d'ancienneté, ou refus).
 pub(crate) fn acquerir_mois_entier(
     compte: &mut CompteConges,
     p: &ParametrageConges,
     referentiel: &Referentiel,
     connu_a: OffsetDateTime,
     mois: Periode,
-    annees_anciennete: u32,
-) {
-    if compte.acquisition_refusee.is_some() {
-        return;
+) -> String {
+    if let Some(motif) = &compte.acquisition_refusee {
+        return format!("compteur incomplet, aucune acquisition ({motif})");
     }
-    let resultat = (|| -> Result<(), String> {
+    let avant = compte.journal.mouvements().len();
+    let resultat = (|| -> Result<BigRational, String> {
         let fin = paie_referentiel::time::Date::from_calendar_date(
             i32::from(mois.annee()),
             paie_referentiel::time::Month::try_from(mois.mois()).map_err(|e| e.to_string())?,
@@ -460,15 +492,228 @@ pub(crate) fn acquerir_mois_entier(
                     travail_effectif: Nombre(BigRational::one()),
                     arret_non_professionnel: Nombre::zero(),
                     arret_avec_maintien: Nombre::zero(),
-                    annees_anciennete,
+                    date_anciennete: compte.date_anciennete,
                 },
             )
-            .map(|_| ())
+            .map(|(_, jours)| jours)
             .map_err(|e| e.to_string())
     })();
-    if let Err(motif) = resultat {
-        compte.acquisition_refusee = Some(format!("acquisition de {mois} refusée : {motif}"));
+    match resultat {
+        Ok(jours) => {
+            let mut texte = format!(
+                "{} jour(s) acquis pour {}",
+                jours_fr(&jours),
+                format::periode(mois)
+            );
+            for m in compte.journal.mouvements().iter().skip(avant) {
+                if let Source::AncienneteSyntec {
+                    annees,
+                    appreciee_le,
+                } = &m.source
+                {
+                    texte.push_str(&format!(
+                        " ; {} jour(s) de congés d'ancienneté Syntec ({annees} an(s) au {}) pour la période de référence {}–{}",
+                        jours_fr(m.jours.valeur()),
+                        format::date(*appreciee_le),
+                        m.exercice.0,
+                        m.exercice.0.saturating_add(1)
+                    ));
+                }
+            }
+            texte
+        }
+        Err(motif) => {
+            let texte = format!("acquisition de {mois} refusée : {motif}");
+            compte.acquisition_refusee = Some(texte.clone());
+            texte
+        }
     }
+}
+
+fn jours_fr(r: &BigRational) -> String {
+    jours(r)
+}
+
+/// Déclare la date à partir de laquelle court l'ancienneté du salarié (congés d'ancienneté Syntec,
+/// CCN art. 5.1, 2.). La date est celle que le dossier déclare **après** application de l'art. 3.7
+/// de la CCN (KALIARTI000047513829) : contrats antérieurs déduits ou non, arrêts de plus de six mois
+/// ininterrompus non comptés ; libre-paie compte ensuite des années révolues depuis cette date.
+/// Refusée une fois des congés d'ancienneté attribués : la changer les fausserait.
+///
+/// # Errors
+/// Congés d'ancienneté déjà attribués avec la date précédente.
+pub(crate) fn declarer_anciennete(
+    compte: &CompteConges,
+    date: Date,
+) -> Result<CompteConges, RefusConges> {
+    if compte
+        .journal
+        .mouvements()
+        .iter()
+        .any(|m| matches!(m.source, Source::AncienneteSyntec { .. }))
+    {
+        return Err(RefusConges::Saisie(
+            "des congés d'ancienneté ont déjà été attribués avec la date précédente : la changer \
+             fausserait le compteur (une correction passe par une régularisation motivée)"
+                .to_owned(),
+        ));
+    }
+    let mut suivant = compte.clone();
+    suivant.date_anciennete = Some(date);
+    Ok(suivant)
+}
+
+/// Reprise d'une période de référence tenue par un autre logiciel, saisie par le gestionnaire.
+#[derive(Debug, Clone)]
+pub(crate) struct SaisieReprise {
+    /// Exercice (année du premier jour de la période de référence).
+    pub(crate) exercice: Exercice,
+    /// Jours de droit (hors jours supplémentaires).
+    pub(crate) droit: BigRational,
+    /// Jours supplémentaires déjà accordés (ancienneté, fractionnement).
+    pub(crate) supplementaires: BigRational,
+    /// Jours déjà pris dans l'ancien logiciel.
+    pub(crate) pris: BigRational,
+    /// Mois de travail effectif ou assimilés de la période jusqu'au dernier mois repris : ils
+    /// entrent dans le cumul de la période, pour que l'arrondi (L. 3141-7) et le plafond
+    /// (L. 3141-3) portent sur toute la période.
+    pub(crate) mois_acquis: BigRational,
+    /// Dernier mois couvert par la reprise (jours et rémunérations).
+    pub(crate) jusqu_a: Periode,
+    /// Rémunération brute de la période jusqu'à ce mois (L. 3141-24 I).
+    pub(crate) remuneration: paie_types::Montant,
+    /// Rémunération réputée perçue pendant les arrêts non professionnels.
+    pub(crate) arrets_non_professionnels: paie_types::Montant,
+    /// Motif.
+    pub(crate) motif: String,
+}
+
+/// Inscrit la reprise d'une période de référence : jours au journal
+/// (`Journal::reprendre_exercice`) et rémunérations de référence jusqu'au mois déclaré.
+///
+/// # Errors
+/// Mois hors de la période de référence, période qui a déjà des mouvements ou des rémunérations,
+/// nombres refusés par `paie-conges`, motif vide.
+pub(crate) fn reprendre_exercice(
+    compte: &CompteConges,
+    p: &ParametrageConges,
+    params: &ParametresConges,
+    periode_en_cours: Periode,
+    saisie: &SaisieReprise,
+    acte: &Acte,
+) -> Result<CompteConges, RefusConges> {
+    let refus = |m: String| Err(RefusConges::Saisie(m));
+    let debut = p.config.debut_exercice(saisie.exercice)?;
+    let fin = p.config.fin_exercice(saisie.exercice)?;
+    let rang = |d: Date| (d.year(), u8::from(d.month()));
+    let mois = (i32::from(saisie.jusqu_a.annee()), saisie.jusqu_a.mois());
+    if mois < rang(debut) || mois > rang(fin) {
+        return refus(format!(
+            "le dernier mois repris ({}) n'est pas dans la période de référence du {} au {}",
+            format::periode(saisie.jusqu_a),
+            format::date(debut),
+            format::date(fin)
+        ));
+    }
+    if saisie.jusqu_a >= periode_en_cours {
+        return refus(format!(
+            "le dernier mois repris ({}) doit précéder la paie en cours ({}) : ce mois et les \
+             suivants s'acquièrent par la clôture, jamais deux fois",
+            format::periode(saisie.jusqu_a),
+            format::periode(periode_en_cours)
+        ));
+    }
+    if saisie.remuneration < paie_types::Montant::ZERO
+        || saisie.arrets_non_professionnels < paie_types::Montant::ZERO
+        || saisie.arrets_non_professionnels > saisie.remuneration
+    {
+        return refus(
+            "les rémunérations reprises sont positives ou nulles, celles des arrêts comprises dans \
+             la rémunération brute"
+                .to_owned(),
+        );
+    }
+    let mois_couverts = i64::from(mois.0.saturating_sub(rang(debut).0))
+        .saturating_mul(12)
+        .saturating_add(i64::from(mois.1))
+        .saturating_sub(i64::from(rang(debut).1))
+        .saturating_add(1);
+    if saisie.mois_acquis < BigRational::from_integer(0.into())
+        || saisie.mois_acquis > BigRational::from_integer(mois_couverts.into())
+    {
+        return refus(format!(
+            "les mois de travail effectif repris sont compris entre 0 et les {mois_couverts} mois \
+             couverts par la reprise"
+        ));
+    }
+    if compte
+        .remunerations
+        .iter()
+        .any(|r| r.exercice == saisie.exercice)
+    {
+        return refus(
+            "cette période de référence a déjà des rémunérations (reprise ou clôture) : une reprise \
+             ne s'ajoute qu'à une période vide"
+                .to_owned(),
+        );
+    }
+    let couverture = paie_conges::Couverture {
+        jusqu_a: saisie.jusqu_a,
+        cumul: paie_conges::CumulMois {
+            travail_effectif: Nombre(saisie.mois_acquis.clone()),
+            arret_non_professionnel: Nombre::zero(),
+            arret_avec_maintien: Nombre::zero(),
+        },
+    };
+    let plancher = paie_conges::droit_du_cumul_avant_arrondi(&p.config, params, &couverture.cumul)?;
+    if saisie.droit < plancher {
+        return refus(format!(
+            "les jours de droit repris ({}) sont inférieurs au droit de {} mois de travail effectif \
+             (au moins {} : L. 3141-3, avant l'arrondi de L. 3141-7) ; corrigez le droit ou le \
+             nombre de mois",
+            jours(&saisie.droit),
+            jours(&saisie.mois_acquis),
+            jours(&plancher)
+        ));
+    }
+    let plafond = paie_conges::droit_du_cumul(&p.config, params, &couverture.cumul)?;
+    if saisie.droit > plafond {
+        return refus(format!(
+            "les jours de droit repris ({}) dépassent le droit de {} mois de travail effectif \
+             (au plus {} : L. 3141-3, arrondi de L. 3141-7) ; les jours en plus sont des jours \
+             supplémentaires",
+            jours(&saisie.droit),
+            jours(&saisie.mois_acquis),
+            jours(&plafond)
+        ));
+    }
+    let mut suivant = compte.clone();
+    suivant
+        .journal
+        .reprendre_exercice(&paie_conges::RepriseExercice {
+            date: debut,
+            exercice: saisie.exercice,
+            droit: saisie.droit.clone(),
+            supplementaires: saisie.supplementaires.clone(),
+            pris: saisie.pris.clone(),
+            couverture,
+            motif: saisie.motif.clone(),
+            auteur: acte.utilisateur.clone(),
+        })?;
+    suivant
+        .remunerations
+        .push(super::depot::RemunerationReference {
+            exercice: saisie.exercice,
+            brut: saisie.remuneration,
+            arrets_non_professionnels: saisie.arrets_non_professionnels,
+            origine: super::depot::OrigineRemuneration::Reprise {
+                jusqu_a: saisie.jusqu_a,
+                le: acte.date,
+                par: acte.utilisateur.clone(),
+                motif: saisie.motif.clone(),
+            },
+        });
+    Ok(suivant)
 }
 
 /// Une ligne des compteurs : une période de référence.
@@ -538,6 +783,18 @@ pub(crate) fn libelle_mouvement(nature: Nature, source: &Source) -> String {
         Source::RestitutionPerte { .. } => "Restitution d'une perte".to_owned(),
         Source::Echeance { .. } => "Perte à l'échéance".to_owned(),
         Source::ReportMaladie { .. } => "Report pour maladie".to_owned(),
+        Source::AncienneteSyntec {
+            annees,
+            appreciee_le,
+        } => format!(
+            "Congés d'ancienneté Syntec, {annees} an(s) au {}",
+            format::date(*appreciee_le)
+        ),
+        Source::Reprise { part, motif, .. } => match part {
+            PartReprise::Droit => format!("Reprise, jours de droit : {motif}"),
+            PartReprise::Supplementaires => format!("Reprise, jours supplémentaires : {motif}"),
+            PartReprise::Pris => format!("Reprise, jours déjà pris : {motif}"),
+        },
         Source::Saisie { motif, .. } => match nature {
             Nature::Regularisation => format!("Régularisation : {motif}"),
             _ => motif.clone(),
@@ -557,16 +814,4 @@ pub(crate) fn validees_dans(compte: &CompteConges, periode: Periode) -> Vec<&Dem
             rang(d.demande.periode.debut) <= (a, m) && (a, m) <= rang(d.demande.periode.fin)
         })
         .collect()
-}
-
-/// Motif du refus de calcul d'un salarié qui a un congé validé dans la période de paie.
-pub(crate) fn motif_conge_non_repris(d: &DemandeConge) -> String {
-    format!(
-        "congé validé ({}) du {} au {} dans la période de paie : le serveur ne sait pas encore le reprendre \
-         dans le bulletin (les rémunérations de la période de référence, nécessaires à l'indemnité, \
-         ne sont pas tenues). Calcul refusé plutôt qu'un bulletin qui l'ignore.",
-        type_fr(d.demande.type_conge).to_lowercase(),
-        format::date(d.demande.periode.debut),
-        format::date(d.demande.periode.fin)
-    )
 }

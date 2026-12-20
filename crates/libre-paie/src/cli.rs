@@ -14,7 +14,7 @@ const REFERENTIEL_PAR_DEFAUT: &str = "referentiel";
 /// Adresse d'écoute du serveur quand la commande n'en reçoit pas (boucle locale).
 const ADRESSE_PAR_DEFAUT: &str = "127.0.0.1:8080";
 
-const USAGE: &str = "usage :\n  libre-paie serveur [--adresse hôte:port] [--referentiel chemin] [--hote hôte:port]... [--annuaire fichier.toml]\n  libre-paie stockage migrer\n  libre-paie stockage verifier-role\n  libre-paie referentiel verifier [chemin] [--statuts]\n  libre-paie referentiel resoudre <identifiant> --effet AAAA-MM-JJ --connu <instant RFC 3339> [--cle dimension=valeur]... [--racine chemin]\n";
+const USAGE: &str = "usage :\n  libre-paie serveur [--adresse hôte:port] [--referentiel chemin] [--hote hôte:port]... [--annuaire fichier.toml]\n  libre-paie stockage migrer\n  libre-paie stockage verifier-role\n  libre-paie stockage amorcer-demo [--referentiel chemin]\n  libre-paie referentiel verifier [chemin] [--statuts]\n  libre-paie referentiel resoudre <identifiant> --effet AAAA-MM-JJ --connu <instant RFC 3339> [--cle dimension=valeur]... [--racine chemin]\n";
 
 /// Exécute la commande `args` (sans le nom du programme) ; écrit sur `sortie` et `erreur`.
 pub(crate) fn execute(args: &[String], sortie: &mut dyn Write, erreur: &mut dyn Write) -> ExitCode {
@@ -26,6 +26,7 @@ pub(crate) fn execute(args: &[String], sortie: &mut dyn Write, erreur: &mut dyn 
         ["serveur", reste @ ..] => serveur(reste, &|v| std::env::var(v).ok(), erreur),
         ["referentiel", "verifier", reste @ ..] => verifier(reste, sortie, erreur),
         ["stockage", "migrer"] => stockage_migrer(&|v| std::env::var(v).ok(), sortie, erreur),
+        ["stockage", "amorcer-demo", reste @ ..] => stockage_amorcer(reste, sortie, erreur),
         ["stockage", "verifier-role"] => {
             stockage_verifier_role(&|v| std::env::var(v).ok(), sortie, erreur)
         }
@@ -354,6 +355,39 @@ fn stockage_verifier_role(
                 sortie,
                 "Rôle d'exécution conforme à sa liste blanche (schéma {schema})."
             )?;
+            Ok(ExitCode::SUCCESS)
+        }
+        Err(e) => {
+            writeln!(erreur, "ERREUR {e}")?;
+            Ok(ExitCode::FAILURE)
+        }
+    }
+}
+
+/// `stockage amorcer-demo [--referentiel chemin]` : recrée la démonstration dans le stockage
+/// PostgreSQL configuré (`just demo-pg`). Code 0 si fait, 1 sinon, 2 si l'usage est invalide.
+fn stockage_amorcer(
+    args: &[&str],
+    sortie: &mut dyn Write,
+    erreur: &mut dyn Write,
+) -> std::io::Result<ExitCode> {
+    let racine = match args {
+        [] => REFERENTIEL_PAR_DEFAUT,
+        ["--referentiel", r] => r,
+        _ => return usage(erreur, "amorcer-demo : seul --referentiel chemin est admis"),
+    };
+    let depot = match crate::serveur::config::lire_config(&|v| std::env::var(v).ok(), &|p| {
+        std::fs::read_to_string(p)
+    }) {
+        Ok(d) => d,
+        Err(e) => {
+            writeln!(erreur, "ERREUR {e}")?;
+            return Ok(ExitCode::FAILURE);
+        }
+    };
+    match crate::serveur::amorcer_demonstration(depot, Path::new(racine)) {
+        Ok(n) => {
+            writeln!(sortie, "Démonstration amorcée : {n} dossier(s) fictif(s).")?;
             Ok(ExitCode::SUCCESS)
         }
         Err(e) => {
