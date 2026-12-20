@@ -487,4 +487,12 @@ fn reprise_couverture_refus() {
             .is_err()
     );
     assert!(k.mouvements().is_empty());
+    // Maintien conventionnel sans arrêt non professionnel : incohérent, refusé.
+    let mut incoherent = couv(2026, 4, 10);
+    incoherent.cumul.arret_avec_maintien = Nombre(n(1, 1));
+    assert!(
+        k.reprendre_exercice(&reprise_couvrant(n(20, 1), incoherent))
+            .is_err()
+    );
+    assert!(k.mouvements().is_empty());
 }
