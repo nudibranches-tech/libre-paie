@@ -133,7 +133,7 @@ fn remunerations(
                             div class="formulaire__ligne" {
                                 div class="champ" {
                                     label for="droit" class="obligatoire" { "Jours de droit" }
-                                    input id="droit" name="droit" class="num" inputmode="decimal" required;
+                                    input id="droit" name="droit" class="num" inputmode="decimal" required aria-describedby="aide-droit";
                                 }
                                 div class="champ" {
                                     label for="supplementaires" class="obligatoire" { "Jours supplémentaires" }
@@ -143,6 +143,12 @@ fn remunerations(
                                     label for="pris" class="obligatoire" { "Jours déjà pris" }
                                     input id="pris" name="pris" class="num" inputmode="decimal" required value="0";
                                 }
+                            }
+                            p class="aide" id="aide-droit" {
+                                "Jours de droit : le droit des mois repris, avant ou après l'arrondi à l'entier supérieur (L. 3141-7). "
+                                "Il ne peut pas être inférieur au droit légal de ces mois (L. 3141-3) : sinon la saisie est refusée, et le message donne la valeur minimale. "
+                                "Un logiciel précédent qui acquiert un nombre de jours par mois déjà arrondi, ou qui tronque le total, donne une valeur trop basse, par exemple 22,88 (11 × 2,08) ou 22,91 pour 11 mois en jours ouvrés, dont le minimum est 22,9167. "
+                                "Ne recopiez pas cette valeur : saisissez le minimum du message arrondi au centième supérieur, par exemple 22,92 ; toute valeur jusqu'au maximum du message est acceptée."
                             }
                             div class="champ" {
                                 label for="mois_acquis" class="obligatoire" { "Mois de travail effectif ou assimilés repris" }

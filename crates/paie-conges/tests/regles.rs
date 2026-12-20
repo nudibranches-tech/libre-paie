@@ -31,6 +31,9 @@ fn mois(
 ) -> MoisAcquisition {
     MoisAcquisition {
         periode: Periode::new(annee, m).unwrap(),
+        // Contrat ouvert avant toute période de ces tests.
+        debut_contrat: d(2000, 1, 1),
+        fin_contrat: None,
         travail_effectif: Nombre(n(travail.0, travail.1)),
         arret_non_professionnel: Nombre(n(arret.0, arret.1)),
         arret_avec_maintien: Nombre(n(maintien.0, maintien.1)),
@@ -617,4 +620,122 @@ fn fractionnement_jours_au_dela_de_24_et_refus() {
         o.fractionner(&sans_rapport, &p, Exercice(2026), d(2027, 5, 31), false)
             .is_err()
     );
+}
+
+/// L. 3141-3 (LEGIARTI000033020826) : « deux jours et demi ouvrables par mois de travail effectif
+/// chez le même employeur ». Un mois entièrement antérieur à l'entrée ou postérieur à la sortie
+/// n'est pas un mois de travail chez cet employeur : rien ne s'y acquiert, et le refus n'inscrit
+/// rien. Entrée le 01/12/2026, sortie le 15/02/2027 :
+/// - novembre 2026 (avant l'entrée) et mars 2027 (après la sortie) : refusés, journal inchangé ;
+/// - contrôle positif : décembre 2026, mois entier, 2,5 jours → total ⌈2,5⌉ = 3 (L. 3141-7) ;
+///   janvier 2027, mois entier, cumul 5 → +2 ; février 2027, mois de sortie couvert en partie,
+///   accepté avec la part déclarée par l'appelant (1/2 : cumul 2,5 × 2,5 = 6,25 → 7, soit +2).
+#[test]
+fn regle_aucune_acquisition_hors_du_contrat_l3141_3() {
+    let config = config_ouvrables(false);
+    let p = params();
+    let contrat = |a: u16, m: u8, t: (i64, i64)| MoisAcquisition {
+        periode: Periode::new(a, m).unwrap(),
+        debut_contrat: d(2026, 12, 1),
+        fin_contrat: Some(d(2027, 2, 15)),
+        travail_effectif: Nombre(n(t.0, t.1)),
+        arret_non_professionnel: Nombre(n(0, 1)),
+        arret_avec_maintien: Nombre(n(0, 1)),
+        date_anciennete: Some(d(2026, 12, 1)),
+    };
+    let mut j = Journal::nouveau(UniteJours::Ouvrables);
+    for (a, m) in [(2026, 11), (2026, 6), (2027, 3)] {
+        let r = j.acquerir_mois(&config, &p, &contrat(a, m, (1, 1)));
+        let e = r.expect_err("mois hors du contrat accepté");
+        assert!(
+            e.to_string().contains("hors du contrat de travail"),
+            "{a}-{m} : {e}"
+        );
+        assert!(j.mouvements().is_empty(), "{a}-{m} : refus qui inscrit");
+    }
+    // Même une part nulle n'est pas acceptée hors du contrat.
+    assert!(
+        j.acquerir_mois(&config, &p, &contrat(2026, 11, (0, 1)))
+            .is_err()
+    );
+    let attendus = [
+        ((2026, 12), (1, 1), 3),
+        ((2027, 1), (1, 1), 2),
+        ((2027, 2), (1, 2), 2),
+    ];
+    for ((a, m), part, jours) in attendus {
+        let (_, acquis) = j.acquerir_mois(&config, &p, &contrat(a, m, part)).unwrap();
+        assert_eq!(acquis, n(jours, 1), "{a}-{m}");
+    }
+    assert_eq!(j.solde_exercice(Exercice(2026)).unwrap(), n(7, 1));
+    // Le mois de la sortie reste refusé le mois suivant.
+    assert!(
+        j.acquerir_mois(&config, &p, &contrat(2027, 3, (0, 1)))
+            .is_err()
+    );
+    // Contrat sans fin connue : aucun mois postérieur à l'entrée n'est hors du contrat.
+    let ouvert = MoisAcquisition {
+        fin_contrat: None,
+        ..contrat(2027, 3, (1, 1))
+    };
+    let mut j2 = Journal::nouveau(UniteJours::Ouvrables);
+    assert_eq!(j2.acquerir_mois(&config, &p, &ouvert).unwrap().1, n(3, 1));
+    // Bornes : le dernier jour du mois avant l'entrée et le premier jour après la sortie.
+    assert!(
+        paie_conges::mois_hors_contrat(Periode::new(2026, 11).unwrap(), d(2026, 12, 1), None)
+            .unwrap()
+    );
+    assert!(
+        !paie_conges::mois_hors_contrat(Periode::new(2026, 12).unwrap(), d(2026, 12, 31), None)
+            .unwrap()
+    );
+    assert!(
+        !paie_conges::mois_hors_contrat(
+            Periode::new(2027, 2).unwrap(),
+            d(2026, 12, 1),
+            Some(d(2027, 2, 1))
+        )
+        .unwrap()
+    );
+    assert!(
+        paie_conges::mois_hors_contrat(
+            Periode::new(2027, 2).unwrap(),
+            d(2026, 12, 1),
+            Some(d(2027, 1, 31))
+        )
+        .unwrap()
+    );
+    // Contrat incohérent (fin avant le début, dans le même mois) : refusé.
+    let incoherent = MoisAcquisition {
+        debut_contrat: d(2026, 12, 20),
+        fin_contrat: Some(d(2026, 12, 10)),
+        ..contrat(2026, 12, (1, 2))
+    };
+    assert!(j2.acquerir_mois(&config, &p, &incoherent).is_err());
+}
+
+/// Borne basse d'un droit repris (droit avant l'arrondi de L. 3141-7) au-delà de douze mois :
+/// L. 3141-3 plafonne le congé à trente jours ouvrables. 13 mois × 2,5 = 32,5 jours ouvrables,
+/// plafonnés à 30 ; en jours ouvrés (dossier 5/6) : 30 × 5/6 = 25. Sans le plafond, on aurait
+/// 32,5 ouvrables, soit 27,0833 jours ouvrés. Contrôle : 12 mois donnent exactement le plafond
+/// (30 ouvrables, 25 ouvrés), 11 mois 27,5 ouvrables, soit 22,9167 jours ouvrés (275/12).
+#[test]
+fn regle_borne_basse_du_droit_repris_plafonnee_l3141_3() {
+    let p = params();
+    let cumul = |mois: i64| CumulMois {
+        travail_effectif: Nombre(n(mois, 1)),
+        arret_non_professionnel: Nombre(n(0, 1)),
+        arret_avec_maintien: Nombre(n(0, 1)),
+    };
+    let ouvrables = config_ouvrables(false);
+    let ouvres = config_ouvres();
+    let borne = |c: &paie_conges::ConfigConges, mois| {
+        paie_conges::droit_du_cumul_avant_arrondi(c, &p, &cumul(mois)).unwrap()
+    };
+    assert_eq!(borne(&ouvrables, 13), n(30, 1));
+    assert_eq!(borne(&ouvres, 13), n(25, 1));
+    assert_eq!(borne(&ouvrables, 12), n(30, 1));
+    assert_eq!(borne(&ouvres, 12), n(25, 1));
+    assert_eq!(borne(&ouvrables, 11), n(55, 2));
+    assert_eq!(borne(&ouvres, 11), n(275, 12));
 }

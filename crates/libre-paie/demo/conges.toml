@@ -62,8 +62,6 @@ gestes = [
 [[dossier.salarie]]
 code = "a-0044"
 date_anciennete = "2026-12-01"
-acquis_du = "2026-06"
-acquis_au = "2026-11"
 [[dossier.salarie.demande]]
 type = "conges_payes"
 du = "2027-01-04"
