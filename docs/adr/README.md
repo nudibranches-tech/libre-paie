@@ -18,3 +18,4 @@
 | [0014](ADR-0014-authentification-oidc.md) | Authentification OIDC, sessions côté serveur, autorisations par l'annuaire | Proposée |
 | [0015](ADR-0015-stockage-postgresql.md) | Stockage PostgreSQL multi-tenant : rôles, contexte, enveloppe, registre, tests jetables | Acceptée |
 | [0016](ADR-0016-liste-blanche-postgresql-gere.md) | Liste blanche du rôle d'exécution compatible avec un PostgreSQL géré | Acceptée |
+| [0017](ADR-0017-dpae-signalement-dsn.md) | DPAE produite comme signalement DSN de nature 10, en essai seulement | Proposée |
