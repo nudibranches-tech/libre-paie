@@ -308,7 +308,7 @@ Les salariés dont le contrat dure trois mois au plus ou dont la durée du
 travail est de quinze heures par semaine au plus « relèvent exclusivement du
 dispositif du versement santé » (accord du 27 mai 2026, article 4.2 ;
 auparavant accord du 7 octobre 2015, article 3.2) : ce module ne le calcule
-pas et ne les reconnaît pas (écart écrit dans `CONFORMITE.md`).
+pas ; le moteur les refuse avant de l'appeler (`Versement_sante`, ADR-0023).
 
 ## Exclusion de l'assiette des cotisations
 

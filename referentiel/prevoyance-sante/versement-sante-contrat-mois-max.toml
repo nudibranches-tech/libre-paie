@@ -1,0 +1,22 @@
+# effet_debut : début de vigueur de la version lue dans LEGI (01/01/2016) ; publie_le : Journal
+# officiel n° 0303 du 31/12/2015 (DATE_PUBLI du décret n° 2015-1883, JORFTEXT000031740777, base JORF).
+identifiant = "versement-sante-contrat-mois-max"
+libelle = "Versement santé : durée maximale, en mois, du contrat de travail du salarié qui peut relever du versement santé au lieu du régime collectif de frais de santé (CSS L. 911-7-1 III, D. 911-7), bornes comprises (unité « mois » absente de l'ADR-0009, type nombre)"
+type = "entier"
+unite = "nombre"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "versement-sante-contrat-mois-max-0001"
+cle = {}
+effet_debut = 2016-01-01
+publie_le = 2015-12-31
+saisi_le = 2026-12-20T10:30:00Z
+saisi_par = "agent:versement-sante"
+valeur = "3"
+[valeur.source]
+reference = "CSS, art. D. 911-7 (LEGIARTI000031808536, en vigueur depuis le 01/01/2016, créé par le décret n° 2015-1883 du 30/12/2015, art. 2), base LEGI de la DILA, archive Freemium du 08/11/2026 et mises à jour jusqu'au 19/12/2026 : « dont la durée du contrat de travail ou du contrat de mission est inférieure ou égale à trois mois » ; seuil repris pour Syntec par l'accord du 07/10/2015, art. 3.2 (KALIARTI000044040185) et l'accord du 27/05/2026, art. 4.2 (BOCC n° 2026/27)"
+url = "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031808536"
+consulte_le = 2026-12-20

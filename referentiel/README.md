@@ -26,7 +26,7 @@ Le commentaire qui précède chaque bloc `[[validation]]` dit ce qui a été lu.
 ## Index
 
 <!-- index:debut -->
-**212 valeurs, dont 109 `validee` et 103 `non_validee`.**
+**214 valeurs, dont 109 `validee` et 105 `non_validee`.**
 
 | Domaine | Paramètre | Valeurs | Validées | Période d'effet | Relecteurs |
 |---|---|---|---|---|---|
@@ -96,6 +96,8 @@ Le commentaire qui précède chaque bloc `[[validation]]` dit ce qui a été lu.
 | prevoyance-sante | [`psc-sante-cotisation-patronale`](prevoyance-sante/psc-sante-cotisation-patronale.toml) | 0 | 0 | aucune valeur (paramètre du dossier ou de l'établissement) | — |
 | prevoyance-sante | [`psc-sante-cotisation-salariale`](prevoyance-sante/psc-sante-cotisation-salariale.toml) | 0 | 0 | aucune valeur (paramètre du dossier ou de l'établissement) | — |
 | prevoyance-sante | [`psc-sante-part-employeur-min`](prevoyance-sante/psc-sante-part-employeur-min.toml) | 1 | 0 | 2016-01-01 → ouvert | — |
+| prevoyance-sante | [`versement-sante-contrat-mois-max`](prevoyance-sante/versement-sante-contrat-mois-max.toml) | 1 | 0 | 2016-01-01 → ouvert | — |
+| prevoyance-sante | [`versement-sante-heures-hebdomadaires-max`](prevoyance-sante/versement-sante-heures-hebdomadaires-max.toml) | 1 | 0 | 2016-01-01 → ouvert | — |
 | retraite | [`aa-ceg-t1-employeur`](retraite/aa-ceg-t1-employeur.toml) | 2 | 2 | 2026-01-01 → ouvert | agent:revue-juridique-r26, agent:v4-regles |
 | retraite | [`aa-ceg-t1-salarie`](retraite/aa-ceg-t1-salarie.toml) | 2 | 2 | 2026-01-01 → ouvert | agent:revue-juridique-r26, agent:v4-regles |
 | retraite | [`aa-ceg-t2-employeur`](retraite/aa-ceg-t2-employeur.toml) | 2 | 2 | 2026-01-01 → ouvert | agent:revue-juridique-r26, agent:v4-regles |

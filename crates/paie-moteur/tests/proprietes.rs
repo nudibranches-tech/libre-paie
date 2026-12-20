@@ -17,8 +17,8 @@ use num_traits::Zero;
 use paie_moteur::{
     Absence, Bulletin, CategorieEffectif, CategorieEffectifHs, CategoriePrevoyance, Contrat,
     Cumuls, Dossier, EntreesBulletin, Etablissement, LotHeuresSupplementaires, Nature,
-    NatureAbsence, Nombre, Prime, Regularisation, Salarie, Statut, TempsTravail, Variables,
-    besoins, calculer, resoudre_instantane,
+    NatureAbsence, NatureContrat, Nombre, Prime, Regularisation, Salarie, Statut, TempsTravail,
+    Variables, besoins, calculer, resoudre_instantane,
 };
 use paie_referentiel::time::OffsetDateTime;
 use paie_referentiel::{Referentiel, instant_exact, rationnel};
@@ -31,7 +31,7 @@ fn referentiel() -> &'static Referentiel {
 }
 
 fn connu() -> OffsetDateTime {
-    instant_exact("2026-12-20T03:00:00Z").unwrap()
+    instant_exact("2026-12-20T11:00:00Z").unwrap()
 }
 
 /// Taux AT/MP de l'établissement fictif des tests.
@@ -96,12 +96,14 @@ fn entrees(salaire_centimes: i64, statut: Statut) -> EntreesBulletin {
             modalite: 1,
             date_debut: paie_moteur::nombre::lire_date("2026-12-01").unwrap(),
             date_fin: None,
+            nature: Some(NatureContrat::Cdi),
             salaire_base_mensuel: euros(salaire_centimes),
             temps_travail: TempsTravail::Heures {
                 heures_mensuelles: n("151.67"),
                 temps_partiel: false,
                 proratiser_plafond: false,
             },
+            heures_hebdomadaires: None,
             assujetti_assurance_chomage: true,
             contrat_court_premiers_mois: false,
             apprenti: false,
@@ -237,7 +239,7 @@ fn rejeu_identique() {
     let c = bulletin(&e);
     assert_eq!(a, c, "résolution à nouveau au même instant : même bulletin");
     assert_eq!(a.rejeu.empreinte_instantane, inst.empreinte().to_string());
-    assert_eq!(a.rejeu.connu_a, "2026-12-20T03:00:00Z");
+    assert_eq!(a.rejeu.connu_a, "2026-12-20T11:00:00Z");
     assert_eq!(a.rejeu.date_effet, "2026-12-31");
     assert!(a.rejeu.version_moteur.starts_with("paie-moteur "));
     let mut e2 = e.clone();
@@ -801,6 +803,7 @@ fn deduction_forfaitaire_seulement_heures_supplementaires_dans_le_champ() {
         temps_partiel: true,
         proratiser_plafond: false,
     };
+    partiel.contrat.heures_hebdomadaires = Some(n("24"));
     assert!(!deduction(&partiel), "heures complémentaires");
 }
 

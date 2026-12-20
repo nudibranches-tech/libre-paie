@@ -1,0 +1,250 @@
+> Module Versement_sante
+
+# Versement santé : salariés hors du régime collectif de frais de santé
+
+Ce module dit si un salarié **peut relever du versement santé** (CSS
+L. 911-7-1) plutôt que du régime collectif et obligatoire de frais de santé
+mis en place par l'employeur. Il ne calcule pas le versement : le moteur
+refuse le bulletin (échec fermé) de tout salarié qui peut en relever, et de
+tout salarié dont le contrat ne dit pas assez pour en juger.
+
+Il ne contient aucun seuil : les durées maximales (trois mois, quinze heures
+par semaine) sont lues dans le référentiel, ainsi que le nombre de jours de
+référence d'un forfait annuel en jours.
+
+Source des textes : bases LEGI et KALI de la DILA, et Bulletin officiel des
+conventions collectives (données ouvertes, Licence Ouverte 2.0 ; voir
+`fixtures/sources/regles/`), lus le 20/12/2026, non relus sur Légifrance.
+
+**Lecture prudente, sur tous les dossiers.** Pour la convention Syntec,
+l'accord de branche place ces salariés **exclusivement** sous le versement
+santé. Hors Syntec, un accord d'entreprise ou une décision unilatérale de
+l'employeur peut faire de même (L. 911-7-1 III, deuxième et troisième
+alinéas) : le moteur ne connaît pas ces actes. Il applique donc le même
+refus à tout dossier, aux plafonds fixés par le décret (D. 911-7), que
+l'accord Syntec reprend à l'identique. Un dossier hors Syntec qui couvre
+ces salariés par le régime collectif est refusé à tort : c'est un écart
+connu, écrit dans `CONFORMITE.md`.
+
+## Déclarations
+
+```catala-metadata
+déclaration énumération TermeContrat:
+  # Dernier jour du contrat à durée déterminée
+  -- TermePrecis contenu date
+  # Contrat à durée déterminée sans terme précis (C. trav. L. 1242-7)
+  -- SansTermePrecis
+
+déclaration énumération NatureContrat:
+  -- DureeIndeterminee
+  -- DureeDeterminee contenu TermeContrat
+  # Nature du contrat absente de la fiche contrat
+  -- NonRenseignee
+
+déclaration énumération TempsDeTravail:
+  # Durée hebdomadaire du travail prévue au contrat, en heures
+  -- HoraireHebdomadaire contenu décimal
+  # Temps plein en heures, sans durée hebdomadaire saisie
+  -- TempsPleinSansHoraireHebdomadaire
+  # Temps partiel en heures, sans durée hebdomadaire saisie
+  -- TempsPartielSansHoraireHebdomadaire
+  # Forfait annuel en jours : nombre de jours de la convention de forfait
+  -- ForfaitJours contenu décimal
+
+déclaration champ d'application ChampVersementSante:
+  entrée nature_contrat contenu NatureContrat
+  entrée date_debut_contrat contenu date
+  entrée temps_de_travail contenu TempsDeTravail
+  # prevoyance-sante/versement-sante-contrat-mois-max
+  entrée contrat_mois_maximum contenu entier
+  # prevoyance-sante/versement-sante-heures-hebdomadaires-max
+  entrée heures_hebdomadaires_maximum contenu décimal
+  # allegements/rgdu-forfait-jours-reference
+  entrée jours_forfait_reference contenu décimal
+
+  interne fin_de_la_duree_maximale contenu date
+  résultat contrat_de_courte_duree contenu booléen
+  résultat duree_du_contrat_inconnue contenu booléen
+  résultat temps_de_travail_reduit contenu booléen
+  résultat horaire_hebdomadaire_inconnu contenu booléen
+  résultat forfait_jours_reduit contenu booléen
+  résultat regime_collectif_applicable contenu booléen
+```
+
+## Code de la sécurité sociale
+
+### Article L. 911-7-1 | LEGIARTI000037950320
+
+I.-La couverture en matière de remboursement complémentaire de frais
+occasionnés par une maladie, une maternité ou un accident des salariés en
+contrat à durée déterminée, en contrat de mission ou à temps partiel
+mentionnés au présent article est assurée, dans les cas prévus aux II et
+III, par le biais d'un versement, par leur employeur, d'une somme
+représentative du financement résultant de l'application des articles
+L. 911-7 et L. 911-8, et qui s'y substitue alors.
+
+[…]
+
+III.-Un accord de branche peut prévoir que l'obligation de couverture des
+risques mentionnée au I du présent article et, le cas échéant, l'obligation
+mentionnée à l'article L. 911-8 sont assurées selon les seules modalités
+mentionnées au II du présent article pour les salariés dont la durée du
+contrat ou la durée du travail prévue par celui-ci est inférieure à des
+seuils fixés par cet accord, dans la limite de plafonds fixés par décret.
+
+En l'absence d'accord de branche relatif à la couverture mentionnée au I de
+l'article L. 911-7 ou lorsque celui-ci le permet, un accord d'entreprise
+peut également comporter les dispositions mentionnées au premier alinéa du
+présent III.
+
+L'employeur peut, par décision unilatérale, assurer la couverture en matière
+de remboursement complémentaire des frais occasionnés par une maladie, une
+maternité ou un accident des salariés mentionnés au premier alinéa du
+présent III, dans les conditions prévues au II du présent article.
+
+### Article D. 911-7 | LEGIARTI000031808536
+
+Les salariés mentionnés au III de l'article L. 911-7-1 sont ceux dont la
+durée du contrat de travail ou du contrat de mission est inférieure ou égale
+à trois mois ou ceux dont la durée effective du travail prévue par ce
+contrat est inférieure ou égale à 15 heures par semaine.
+
+## Convention Syntec (IDCC 1486)
+
+Accord du 07/10/2015 relatif à la complémentaire santé, article 3.2
+(KALIARTI000044040185, en vigueur étendu), jusqu'au 31/12/2026 :
+
+« Peuvent bénéficier du « versement santé », sous réserve de respecter les
+conditions prévues à l'article 3, les salariés dont la durée du contrat de
+travail est inférieure ou égale à 3 mois et les salariés dont la durée
+effective du travail prévue par le contrat de travail est inférieure ou égale
+à 15 heures par semaine. Conformément à l'article L. 911-7-1 III du code de
+la sécurité sociale, ces salariés relèvent exclusivement du dispositif du
+« versement santé » et n'entrent pas dans le champ d'application du régime
+complémentaire santé collectif mis en place à titre obligatoire. »
+
+Accord du 27/05/2026 relatif à la complémentaire santé, article 4.2
+(Bulletin officiel des conventions collectives n° 2026/27), étendu par
+l'arrêté du 11/12/2026, à compter du 01/01/2027 :
+
+« Peuvent bénéficier du versement santé, sous réserve de respecter les
+conditions d'octroi ci-après exposées, les salariés dont la durée du contrat
+de travail est inférieure ou égale à trois (3) mois et les salariés dont la
+durée effective du travail prévue par le contrat de travail est inférieure ou
+égale à quinze (15) heures par semaine.
+
+Conformément à l'article L. 911-7-1 III du code de la sécurité sociale, ces
+salariés relèvent exclusivement du dispositif du versement santé et
+n'entrent pas dans le champ d'application du régime mis en place par leur
+entreprise. »
+
+Les deux accords reprennent les plafonds du décret, bornes comprises
+(« inférieure ou égale ») : trois mois pile et quinze heures pile relèvent du
+versement santé.
+
+## Durée du contrat
+
+Seul un contrat à durée déterminée a une durée. Le contrat à durée
+indéterminée n'en a pas, même quand il prend fin dans le mois (démission,
+rupture de la période d'essai) : il n'entre pas dans ce cas.
+
+**Décompte des trois mois (lecture prudente, non validée).** Les textes ne
+disent pas comment compter les mois. Le contrat est tenu pour durer trois
+mois au plus si son dernier jour tombe **au plus tard** le jour qui porte, trois
+mois après, le quantième du premier jour : un contrat du 01/01 au 31/03 dure
+trois mois (premier jour compté) ; un contrat du 01/01 au 01/04 aussi, dans
+le décompte de date à date. Quand ce quantième n'existe pas dans le mois
+d'arrivée (un 31, un 29 ou 30 février), on prend le premier jour du mois
+suivant : la borne la plus tardive, donc le refus le plus large. Un contrat
+qui finit plus tard dure plus de trois mois.
+
+Un contrat à durée déterminée sans terme précis n'a pas de durée connue à
+l'embauche : il peut durer trois mois au plus, et le moteur refuse. Les
+renouvellements et les contrats successifs ne sont pas cumulés : le moteur
+juge le terme inscrit au contrat du mois.
+
+```catala
+champ d'application ChampVersementSante:
+  date arrondi supérieur
+
+  définition fin_de_la_duree_maximale égal à
+    date_debut_contrat + 1 mois * contrat_mois_maximum
+
+  définition contrat_de_courte_duree égal à
+    selon nature_contrat sous forme
+    -- DureeDeterminee contenu terme:
+      (selon terme sous forme
+       -- TermePrecis contenu fin: fin <= fin_de_la_duree_maximale
+       -- SansTermePrecis: faux)
+    -- DureeIndeterminee: faux
+    -- NonRenseignee: faux
+
+  définition duree_du_contrat_inconnue égal à
+    selon nature_contrat sous forme
+    -- DureeDeterminee contenu terme:
+      (selon terme sous forme
+       -- TermePrecis contenu fin: faux
+       -- SansTermePrecis: vrai)
+    -- DureeIndeterminee: faux
+    -- NonRenseignee: vrai
+```
+
+## Durée du travail
+
+La durée retenue est la durée hebdomadaire **prévue au contrat**, saisie sur
+la fiche contrat. Le moteur ne la déduit pas de l'horaire mensuel : la
+conversion d'un horaire mensuel ou annuel en horaire hebdomadaire n'est pas
+écrite dans les textes lus. Un temps partiel sans durée hebdomadaire est
+refusé. Un temps plein sans durée hebdomadaire n'entre pas dans ce cas : la
+durée d'un temps plein n'est pas inférieure à quinze heures.
+
+**Forfait annuel en jours (non validé).** Une convention de forfait en jours
+ne fixe pas de durée hebdomadaire en heures : le salarié n'est pas soumis à la
+durée légale hebdomadaire (C. trav. L. 3121-62, LEGIARTI000033003264, lu dans
+la base LEGI le 20/12/2026). Un forfait
+d'au moins le nombre de jours de référence (D. 241-7 IV, utilisé pour la
+réduction générale) est un temps plein : il n'entre pas dans ce cas. Un
+forfait réduit peut correspondre à moins de quinze heures par semaine, et les
+textes ne disent pas comment le comparer : le moteur refuse (question
+juridique « Versement santé : forfait annuel en jours réduit et seuil de
+quinze heures par semaine »).
+
+```catala
+champ d'application ChampVersementSante:
+  définition temps_de_travail_reduit égal à
+    selon temps_de_travail sous forme
+    -- HoraireHebdomadaire contenu heures:
+      heures <= heures_hebdomadaires_maximum
+    -- TempsPleinSansHoraireHebdomadaire: faux
+    -- TempsPartielSansHoraireHebdomadaire: faux
+    -- ForfaitJours contenu jours: faux
+
+  définition horaire_hebdomadaire_inconnu égal à
+    selon temps_de_travail sous forme
+    -- HoraireHebdomadaire contenu heures: faux
+    -- TempsPleinSansHoraireHebdomadaire: faux
+    -- TempsPartielSansHoraireHebdomadaire: vrai
+    -- ForfaitJours contenu jours: faux
+
+  définition forfait_jours_reduit égal à
+    selon temps_de_travail sous forme
+    -- HoraireHebdomadaire contenu heures: faux
+    -- TempsPleinSansHoraireHebdomadaire: faux
+    -- TempsPartielSansHoraireHebdomadaire: faux
+    -- ForfaitJours contenu jours: jours < jours_forfait_reference
+```
+
+## Régime collectif
+
+Le régime collectif de frais de santé (CSS L. 911-7) ne s'applique, dans le
+moteur, qu'au salarié qui n'entre dans aucun des cas ci-dessus.
+
+```catala
+champ d'application ChampVersementSante:
+  définition regime_collectif_applicable égal à
+    non contrat_de_courte_duree
+    et non duree_du_contrat_inconnue
+    et non temps_de_travail_reduit
+    et non horaire_hebdomadaire_inconnu
+    et non forfait_jours_reduit
+```

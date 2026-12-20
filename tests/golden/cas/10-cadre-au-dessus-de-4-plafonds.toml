@@ -96,7 +96,7 @@
 
 [cas]
 description = "Cadre à 18 000 €/mois, juillet 2026, au-dessus de 4 plafonds, 50 salariés et plus"
-connu_a = "2026-12-20T03:00:00Z"
+connu_a = "2026-12-20T11:00:00Z"
 at_mp_taux = "0.009"
 
 [entree]
@@ -121,6 +121,7 @@ statut = "ingenieur_cadre"
 categorie_prevoyance = "cadre"
 modalite = 2
 date_debut = "2018-01-02"
+nature = "cdi"
 salaire_base_mensuel = "18000.00"
 temps_travail = { type = "heures", heures_mensuelles = "151.67", temps_partiel = false, proratiser_plafond = false }
 assujetti_assurance_chomage = true

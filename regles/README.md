@@ -78,6 +78,7 @@ reprend dans les motifs de non-émissibilité d'un bulletin.
 | | | Montant net social | C. trav. R. 3243-1 9° bis ; CSS R. 844-1 II | É T R NV | question ouverte : montant net social | — |
 | | | Net imposable | CGI 83, 154 quinquies, 81 quater, 81 bis | É T R | — | — |
 | `legal/protection_sociale` | `ProtectionSocialeComplementaire` | Prévoyance (taux du contrat du dossier, tranches 1 et 2 des cumuls), frais de santé (forfait mensuel du contrat), forfait social ; planchers (part de l'employeur en santé, part salariale Syntec, 1,50 % des cadres) et limites d'exclusion d'assiette et de déduction fiscale contrôlés chaque mois, refus au-delà | CSS L. 911-7, L. 242-1 II 4°, D. 242-1, L. 137-15, L. 137-16, L. 136-1-1 I, L. 136-2 I ; CGI 83 1° quater ; ANI du 17/11/2017 art. 1er et 2 ; Syntec : accord du 27/03/1997 (art. 1er, annexe art. 2), accord du 07/10/2015 (art. 1.1.5) puis, au 01/01/2027, accord du 27/05/2026 (art. 4.1), accord du 24/10/2023 (art. 1.1, 1.2) | É T R NV | question ouverte : protection sociale complémentaire (tranche 2, cumuls, contrôles mensuels, forfait santé) | — |
+| `legal/versement_sante` | `ChampVersementSante` | Salarié qui peut relever du versement santé au lieu du régime collectif de frais de santé : contrat à durée déterminée de trois mois au plus, durée du travail prévue au contrat de quinze heures par semaine au plus ; refus (échec fermé) aussi quand la nature du contrat, son terme ou la durée hebdomadaire d'un temps partiel manquent, et pour un forfait en jours réduit | CSS L. 911-7-1 I et III, D. 911-7 ; Syntec : accord du 07/10/2015 (art. 3.2), accord du 27/05/2026 (art. 4.2) | É T R | lectures prudentes (refus plus large) : décompte des trois mois, forfait en jours réduit, dossiers hors Syntec ; versement santé non calculé (D. 911-8) | — |
 | `legal/cotisations` | `Cotisations` | Fonctions de ligne (`ligne`, `ligne_patronale`, `ligne_nulle`) appelées par un autre module : assiette × taux arrondi par ligne | voir `CotisationsLegales` | É T R | — | — |
 | `legal/rgdu` | `SmicReferenceMois` | SMIC de référence du mois (temps partiel, forfait jours, absence, heures supplémentaires, branches) ; 1 823,03 € confirmé (BOSS AG § 630) | CSS L. 241-13 III et III bis ; D. 241-7 II bis et IV ; décret n° 2025-1228 (12,02 € l'heure, soit 1 823,03 € par mois selon sa notice) | É T R P ; NV pour les branches | question ouverte : SMIC de référence, dérogation de branche (Syntec 2027) | — |
 | | `CoefficientRgdu` | Coefficient, falaise à 3 SMIC, réduction de Tdelta | CSS D. 241-7 I à III | É T R P | question ouverte : seuil de sortie sous dérogation de branche | formule, arrondi au dix-millième, valeur maximale, seuil de trois SMIC |
@@ -284,6 +285,9 @@ dimension « date de conclusion ». Les dimensions (`categorie_effectif`,
 | `Syntec_modalites.EligibiliteModalites.modalite_3_seuil_position_3_1_et_plus` | `syntec/modalite-3-seuil-position-3-1-et-plus` |
 | `Syntec_modalites.EligibiliteModalites.pass` | `securite-sociale/pass` |
 | `Syntec_prime_vacances.PrimeVacances.prime_vacances_taux_minimum` | `syntec/prime-vacances-taux-minimum` |
+| `Versement_sante.ChampVersementSante.contrat_mois_maximum` | `prevoyance-sante/versement-sante-contrat-mois-max` |
+| `Versement_sante.ChampVersementSante.heures_hebdomadaires_maximum` | `prevoyance-sante/versement-sante-heures-hebdomadaires-max` |
+| `Versement_sante.ChampVersementSante.jours_forfait_reference` | `allegements/rgdu-forfait-jours-reference` |
 | `Assiettes.PlafondPeriode.duree_legale_mensuelle` | `smic/duree-legale-mensuelle` |
 | `Syntec_minima.MinimumHierarchique.duree_legale_mensuelle` | `smic/duree-legale-mensuelle` |
 | `Protection_sociale.LimitesProtectionSociale.deduction_fraction_plafond` | `prevoyance-sante/psc-deduction-ir-fraction-plafond` |
@@ -348,6 +352,9 @@ dimension « date de conclusion ». Les dimensions (`categorie_effectif`,
 | `Protection_sociale.ProtectionSocialeComplementaire.assujetti_forfait_social` | employeur d'au moins onze salariés (CSS L. 137-15) | fiche entreprise : effectif annuel |
 | `Protection_sociale.ProtectionSocialeComplementaire.categorie` | catégorie objective du salarié pour la prévoyance et la santé | fiche contrat : statut catégoriel |
 | `Protection_sociale.ProtectionSocialeComplementaire.convention_syntec_applicable` | convention collective de l'établissement | fiche établissement : IDCC |
+| `Versement_sante.ChampVersementSante.date_debut_contrat` | date de début du contrat | fiche contrat : date d'embauche |
+| `Versement_sante.ChampVersementSante.nature_contrat` | nature du contrat (durée indéterminée ou déterminée) et, pour un contrat à durée déterminée, son terme s'il est précis | fiche contrat : nature du contrat et date de fin |
+| `Versement_sante.ChampVersementSante.temps_de_travail` | temps de travail prévu au contrat : durée hebdomadaire en heures, ou temps plein ou partiel sans elle, ou jours de la convention de forfait | fiche contrat : type de temps de travail et durée prévue |
 <!-- dossier:fin -->
 
 ### (c) Variables du mois et cumuls

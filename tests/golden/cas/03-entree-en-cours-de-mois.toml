@@ -86,7 +86,7 @@
 
 [cas]
 description = "ETAM entré le 16/11/2026 : absence hors contrat de 63 h sur 140 h, plafond proratisé 15/30"
-connu_a = "2026-12-20T03:00:00Z"
+connu_a = "2026-12-20T11:00:00Z"
 at_mp_taux = "0.009"
 
 [entree]
@@ -111,6 +111,7 @@ statut = "etam"
 categorie_prevoyance = "non_cadre"
 modalite = 1
 date_debut = "2026-11-16"
+nature = "cdi"
 salaire_base_mensuel = "2400.00"
 temps_travail = { type = "heures", heures_mensuelles = "151.67", temps_partiel = false, proratiser_plafond = false }
 assujetti_assurance_chomage = true

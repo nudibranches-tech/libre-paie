@@ -1,0 +1,277 @@
+# Tests : versement santé (module `Versement_sante`)
+
+> Usage de Versement_sante
+
+## Jeu de données de test
+
+Plafonds lus dans CSS D. 911-7 (LEGIARTI000031808536, base LEGI, lu le
+20/12/2026) et repris par l'accord Syntec du 07/10/2015, art. 3.2, et par
+l'accord du 27/05/2026, art. 4.2 : durée du contrat « inférieure ou égale à
+trois mois », durée du travail « inférieure ou égale à 15 heures par
+semaine ». Forfait de référence : 218 jours (CSS D. 241-7 IV). Chaque
+attendu est écrit à la main à partir de ces textes, avant d'exécuter le
+module.
+
+| Cas | Calcul à la main | Attendu |
+|---|---|---|
+| CDD du 01/09/2026 au 31/10/2026 (deux mois) | 31/10 ≤ 01/09 + 3 mois = 01/12 | refus : contrat court |
+| CDD du 01/01/2026 au 31/03/2026 (trois mois pile) | 31/03 ≤ 01/04 | refus |
+| CDD du 01/01/2026 au 01/04/2026 (date à date) | 01/04 ≤ 01/04 | refus |
+| CDD du 01/01/2026 au 02/04/2026 | 02/04 > 01/04 | régime collectif |
+| CDD du 30/11/2026 au 01/03/2027 | 30/02 n'existe pas : borne 01/03 ; 01/03 ≤ 01/03 | refus |
+| CDD du 30/11/2026 au 02/03/2027 | 02/03 > 01/03 | régime collectif |
+| CDD du 01/06/2026 au 30/09/2026 (quatre mois), 35 h | 30/09 > 01/09 | régime collectif |
+| CDD sans terme précis | durée inconnue | refus |
+| Nature du contrat non renseignée | durée inconnue | refus |
+| CDI, 15 h par semaine | 15 ≤ 15 | refus : temps réduit |
+| CDI, 15,01 h par semaine | 15,01 > 15 | régime collectif |
+| CDI, 24 h par semaine | 24 > 15 | régime collectif |
+| CDI, temps partiel sans durée hebdomadaire | inconnue | refus |
+| CDI, temps plein sans durée hebdomadaire | temps plein | régime collectif |
+| CDI, forfait de 218 jours | 218 ≥ 218 | régime collectif |
+| CDI, forfait de 217 jours | 217 < 218 | refus : forfait réduit |
+
+```catala
+déclaration champ d'application TestJeuVs:
+  résultat mois_maximum contenu entier
+  résultat heures_maximum contenu décimal
+  résultat jours_reference contenu décimal
+
+champ d'application TestJeuVs:
+  définition mois_maximum égal à 3
+  définition heures_maximum égal à 15,0
+  définition jours_reference égal à 218,0
+
+déclaration champ d'application Cas:
+  entrée nature contenu Versement_sante.NatureContrat
+  entrée debut contenu date
+  entrée temps contenu Versement_sante.TempsDeTravail
+  résultat r contenu Versement_sante.ChampVersementSante
+
+champ d'application Cas:
+  définition r égal à
+    résultat de Versement_sante.ChampVersementSante avec {
+      -- nature_contrat: nature
+      -- date_debut_contrat: debut
+      -- temps_de_travail: temps
+      -- contrat_mois_maximum: (résultat de TestJeuVs).mois_maximum
+      -- heures_hebdomadaires_maximum: (résultat de TestJeuVs).heures_maximum
+      -- jours_forfait_reference: (résultat de TestJeuVs).jours_reference
+    }
+```
+
+## Durée du contrat
+
+```catala
+#[test]
+déclaration champ d'application TestCddDeuxMois:
+  résultat r contenu Versement_sante.ChampVersementSante
+
+champ d'application TestCddDeuxMois:
+  définition r égal à (résultat de Cas avec {
+    -- nature: Versement_sante.NatureContrat.DureeDeterminee contenu
+        (Versement_sante.TermeContrat.TermePrecis contenu |2026-10-31|)
+    -- debut: |2026-09-01|
+    -- temps: Versement_sante.TempsDeTravail.HoraireHebdomadaire contenu 35,0
+  }).r
+  assertion r.contrat_de_courte_duree
+  assertion non r.duree_du_contrat_inconnue
+  assertion non r.temps_de_travail_reduit
+  assertion non r.regime_collectif_applicable
+
+#[test]
+déclaration champ d'application TestCddTroisMoisPile:
+  résultat r contenu Versement_sante.ChampVersementSante
+
+champ d'application TestCddTroisMoisPile:
+  définition r égal à (résultat de Cas avec {
+    -- nature: Versement_sante.NatureContrat.DureeDeterminee contenu
+        (Versement_sante.TermeContrat.TermePrecis contenu |2026-03-31|)
+    -- debut: |2026-01-01|
+    -- temps: Versement_sante.TempsDeTravail.TempsPleinSansHoraireHebdomadaire
+  }).r
+  assertion r.contrat_de_courte_duree
+  assertion non r.regime_collectif_applicable
+
+#[test]
+déclaration champ d'application TestCddDateADate:
+  résultat r contenu Versement_sante.ChampVersementSante
+
+champ d'application TestCddDateADate:
+  définition r égal à (résultat de Cas avec {
+    -- nature: Versement_sante.NatureContrat.DureeDeterminee contenu
+        (Versement_sante.TermeContrat.TermePrecis contenu |2026-04-01|)
+    -- debut: |2026-01-01|
+    -- temps: Versement_sante.TempsDeTravail.TempsPleinSansHoraireHebdomadaire
+  }).r
+  assertion r.contrat_de_courte_duree
+  assertion non r.regime_collectif_applicable
+
+#[test]
+déclaration champ d'application TestCddTroisMoisEtDeuxJours:
+  résultat r contenu Versement_sante.ChampVersementSante
+
+champ d'application TestCddTroisMoisEtDeuxJours:
+  définition r égal à (résultat de Cas avec {
+    -- nature: Versement_sante.NatureContrat.DureeDeterminee contenu
+        (Versement_sante.TermeContrat.TermePrecis contenu |2026-04-02|)
+    -- debut: |2026-01-01|
+    -- temps: Versement_sante.TempsDeTravail.TempsPleinSansHoraireHebdomadaire
+  }).r
+  assertion non r.contrat_de_courte_duree
+  assertion r.regime_collectif_applicable
+
+#[test]
+déclaration champ d'application TestCddFinDeFevrier:
+  résultat r contenu Versement_sante.ChampVersementSante
+  résultat r2 contenu Versement_sante.ChampVersementSante
+
+champ d'application TestCddFinDeFevrier:
+  définition r égal à (résultat de Cas avec {
+    -- nature: Versement_sante.NatureContrat.DureeDeterminee contenu
+        (Versement_sante.TermeContrat.TermePrecis contenu |2027-03-01|)
+    -- debut: |2026-11-30|
+    -- temps: Versement_sante.TempsDeTravail.TempsPleinSansHoraireHebdomadaire
+  }).r
+  définition r2 égal à (résultat de Cas avec {
+    -- nature: Versement_sante.NatureContrat.DureeDeterminee contenu
+        (Versement_sante.TermeContrat.TermePrecis contenu |2027-03-02|)
+    -- debut: |2026-11-30|
+    -- temps: Versement_sante.TempsDeTravail.TempsPleinSansHoraireHebdomadaire
+  }).r
+  assertion r.contrat_de_courte_duree
+  assertion non r2.contrat_de_courte_duree
+  assertion r2.regime_collectif_applicable
+
+#[test]
+déclaration champ d'application TestCddQuatreMois:
+  résultat r contenu Versement_sante.ChampVersementSante
+
+champ d'application TestCddQuatreMois:
+  définition r égal à (résultat de Cas avec {
+    -- nature: Versement_sante.NatureContrat.DureeDeterminee contenu
+        (Versement_sante.TermeContrat.TermePrecis contenu |2026-09-30|)
+    -- debut: |2026-06-01|
+    -- temps: Versement_sante.TempsDeTravail.HoraireHebdomadaire contenu 35,0
+  }).r
+  assertion non r.contrat_de_courte_duree
+  assertion non r.temps_de_travail_reduit
+  assertion r.regime_collectif_applicable
+
+#[test]
+déclaration champ d'application TestCddSansTerme:
+  résultat r contenu Versement_sante.ChampVersementSante
+
+champ d'application TestCddSansTerme:
+  définition r égal à (résultat de Cas avec {
+    -- nature: Versement_sante.NatureContrat.DureeDeterminee contenu
+        Versement_sante.TermeContrat.SansTermePrecis
+    -- debut: |2026-06-01|
+    -- temps: Versement_sante.TempsDeTravail.HoraireHebdomadaire contenu 35,0
+  }).r
+  assertion r.duree_du_contrat_inconnue
+  assertion non r.contrat_de_courte_duree
+  assertion non r.regime_collectif_applicable
+
+#[test]
+déclaration champ d'application TestNatureNonRenseignee:
+  résultat r contenu Versement_sante.ChampVersementSante
+
+champ d'application TestNatureNonRenseignee:
+  définition r égal à (résultat de Cas avec {
+    -- nature: Versement_sante.NatureContrat.NonRenseignee
+    -- debut: |2026-06-01|
+    -- temps: Versement_sante.TempsDeTravail.HoraireHebdomadaire contenu 35,0
+  }).r
+  assertion r.duree_du_contrat_inconnue
+  assertion non r.regime_collectif_applicable
+```
+
+## Durée du travail
+
+```catala
+#[test]
+déclaration champ d'application TestQuinzeHeuresPile:
+  résultat r contenu Versement_sante.ChampVersementSante
+
+champ d'application TestQuinzeHeuresPile:
+  définition r égal à (résultat de Cas avec {
+    -- nature: Versement_sante.NatureContrat.DureeIndeterminee
+    -- debut: |2020-01-01|
+    -- temps: Versement_sante.TempsDeTravail.HoraireHebdomadaire contenu 15,0
+  }).r
+  assertion r.temps_de_travail_reduit
+  assertion non r.contrat_de_courte_duree
+  assertion non r.regime_collectif_applicable
+
+#[test]
+déclaration champ d'application TestQuinzeHeuresEtUneMinute:
+  résultat r contenu Versement_sante.ChampVersementSante
+
+champ d'application TestQuinzeHeuresEtUneMinute:
+  définition r égal à (résultat de Cas avec {
+    -- nature: Versement_sante.NatureContrat.DureeIndeterminee
+    -- debut: |2020-01-01|
+    -- temps: Versement_sante.TempsDeTravail.HoraireHebdomadaire contenu 15,01
+  }).r
+  assertion non r.temps_de_travail_reduit
+  assertion r.regime_collectif_applicable
+
+#[test]
+déclaration champ d'application TestVingtQuatreHeures:
+  résultat r contenu Versement_sante.ChampVersementSante
+
+champ d'application TestVingtQuatreHeures:
+  définition r égal à (résultat de Cas avec {
+    -- nature: Versement_sante.NatureContrat.DureeIndeterminee
+    -- debut: |2023-09-01|
+    -- temps: Versement_sante.TempsDeTravail.HoraireHebdomadaire contenu 24,0
+  }).r
+  assertion r.regime_collectif_applicable
+
+#[test]
+déclaration champ d'application TestTempsPartielSansHoraire:
+  résultat r contenu Versement_sante.ChampVersementSante
+
+champ d'application TestTempsPartielSansHoraire:
+  définition r égal à (résultat de Cas avec {
+    -- nature: Versement_sante.NatureContrat.DureeIndeterminee
+    -- debut: |2023-09-01|
+    -- temps: Versement_sante.TempsDeTravail.TempsPartielSansHoraireHebdomadaire
+  }).r
+  assertion r.horaire_hebdomadaire_inconnu
+  assertion non r.regime_collectif_applicable
+
+#[test]
+déclaration champ d'application TestTempsPleinSansHoraire:
+  résultat r contenu Versement_sante.ChampVersementSante
+
+champ d'application TestTempsPleinSansHoraire:
+  définition r égal à (résultat de Cas avec {
+    -- nature: Versement_sante.NatureContrat.DureeIndeterminee
+    -- debut: |2023-09-01|
+    -- temps: Versement_sante.TempsDeTravail.TempsPleinSansHoraireHebdomadaire
+  }).r
+  assertion non r.horaire_hebdomadaire_inconnu
+  assertion r.regime_collectif_applicable
+
+#[test]
+déclaration champ d'application TestForfaitJours:
+  résultat complet contenu Versement_sante.ChampVersementSante
+  résultat reduit contenu Versement_sante.ChampVersementSante
+
+champ d'application TestForfaitJours:
+  définition complet égal à (résultat de Cas avec {
+    -- nature: Versement_sante.NatureContrat.DureeIndeterminee
+    -- debut: |2020-01-01|
+    -- temps: Versement_sante.TempsDeTravail.ForfaitJours contenu 218,0
+  }).r
+  définition reduit égal à (résultat de Cas avec {
+    -- nature: Versement_sante.NatureContrat.DureeIndeterminee
+    -- debut: |2020-01-01|
+    -- temps: Versement_sante.TempsDeTravail.ForfaitJours contenu 217,0
+  }).r
+  assertion complet.regime_collectif_applicable
+  assertion reduit.forfait_jours_reduit
+  assertion non reduit.regime_collectif_applicable
+```

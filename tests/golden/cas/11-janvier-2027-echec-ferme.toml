@@ -37,7 +37,7 @@
 
 [cas]
 description = "ETAM en janvier 2027 : SMIC de référence RGDU 2027 absent, échec fermé de la résolution"
-connu_a = "2026-12-20T03:00:00Z"
+connu_a = "2026-12-20T11:00:00Z"
 at_mp_taux = "0.009"
 
 [entree]
@@ -62,6 +62,7 @@ statut = "etam"
 categorie_prevoyance = "non_cadre"
 modalite = 1
 date_debut = "2024-01-02"
+nature = "cdi"
 salaire_base_mensuel = "2500.00"
 temps_travail = { type = "heures", heures_mensuelles = "151.67", temps_partiel = false, proratiser_plafond = false }
 assujetti_assurance_chomage = true

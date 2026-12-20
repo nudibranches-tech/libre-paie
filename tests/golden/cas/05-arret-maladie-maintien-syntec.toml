@@ -124,7 +124,7 @@
 
 [cas]
 description = "ETAM en arrêt maladie 10 jours, maintien Syntec plafonné au net, sans subrogation, novembre 2026"
-connu_a = "2026-12-20T03:00:00Z"
+connu_a = "2026-12-20T11:00:00Z"
 at_mp_taux = "0.009"
 
 [entree]
@@ -149,6 +149,7 @@ statut = "etam"
 categorie_prevoyance = "non_cadre"
 modalite = 1
 date_debut = "2023-06-01"
+nature = "cdi"
 salaire_base_mensuel = "2500.00"
 temps_travail = { type = "heures", heures_mensuelles = "151.67", temps_partiel = false, proratiser_plafond = false }
 assujetti_assurance_chomage = true

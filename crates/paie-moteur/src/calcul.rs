@@ -9,6 +9,7 @@ use paie_regles::runtime::{self as rt, Money};
 use paie_regles::{
     assiettes, conges_payes, cotisations, heures_supplementaires, nets, pas,
     protection_sociale as psc_regles, rgdu, syntec_maintien_maladie as maintien, syntec_modalites,
+    versement_sante as vs_regles,
 };
 use paie_types::{ModeArrondi, Montant};
 use sha2::{Digest, Sha256};
@@ -16,8 +17,8 @@ use snafu::ResultExt;
 
 use crate::bulletin::{Bulletin, Ligne, Nature, Pas, Rejeu, Rgdu};
 use crate::entrees::{
-    CategorieEffectif, Cumuls, EntreesBulletin, NatureAbsence, OrigineArret, Regularisation,
-    Statut, TempsTravail,
+    CategorieEffectif, Cumuls, EntreesBulletin, NatureAbsence, NatureContrat, OrigineArret,
+    Regularisation, Statut, TempsTravail,
 };
 use crate::erreur::{
     DateInstantaneSnafu, EntreeInvalideSnafu, MontantSnafu, NonPrisEnChargeSnafu, RegleSnafu,
@@ -291,6 +292,7 @@ pub fn calculer(e: &EntreesBulletin, instantane: &Instantane) -> Resultat<Bullet
     let appels_notes = Appels::default();
     let appels = &appels_notes;
     let l = Lecteur::new(instantane);
+    versement_sante(appels, &l, e)?;
     let t = Taux { l };
     let zero = Montant::ZERO;
     let base = e.contrat.salaire_base_mensuel;
@@ -1656,6 +1658,85 @@ fn parametres_maintien(l: &Lecteur<'_>, e: &EntreesBulletin) -> Resultat<ParamsM
         },
         cites,
     ))
+}
+
+/// Versement santé (CSS L. 911-7-1 III, D. 911-7 ; Syntec : accord du 07/10/2015, art. 3.2,
+/// accord du 27/05/2026, art. 4.2) : refuse (échec fermé) le salarié qui peut relever du
+/// versement santé au lieu du régime collectif de frais de santé, ou dont le contrat ne dit pas
+/// assez pour en juger. Le versement lui-même (D. 911-8) n'est pas calculé.
+fn versement_sante(appels: &Appels, l: &Lecteur<'_>, e: &EntreesBulletin) -> Resultat<()> {
+    let mois_max = l.entier(&b0(ids::VERSEMENT_SANTE_CONTRAT_MOIS_MAX))?;
+    let heures_max = l.nombre(&b0(ids::VERSEMENT_SANTE_HEURES_HEBDOMADAIRES_MAX))?;
+    let jours_ref = l.nombre(&b0(ids::RGDU_FORFAIT_JOURS_REFERENCE))?;
+    let nature = match (e.contrat.nature, e.contrat.date_fin) {
+        (None, _) => vs_regles::NatureContrat::NonRenseignee(()),
+        (Some(NatureContrat::Cdi), _) => vs_regles::NatureContrat::DureeIndeterminee(()),
+        (Some(NatureContrat::Cdd), Some(fin)) => vs_regles::NatureContrat::DureeDeterminee(
+            vs_regles::TermeContrat::TermePrecis(date_catala(fin)?),
+        ),
+        (Some(NatureContrat::Cdd), None) => {
+            vs_regles::NatureContrat::DureeDeterminee(vs_regles::TermeContrat::SansTermePrecis(()))
+        }
+    };
+    let temps = match (&e.contrat.temps_travail, &e.contrat.heures_hebdomadaires) {
+        (TempsTravail::ForfaitJours { jours_annuels }, _) => {
+            vs_regles::TempsDeTravail::ForfaitJours(jours_annuels.valeur().clone())
+        }
+        (TempsTravail::Heures { .. }, Some(h)) => {
+            vs_regles::TempsDeTravail::HoraireHebdomadaire(h.valeur().clone())
+        }
+        (TempsTravail::Heures { temps_partiel, .. }, None) => {
+            if *temps_partiel {
+                vs_regles::TempsDeTravail::TempsPartielSansHoraireHebdomadaire(())
+            } else {
+                vs_regles::TempsDeTravail::TempsPleinSansHoraireHebdomadaire(())
+            }
+        }
+    };
+    let r = appeler(
+        appels,
+        vs_regles::champ_versement_sante,
+        vs_regles::ChampVersementSanteIn {
+            nature_contrat_in: nature,
+            date_debut_contrat_in: date_catala(e.contrat.date_debut)?,
+            temps_de_travail_in: temps,
+            contrat_mois_maximum_in: mois_max.valeur.clone(),
+            heures_hebdomadaires_maximum_in: heures_max.valeur.clone(),
+            jours_forfait_reference_in: jours_ref.valeur.clone(),
+        },
+    )?;
+    if r.regime_collectif_applicable {
+        return Ok(());
+    }
+    const TEXTES: &str = "CSS L. 911-7-1 III et D. 911-7 ; Syntec : accords du 07/10/2015 et du 27/05/2026 relatifs à la complémentaire santé, versement santé";
+    let heures = Nombre(heures_max.valeur.clone());
+    let quoi = if r.contrat_de_courte_duree {
+        format!(
+            "versement santé : contrat à durée déterminée de {} mois au plus, le salarié peut relever du versement santé au lieu du régime collectif de frais de santé ({TEXTES}) ; versement non calculé (D. 911-8)",
+            mois_max.valeur
+        )
+    } else if r.temps_de_travail_reduit {
+        format!(
+            "versement santé : durée du travail prévue au contrat de {heures} heures par semaine au plus, le salarié peut relever du versement santé au lieu du régime collectif de frais de santé ({TEXTES}) ; versement non calculé (D. 911-8)"
+        )
+    } else if r.duree_du_contrat_inconnue {
+        format!(
+            "versement santé : nature du contrat ou terme du contrat à durée déterminée inconnu, impossible de dire si le contrat dure {} mois au plus ({TEXTES}) : saisir la nature du contrat et sa date de fin",
+            mois_max.valeur
+        )
+    } else if r.horaire_hebdomadaire_inconnu {
+        format!(
+            "versement santé : temps partiel sans durée hebdomadaire prévue au contrat, impossible de dire si elle est de {heures} heures par semaine au plus ({TEXTES}) : saisir la durée hebdomadaire"
+        )
+    } else if r.forfait_jours_reduit {
+        format!(
+            "versement santé : forfait annuel en jours réduit (moins de {} jours), comparaison au seuil de {heures} heures par semaine non tranchée ({TEXTES})",
+            Nombre(jours_ref.valeur.clone())
+        )
+    } else {
+        format!("versement santé : régime collectif non applicable ({TEXTES})")
+    };
+    NonPrisEnChargeSnafu { quoi }.fail()
 }
 
 /// Protection sociale complémentaire du mois : lignes du bulletin et montants pour la suite.
