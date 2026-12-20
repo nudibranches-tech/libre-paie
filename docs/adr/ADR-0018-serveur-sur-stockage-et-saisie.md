@@ -18,6 +18,7 @@ Le serveur lisait un dépôt en mémoire, rempli au démarrage par les données 
   - refusés en toute circonstance : `hostaddr` (adresse qui remplacerait l'hôte contrôlé) et socket Unix ;
   - **plateforme cible** : la base gérée doit présenter un certificat vérifiable ; si son autorité n'est pas dans les racines du système, l'URL d'exécution doit porter `sslrootcert=<chemin monté>` et `sslmode=verify-full`. C'est une action du mainteneur à vérifier en recette (sinon le serveur refuse de démarrer, échec fermé) ;
   - seule exception, explicite et nommée : `LIBRE_PAIE_DB_TLS=desactive_boucle_locale`, admise seulement si l'hôte effectif est la boucle locale (`127.0.0.1`, `::1`, `localhost`), sans `hostaddr` ni socket ; elle sert au conteneur jetable de `just demo-pg`.
+- **Amorçage de la démonstration** (`libre-paie stockage amorcer-demo`, `just demo-pg`) : réservé à la base jetable de la boucle locale. Refus **avant toute connexion et toute lecture de la KEK** sans le drapeau `--je-confirme-base-jetable`, ou sans `LIBRE_PAIE_DB_TLS=desactive_boucle_locale` (qui impose un hôte effectif local) ; refus si le cabinet de démonstration a déjà des dossiers, avant toute écriture. Le rôle d'exécution, sous RLS, ne peut pas compter les dossiers des autres cabinets : c'est la garde de la boucle locale qui protège une base réelle.
 - Le bandeau « démonstration » ne s'affiche qu'avec le dépôt en mémoire (`Depot::demonstration`), jamais sur des données saisies.
 
 ### Correspondance entre le serveur et la base

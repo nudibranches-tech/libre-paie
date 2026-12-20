@@ -694,12 +694,16 @@ async fn tenant_pg_demonstration_conges_et_cloture() {
         .await
         .unwrap();
     assert_eq!(n, super::cabinet().dossiers.len());
-    // Pas de double amorçage.
+    // Pas de double amorçage : refus explicite, avant toute écriture.
+    let avant = compter(&b, "SELECT count(*) FROM dossier").await;
+    let e = crate::serveur::amorce::amorcer(&depot, &ta, &super::cabinet())
+        .await
+        .unwrap_err();
     assert!(
-        crate::serveur::amorce::amorcer(&depot, &ta, &super::cabinet())
-            .await
-            .is_err()
+        matches!(&e, crate::serveur::depot::ErreurDepot::Refuse { motif } if motif.contains("déjà des dossiers")),
+        "{e:?}"
     );
+    assert_eq!(compter(&b, "SELECT count(*) FROM dossier").await, avant);
     let gamma = depot
         .dossiers(&ta)
         .await
@@ -864,4 +868,37 @@ async fn tenant_pg_cloture() {
         Err(ErreurDepot::Concurrence { .. })
     ));
     assert_eq!(depot.clotures(&ta, &d).await.unwrap().len(), 1);
+}
+
+/// L'amorçage refuse une base dont le cabinet a déjà un dossier (même saisi à la main, d'un SIREN
+/// absent de la démonstration) : rien n'est écrit. Contrôle positif dans
+/// `tenant_pg_demonstration_conges_et_cloture` (cabinet vide).
+#[tokio::test]
+async fn sec_pg_amorcage_refuse_base_non_vide() {
+    use crate::serveur::auth::autorisation::UtilisateurId as IdAnnuaire;
+    use crate::serveur::depot::{ErreurDepot, Tenant};
+
+    let b = base().await;
+    let r = routeur_pg(&b, A, U_A);
+    let mut autre = DOSSIER_OK.to_vec();
+    autre.retain(|(k, _)| *k != "siren");
+    autre.push(("siren", "999999915"));
+    assert_eq!(
+        envoyer(&r, "/dossiers", &autre).await.0,
+        StatusCode::SEE_OTHER
+    );
+    let depot = DepotPostgres::nouveau(b.stockage.clone());
+    let ta = Tenant::nouveau(A, IdAnnuaire::nouveau(U_A).unwrap());
+    let e = crate::serveur::amorce::amorcer(&depot, &ta, &super::cabinet())
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(&e, ErreurDepot::Refuse { motif } if motif.contains("déjà des dossiers")),
+        "{e:?}"
+    );
+    assert_eq!(
+        compter(&b, "SELECT count(*) FROM dossier").await,
+        1,
+        "rien n'est écrit"
+    );
 }
