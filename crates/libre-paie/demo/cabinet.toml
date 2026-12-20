@@ -143,7 +143,9 @@ emploi = "Technicienne de bureau d'études"
 classification = "Position 2.2, coefficient 310"
 etablissement = "siege"
 cas = "07-conges-dixieme"
-conge = ["2026-10-12", "2026-10-16"]
+# Le congé du 12 au 16/10/2026 est une demande validée de conges.toml : le serveur la reprend
+# dans le bulletin (les congés payés du cas 07 sont retirés des entrées).
+conges_du_journal = true
 variables_confirmees = false
 
 # --- Delta Studio : septembre 2026, calculé ---
@@ -201,7 +203,8 @@ emploi = "Cheffe de projet"
 classification = "Position 2.3, coefficient 355"
 etablissement = "siege"
 cas = "08-conges-maintien"
-conge = ["2026-07-13", "2026-07-24"]
+# Le congé du 06 au 20/07/2026 est une demande validée de conges.toml (voir g-0009).
+conges_du_journal = true
 
 [[dossier.salarie]]
 code = "e-0002"

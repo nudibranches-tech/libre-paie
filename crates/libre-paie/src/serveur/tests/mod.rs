@@ -268,12 +268,11 @@ const ECRANS: &[(&str, &[&str])] = &[
     ),
     (
         "/dossiers/gamma/conges",
-        &[
-            "Congés du dossier",
-            "jours ouvrés",
-            "PARTIEL Camille",
-            "Incomplet",
-        ],
+        &["Congés du dossier", "jours ouvrés", "PARTIEL Camille"],
+    ),
+    (
+        "/dossiers/epsilon/conges",
+        &["Congés du dossier", "PLAFOND Marc", "Incomplet"],
     ),
     (
         "/dossiers/gamma/salaries/g-0002/conges",

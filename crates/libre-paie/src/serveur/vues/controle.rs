@@ -20,7 +20,7 @@ use super::{
     pastille_statut_valeur, sous_titre_dossier, url_bulletin, url_controle, url_variables,
 };
 use crate::serveur::calcul::{Bilan, Calcul, EtatPaie, Issue};
-use crate::serveur::depot::{Cycle, Dossier, Salarie};
+use crate::serveur::depot::{Cloture, Cycle, Dossier, Salarie};
 use crate::serveur::format;
 
 /// Choix du salarié dont on déplie les montants.
@@ -259,12 +259,80 @@ fn preuves(r: &Referentiel, s: &Salarie, c: &Calcul, deplier: Option<&str>) -> M
 }
 
 /// Écran 05.
+/// Section « Clôture du mois » : état de la clôture, ou le formulaire qui la déclenche.
+fn section_cloture(
+    ctx: &Contexte,
+    d: &Dossier,
+    bilan: &Bilan,
+    cloture: Option<&Cloture>,
+    peut_cloturer: bool,
+) -> Markup {
+    let nom = |code: &str| {
+        bilan
+            .issues
+            .iter()
+            .find(|(s, _)| s.code == code)
+            .map_or_else(|| code.to_owned(), |(s, _)| s.nom.clone())
+    };
+    let modifie = |code: &str, empreinte: &str| {
+        bilan.issues.iter().any(|(s, i)| {
+            s.code == code
+                && match &**i {
+                    Issue::Calcule(c) => c.scelle.empreinte() != empreinte,
+                    Issue::Refuse { .. } => true,
+                }
+        })
+    };
+    html! {
+        section class="section" aria-labelledby="titre-cloture" {
+            div class="titre" { h2 id="titre-cloture" { "Clôture de " (format::periode(d.periode)) } }
+            @match cloture {
+                Some(c) => {
+                    div class="alerte alerte--succes" role="status" {
+                        p class="alerte__titre" { "Période close le " (format::date(c.le)) }
+                        p { "La paie de ce mois est figée : un congé qui la touche ne peut plus être saisi, validé ni annulé. Une clôture ne se rouvre pas ; une erreur se corrige par une régularisation motivée du compteur." }
+                    }
+                    ul {
+                        @for x in &c.salaries {
+                            li {
+                                strong { (nom(&x.salarie)) }
+                                @if modifie(&x.salarie, &x.empreinte_bulletin) {
+                                    " " span class="pastille etat-bloquee" { span class="pastille__picto" aria-hidden="true" { "✕" } "Bulletin différent de celui clos" }
+                                }
+                                ul { @for ligne in &x.compte_rendu { li { (ligne) } } }
+                            }
+                        }
+                    }
+                }
+                None if d.cycle == Cycle::Calcule => {
+                    p { "La clôture fige la paie du mois, acquiert les congés payés du mois (C. trav. L. 3141-3), attribue en mai les congés d'ancienneté de la convention Syntec et cumule le brut dans les rémunérations de la période de référence (L. 3141-24). Elle est définitive." }
+                    @if !peut_cloturer {
+                        p class="raison" { "Votre rôle ne permet pas de clôturer." }
+                    } @else if bilan.etat == EtatPaie::Bloquee {
+                        button class="bouton" type="button" aria-disabled="true" aria-describedby="raison-cloture" { "Clôturer " (format::periode(d.periode)) }
+                        span class="raison" id="raison-cloture" { "Indisponible : au moins un calcul est refusé ; on ne fige pas une paie incomplète." }
+                    } @else {
+                        form class="actions" method="post" action=(format!("/dossiers/{}/cloture", d.code)) {
+                            input type="hidden" name="_csrf" value=(ctx.csrf);
+                            button class="bouton" type="submit" { "Clôturer " (format::periode(d.periode)) }
+                        }
+                    }
+                }
+                None => {}
+            }
+        }
+    }
+}
+
+/// L'écran 05.
 pub(crate) fn vue(
     ctx: &Contexte,
     r: &Referentiel,
     d: &Dossier,
     bilan: &Bilan,
     choix: &Choix,
+    cloture: Option<&Cloture>,
+    peut_cloturer: bool,
 ) -> Markup {
     let bandeau = Bandeau {
         fil: fil_dossier(d, "Contrôle de la paie"),
@@ -405,6 +473,7 @@ pub(crate) fn vue(
     let zone = html! {
         div id="zone-controle" {
             (contenu)
+            (section_cloture(ctx, d, bilan, cloture, peut_cloturer))
             @if let Some((s, i)) = selection { @if let Issue::Calcule(c) = &**i { (preuves(r, s, c, choix.deplier.as_deref())) } }
         }
     };

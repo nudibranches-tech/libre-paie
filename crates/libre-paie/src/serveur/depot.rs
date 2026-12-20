@@ -11,14 +11,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
 
 use paie_conges::demande::{Demande, Role};
-use paie_conges::{ConfigConges, Journal};
+use paie_conges::{ConfigConges, Exercice, Journal};
 use paie_dsn::generateur::{
     ContactEntree, EmetteurEntree, EntrepriseEntree, EnvoiEntree, EtablissementEntree,
     OrganismeEntree, SalarieEntree,
 };
 use paie_moteur::EntreesBulletin;
 use paie_referentiel::time::{Date, OffsetDateTime};
-use paie_types::{CabinetId, Periode};
+use paie_types::{CabinetId, Montant, Periode};
 use serde::Deserialize;
 use snafu::Snafu;
 
@@ -301,6 +301,74 @@ pub(crate) struct CompteConges {
     /// paramètre absent…) : le compteur est incomplet. Les congés payés de ce salarié ne peuvent
     /// alors être ni demandés ni validés (échec fermé).
     pub(crate) acquisition_refusee: Option<String>,
+    /// Date à partir de laquelle court l'ancienneté du salarié dans l'entreprise, **déclarée**
+    /// (congés d'ancienneté Syntec 5.1, 2.) ; aucune valeur par défaut.
+    pub(crate) date_anciennete: Option<Date>,
+    /// Rémunérations de la période de référence (L. 3141-24 I), par exercice : reprises d'un
+    /// autre logiciel ou cumulées par les clôtures mensuelles.
+    pub(crate) remunerations: Vec<RemunerationReference>,
+}
+
+/// D'où vient une rémunération de la période de référence.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum OrigineRemuneration {
+    /// Reprise d'un autre logiciel : cumul des mois de l'exercice jusqu'à `jusqu_a` inclus.
+    Reprise {
+        /// Dernier mois couvert par la reprise.
+        jusqu_a: Periode,
+        /// Date de la saisie.
+        le: Date,
+        /// Identifiant de l'utilisateur (jamais son nom).
+        par: String,
+        /// Motif.
+        motif: String,
+    },
+    /// Brut du bulletin scellé d'un mois clos. `refus` : le bulletin porte un élément dont la
+    /// place dans l'assiette du dixième n'est pas tranchée ; le mois n'est pas cumulé (montant
+    /// nul) et l'indemnité de l'exercice sera refusée.
+    Cloture {
+        /// Mois clos.
+        mois: Periode,
+        /// Motif du refus de cumul, s'il y en a un.
+        refus: Option<String>,
+    },
+}
+
+/// Une rémunération de la période de référence d'un exercice.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct RemunerationReference {
+    /// Exercice de congés.
+    pub(crate) exercice: Exercice,
+    /// Rémunération brute (L. 3141-24 I).
+    pub(crate) brut: Montant,
+    /// Rémunération réputée perçue pendant les arrêts non professionnels (L. 3141-24 I 4°).
+    pub(crate) arrets_non_professionnels: Montant,
+    /// Origine.
+    pub(crate) origine: OrigineRemuneration,
+}
+
+/// Ce que la clôture a fait pour un salarié.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ClotureSalarie {
+    /// Code du salarié.
+    pub(crate) salarie: String,
+    /// Empreinte du bulletin scellé clos.
+    pub(crate) empreinte_bulletin: String,
+    /// Compte rendu en français (jours acquis, congés d'ancienneté, rémunération cumulée ou refus).
+    pub(crate) compte_rendu: Vec<String>,
+}
+
+/// Clôture d'une période de paie d'un dossier : la période est figée, définitivement.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Cloture {
+    /// Période close.
+    pub(crate) periode: Periode,
+    /// Date de la clôture (horloge de la bordure).
+    pub(crate) le: Date,
+    /// Identifiant de l'utilisateur qui a clos (jamais son nom).
+    pub(crate) par: String,
+    /// Par salarié, dans l'ordre du dossier.
+    pub(crate) salaries: Vec<ClotureSalarie>,
 }
 
 /// Le dépôt. Méthodes asynchrones natives (pas d'`async_trait`), futures `Send` pour axum.
@@ -371,6 +439,27 @@ pub(crate) trait Depot: Send + Sync + 'static {
         dossier: &str,
         salarie: &str,
     ) -> impl Future<Output = ResultatDepot<Option<CompteConges>>> + Send;
+
+    /// Clôtures du dossier, de la plus ancienne à la plus récente.
+    fn clotures(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+    ) -> impl Future<Output = ResultatDepot<Vec<Cloture>>> + Send;
+
+    /// Enregistre **atomiquement** la clôture d'une période et les comptes de congés qu'elle
+    /// modifie : rien n'est écrit si la période n'est pas la période en cours du dossier ou est
+    /// déjà close ([`ErreurDepot::Concurrence`]),
+    /// si un salarié n'est pas du dossier ([`ErreurDepot::Introuvable`]) ou si un compte a changé
+    /// depuis sa lecture ([`ErreurDepot::Concurrence`], même règle de version que
+    /// [`Depot::enregistrer_compte_conges`]).
+    fn cloturer(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        cloture: Cloture,
+        comptes: Vec<(String, CompteConges)>,
+    ) -> impl Future<Output = ResultatDepot<()>> + Send;
 
     /// Remplace le compte de congés d'un salarié si sa version est toujours `compte.version`
     /// (0 : aucun compte) ; la version stockée devient `compte.version + 1`. Sinon :

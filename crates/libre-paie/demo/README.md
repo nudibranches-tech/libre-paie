@@ -37,12 +37,20 @@ organismes destinataires sont ceux des fixtures de `paie-dsn` (identifiants publ
 ## Congés (`conges.toml`)
 
 Paramétrage de chaque dossier (jours ouvrés, période de référence au 1er juin, convention Syntec,
-toutes les fêtes légales de 2026 et 2027 chômées) et historique rejoué au chargement : reprise du
-solde de la période précédente (régularisation motivée), acquisitions mensuelles calculées par la
+toutes les fêtes légales de 2026 et 2027 chômées) et historique rejoué au chargement : reprise de
+la période précédente, par la même validation que le formulaire de l'écran 09 (une donnée invalide
+fait échouer le démarrage), acquisitions mensuelles calculées par la
 règle Catala de `paie-conges` (mois entiers de travail effectif, référentiel connu au
-2026-12-19T18:00:00Z), demandes rejouées par la machine à états. Les salariés de 5 ans
-d'ancienneté et plus (cas 01, 07, 08, 10) ont un **compteur incomplet** : `paie-conges` refuse
-leurs acquisitions (congés d'ancienneté Syntec non attribués), et leurs congés payés sont bloqués.
+2026-12-19T18:00:00Z), demandes rejouées par la machine à états. Reprises complètes d'exercice
+(`reprise_exercice` : jours de droit, jours supplémentaires, jours pris, rémunérations de
+référence) et dates d'ancienneté déclarées :
+
+| Salarié | Ce qu'il montre |
+|---|---|
+| TEST Chloé (Gamma, cas 07) | congé validé du 12 au 16/10/2026 repris par le bulletin d'octobre : mêmes entrées, donc même bulletin, que le cas 07 (les congés du cas sont retirés, `conges_du_journal`) |
+| CONGÉ Léa (Epsilon, cas 08) | congé validé du 06 au 20/07/2026 repris par le bulletin de juillet : mêmes entrées que le cas 08 ; la clôture de juillet est possible |
+| EXEMPLE Alice (Alpha, cas 01) | mai 2026 acquis : 1 jour de congés d'ancienneté Syntec (5 ans révolus au 01/05/2026) |
+| PLAFOND Marc (Epsilon, cas 10) | date d'ancienneté non déclarée : l'acquisition de mai 2026 est refusée, **compteur incomplet** (échec fermé) |
 
 L'utilisateur de la démonstration locale est gestionnaire du cabinet **et** employeur fictif de
 chaque dossier, pour parcourir seul les deux niveaux de décision.

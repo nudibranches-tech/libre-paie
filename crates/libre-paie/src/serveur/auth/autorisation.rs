@@ -187,6 +187,20 @@ pub(crate) enum Action<'a> {
         /// Salarié.
         salarie: &'a str,
     },
+    /// Tenir le compte de congés d'un salarié : date d'ancienneté, reprise d'une période de
+    /// référence d'un autre logiciel (gestionnaire ou responsable du cabinet).
+    GererCompteConges {
+        /// Dossier.
+        dossier: &'a str,
+        /// Salarié.
+        salarie: &'a str,
+    },
+    /// Clôturer la période de paie en cours d'un dossier : fige le mois, acquiert les congés et
+    /// cumule les rémunérations de référence (gestionnaire ou responsable du cabinet).
+    CloturerPeriode {
+        /// Dossier.
+        dossier: &'a str,
+    },
 }
 
 impl Action<'_> {
@@ -205,6 +219,10 @@ impl Action<'_> {
                 format!("confirmer_variables dossier={dossier} salarie={salarie}")
             }
             Self::LancerCalcul { dossier } => format!("lancer_calcul dossier={dossier}"),
+            Self::CloturerPeriode { dossier } => format!("cloturer_periode dossier={dossier}"),
+            Self::GererCompteConges { dossier, salarie } => {
+                format!("gerer_compte_conges dossier={dossier} salarie={salarie}")
+            }
             Self::GererCongesEquipe { dossier, salarie } => {
                 format!("gerer_conges dossier={dossier} salarie={salarie}")
             }
@@ -231,6 +249,8 @@ impl Action<'_> {
             self,
             Self::ConfirmerVariables { .. }
                 | Self::LancerCalcul { .. }
+                | Self::CloturerPeriode { .. }
+                | Self::GererCompteConges { .. }
                 | Self::GererCongesEquipe { .. }
                 | Self::PreparerDsn { .. }
                 | Self::DemanderConge { .. }
@@ -244,12 +264,14 @@ impl Action<'_> {
             Self::ListerDossiers => None,
             Self::LireDossier { dossier }
             | Self::LancerCalcul { dossier }
+            | Self::CloturerPeriode { dossier }
             | Self::PreparerDsn { dossier }
             | Self::LireCongesDossier { dossier }
             | Self::LireSalarie { dossier, .. }
             | Self::LireBulletin { dossier, .. }
             | Self::ConfirmerVariables { dossier, .. }
             | Self::GererCongesEquipe { dossier, .. }
+            | Self::GererCompteConges { dossier, .. }
             | Self::LireConges { dossier, .. }
             | Self::DemanderConge { dossier, .. }
             | Self::DeciderCongeGestionnaire { dossier, .. }
@@ -263,6 +285,7 @@ impl Action<'_> {
             | Self::LireBulletin { salarie, .. }
             | Self::ConfirmerVariables { salarie, .. }
             | Self::GererCongesEquipe { salarie, .. }
+            | Self::GererCompteConges { salarie, .. }
             | Self::LireConges { salarie, .. }
             | Self::DemanderConge { salarie, .. }
             | Self::DeciderCongeGestionnaire { salarie, .. }
@@ -531,5 +554,30 @@ mod tests {
         for mauvais in ["", "U", "a b", "é", &"x".repeat(65)] {
             assert!(UtilisateurId::nouveau(mauvais).is_none(), "{mauvais}");
         }
+    }
+
+    /// La clôture d'une période modifie la paie : action sensible, journalisée avant exécution,
+    /// réservée au cabinet (gestionnaire, responsable).
+    #[test]
+    fn cloture_sensible_et_reservee_au_cabinet() {
+        let g = Action::GererCompteConges {
+            dossier: "alpha",
+            salarie: "a-0012",
+        };
+        assert!(g.sensible());
+        assert_eq!(
+            g.decrire(),
+            "gerer_compte_conges dossier=alpha salarie=a-0012"
+        );
+        assert_eq!(autoriser(&[employeur()], &g), Err(Refus::ActionInterdite));
+        let a = Action::CloturerPeriode { dossier: "alpha" };
+        assert!(a.sensible());
+        assert_eq!(a.decrire(), "cloturer_periode dossier=alpha");
+        assert_eq!(
+            autoriser(&[Habilitation::Gestionnaire { cabinet: C }], &a),
+            Ok(C)
+        );
+        assert_eq!(autoriser(&[employeur()], &a), Err(Refus::ActionInterdite));
+        assert_eq!(autoriser(&[salarie()], &a), Err(Refus::ActionInterdite));
     }
 }

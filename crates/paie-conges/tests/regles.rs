@@ -34,7 +34,8 @@ fn mois(
         travail_effectif: Nombre(n(travail.0, travail.1)),
         arret_non_professionnel: Nombre(n(arret.0, arret.1)),
         arret_avec_maintien: Nombre(n(maintien.0, maintien.1)),
-        annees_anciennete: 0,
+        // Embauche au 01/01/2026 : moins de 5 ans à toute date d'ouverture de ces tests.
+        date_anciennete: Some(d(2026, 1, 1)),
     }
 }
 
@@ -477,7 +478,7 @@ fn regle_indemnite_dixieme_ou_maintien_l3141_24() {
         maintien: m(maintien),
     };
     let a = indemnite(
-        &p,
+        &p.indemnite(),
         &cinq,
         &droit,
         &n(0, 1),
@@ -489,7 +490,7 @@ fn regle_indemnite_dixieme_ou_maintien_l3141_24() {
         (m("600.00"), m("600.00"), false)
     );
     let b = indemnite(
-        &p,
+        &p.indemnite(),
         &cinq,
         &droit,
         &n(0, 1),
@@ -501,7 +502,7 @@ fn regle_indemnite_dixieme_ou_maintien_l3141_24() {
         (m("600.00"), m("640.00"), true)
     );
     let c = indemnite(
-        &p,
+        &p.indemnite(),
         &cinq,
         &droit,
         &n(0, 1),

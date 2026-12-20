@@ -24,3 +24,4 @@ crates/paie-dsn/src/validation/controles/versement.rs:const ECHELLE_TAUX: i128 =
 crates/paie-stockage/src/stockage.rs:\b1_000\b # conversion nanosecondes/microsecondes de l'horodatage du registre, pas un paramètre réglementaire
 crates/paie-stockage/src/roles.rs:\b150_000\b # numéro de version de PostgreSQL 15 (server_version_num), pas un paramètre réglementaire
 crates/libre-paie/src/serveur/auth/bornes.rs:^pub\(crate\) const [A-Z_]+: (u64|usize) = [0-9_ *]+;$ # bornes techniques de l'authentification (durées de vie, tailles, longueurs), regroupées et documentées dans ce seul fichier ; rien de réglementaire
+crates/libre-paie/src/serveur/vues/conges.rs:^"(Déclarez la date déjà corrigée selon l'article 3\.7 de la convention Syntec : |\(article 5\.1, 2\. : congés d'ancienneté\)\. ) # numéros d'articles de la CCN Syntec cités dans l'aide du formulaire de la date d'ancienneté, pas un paramètre réglementaire
