@@ -159,3 +159,59 @@ relu_par = "agent:revue-juridique-r26"
 relu_le = 2026-12-18
 primaire = true
 avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : décret n° 2025-1228 du 17/12/2025 portant relèvement du salaire minimum de croissance (JORFTEXT000053042520, JO du 18/12/2025), art. 1 : 12,02 € l'heure à compter du 01/01/2026
+[[validation]]
+valeur_id = "smic-horaire-0001"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : arrêté du 22/05/2026 relatif au relèvement du salaire minimum de croissance (JORFTEXT000054126589, JO du 24/05/2026), art. 1 : 12,31 € l'heure à compter du 01/06/2026
+[[validation]]
+valeur_id = "smic-horaire-0002"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : décret n° 2026-1082 du 25/11/2026 portant relèvement du salaire minimum de croissance (JORFTEXT000055143987, JO du 26/11/2026), art. 1 : 12,51 € l'heure à compter du 01/12/2026
+[[validation]]
+valeur_id = "smic-horaire-0003"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : décret n° 2025-1228 du 17/12/2025 portant relèvement du salaire minimum de croissance (JORFTEXT000053042520, JO du 18/12/2025), art. 1 : Mayotte, 9,33 € l'heure à compter du 01/01/2026
+[[validation]]
+valeur_id = "smic-horaire-0004"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : arrêté du 22/05/2026 relatif au relèvement du salaire minimum de croissance (JORFTEXT000054126589, JO du 24/05/2026), art. 1 : Mayotte, 9,56 € l'heure à compter du 01/06/2026
+[[validation]]
+valeur_id = "smic-horaire-0005"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : décret n° 2026-1082 du 25/11/2026 portant relèvement du salaire minimum de croissance (JORFTEXT000055143987, JO du 26/11/2026), art. 1 : Mayotte, 9,71 € l'heure à compter du 01/12/2026
+[[validation]]
+valeur_id = "smic-horaire-0006"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : décret n° 2026-1196 du 17/12/2026 portant relèvement du salaire minimum de croissance à Mayotte (JORFTEXT000055279332), art. 1 : 10,03 € l'heure à compter du 01/01/2027
+[[validation]]
+valeur_id = "smic-horaire-0007"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"

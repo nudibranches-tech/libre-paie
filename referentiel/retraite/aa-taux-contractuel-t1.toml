@@ -41,3 +41,11 @@ relu_par = "agent:revue-juridique-r26"
 relu_le = 2026-12-18
 primaire = true
 avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : ANI du 17/11/2017, art. 35 (KALIARTI000052361578) : 6,20 % ; circulaire Agirc-Arrco 2025-16-SG-DRJ du 30/10/2025, « Paramètres 2026 » (agirc-arrco.fr)
+[[validation]]
+valeur_id = "aa-taux-contractuel-t1-0001"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"

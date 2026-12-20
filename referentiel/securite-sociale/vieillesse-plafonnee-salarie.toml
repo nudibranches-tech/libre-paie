@@ -26,3 +26,11 @@ relu_par = "agent:revue-juridique-r26"
 relu_le = 2026-12-18
 primaire = true
 avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : CSS, art. D. 242-4 (LEGIARTI000053302465, en vigueur depuis le 01/01/2026), tableau « à compter du 1er janvier 2026 » : 8,55 % et 6,9 % dans la limite du plafond, 2,11 % et 0,40 % sur la totalité
+[[validation]]
+valeur_id = "vieillesse-plafonnee-salarie-0001"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"

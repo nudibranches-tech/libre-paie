@@ -228,3 +228,139 @@ valeur = "5755"
 reference = "Accord du 26 juin 2024 relatif aux salaires minima de la CCN Syntec (IDCC 1486), annexe III, étendu par arrêté du 8 novembre 2024 (JO du 27/11/2024), applicable au 01/01/2025. Valeurs relevées sur juristique.org (source secondaire) ; texte de l'accord non lu"
 url = "https://www.juristique.org/conventionnel/salaires-syntec-2025"
 consulte_le = 2026-12-18
+
+# Relecture sur la source primaire (ADR-0021) : convention Syntec (IDCC 1486), accord du 26/06/2024 relatif aux salaires minimaux, annexe (KALIARTI000050228718) ; effet au 01/01/2025 : art. 3 de l'accord (KALIARTI000050228709) et arrêté d'extension du 08/11/2024 (JORFTEXT000050663556, JO du 27/11/2024) ; aucun accord ultérieur sur les salaires minimaux dans la base KALI au 19/12/2026
+[[validation]]
+valeur_id = "minimum-conventionnel-0001"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : convention Syntec (IDCC 1486), accord du 26/06/2024 relatif aux salaires minimaux, annexe (KALIARTI000050228718) ; effet au 01/01/2025 : art. 3 de l'accord (KALIARTI000050228709) et arrêté d'extension du 08/11/2024 (JORFTEXT000050663556, JO du 27/11/2024) ; aucun accord ultérieur sur les salaires minimaux dans la base KALI au 19/12/2026
+[[validation]]
+valeur_id = "minimum-conventionnel-0002"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : convention Syntec (IDCC 1486), accord du 26/06/2024 relatif aux salaires minimaux, annexe (KALIARTI000050228718) ; effet au 01/01/2025 : art. 3 de l'accord (KALIARTI000050228709) et arrêté d'extension du 08/11/2024 (JORFTEXT000050663556, JO du 27/11/2024) ; aucun accord ultérieur sur les salaires minimaux dans la base KALI au 19/12/2026
+[[validation]]
+valeur_id = "minimum-conventionnel-0003"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : convention Syntec (IDCC 1486), accord du 26/06/2024 relatif aux salaires minimaux, annexe (KALIARTI000050228718) ; effet au 01/01/2025 : art. 3 de l'accord (KALIARTI000050228709) et arrêté d'extension du 08/11/2024 (JORFTEXT000050663556, JO du 27/11/2024) ; aucun accord ultérieur sur les salaires minimaux dans la base KALI au 19/12/2026
+[[validation]]
+valeur_id = "minimum-conventionnel-0004"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : convention Syntec (IDCC 1486), accord du 26/06/2024 relatif aux salaires minimaux, annexe (KALIARTI000050228718) ; effet au 01/01/2025 : art. 3 de l'accord (KALIARTI000050228709) et arrêté d'extension du 08/11/2024 (JORFTEXT000050663556, JO du 27/11/2024) ; aucun accord ultérieur sur les salaires minimaux dans la base KALI au 19/12/2026
+[[validation]]
+valeur_id = "minimum-conventionnel-0005"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : convention Syntec (IDCC 1486), accord du 26/06/2024 relatif aux salaires minimaux, annexe (KALIARTI000050228718) ; effet au 01/01/2025 : art. 3 de l'accord (KALIARTI000050228709) et arrêté d'extension du 08/11/2024 (JORFTEXT000050663556, JO du 27/11/2024) ; aucun accord ultérieur sur les salaires minimaux dans la base KALI au 19/12/2026
+[[validation]]
+valeur_id = "minimum-conventionnel-0006"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : convention Syntec (IDCC 1486), accord du 26/06/2024 relatif aux salaires minimaux, annexe (KALIARTI000050228718) ; effet au 01/01/2025 : art. 3 de l'accord (KALIARTI000050228709) et arrêté d'extension du 08/11/2024 (JORFTEXT000050663556, JO du 27/11/2024) ; aucun accord ultérieur sur les salaires minimaux dans la base KALI au 19/12/2026
+[[validation]]
+valeur_id = "minimum-conventionnel-0007"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : convention Syntec (IDCC 1486), accord du 26/06/2024 relatif aux salaires minimaux, annexe (KALIARTI000050228718) ; effet au 01/01/2025 : art. 3 de l'accord (KALIARTI000050228709) et arrêté d'extension du 08/11/2024 (JORFTEXT000050663556, JO du 27/11/2024) ; aucun accord ultérieur sur les salaires minimaux dans la base KALI au 19/12/2026
+[[validation]]
+valeur_id = "minimum-conventionnel-0008"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : convention Syntec (IDCC 1486), accord du 26/06/2024 relatif aux salaires minimaux, annexe (KALIARTI000050228718) ; effet au 01/01/2025 : art. 3 de l'accord (KALIARTI000050228709) et arrêté d'extension du 08/11/2024 (JORFTEXT000050663556, JO du 27/11/2024) ; aucun accord ultérieur sur les salaires minimaux dans la base KALI au 19/12/2026
+[[validation]]
+valeur_id = "minimum-conventionnel-0009"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : convention Syntec (IDCC 1486), accord du 26/06/2024 relatif aux salaires minimaux, annexe (KALIARTI000050228718) ; effet au 01/01/2025 : art. 3 de l'accord (KALIARTI000050228709) et arrêté d'extension du 08/11/2024 (JORFTEXT000050663556, JO du 27/11/2024) ; aucun accord ultérieur sur les salaires minimaux dans la base KALI au 19/12/2026
+[[validation]]
+valeur_id = "minimum-conventionnel-0010"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : convention Syntec (IDCC 1486), accord du 26/06/2024 relatif aux salaires minimaux, annexe (KALIARTI000050228718) ; effet au 01/01/2025 : art. 3 de l'accord (KALIARTI000050228709) et arrêté d'extension du 08/11/2024 (JORFTEXT000050663556, JO du 27/11/2024) ; aucun accord ultérieur sur les salaires minimaux dans la base KALI au 19/12/2026
+[[validation]]
+valeur_id = "minimum-conventionnel-0011"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : convention Syntec (IDCC 1486), accord du 26/06/2024 relatif aux salaires minimaux, annexe (KALIARTI000050228718) ; effet au 01/01/2025 : art. 3 de l'accord (KALIARTI000050228709) et arrêté d'extension du 08/11/2024 (JORFTEXT000050663556, JO du 27/11/2024) ; aucun accord ultérieur sur les salaires minimaux dans la base KALI au 19/12/2026
+[[validation]]
+valeur_id = "minimum-conventionnel-0012"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : convention Syntec (IDCC 1486), accord du 26/06/2024 relatif aux salaires minimaux, annexe (KALIARTI000050228718) ; effet au 01/01/2025 : art. 3 de l'accord (KALIARTI000050228709) et arrêté d'extension du 08/11/2024 (JORFTEXT000050663556, JO du 27/11/2024) ; aucun accord ultérieur sur les salaires minimaux dans la base KALI au 19/12/2026
+[[validation]]
+valeur_id = "minimum-conventionnel-0013"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : convention Syntec (IDCC 1486), accord du 26/06/2024 relatif aux salaires minimaux, annexe (KALIARTI000050228718) ; effet au 01/01/2025 : art. 3 de l'accord (KALIARTI000050228709) et arrêté d'extension du 08/11/2024 (JORFTEXT000050663556, JO du 27/11/2024) ; aucun accord ultérieur sur les salaires minimaux dans la base KALI au 19/12/2026
+[[validation]]
+valeur_id = "minimum-conventionnel-0014"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : convention Syntec (IDCC 1486), accord du 26/06/2024 relatif aux salaires minimaux, annexe (KALIARTI000050228718) ; effet au 01/01/2025 : art. 3 de l'accord (KALIARTI000050228709) et arrêté d'extension du 08/11/2024 (JORFTEXT000050663556, JO du 27/11/2024) ; aucun accord ultérieur sur les salaires minimaux dans la base KALI au 19/12/2026
+[[validation]]
+valeur_id = "minimum-conventionnel-0015"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : convention Syntec (IDCC 1486), accord du 26/06/2024 relatif aux salaires minimaux, annexe (KALIARTI000050228718) ; effet au 01/01/2025 : art. 3 de l'accord (KALIARTI000050228709) et arrêté d'extension du 08/11/2024 (JORFTEXT000050663556, JO du 27/11/2024) ; aucun accord ultérieur sur les salaires minimaux dans la base KALI au 19/12/2026
+[[validation]]
+valeur_id = "minimum-conventionnel-0016"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : convention Syntec (IDCC 1486), accord du 26/06/2024 relatif aux salaires minimaux, annexe (KALIARTI000050228718) ; effet au 01/01/2025 : art. 3 de l'accord (KALIARTI000050228709) et arrêté d'extension du 08/11/2024 (JORFTEXT000050663556, JO du 27/11/2024) ; aucun accord ultérieur sur les salaires minimaux dans la base KALI au 19/12/2026
+[[validation]]
+valeur_id = "minimum-conventionnel-0017"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"

@@ -26,3 +26,11 @@ relu_par = "agent:revue-juridique-r26"
 relu_le = 2026-12-18
 primaire = true
 avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : ordonnance n° 96-50 du 24/01/1996, art. 19 (LEGIARTI000041466982) : 0,5 % ; assiette : art. 14 (LEGIARTI000038834962)
+[[validation]]
+valeur_id = "crds-0001"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
