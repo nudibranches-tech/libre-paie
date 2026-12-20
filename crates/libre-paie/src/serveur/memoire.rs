@@ -11,7 +11,7 @@ use paie_types::CabinetId;
 
 use super::depot::{
     Cabinet, Cycle, Depot, Dossier, ErreurDepot, Etablissement, IdentiteSaisie, ResultatDepot,
-    Salarie, SaisieDossier, SaisieEtablissement, SaisieSalarie, Tenant,
+    SaisieDossier, SaisieEtablissement, SaisieSalarie, Salarie, Tenant,
 };
 
 /// Données d'un cabinet.
@@ -39,8 +39,7 @@ fn refuse(motif: impl Into<String>) -> ErreurDepot {
     }
 }
 
-const DEMONSTRATION: &str =
-    "dossier de démonstration en lecture seule : ses entrées sont celles des bulletins de référence";
+const DEMONSTRATION: &str = "dossier de démonstration en lecture seule : ses entrées sont celles des bulletins de référence";
 
 fn indisponible() -> ErreurDepot {
     ErreurDepot::Indisponible {

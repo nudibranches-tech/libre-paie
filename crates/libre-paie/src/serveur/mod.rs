@@ -447,7 +447,11 @@ type Envoi = Form<Vec<(String, String)>>;
 
 /// Formulaire refusé : la page du formulaire, avec ses erreurs, en 422.
 fn refus_saisie(m: &Markup) -> Response {
-    (StatusCode::UNPROCESSABLE_ENTITY, Html(m.clone().into_string())).into_response()
+    (
+        StatusCode::UNPROCESSABLE_ENTITY,
+        Html(m.clone().into_string()),
+    )
+        .into_response()
 }
 
 fn redirection(chemin: &str) -> Response {
@@ -484,7 +488,12 @@ fn saisissable(ctx: &Contexte, d: &depot::Dossier) -> Result<(), Erreur> {
 
 /// Après une écriture, la paie du mois redevient « en saisie » : un calcul déjà lancé ne
 /// correspond plus aux données (aucun bulletin n'est émis ni validé à ce stade).
-async fn rouvrir<D: Depot>(e: &Etat<D>, t: &Tenant, ctx: &Contexte, code: &str) -> Result<(), Erreur> {
+async fn rouvrir<D: Depot>(
+    e: &Etat<D>,
+    t: &Tenant,
+    ctx: &Contexte,
+    code: &str,
+) -> Result<(), Erreur> {
     e.depot
         .changer_cycle(t, code, Cycle::Saisie)
         .await
@@ -603,7 +612,14 @@ async fn creer_etablissement<D: Depot>(
     let c = champs(&ctx, envoi, saisie::CHAMPS_ETABLISSEMENT)?;
     let territoires = saisie::territoires(e.calculateur.referentiel());
     let refus = |err: &saisie::Erreurs| {
-        refus_saisie(&vues::saisie::etablissement(&ctx, &d, None, &territoires, &c, err))
+        refus_saisie(&vues::saisie::etablissement(
+            &ctx,
+            &d,
+            None,
+            &territoires,
+            &c,
+            err,
+        ))
     };
     let valide = match saisie::valider_etablissement(&c, &d.siren, &territoires) {
         Ok(v) => v,
@@ -686,7 +702,11 @@ async fn modifier_etablissement<D: Depot>(
         Ok(v) => v,
         Err(err) => return Ok(refus(&err)),
     };
-    match e.depot.modifier_etablissement(&t, &code, &etab, &valide).await {
+    match e
+        .depot
+        .modifier_etablissement(&t, &code, &etab, &valide)
+        .await
+    {
         Ok(()) => {}
         Err(ErreurDepot::Refuse { motif }) => return Ok(refus(&saisie::Erreurs::generale(motif))),
         Err(x) => return Err(Erreur::new(Some(ctx.clone()), x.into())),
@@ -741,7 +761,8 @@ async fn creer_salarie<D: Depot>(
     let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
     saisissable(&ctx, &d)?;
     let c = champs(&ctx, envoi, &saisie::champs_creation_salarie())?;
-    let refus = |err: &saisie::Erreurs| refus_saisie(&vues::saisie::salarie(&ctx, &d, None, &c, err));
+    let refus =
+        |err: &saisie::Erreurs| refus_saisie(&vues::saisie::salarie(&ctx, &d, None, &c, err));
     let (identite, fiche) = match deux(
         saisie::valider_identite(&c),
         saisie::valider_fiche(&c, &d, instant_de_saisie()),
@@ -803,13 +824,19 @@ async fn modifier_salarie<D: Depot>(
         Ok(v) => v,
         Err(err) => return Ok(refus(&err)),
     };
-    match e.depot.modifier_salarie(&t, &code, &matricule, &fiche).await {
+    match e
+        .depot
+        .modifier_salarie(&t, &code, &matricule, &fiche)
+        .await
+    {
         Ok(()) => {}
         Err(ErreurDepot::Refuse { motif }) => return Ok(refus(&saisie::Erreurs::generale(motif))),
         Err(x) => return Err(Erreur::new(Some(ctx.clone()), x.into())),
     }
     rouvrir(&e, &t, &ctx, &code).await?;
-    Ok(redirection(&format!("/dossiers/{code}/salaries/{matricule}")))
+    Ok(redirection(&format!(
+        "/dossiers/{code}/salaries/{matricule}"
+    )))
 }
 
 /// Entêtes de sécurité sur toutes les réponses.

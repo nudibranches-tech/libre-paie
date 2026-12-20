@@ -145,7 +145,13 @@ impl F<'_> {
     }
 
     /// Liste déroulante sans valeur présélectionnée (« — choisir — »).
-    fn liste(&self, nom: &str, etiquette: &str, options: &[(&str, &str)], aide: Option<&str>) -> Markup {
+    fn liste(
+        &self,
+        nom: &str,
+        etiquette: &str,
+        options: &[(&str, &str)],
+        aide: Option<&str>,
+    ) -> Markup {
         let actuelle = self.c.valeur(nom);
         html! {
             div class="champ" {
@@ -165,7 +171,13 @@ impl F<'_> {
     }
 
     /// Boutons radio, aucun coché d'office.
-    fn radios(&self, nom: &str, legende: &str, options: &[(&str, &str)], aide: Option<&str>) -> Markup {
+    fn radios(
+        &self,
+        nom: &str,
+        legende: &str,
+        options: &[(&str, &str)],
+        aide: Option<&str>,
+    ) -> Markup {
         let actuelle = self.c.valeur(nom);
         html! {
             fieldset class="choix" aria-describedby=[self.decrit(nom, aide.is_some())] {
@@ -242,7 +254,12 @@ pub(crate) fn dossier(
         fil.push((d.raison_sociale.clone(), Some(url_dossier(d))));
     }
     fil.push((
-        if existant.is_some() { "Modifier" } else { "Nouveau dossier" }.to_owned(),
+        if existant.is_some() {
+            "Modifier"
+        } else {
+            "Nouveau dossier"
+        }
+        .to_owned(),
         None,
     ));
     let bandeau = Bandeau {

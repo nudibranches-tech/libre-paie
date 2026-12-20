@@ -9,9 +9,9 @@ use paie_types::CabinetId;
 use tower::ServiceExt;
 
 use super::{CSRF, HOTE, auth_locale, calculateur, garde_locale, get, verifier_accessibilite};
+use crate::serveur::depot::Cabinet;
 use crate::serveur::memoire::{DepotMemoire, DonneesCabinet};
 use crate::serveur::{Etat, demo, routeur};
-use crate::serveur::depot::Cabinet;
 
 /// Cabinet vide (`id`), plus le cabinet de démonstration.
 fn routeur_saisie(session: CabinetId, cabinets: &[CabinetId]) -> Router {
@@ -76,34 +76,79 @@ async fn poster(
     (statut, lieu, String::from_utf8_lossy(&corps).into_owned())
 }
 
-async fn envoyer(r: &Router, uri: &str, champs: &[(&str, &str)]) -> (StatusCode, Option<String>, String) {
+pub(super) async fn envoyer(
+    r: &Router,
+    uri: &str,
+    champs: &[(&str, &str)],
+) -> (StatusCode, Option<String>, String) {
     poster(r, uri, champs, Some(CSRF)).await
 }
 
 use crate::serveur::saisie::tests::{DOSSIER_OK, ETAB_OK, FICHE_OK};
 
-fn identite() -> Vec<(&'static str, &'static str)> {
+fn identite() -> Vec<(&'static str, String)> {
     // Identité fictive ; NIR de format valide, département 99 (né à l'étranger), pays 999.
     vec![
-        ("nom", "Fictif"),
-        ("prenoms", "Camille"),
-        ("nir", "180019999999940"),
+        ("nom", "Fictif".to_owned()),
+        ("prenoms", "Camille".to_owned()),
+        ("nir", "180019999999940".to_owned()),
     ]
 }
 
+/// Code du premier établissement saisissable du dossier, lu dans le formulaire de salarié
+/// (le code est le SIRET en mémoire, l'UUID sur PostgreSQL).
+pub(super) async fn etablissement_de(r: &Router, d: &str) -> String {
+    let (_, page) = get(r, &format!("/dossiers/{d}/salaries/nouveau")).await;
+    let debut = page.find("<select id=\"etablissement\"").unwrap();
+    let reste = &page[debut..];
+    let marque = "<option value=\"";
+    let mut it = reste.match_indices(marque).map(|(i, _)| i + marque.len());
+    it.next();
+    let i = it.next().unwrap();
+    let fin = reste[i..].find('"').unwrap();
+    reste[i..i + fin].to_owned()
+}
+
+/// Fiche `FICHE_OK` affectée à `etab`, avec des champs remplacés.
+pub(super) fn fiche(etab: &str, remplacer: &[(&'static str, &str)]) -> Vec<(&'static str, String)> {
+    FICHE_OK
+        .iter()
+        .map(|(k, v)| {
+            let v = remplacer
+                .iter()
+                .find(|(x, _)| x == k)
+                .map_or(*v, |(_, n)| *n);
+            (
+                *k,
+                if *k == "etablissement" {
+                    etab.to_owned()
+                } else {
+                    v.to_owned()
+                },
+            )
+        })
+        .collect()
+}
+
+pub(super) fn paires<'a>(v: &'a [(&'static str, String)]) -> Vec<(&'static str, &'a str)> {
+    v.iter().map(|(k, x)| (*k, x.as_str())).collect()
+}
+
 /// Crée dossier, établissement et salarié ; renvoie (code du dossier, code du salarié).
-async fn saisir_tout(r: &Router) -> (String, String) {
+pub(super) async fn saisir_tout(r: &Router) -> (String, String) {
     let (s, lieu, corps) = envoyer(r, "/dossiers", DOSSIER_OK).await;
     assert_eq!(s, StatusCode::SEE_OTHER, "{corps}");
     let dossier = lieu.unwrap();
     let (s, _, corps) = envoyer(r, &format!("{dossier}/etablissements"), ETAB_OK).await;
     assert_eq!(s, StatusCode::SEE_OTHER, "{corps}");
+    let code_d = dossier.trim_start_matches("/dossiers/").to_owned();
+    let etab = etablissement_de(r, &code_d).await;
     let mut champs = identite();
-    champs.extend_from_slice(FICHE_OK);
+    champs.extend(fiche(&etab, &[]));
+    let champs: Vec<(&str, &str)> = champs.iter().map(|(k, v)| (*k, v.as_str())).collect();
     let (s, lieu, corps) = envoyer(r, &format!("{dossier}/salaries"), &champs).await;
     assert_eq!(s, StatusCode::SEE_OTHER, "{corps}");
     let salarie = lieu.unwrap();
-    let code_d = dossier.trim_start_matches("/dossiers/").to_owned();
     let code_s = salarie.rsplit('/').next().unwrap().to_owned();
     (code_d, code_s)
 }
@@ -166,12 +211,21 @@ async fn saisie_refusee_sans_valeur_par_defaut() {
     // Champ inconnu ou en double : requête refusée.
     let mut inconnu = DOSSIER_OK.to_vec();
     inconnu.push(("taux_at_mp", "0.9"));
-    assert_eq!(envoyer(&r, "/dossiers", &inconnu).await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        envoyer(&r, "/dossiers", &inconnu).await.0,
+        StatusCode::BAD_REQUEST
+    );
     let mut double = DOSSIER_OK.to_vec();
     double.push(("siren", "999999964"));
-    assert_eq!(envoyer(&r, "/dossiers", &double).await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        envoyer(&r, "/dossiers", &double).await.0,
+        StatusCode::BAD_REQUEST
+    );
     // Contrôle positif : le même formulaire complet est accepté.
-    assert_eq!(envoyer(&r, "/dossiers", DOSSIER_OK).await.0, StatusCode::SEE_OTHER);
+    assert_eq!(
+        envoyer(&r, "/dossiers", DOSSIER_OK).await.0,
+        StatusCode::SEE_OTHER
+    );
     // SIREN déjà présent : refusé, formulaire réaffiché.
     let (s, _, corps) = envoyer(&r, "/dossiers", DOSSIER_OK).await;
     assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
@@ -242,7 +296,11 @@ async fn formulaires_accessibles() {
         assert!(page.contains("name=\"_csrf\""), "{uri} : jeton CSRF");
     }
     // Pré-remplissage : le taux AT/MP est rendu en pourcentage.
-    let (_, page) = get(&r, &format!("/dossiers/{d}/etablissements/99999998000017/modifier")).await;
+    let (_, page) = get(
+        &r,
+        &format!("/dossiers/{d}/etablissements/99999998000017/modifier"),
+    )
+    .await;
     assert!(page.contains("value=\"0.9\""));
 }
 
@@ -253,16 +311,28 @@ async fn modification_rouvre_la_saisie() {
     let (d, s) = saisir_tout(&r).await;
     envoyer(&r, &format!("/dossiers/{d}/variables/{s}/confirmer"), &[]).await;
     envoyer(&r, &format!("/dossiers/{d}/calcul"), &[]).await;
-    assert_eq!(get(&r, &format!("/dossiers/{d}/salaries/{s}/bulletin")).await.0, StatusCode::OK);
+    assert_eq!(
+        get(&r, &format!("/dossiers/{d}/salaries/{s}/bulletin"))
+            .await
+            .0,
+        StatusCode::OK
+    );
     let mut fiche = FICHE_OK.to_vec();
     fiche.retain(|(k, _)| *k != "salaire_base");
     fiche.push(("salaire_base", "2500,00"));
     let (st, _, corps) = envoyer(&r, &format!("/dossiers/{d}/salaries/{s}/modifier"), &fiche).await;
     assert_eq!(st, StatusCode::SEE_OTHER, "{corps}");
     let (_, page) = get(&r, &format!("/dossiers/{d}/salaries/{s}")).await;
-    assert!(page.contains("2 500,00"), "salaire modifié affiché");
+    assert!(
+        page.contains(&crate::serveur::format::euros(
+            paie_types::Montant::depuis_centimes(250_000)
+        )),
+        "salaire modifié affiché"
+    );
     assert_eq!(
-        get(&r, &format!("/dossiers/{d}/salaries/{s}/bulletin")).await.0,
+        get(&r, &format!("/dossiers/{d}/salaries/{s}/bulletin"))
+            .await
+            .0,
         StatusCode::CONFLICT,
         "plus de bulletin : la saisie est rouverte"
     );
@@ -272,7 +342,13 @@ async fn modification_rouvre_la_saisie() {
     let mut avec_nom = FICHE_OK.to_vec();
     avec_nom.push(("nom", "Autre"));
     assert_eq!(
-        envoyer(&r, &format!("/dossiers/{d}/salaries/{s}/modifier"), &avec_nom).await.0,
+        envoyer(
+            &r,
+            &format!("/dossiers/{d}/salaries/{s}/modifier"),
+            &avec_nom
+        )
+        .await
+        .0,
         StatusCode::BAD_REQUEST
     );
     // Un SIREN envoyé dans la modification est ignoré : celui du dossier fait foi.
@@ -326,19 +402,34 @@ async fn tenant_saisie_d_un_autre_cabinet_refusee() {
     for (uri, champs) in [
         (format!("/dossiers/{d}/modifier"), DOSSIER_OK.to_vec()),
         (format!("/dossiers/{d}/etablissements"), ETAB_OK.to_vec()),
-        (format!("/dossiers/{d}/salaries/{s}/modifier"), fiche.clone()),
+        (
+            format!("/dossiers/{d}/salaries/{s}/modifier"),
+            fiche.clone(),
+        ),
     ] {
-        assert_eq!(envoyer(&r_b, &uri, &champs).await.0, StatusCode::NOT_FOUND, "{uri}");
+        assert_eq!(
+            envoyer(&r_b, &uri, &champs).await.0,
+            StatusCode::NOT_FOUND,
+            "{uri}"
+        );
     }
     let (_, page_a) = get(&r_a, &format!("/dossiers/{d}/salaries/{s}")).await;
-    assert!(!page_a.contains("9 999,00"), "B n'a rien écrit");
+    assert!(!page_a.contains(&neuf_mille()), "B n'a rien écrit");
     // Contrôle positif : A modifie son salarié par la même route.
-    let (st, _, _) = envoyer(&r_a, &format!("/dossiers/{d}/salaries/{s}/modifier"), &fiche).await;
+    let (st, _, _) = envoyer(
+        &r_a,
+        &format!("/dossiers/{d}/salaries/{s}/modifier"),
+        &fiche,
+    )
+    .await;
     assert_eq!(st, StatusCode::SEE_OTHER);
     let (_, page_a) = get(&r_a, &format!("/dossiers/{d}/salaries/{s}")).await;
-    assert!(page_a.contains("9 999,00"));
+    assert!(page_a.contains(&neuf_mille()));
     // Et B crée son propre dossier, de même SIREN, sans voir celui de A.
-    assert_eq!(envoyer(&r_b, "/dossiers", DOSSIER_OK).await.0, StatusCode::SEE_OTHER);
+    assert_eq!(
+        envoyer(&r_b, "/dossiers", DOSSIER_OK).await.0,
+        StatusCode::SEE_OTHER
+    );
 }
 
 /// Deux routeurs (deux sessions) sur le même dépôt.
@@ -351,4 +442,8 @@ fn routeur_partage(depot: &std::sync::Arc<DepotMemoire>, session: CabinetId) -> 
         auth_locale(session),
         garde_locale(),
     )
+}
+
+fn neuf_mille() -> String {
+    crate::serveur::format::euros(paie_types::Montant::depuis_centimes(999_900))
 }

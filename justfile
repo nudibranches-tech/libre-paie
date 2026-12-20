@@ -16,6 +16,7 @@ fmt-check:
 lint:
     cargo clippy --workspace --all-targets -- -D warnings
     cargo clippy -p paie-stockage --all-targets --features test-pg -- -D warnings
+    cargo clippy -p libre-paie --all-targets --features test-pg -- -D warnings
 
 test:
     cargo test --workspace
@@ -39,7 +40,7 @@ demo:
 demo-pg:
     scripts/demo-pg.sh
 
-# Tests PostgreSQL de paie-stockage (`tenant_*`, `sec_*`) contre un conteneur PostgreSQL jetable,
+# Tests PostgreSQL de paie-stockage et du serveur (`tenant_*`, `sec_*`) contre un conteneur PostgreSQL jetable,
 # créé et détruit par le harnais, connectés avec les rôles réels. Exige un moteur de conteneurs
 # (docker, ou podman avec LP_TEST_PG_MOTEUR=podman) ; sans lui, la recette ÉCHOUE. Échoue aussi
 # si un conteneur de l'exécution reste après les tests.

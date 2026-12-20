@@ -14,7 +14,6 @@
 //!   (contrat, variables, cumuls) sont stockées en clair, sous RLS (ADR-0017, risques).
 
 use std::collections::BTreeMap;
-use std::future::Future;
 
 use paie_moteur::{
     CategorieEffectif, CategorieEffectifHs, Contrat, Cumuls, Nombre, Regularisation, Variables,
@@ -22,15 +21,15 @@ use paie_moteur::{
 use paie_referentiel::rationnel;
 use paie_stockage::{
     ContexteDossier, DonneeSensible, ErreurStockage, NouveauSalarie, PaieSalarie,
-    ParametresDossier, ParametresEtablissement, SalarieId, SalarieLu, Stockage,
-    TransactionDossier, UtilisateurId,
+    ParametresDossier, ParametresEtablissement, SalarieId, SalarieLu, Stockage, TransactionDossier,
+    UtilisateurId,
 };
 use paie_types::{DossierId, EtablissementId, Periode};
 use serde::{Deserialize, Serialize};
 
 use super::depot::{
     Cabinet, Cycle, Depot, Dossier, ErreurDepot, Etablissement, IdentiteSaisie, ResultatDepot,
-    Salarie, SaisieDossier, SaisieEtablissement, SaisieSalarie, Tenant,
+    SaisieDossier, SaisieEtablissement, SaisieSalarie, Salarie, Tenant,
 };
 
 /// Dépôt PostgreSQL.
@@ -82,7 +81,10 @@ fn depuis(e: ErreurStockage) -> ErreurDepot {
         ErreurStockage::ContexteRefuse => introuvable("dossier"),
         ErreurStockage::SirenDejaEnregistre => refuse("SIREN déjà enregistré dans libre-paie"),
         ErreurStockage::Base { .. } => {
-            eprintln!("libre-paie : stockage : {e}");
+            {
+                use std::io::Write as _;
+                let _ = writeln!(std::io::stderr().lock(), "libre-paie : stockage : {e}");
+            }
             indisponible("erreur de la base de données")
         }
         autre => indisponible(autre.to_string()),
@@ -118,7 +120,9 @@ fn utilisateur(t: &Tenant) -> ResultatDepot<UtilisateurId> {
 }
 
 fn periode(texte: &str) -> ResultatDepot<Periode> {
-    let (a, m) = texte.split_once('-').ok_or_else(|| indisponible(INCOHERENT))?;
+    let (a, m) = texte
+        .split_once('-')
+        .ok_or_else(|| indisponible(INCOHERENT))?;
     let a: u16 = a.parse().map_err(|_| indisponible(INCOHERENT))?;
     let m: u8 = m.parse().map_err(|_| indisponible(INCOHERENT))?;
     Periode::new(a, m).map_err(|_| indisponible(INCOHERENT))
@@ -214,15 +218,24 @@ async fn lire_dossier(tx: &mut TransactionDossier) -> ResultatDepot<Dossier> {
             .map(|(_, x)| *x)
             .ok_or_else(|| indisponible(INCOHERENT))
     };
-    let categorie_effectif = match choix(&p.categorie_effectif, &[("moins_de_50", 0), ("50_et_plus", 1)])? {
+    let categorie_effectif = match choix(
+        &p.categorie_effectif,
+        &[("moins_de_50", 0), ("50_et_plus", 1)],
+    )? {
         0 => CategorieEffectif::MoinsDe50,
         _ => CategorieEffectif::CinquanteEtPlus,
     };
-    let categorie_hs = match choix(&p.categorie_effectif_hs, &[("moins_de_20", 0), ("20_et_plus", 1)])? {
+    let categorie_hs = match choix(
+        &p.categorie_effectif_hs,
+        &[("moins_de_20", 0), ("20_et_plus", 1)],
+    )? {
         0 => CategorieEffectifHs::MoinsDe20,
         _ => CategorieEffectifHs::VingtEtPlus,
     };
-    let regularisation = match choix(&p.regularisation_rgdu, &[("progressive", 0), ("annuelle", 1)])? {
+    let regularisation = match choix(
+        &p.regularisation_rgdu,
+        &[("progressive", 0), ("annuelle", 1)],
+    )? {
         0 => Regularisation::Progressive,
         _ => Regularisation::Annuelle,
     };
@@ -236,7 +249,9 @@ async fn lire_dossier(tx: &mut TransactionDossier) -> ResultatDepot<Dossier> {
         etablissements.push(match params {
             Some(x) => {
                 let horaire = match &x.horaire_collectif_mensuel {
-                    Some(h) => Some(Nombre(rationnel(h).ok_or_else(|| indisponible(INCOHERENT))?)),
+                    Some(h) => Some(Nombre(
+                        rationnel(h).ok_or_else(|| indisponible(INCOHERENT))?,
+                    )),
                     None => None,
                 };
                 Etablissement {
@@ -303,12 +318,16 @@ fn salarie(d: &Dossier, lu: SalarieLu, p: PaieSalarie) -> ResultatDepot<Salarie>
         cumuls: parties.cumuls,
         connu_a: p.connu_a,
     };
-    let entrees = saisie
-        .entrees(d)
-        .ok_or_else(|| indisponible("entrées du salarié incomplètes (établissement sans paramètres)"))?;
+    let entrees = saisie.entrees(d).ok_or_else(|| {
+        indisponible("entrées du salarié incomplètes (établissement sans paramètres)")
+    })?;
     Ok(Salarie {
         code: lu.id.to_string(),
-        nom: format!("{} {}", lu.nom.exposer().to_uppercase(), lu.prenoms.exposer()),
+        nom: format!(
+            "{} {}",
+            lu.nom.exposer().to_uppercase(),
+            lu.prenoms.exposer()
+        ),
         matricule: lu.matricule,
         emploi: p.emploi,
         classification: Some(saisie.classification()),
@@ -405,7 +424,11 @@ fn salarie_id(code: &str) -> ResultatDepot<SalarieId> {
     SalarieId::depuis_texte(code).ok_or_else(|| introuvable(format!("salarié {code}")))
 }
 
-fn matricule_libre(salaries: &[SalarieLu], matricule: &str, sauf: Option<SalarieId>) -> ResultatDepot<()> {
+fn matricule_libre(
+    salaries: &[SalarieLu],
+    matricule: &str,
+    sauf: Option<SalarieId>,
+) -> ResultatDepot<()> {
     if salaries
         .iter()
         .any(|s| s.matricule.eq_ignore_ascii_case(matricule) && Some(s.id) != sauf)
@@ -426,159 +449,126 @@ fn affectation(d: &Dossier, saisie: &SaisieSalarie) -> ResultatDepot<Etablisseme
 }
 
 impl Depot for DepotPostgres {
-    fn cabinet(&self, t: &Tenant) -> impl Future<Output = ResultatDepot<Cabinet>> + Send {
-        async move {
-            let u = utilisateur(t)?;
-            let nom = self
-                .stockage
-                .cabinet(u, t.cabinet())
-                .await
-                .map_err(depuis)?
-                .ok_or_else(|| introuvable("cabinet"))?;
-            Ok(Cabinet {
-                id: t.cabinet(),
-                nom,
-            })
-        }
+    async fn cabinet(&self, t: &Tenant) -> ResultatDepot<Cabinet> {
+        let u = utilisateur(t)?;
+        let nom = self
+            .stockage
+            .cabinet(u, t.cabinet())
+            .await
+            .map_err(depuis)?
+            .ok_or_else(|| introuvable("cabinet"))?;
+        Ok(Cabinet {
+            id: t.cabinet(),
+            nom,
+        })
     }
 
-    fn dossiers(&self, t: &Tenant) -> impl Future<Output = ResultatDepot<Vec<Dossier>>> + Send {
-        async move {
-            let u = utilisateur(t)?;
-            let ids = self
+    async fn dossiers(&self, t: &Tenant) -> ResultatDepot<Vec<Dossier>> {
+        let u = utilisateur(t)?;
+        let ids = self
+            .stockage
+            .dossiers_du_cabinet(u, t.cabinet())
+            .await
+            .map_err(depuis)?;
+        let mut v = Vec::new();
+        for id in ids {
+            let mut tx = self
                 .stockage
-                .dossiers_du_cabinet(u, t.cabinet())
+                .ouvrir(ContexteDossier {
+                    utilisateur: u,
+                    dossier: id,
+                })
                 .await
                 .map_err(depuis)?;
-            let mut v = Vec::new();
-            for id in ids {
-                let mut tx = self
-                    .stockage
-                    .ouvrir(ContexteDossier {
-                        utilisateur: u,
-                        dossier: id,
-                    })
-                    .await
-                    .map_err(depuis)?;
-                v.push(lire_dossier(&mut tx).await?);
-                tx.annuler().await.map_err(depuis)?;
-            }
-            v.sort_by(|a, b| a.raison_sociale.cmp(&b.raison_sociale).then(a.code.cmp(&b.code)));
-            Ok(v)
+            v.push(lire_dossier(&mut tx).await?);
+            tx.annuler().await.map_err(depuis)?;
         }
+        v.sort_by(|a, b| {
+            a.raison_sociale
+                .cmp(&b.raison_sociale)
+                .then(a.code.cmp(&b.code))
+        });
+        Ok(v)
     }
 
-    fn dossier(
-        &self,
-        t: &Tenant,
-        dossier: &str,
-    ) -> impl Future<Output = ResultatDepot<Dossier>> + Send {
-        async move {
-            let (tx, d) = self.ouvrir_lire(t, dossier).await?;
-            fin_lecture(tx, d).await
-        }
+    async fn dossier(&self, t: &Tenant, dossier: &str) -> ResultatDepot<Dossier> {
+        let (tx, d) = self.ouvrir_lire(t, dossier).await?;
+        fin_lecture(tx, d).await
     }
 
-    fn salaries(
-        &self,
-        t: &Tenant,
-        dossier: &str,
-    ) -> impl Future<Output = ResultatDepot<Vec<Salarie>>> + Send {
-        async move {
-            let (mut tx, d) = self.ouvrir_lire(t, dossier).await?;
-            let v = lire_salaries(&mut tx, &d).await?;
-            fin_lecture(tx, v).await
-        }
+    async fn salaries(&self, t: &Tenant, dossier: &str) -> ResultatDepot<Vec<Salarie>> {
+        let (mut tx, d) = self.ouvrir_lire(t, dossier).await?;
+        let v = lire_salaries(&mut tx, &d).await?;
+        fin_lecture(tx, v).await
     }
 
-    fn salarie(
+    async fn salarie(&self, t: &Tenant, dossier: &str, code: &str) -> ResultatDepot<Salarie> {
+        let id = salarie_id(code)?.to_string();
+        let (mut tx, d) = self.ouvrir_lire(t, dossier).await?;
+        let s = lire_salaries(&mut tx, &d)
+            .await?
+            .into_iter()
+            .find(|s| s.code == id)
+            .ok_or_else(|| introuvable(format!("salarié {code}")))?;
+        fin_lecture(tx, s).await
+    }
+
+    async fn confirmer_variables(
         &self,
         t: &Tenant,
         dossier: &str,
         code: &str,
-    ) -> impl Future<Output = ResultatDepot<Salarie>> + Send {
-        async move {
-            let id = salarie_id(code)?.to_string();
-            let (mut tx, d) = self.ouvrir_lire(t, dossier).await?;
-            let s = lire_salaries(&mut tx, &d)
-                .await?
-                .into_iter()
-                .find(|s| s.code == id)
-                .ok_or_else(|| introuvable(format!("salarié {code}")))?;
-            fin_lecture(tx, s).await
-        }
-    }
-
-    fn confirmer_variables(
-        &self,
-        t: &Tenant,
-        dossier: &str,
-        code: &str,
-    ) -> impl Future<Output = ResultatDepot<()>> + Send {
-        async move {
-            let (mut tx, _d) = self.ouvrir_lire(t, dossier).await?;
-            let r = async {
+    ) -> ResultatDepot<()> {
+        let (mut tx, _d) = self.ouvrir_lire(t, dossier).await?;
+        let r = async {
             let id = salarie_id(code)?;
             if tx.confirmer_variables(id).await.map_err(depuis)? {
                 Ok(())
             } else {
                 Err(introuvable(format!("salarié {code}")))
-            }}
-            .await;
-            fin_ecriture(tx, r).await
+            }
         }
+        .await;
+        fin_ecriture(tx, r).await
     }
 
-    fn changer_cycle(
-        &self,
-        t: &Tenant,
-        dossier: &str,
-        cycle: Cycle,
-    ) -> impl Future<Output = ResultatDepot<()>> + Send {
-        async move {
-            let (mut tx, _d) = self.ouvrir_lire(t, dossier).await?;
-            let r = async {
+    async fn changer_cycle(&self, t: &Tenant, dossier: &str, cycle: Cycle) -> ResultatDepot<()> {
+        let (mut tx, _d) = self.ouvrir_lire(t, dossier).await?;
+        let r = async {
             if tx.changer_cycle(texte_cycle(cycle)).await.map_err(depuis)? {
                 Ok(())
             } else {
                 Err(indisponible("paramètres de paie du dossier absents"))
-            }}
-            .await;
-            fin_ecriture(tx, r).await
+            }
         }
+        .await;
+        fin_ecriture(tx, r).await
     }
 
-    fn creer_dossier(
-        &self,
-        t: &Tenant,
-        saisie: &SaisieDossier,
-    ) -> impl Future<Output = ResultatDepot<String>> + Send {
-        async move {
-            let u = utilisateur(t)?;
-            let mut tx = self
-                .stockage
-                .creer_dossier(u, t.cabinet(), &saisie.siren, &saisie.raison_sociale)
-                .await
-                .map_err(depuis)?;
-            tx.creer_cle().await.map_err(depuis)?;
-            tx.ecrire_parametres_dossier(&parametres_dossier(saisie, Cycle::Saisie))
-                .await
-                .map_err(depuis)?;
-            let code = tx.dossier().to_string();
-            tx.valider().await.map_err(depuis)?;
-            Ok(code)
-        }
+    async fn creer_dossier(&self, t: &Tenant, saisie: &SaisieDossier) -> ResultatDepot<String> {
+        let u = utilisateur(t)?;
+        let mut tx = self
+            .stockage
+            .creer_dossier(u, t.cabinet(), &saisie.siren, &saisie.raison_sociale)
+            .await
+            .map_err(depuis)?;
+        tx.creer_cle().await.map_err(depuis)?;
+        tx.ecrire_parametres_dossier(&parametres_dossier(saisie, Cycle::Saisie))
+            .await
+            .map_err(depuis)?;
+        let code = tx.dossier().to_string();
+        tx.valider().await.map_err(depuis)?;
+        Ok(code)
     }
 
-    fn modifier_dossier(
+    async fn modifier_dossier(
         &self,
         t: &Tenant,
         dossier: &str,
         saisie: &SaisieDossier,
-    ) -> impl Future<Output = ResultatDepot<()>> + Send {
-        async move {
-            let (mut tx, d) = self.ouvrir_lire(t, dossier).await?;
-            let r = async {
+    ) -> ResultatDepot<()> {
+        let (mut tx, d) = self.ouvrir_lire(t, dossier).await?;
+        let r = async {
             if saisie.siren != d.siren {
                 return Err(refuse("le SIREN d'un dossier ne se modifie pas"));
             }
@@ -594,21 +584,20 @@ impl Depot for DepotPostgres {
                     tx.ecrire_paie_salarie(id, &p).await.map_err(depuis)?;
                 }
             }
-            Ok(())}
-            .await;
-            fin_ecriture(tx, r).await
+            Ok(())
         }
+        .await;
+        fin_ecriture(tx, r).await
     }
 
-    fn creer_etablissement(
+    async fn creer_etablissement(
         &self,
         t: &Tenant,
         dossier: &str,
         saisie: &SaisieEtablissement,
-    ) -> impl Future<Output = ResultatDepot<String>> + Send {
-        async move {
-            let (mut tx, d) = self.ouvrir_lire(t, dossier).await?;
-            let r = async {
+    ) -> ResultatDepot<String> {
+        let (mut tx, d) = self.ouvrir_lire(t, dossier).await?;
+        let r = async {
             if d.etablissements.iter().any(|e| e.siret == saisie.siret) {
                 return Err(refuse("SIRET déjà présent dans le dossier"));
             }
@@ -620,22 +609,21 @@ impl Depot for DepotPostgres {
             tx.ecrire_parametres_etablissement(id, &params)
                 .await
                 .map_err(depuis)?;
-            Ok(id.to_string())}
-            .await;
-            fin_ecriture(tx, r).await
+            Ok(id.to_string())
         }
+        .await;
+        fin_ecriture(tx, r).await
     }
 
-    fn modifier_etablissement(
+    async fn modifier_etablissement(
         &self,
         t: &Tenant,
         dossier: &str,
         code: &str,
         saisie: &SaisieEtablissement,
-    ) -> impl Future<Output = ResultatDepot<()>> + Send {
-        async move {
-            let (mut tx, d) = self.ouvrir_lire(t, dossier).await?;
-            let r = async {
+    ) -> ResultatDepot<()> {
+        let (mut tx, d) = self.ouvrir_lire(t, dossier).await?;
+        let r = async {
             let e = d
                 .etablissement(code)
                 .ok_or_else(|| introuvable(format!("établissement {code}")))?;
@@ -645,22 +633,21 @@ impl Depot for DepotPostgres {
             let id = etablissement_id(code).ok_or_else(|| introuvable("établissement"))?;
             tx.ecrire_parametres_etablissement(id, &parametres_etablissement(saisie)?)
                 .await
-                .map_err(depuis)}
-            .await;
-            fin_ecriture(tx, r).await
+                .map_err(depuis)
         }
+        .await;
+        fin_ecriture(tx, r).await
     }
 
-    fn creer_salarie(
+    async fn creer_salarie(
         &self,
         t: &Tenant,
         dossier: &str,
         identite: &IdentiteSaisie,
         saisie: &SaisieSalarie,
-    ) -> impl Future<Output = ResultatDepot<String>> + Send {
-        async move {
-            let (mut tx, d) = self.ouvrir_lire(t, dossier).await?;
-            let r = async {
+    ) -> ResultatDepot<String> {
+        let (mut tx, d) = self.ouvrir_lire(t, dossier).await?;
+        let r = async {
             let etab = affectation(&d, saisie)?;
             if saisie.entrees(&d).is_none() {
                 return Err(refuse("entrées du salarié incomplètes"));
@@ -681,22 +668,21 @@ impl Depot for DepotPostgres {
             tx.ecrire_paie_salarie(id, &paie_salarie(saisie, false)?)
                 .await
                 .map_err(depuis)?;
-            Ok(id.to_string())}
-            .await;
-            fin_ecriture(tx, r).await
+            Ok(id.to_string())
         }
+        .await;
+        fin_ecriture(tx, r).await
     }
 
-    fn modifier_salarie(
+    async fn modifier_salarie(
         &self,
         t: &Tenant,
         dossier: &str,
         code: &str,
         saisie: &SaisieSalarie,
-    ) -> impl Future<Output = ResultatDepot<()>> + Send {
-        async move {
-            let (mut tx, d) = self.ouvrir_lire(t, dossier).await?;
-            let r = async {
+    ) -> ResultatDepot<()> {
+        let (mut tx, d) = self.ouvrir_lire(t, dossier).await?;
+        let r = async {
             let id = salarie_id(code)?;
             let etab = affectation(&d, saisie)?;
             if saisie.entrees(&d).is_none() {
@@ -716,10 +702,10 @@ impl Depot for DepotPostgres {
             }
             tx.ecrire_paie_salarie(id, &paie_salarie(saisie, false)?)
                 .await
-                .map_err(depuis)}
-            .await;
-            fin_ecriture(tx, r).await
+                .map_err(depuis)
         }
+        .await;
+        fin_ecriture(tx, r).await
     }
 }
 

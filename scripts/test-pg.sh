@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests PostgreSQL de `paie-stockage` (`tenant_*`, `sec_*`) contre un conteneur jetable.
+# Tests PostgreSQL de `paie-stockage` et du serveur (`tenant_*`, `sec_*`) contre des conteneurs jetables.
 #
 # Le harnais (`crates/paie-stockage/tests/pg.rs`) crée lui-même un conteneur PostgreSQL local
 # (image figée par empreinte, port publié sur 127.0.0.1 seulement) et le détruit à la fin du
@@ -52,6 +52,13 @@ trap interrompu INT TERM HUP
 
 statut=0
 cargo test -p paie-stockage --features test-pg --test pg -- "$@" || statut=$?
+# Le serveur sur PostgreSQL (`crates/libre-paie/src/serveur/tests/pg.rs`) : son propre processus,
+# donc son propre conteneur, portant la même étiquette d'exécution. Sans filtre, seulement eux.
+if [ "$#" -eq 0 ]; then
+  cargo test -p libre-paie --features test-pg --bin libre-paie -- serveur::tests::pg:: || statut=$?
+else
+  cargo test -p libre-paie --features test-pg --bin libre-paie -- "$@" || statut=$?
+fi
 
 # Le harnais supprime son conteneur à la fin de son processus ; on lui laisse 60 s.
 for _ in $(seq 1 120); do

@@ -15,18 +15,18 @@ use std::collections::BTreeMap;
 
 use num_bigint::BigInt;
 use num_rational::BigRational;
-use num_traits::{Signed, Zero};
+use num_traits::{CheckedDiv, CheckedMul, Signed, Zero};
 use paie_moteur::nombre::lire_date;
 use paie_moteur::{
-    Absence, CategorieEffectif, CategorieEffectifHs, Contrat, Cumuls, NatureAbsence, Nombre,
-    Prime, Regularisation, Statut, TempsTravail, Variables,
+    Absence, CategorieEffectif, CategorieEffectifHs, Contrat, Cumuls, NatureAbsence, Nombre, Prime,
+    Regularisation, Statut, TempsTravail, Variables,
 };
 use paie_referentiel::time::OffsetDateTime;
 use paie_referentiel::{Referentiel, rationnel};
 use paie_types::{Montant, Periode};
 
 use super::depot::{
-    Dossier, IdentiteSaisie, Salarie, SaisieDossier, SaisieEtablissement, SaisieSalarie,
+    Dossier, IdentiteSaisie, SaisieDossier, SaisieEtablissement, SaisieSalarie, Salarie,
     dernier_jour, premier_jour,
 };
 
@@ -80,7 +80,9 @@ pub(crate) struct Erreurs(pub(crate) BTreeMap<String, String>);
 
 impl Erreurs {
     fn ajouter(&mut self, champ: &str, message: impl Into<String>) {
-        self.0.entry(champ.to_owned()).or_insert_with(|| message.into());
+        self.0
+            .entry(champ.to_owned())
+            .or_insert_with(|| message.into());
     }
 
     /// Erreur d'un champ.
@@ -141,15 +143,6 @@ impl<'a> Lecteur<'a> {
             return self.erreur(champ, "caractère de contrôle interdit");
         }
         Some(v.to_owned())
-    }
-
-    /// Texte facultatif.
-    fn texte_facultatif(&mut self, champ: &str, max: usize) -> Option<Option<String>> {
-        let v = self.c.valeur(champ);
-        if v.is_empty() {
-            return Some(None);
-        }
-        self.texte_valide(champ, v, max).map(Some)
     }
 
     /// Choix parmi `options` (valeur du formulaire, valeur rendue) ; vide = erreur.
@@ -215,7 +208,7 @@ impl<'a> Lecteur<'a> {
         if r.is_negative() || (r.is_zero() && !zero_admis) || r >= cent {
             return self.erreur(champ, "pourcentage hors de l'intervalle admis");
         }
-        Some(r / cent)
+        r.checked_div(&cent)
     }
 
     /// Montant en euros (au centime), obligatoire.
@@ -313,7 +306,7 @@ fn luhn(chiffres: &str) -> bool {
         };
         somme = somme.saturating_add(c);
     }
-    somme % 10 == 0
+    somme.is_multiple_of(10)
 }
 
 fn chiffres(s: &str, n: usize) -> bool {
@@ -334,11 +327,8 @@ pub(crate) fn siret_valide(s: &str) -> bool {
         return false;
     }
     if s.starts_with(SIREN_LA_POSTE) {
-        let somme: u32 = s
-            .bytes()
-            .filter_map(|b| char::from(b).to_digit(10))
-            .sum();
-        return somme % 5 == 0;
+        let somme: u32 = s.bytes().filter_map(|b| char::from(b).to_digit(10)).sum();
+        return somme.is_multiple_of(5);
     }
     luhn(s)
 }
@@ -350,16 +340,25 @@ pub(crate) fn nir_valide(s: &str) -> bool {
     if s.len() != 15 || !s.is_ascii() {
         return false;
     }
-    let (corps, cle) = s.split_at(13);
-    let corps = match corps.get(5..7) {
-        Some("2A") | Some("2a") => format!("{}19{}", &corps[..5], &corps[7..]),
-        Some("2B") | Some("2b") => format!("{}18{}", &corps[..5], &corps[7..]),
+    let Some((corps, cle)) = s.split_at_checked(13) else {
+        return false;
+    };
+    let (Some(avant), Some(dep), Some(apres)) = (corps.get(..5), corps.get(5..7), corps.get(7..))
+    else {
+        return false;
+    };
+    let corps = match dep {
+        "2A" | "2a" => format!("{avant}19{apres}"),
+        "2B" | "2b" => format!("{avant}18{apres}"),
         _ => corps.to_owned(),
     };
     if !chiffres(&corps, 13) || !chiffres(cle, 2) {
         return false;
     }
-    if !matches!(corps.as_bytes().first(), Some(b'1' | b'2' | b'3' | b'4' | b'7' | b'8')) {
+    if !matches!(
+        corps.as_bytes().first(),
+        Some(b'1' | b'2' | b'3' | b'4' | b'7' | b'8')
+    ) {
         return false;
     }
     let (Ok(n), Ok(k)) = (corps.parse::<u64>(), cle.parse::<u64>()) else {
@@ -377,23 +376,29 @@ pub(crate) fn nir_normalise(s: &str) -> String {
 }
 
 fn naf_valide(s: &str) -> bool {
-    let b = s.as_bytes();
-    b.len() == 5 && b[..4].iter().all(u8::is_ascii_digit) && b[4].is_ascii_uppercase()
+    match s.as_bytes() {
+        [a, b, c, d, e] => {
+            [a, b, c, d].iter().all(|x| x.is_ascii_digit()) && e.is_ascii_uppercase()
+        }
+        _ => false,
+    }
 }
 
 fn commune_insee_valide(s: &str) -> bool {
-    let b = s.as_bytes();
-    if b.len() != 5 || !b[2..].iter().all(u8::is_ascii_digit) {
-        return false;
+    match s.as_bytes() {
+        [a, b, c, d, e] => {
+            [c, d, e].iter().all(|x| x.is_ascii_digit())
+                && (a.is_ascii_digit() && b.is_ascii_digit()
+                    || (*a == b'2' && matches!(b, b'A' | b'B')))
+        }
+        _ => false,
     }
-    b[..2].iter().all(u8::is_ascii_digit) || &b[..2] == b"2A" || &b[..2] == b"2B"
 }
 
 fn matricule_valide(s: &str) -> bool {
     !s.is_empty()
         && s.len() <= 64
-        && s
-            .bytes()
+        && s.bytes()
             .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
 
@@ -409,7 +414,7 @@ pub(crate) fn decimal(r: &BigRational) -> Option<String> {
     let dix = BigInt::from(10);
     let mut puissance = BigInt::from(1);
     for k in 0..=12_usize {
-        let produit = r * BigRational::from_integer(puissance.clone());
+        let produit = r.checked_mul(&BigRational::from_integer(puissance.clone()))?;
         if produit.is_integer() {
             let n = produit.to_integer();
             let signe = if n.is_negative() { "-" } else { "" };
@@ -420,18 +425,24 @@ pub(crate) fn decimal(r: &BigRational) -> Option<String> {
             let largeur = k.saturating_add(1);
             let chiffres = format!("{chiffres:0>largeur$}");
             let coupe = chiffres.len().saturating_sub(k);
-            let (ent, dec) = chiffres.split_at(coupe);
+            let (ent, dec) = chiffres.split_at_checked(coupe)?;
             return Some(format!("{signe}{ent}.{dec}"));
         }
-        puissance *= &dix;
+        puissance = puissance.checked_mul(&dix)?;
     }
     None
+}
+
+/// Fraction multipliée par cent (pourcentage), exactement.
+fn fois_cent(r: &BigRational) -> Option<BigRational> {
+    r.checked_mul(&BigRational::from_integer(BigInt::from(100)))
 }
 
 /// Fraction (`0.009`) écrite en pourcentage (`0.9`), pour pré-remplir un formulaire.
 pub(crate) fn en_pourcentage(fraction: &str) -> String {
     rationnel(fraction)
-        .and_then(|r| decimal(&(r * BigRational::from_integer(BigInt::from(100)))))
+        .and_then(|r| fois_cent(&r))
+        .and_then(|r| decimal(&r))
         .unwrap_or_default()
 }
 
@@ -493,7 +504,10 @@ pub(crate) fn valider_dossier(c: &Champs) -> Result<SaisieDossier, Erreurs> {
         .iter()
         .any(|x| x.chars().count() > 200 || x.chars().any(char::is_control))
     {
-        l.erreur("adresse", "200 caractères par ligne au plus, sans caractère de contrôle")
+        l.erreur(
+            "adresse",
+            "200 caractères par ligne au plus, sans caractère de contrôle",
+        )
     } else {
         Some(lignes)
     };
@@ -647,7 +661,10 @@ pub(crate) fn valider_etablissement(
         } else if commune_insee_valide(&v) {
             Some(v)
         } else {
-            l.erreur("commune_insee", "code INSEE de commune attendu (5 caractères)")
+            l.erreur(
+                "commune_insee",
+                "code INSEE de commune attendu (5 caractères)",
+            )
         }
     };
     let territoire = match c.valeur("territoire") {
@@ -670,7 +687,10 @@ pub(crate) fn valider_etablissement(
         ),
         (_, "") => (
             None,
-            l.erreur("at_mp_source", "référence de la notification exigée avec le taux"),
+            l.erreur(
+                "at_mp_source",
+                "référence de la notification exigée avec le taux",
+            ),
         ),
         _ => (
             l.pourcentage("at_mp", false)
@@ -744,7 +764,10 @@ pub(crate) const CUMULS: &[(&str, &str)] = &[
     ("cumul_apec", "Assiette APEC"),
     ("cumul_cet", "Assiette de la CET"),
     ("cumul_revenus_csg", "Revenus d'activité soumis à la CSG"),
-    ("cumul_csg_dans_la_limite", "Part dans la limite de quatre plafonds"),
+    (
+        "cumul_csg_dans_la_limite",
+        "Part dans la limite de quatre plafonds",
+    ),
     ("cumul_smic_rgdu", "SMIC de référence de la RGDU"),
     ("cumul_reduction_rgdu", "RGDU déjà appliquée"),
     (
@@ -1133,7 +1156,10 @@ pub(crate) fn champs_salarie(s: &Salarie) -> Champs {
             c.poser("jours_annuels", nombre_texte(jours_annuels));
         }
     }
-    c.poser("assurance_chomage", oui(f.contrat.assujetti_assurance_chomage));
+    c.poser(
+        "assurance_chomage",
+        oui(f.contrat.assujetti_assurance_chomage),
+    );
     c.poser("contrat_court", oui(f.contrat.contrat_court_premiers_mois));
     match (&f.salarie.taux_pas, f.salarie.option_taux_non_personnalise) {
         (_, true) => c.poser("pas", "option"),
@@ -1141,7 +1167,8 @@ pub(crate) fn champs_salarie(s: &Salarie) -> Champs {
             c.poser("pas", "personnalise");
             c.poser(
                 "taux_pas",
-                decimal(&(t.valeur() * BigRational::from_integer(BigInt::from(100))))
+                fois_cent(t.valeur())
+                    .and_then(|r| decimal(&r))
                     .unwrap_or_default(),
             );
         }
@@ -1228,8 +1255,11 @@ pub(crate) mod tests {
         assert!(!siren_valide("99999998"), "longueur");
         assert!(siret_valide("99999998000017"));
         assert!(!siret_valide("99999998000018"));
-        assert!(siret_valide("35600000000048"), "La Poste : somme multiple de 5");
-        assert!(!siret_valide("35600000000049"));
+        assert!(
+            siret_valide("35600000000001"),
+            "La Poste : somme multiple de 5"
+        );
+        assert!(!siret_valide("35600000000002"));
         // NIR fictif : département 99 (né à l'étranger), code pays 999 ; clé 97 − (n mod 97).
         assert!(nir_valide("180019999999940"));
         assert!(nir_valide("1 80 01 99 999 999 40"));
@@ -1262,8 +1292,11 @@ pub(crate) mod tests {
         // Chaque champ obligatoire retiré est une erreur sur ce champ : jamais de valeur par
         // défaut.
         for (champ, _) in DOSSIER_OK {
-            let sans: Vec<(&str, &str)> =
-                DOSSIER_OK.iter().copied().filter(|(k, _)| k != champ).collect();
+            let sans: Vec<(&str, &str)> = DOSSIER_OK
+                .iter()
+                .copied()
+                .filter(|(k, _)| k != champ)
+                .collect();
             let e = valider_dossier(&champs(&sans)).unwrap_err();
             assert!(e.de(champ).is_some(), "{champ} : {e:?}");
         }
@@ -1418,21 +1451,32 @@ pub(crate) mod tests {
     fn fiche_valide_et_refus() {
         let d = dossier_saisi();
         let f = valider_fiche(&champs(FICHE_OK), &d, instant()).unwrap();
-        assert_eq!(f.contrat.salaire_base_mensuel, Montant::depuis_centimes(189_739));
+        assert_eq!(
+            f.contrat.salaire_base_mensuel,
+            Montant::depuis_centimes(189_739)
+        );
         assert!(f.variables.absences.is_empty() && f.variables.primes.is_empty());
         assert_eq!(f.cumuls, cumuls_nuls());
         assert!(f.entrees(&d).is_some());
         // Chaque champ obligatoire retiré : erreur sur ce champ.
         for (champ, _) in FICHE_OK {
-            let sans: Vec<(&str, &str)> =
-                FICHE_OK.iter().copied().filter(|(k, _)| k != champ).collect();
+            let sans: Vec<(&str, &str)> = FICHE_OK
+                .iter()
+                .copied()
+                .filter(|(k, _)| k != champ)
+                .collect();
             let e = valider_fiche(&champs(&sans), &d, instant()).unwrap_err();
             assert!(e.de(champ).is_some(), "{champ} : {e:?}");
         }
         // Taux personnalisé : obligatoire avec ce choix, interdit sans lui.
         let mut c = champs(FICHE_OK);
         c.poser("pas", "personnalise");
-        assert!(valider_fiche(&c, &d, instant()).unwrap_err().de("taux_pas").is_some());
+        assert!(
+            valider_fiche(&c, &d, instant())
+                .unwrap_err()
+                .de("taux_pas")
+                .is_some()
+        );
         c.poser("taux_pas", "7,5");
         let f = valider_fiche(&c, &d, instant()).unwrap();
         assert_eq!(
@@ -1440,15 +1484,30 @@ pub(crate) mod tests {
             &rationnel("0.075").unwrap()
         );
         c.poser("pas", "grille");
-        assert!(valider_fiche(&c, &d, instant()).unwrap_err().de("taux_pas").is_some());
+        assert!(
+            valider_fiche(&c, &d, instant())
+                .unwrap_err()
+                .de("taux_pas")
+                .is_some()
+        );
         // Contrat hors de la période.
         c = champs(FICHE_OK);
         c.poser("date_debut", "2027-01-05");
-        assert!(valider_fiche(&c, &d, instant()).unwrap_err().de("date_debut").is_some());
+        assert!(
+            valider_fiche(&c, &d, instant())
+                .unwrap_err()
+                .de("date_debut")
+                .is_some()
+        );
         // Cumuls nuls refusés pour un salarié présent avant décembre.
         c = champs(FICHE_OK);
         c.poser("date_debut", "2025-03-01");
-        assert!(valider_fiche(&c, &d, instant()).unwrap_err().de("cumuls").is_some());
+        assert!(
+            valider_fiche(&c, &d, instant())
+                .unwrap_err()
+                .de("cumuls")
+                .is_some()
+        );
         // Cumuls saisis : les quatorze montants sont exigés.
         c.poser("cumuls", "saisis");
         let e = valider_fiche(&c, &d, instant()).unwrap_err();
@@ -1558,6 +1617,9 @@ pub(crate) mod tests {
             cas_reference: None,
             saisie: Some(f.clone()),
         };
-        assert_eq!(valider_fiche(&champs_salarie(&s), &d, instant()).unwrap(), f);
+        assert_eq!(
+            valider_fiche(&champs_salarie(&s), &d, instant()).unwrap(),
+            f
+        );
     }
 }

@@ -246,7 +246,11 @@ fn lire_url(
             .map_err(|e| format!("{fichier} illisible : {e}"))?
             .trim()
             .to_owned(),
-        _ => return Err(format!("exactement une des variables {variable} et {fichier} est exigée")),
+        _ => {
+            return Err(format!(
+                "exactement une des variables {variable} et {fichier} est exigée"
+            ));
+        }
     };
     url.parse()
         .map_err(|_| format!("{variable} : URL de base de données illisible"))
@@ -254,7 +258,9 @@ fn lire_url(
 
 fn schema(lire: &dyn Fn(&str) -> Option<String>) -> Result<paie_stockage::NomSchema, String> {
     match lire("LIBRE_PAIE_SCHEMA").filter(|v| !v.is_empty()) {
-        Some(s) => paie_stockage::NomSchema::new(&s).map_err(|e| format!("LIBRE_PAIE_SCHEMA : {e}")),
+        Some(s) => {
+            paie_stockage::NomSchema::new(&s).map_err(|e| format!("LIBRE_PAIE_SCHEMA : {e}"))
+        }
         None => Ok(paie_stockage::NomSchema::paie()),
     }
 }
@@ -291,12 +297,19 @@ fn stockage_migrer(
     })();
     match resultat {
         Ok((schema, v)) if v.is_empty() => {
-            writeln!(sortie, "Schéma {schema} à jour : aucune migration à appliquer.")?;
+            writeln!(
+                sortie,
+                "Schéma {schema} à jour : aucune migration à appliquer."
+            )?;
             Ok(ExitCode::SUCCESS)
         }
         Ok((schema, v)) => {
             let liste: Vec<String> = v.iter().map(ToString::to_string).collect();
-            writeln!(sortie, "Schéma {schema} : migrations appliquées : {}.", liste.join(", "))?;
+            writeln!(
+                sortie,
+                "Schéma {schema} : migrations appliquées : {}.",
+                liste.join(", ")
+            )?;
             Ok(ExitCode::SUCCESS)
         }
         Err(e) => {
@@ -332,7 +345,10 @@ fn stockage_verifier_role(
     })();
     match resultat {
         Ok(schema) => {
-            writeln!(sortie, "Rôle d'exécution conforme à sa liste blanche (schéma {schema}).")?;
+            writeln!(
+                sortie,
+                "Rôle d'exécution conforme à sa liste blanche (schéma {schema})."
+            )?;
             Ok(ExitCode::SUCCESS)
         }
         Err(e) => {

@@ -20,6 +20,8 @@ use paie_types::CabinetId;
 use tower::ServiceExt;
 
 mod oidc;
+#[cfg(feature = "test-pg")]
+mod pg;
 mod saisie;
 
 use super::auth::annuaire::{AnnuaireMemoire, Utilisateur};
@@ -56,11 +58,16 @@ fn garde_locale() -> Garde {
 
 /// Démonstration locale : le gestionnaire fictif, habilité sur `cabinet`.
 fn auth_locale(cabinet: CabinetId) -> Arc<Authentification> {
+    auth_pour(cabinet, UTILISATEUR_DEMO)
+}
+
+/// Démonstration locale : l'utilisateur `utilisateur`, habilité gestionnaire de `cabinet`.
+fn auth_pour(cabinet: CabinetId, utilisateur: &str) -> Arc<Authentification> {
     let annuaire = AnnuaireMemoire::vide();
-    let id = UtilisateurId::nouveau(UTILISATEUR_DEMO).unwrap();
+    let id = UtilisateurId::nouveau(utilisateur).unwrap();
     annuaire.inscrire(
         "demonstration-locale",
-        UTILISATEUR_DEMO,
+        utilisateur,
         Utilisateur {
             id: id.clone(),
             nom: "test".to_owned(),

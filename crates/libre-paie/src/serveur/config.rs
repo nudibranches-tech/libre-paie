@@ -102,14 +102,20 @@ pub(crate) fn lire_config(
                     .trim()
                     .to_owned(),
                 (Some(_), Some(_)) => {
-                    return Err("LIBRE_PAIE_DATABASE_URL et LIBRE_PAIE_DATABASE_URL_FILE sont exclusives".to_owned());
+                    return Err(
+                        "LIBRE_PAIE_DATABASE_URL et LIBRE_PAIE_DATABASE_URL_FILE sont exclusives"
+                            .to_owned(),
+                    );
                 }
                 (None, None) => {
                     return Err("LIBRE_PAIE_DEPOT=postgresql exige LIBRE_PAIE_DATABASE_URL ou LIBRE_PAIE_DATABASE_URL_FILE".to_owned());
                 }
             };
             if !(url.starts_with("postgres://") || url.starts_with("postgresql://")) {
-                return Err("URL de base de données : schéma postgres:// ou postgresql:// attendu".to_owned());
+                return Err(
+                    "URL de base de données : schéma postgres:// ou postgresql:// attendu"
+                        .to_owned(),
+                );
             }
             let kek = posee("LIBRE_PAIE_KEK_FILE")
                 .ok_or("LIBRE_PAIE_DEPOT=postgresql exige LIBRE_PAIE_KEK_FILE")?;
@@ -205,8 +211,14 @@ mod tests {
         };
         assert_eq!(f.url.exposer(), URL, "saut de ligne final retiré");
         for incomplet in [
-            vec![("LIBRE_PAIE_DEPOT", "postgresql"), ("LIBRE_PAIE_KEK_FILE", "/k")],
-            vec![("LIBRE_PAIE_DEPOT", "postgresql"), ("LIBRE_PAIE_DATABASE_URL", URL)],
+            vec![
+                ("LIBRE_PAIE_DEPOT", "postgresql"),
+                ("LIBRE_PAIE_KEK_FILE", "/k"),
+            ],
+            vec![
+                ("LIBRE_PAIE_DEPOT", "postgresql"),
+                ("LIBRE_PAIE_DATABASE_URL", URL),
+            ],
             vec![
                 ("LIBRE_PAIE_DEPOT", "postgresql"),
                 ("LIBRE_PAIE_DATABASE_URL", URL),
