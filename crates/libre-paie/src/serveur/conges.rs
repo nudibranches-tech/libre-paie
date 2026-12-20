@@ -452,7 +452,9 @@ pub(crate) fn parametres_du_mois(
 /// paramètres du référentiel en vigueur le dernier jour du mois, tels que connus à `connu_a`. Le
 /// mois d'ouverture de la période de prise, `paie-conges` attribue aussi les congés d'ancienneté
 /// Syntec, à partir de [`CompteConges::date_anciennete`]. Un refus de `paie-conges` est consigné
-/// dans [`CompteConges::acquisition_refusee`] et arrête les acquisitions suivantes.
+/// dans [`CompteConges::acquisition_refusee`] et arrête les acquisitions suivantes ; c'est le cas
+/// d'un mois entièrement hors du contrat (`contrat`, L. 3141-3 : rien ne s'acquiert avant l'entrée
+/// ni après la sortie).
 ///
 /// Renvoie le compte rendu en français (jours acquis, congés d'ancienneté, ou refus).
 pub(crate) fn acquerir_mois_entier(
@@ -461,6 +463,7 @@ pub(crate) fn acquerir_mois_entier(
     referentiel: &Referentiel,
     connu_a: OffsetDateTime,
     mois: Periode,
+    contrat: &paie_moteur::Contrat,
 ) -> String {
     if let Some(motif) = &compte.acquisition_refusee {
         return format!("compteur incomplet, aucune acquisition ({motif})");
@@ -489,6 +492,8 @@ pub(crate) fn acquerir_mois_entier(
                 &params,
                 &MoisAcquisition {
                     periode: mois,
+                    debut_contrat: contrat.date_debut,
+                    fin_contrat: contrat.date_fin,
                     travail_effectif: Nombre(BigRational::one()),
                     arret_non_professionnel: Nombre::zero(),
                     arret_avec_maintien: Nombre::zero(),

@@ -31,6 +31,7 @@ use super::depot::{
     Cabinet, CompteConges, Cycle, Dossier, Etablissement, EtablissementDsn, NatureDeclaration,
     ParametrageConges, ParametresDsn, Salarie,
 };
+use super::format;
 use super::memoire::DonneesCabinet;
 
 /// Identifiant du cabinet de démonstration.
@@ -570,8 +571,20 @@ fn compte_demo(
     let premier = |x: &Option<String>| x.as_deref().map(periode).transpose();
     let (du, au) = (premier(&s.acquis_du)?, premier(&s.acquis_au)?);
     if let (Some(du), Some(au)) = (du, au) {
+        let contrat = &sal.entrees.contrat;
         for mois in mois_entre(du, au)? {
-            conges::acquerir_mois_entier(&mut compte, p, referentiel, connu_a, mois);
+            // Une donnée de démonstration qui acquiert hors du contrat est une erreur de données :
+            // le démarrage échoue (au lieu d'un compteur incomplet sans explication).
+            if paie_conges::mois_hors_contrat(mois, contrat.date_debut, contrat.date_fin)
+                .map_err(|e| erreur(e.to_string()))?
+            {
+                return Err(erreur(format!(
+                    "{} : acquisition de {mois} hors du contrat (entrée le {}) : L. 3141-3",
+                    s.code,
+                    format::date(contrat.date_debut)
+                )));
+            }
+            conges::acquerir_mois_entier(&mut compte, p, referentiel, connu_a, mois, contrat);
         }
     }
     for dem in &s.demande {
@@ -784,6 +797,90 @@ mod tests {
             .filter(|x| !x.remunerations.is_empty())
             .count();
         assert!(repris >= 9, "{repris} comptes repris");
+    }
+
+    /// L. 3141-3 (LEGIARTI000033020826, DILA LEGI, consulté le 19/12/2026) : « par mois de
+    /// travail effectif chez le même employeur ». Aucun compte de la démonstration ne porte
+    /// d'acquisition pour un mois antérieur à l'entrée ou postérieur à la sortie du contrat de son
+    /// salarié ; DÉMO Daniel, entré le 01/12/2026 dans un dossier dont décembre n'est pas clos,
+    /// n'a donc aucune acquisition. Contrôle positif : d'autres salariés en ont.
+    #[test]
+    fn regle_demo_aucune_acquisition_hors_du_contrat() {
+        let c = cabinet_demo(calculateur().referentiel()).unwrap();
+        let mut acquisitions = 0;
+        for (dossier, salaries) in &c.dossiers {
+            for s in salaries {
+                let Some(compte) = c.comptes.get(&(dossier.code.clone(), s.code.clone())) else {
+                    continue;
+                };
+                let contrat = &s.entrees.contrat;
+                for m in compte.journal.mouvements() {
+                    if let paie_conges::Source::Acquisition { mois, .. } = &m.source {
+                        acquisitions += 1;
+                        assert!(
+                            !paie_conges::mois_hors_contrat(
+                                *mois,
+                                contrat.date_debut,
+                                contrat.date_fin
+                            )
+                            .unwrap(),
+                            "{} / {} : acquisition de {mois} hors du contrat",
+                            dossier.code,
+                            s.code
+                        );
+                    }
+                }
+            }
+        }
+        assert!(acquisitions > 0, "aucune acquisition dans la démonstration");
+        let daniel = c
+            .comptes
+            .get(&("alpha".to_owned(), "a-0044".to_owned()))
+            .unwrap();
+        assert!(daniel.journal.mouvements().is_empty());
+        assert!(daniel.acquisition_refusee.is_none());
+    }
+
+    /// Une donnée de démonstration qui acquiert avant l'entrée fait échouer le chargement (au lieu
+    /// d'un compteur faux ou incomplet) ; contrôle positif : le mois d'entrée, entier, s'acquiert.
+    #[test]
+    fn regle_demo_acquisition_avant_l_entree_refusee() {
+        let r = calculateur();
+        let c = cabinet_demo(r.referentiel()).unwrap();
+        let (_, salaries) = c.dossiers.iter().find(|(d, _)| d.code == "alpha").unwrap();
+        let daniel = salaries.iter().find(|s| s.code == "a-0044").unwrap();
+        assert_eq!(daniel.entrees.contrat.date_debut.to_string(), "2026-12-01");
+        let p = c.conges.get("alpha").unwrap();
+        let connu_a = instant_exact("2026-12-19T18:00:00Z").unwrap();
+        let fichier = |du: &str, au: &str| FichierCongesSalarie {
+            code: "a-0044".to_owned(),
+            reprise_exercice: None,
+            date_anciennete: Some("2026-12-01".to_owned()),
+            acquis_du: Some(du.to_owned()),
+            acquis_au: Some(au.to_owned()),
+            demande: Vec::new(),
+        };
+        for (du, au) in [
+            ("2026-06", "2026-11"),
+            ("2026-11", "2026-12"),
+            ("2026-11", "2026-11"),
+        ] {
+            let e = compte_demo(&fichier(du, au), p, daniel, r.referentiel(), connu_a).unwrap_err();
+            assert!(
+                e.to_string().contains("hors du contrat"),
+                "{du}..{au} : {e}"
+            );
+        }
+        let compte = compte_demo(
+            &fichier("2026-12", "2026-12"),
+            p,
+            daniel,
+            r.referentiel(),
+            connu_a,
+        )
+        .unwrap();
+        assert!(compte.acquisition_refusee.is_none());
+        assert_eq!(compte.journal.mouvements().len(), 1);
     }
 
     /// Une reprise de démonstration qui ne passerait pas la saisie fait échouer le chargement :

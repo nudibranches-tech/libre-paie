@@ -930,12 +930,49 @@ fn cloture_preparation_pure() {
     );
 }
 
+/// L. 3141-3 (« par mois de travail effectif chez le même employeur ») : l'acquisition d'un mois
+/// par le serveur passe le contrat du salarié à `paie-conges`. MODÈLE Bruno, entré le 01/12/2026 :
+/// novembre 2026 est refusé et rien n'est inscrit (compteur incomplet, échec fermé) ; contrôle
+/// positif : décembre 2026, mois entier, s'acquiert (2,5 jours ouvrables → 3, × 5/6 = 2,5 jours
+/// ouvrés).
+#[test]
+fn regle_acquisition_du_serveur_bornee_par_le_contrat() {
+    let (_, s, _, p) = donnees("alpha", "a-0012");
+    assert_eq!(s.entrees.contrat.date_debut, d(2026, 12, 1));
+    let mut avant = conges::compte_vide(&p);
+    let texte = conges::acquerir_mois_entier(
+        &mut avant,
+        &p,
+        calculateur().referentiel(),
+        maintenant_test(),
+        Periode::new(2026, 11).unwrap(),
+        &s.entrees.contrat,
+    );
+    assert!(texte.contains("hors du contrat de travail"), "{texte}");
+    assert!(avant.journal.mouvements().is_empty());
+    assert!(avant.acquisition_refusee.is_some());
+    let mut entier = conges::compte_vide(&p);
+    let texte = conges::acquerir_mois_entier(
+        &mut entier,
+        &p,
+        calculateur().referentiel(),
+        maintenant_test(),
+        Periode::new(2026, 12).unwrap(),
+        &s.entrees.contrat,
+    );
+    assert!(entier.acquisition_refusee.is_none(), "{texte}");
+    assert_eq!(
+        entier.journal.solde_exercice(Exercice(2026)).unwrap(),
+        r("5/2")
+    );
+}
+
 /// Mai ouvre la période de prise : la clôture de mai attribue les congés d'ancienneté Syntec à la
 /// période qui se termine le 31 mai (entrée le 01/05/2016 : 10 ans révolus au 01/05/2026, 2 jours
 /// ouvrés, CCN 5.1, 2.) ; sans date d'ancienneté déclarée, l'acquisition est refusée.
 #[test]
 fn regle_cloture_de_mai_attribue_l_anciennete() {
-    let (_, _, _, p) = donnees("gamma", "g-0009");
+    let (_, s, _, p) = donnees("gamma", "g-0009");
     let mai = Periode::new(2026, 5).unwrap();
     let mut compte = conges::compte_vide(&p);
     compte.date_anciennete = Some(d(2016, 5, 1));
@@ -945,6 +982,7 @@ fn regle_cloture_de_mai_attribue_l_anciennete() {
         calculateur().referentiel(),
         maintenant_test(),
         mai,
+        &s.entrees.contrat,
     );
     assert!(
         texte.contains("2 jour(s) de congés d'ancienneté Syntec (10 an(s) au 01/05/2026) pour la période de référence 2025–2026"),
@@ -961,6 +999,7 @@ fn regle_cloture_de_mai_attribue_l_anciennete() {
         calculateur().referentiel(),
         maintenant_test(),
         mai,
+        &s.entrees.contrat,
     );
     assert!(
         texte.contains("date d'ancienneté du salarié non déclarée"),
@@ -1045,6 +1084,7 @@ fn regle_compteur_incomplet_refuse_la_reprise_du_conge() {
             calculateur().referentiel(),
             maintenant_test(),
             Periode::new(2026, 5).unwrap(),
+            &s.entrees.contrat,
         );
         c.remunerations.push(RemunerationReference {
             exercice: Exercice(2025),
@@ -1185,6 +1225,16 @@ async fn compte_saisies_anciennete_et_reprise() {
             saisie("2026-04", "2025", "20", "11", "34100"),
             "sont inférieurs au droit de 11 mois",
         ),
+        // Ancien logiciel à 2,08 jours ouvrés par mois (11 × 2,08 = 22,88) ou qui tronque (22,91) :
+        // refusé, et le message donne le minimum (22,9167) que l'aide dit d'arrondir à 22,92.
+        (
+            saisie("2026-04", "2025", "22,88", "11", "34100"),
+            "(au moins ≈ 22,9167 : L. 3141-3",
+        ),
+        (
+            saisie("2026-04", "2025", "22,91", "11", "34100"),
+            "(au moins ≈ 22,9167 : L. 3141-3",
+        ),
         // Revue 3 : arrêts repris négatifs.
         (
             [
@@ -1229,6 +1279,13 @@ async fn compte_saisies_anciennete_et_reprise() {
     assert!(t.contains("01/05/2021"), "{t}");
     assert!(t.contains("Reprise jusqu'en mai 2025"), "{t}");
     assert!(t.contains("article 3.7"), "{t}");
+    // Aide de la reprise : la valeur d'un ancien logiciel à 2,08 jours par mois ou qui tronque est
+    // refusée, et l'aide dit quoi saisir.
+    assert!(t.contains("22,88 (11 × 2,08) ou 22,91"), "{t}");
+    assert!(
+        t.contains("arrondi au centième supérieur, par exemple 22,92"),
+        "{t}"
+    );
     // Illisible : 400.
     let (s, _, _) = poster(
         &r,

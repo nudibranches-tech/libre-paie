@@ -46,6 +46,9 @@ fn mois_travail(
 ) -> MoisAcquisition {
     MoisAcquisition {
         periode: Periode::new(annee, m).unwrap(),
+        // Contrat ouvert avant toute période de ces tests.
+        debut_contrat: d(2000, 1, 1),
+        fin_contrat: None,
         travail_effectif: Nombre(n(1, 1)),
         arret_non_professionnel: Nombre(n(0, 1)),
         arret_avec_maintien: Nombre(n(0, 1)),

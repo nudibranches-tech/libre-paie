@@ -36,6 +36,10 @@ use crate::unite::rapport_unite;
 pub struct MoisAcquisition {
     /// Mois de paie.
     pub periode: Periode,
+    /// Premier jour du contrat de travail (date d'entrée).
+    pub debut_contrat: Date,
+    /// Dernier jour du contrat de travail, s'il est connu (date de sortie).
+    pub fin_contrat: Option<Date>,
     /// Part du mois en travail effectif ou assimilé.
     pub travail_effectif: Nombre,
     /// Part du mois en arrêt non professionnel (L. 3141-5 7°).
@@ -60,8 +64,40 @@ fn invalide(champ: &'static str, raison: impl Into<String>) -> ErreurConges {
     .build()
 }
 
+/// Vrai si aucun jour du mois n'est couvert par le contrat de travail. L. 3141-3 n'ouvre un droit
+/// que « par mois de travail effectif chez le même employeur » : un mois entièrement antérieur à
+/// l'entrée ou postérieur à la sortie n'acquiert rien. Un mois couvert en partie (entrée ou sortie
+/// dans le mois) n'est pas hors du contrat : sa part de travail effectif est celle que l'appelant
+/// déclare (équivalence de L. 3141-4).
+///
+/// # Errors
+/// Mois de paie qui ne donne pas de date de calendrier.
+pub fn mois_hors_contrat(periode: Periode, debut: Date, fin: Option<Date>) -> Resultat<bool> {
+    let annee = i32::from(periode.annee());
+    let premier = date(annee, periode.mois(), 1)?;
+    let dernier = date(annee, periode.mois(), periode.nombre_de_jours())?;
+    Ok(debut > dernier || fin.is_some_and(|f| f < premier))
+}
+
 impl MoisAcquisition {
     fn controler(&self) -> Resultat<()> {
+        if self.fin_contrat.is_some_and(|f| f < self.debut_contrat) {
+            return Err(invalide("fin_contrat", "fin du contrat avant son début"));
+        }
+        if mois_hors_contrat(self.periode, self.debut_contrat, self.fin_contrat)? {
+            return Err(invalide(
+                "periode",
+                format!(
+                    "{} est hors du contrat de travail (entrée le {}{}) : aucun congé ne s'y \
+                     acquiert (L. 3141-3, « par mois de travail effectif chez le même employeur »)",
+                    self.periode,
+                    self.debut_contrat,
+                    self.fin_contrat
+                        .map(|f| format!(", sortie le {f}"))
+                        .unwrap_or_default()
+                ),
+            ));
+        }
         let un = entier(1);
         for (champ, v) in [
             ("travail_effectif", &self.travail_effectif),
