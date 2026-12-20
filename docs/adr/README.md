@@ -22,3 +22,4 @@
 | [0018](ADR-0018-serveur-sur-stockage-et-saisie.md) | Serveur branché sur le stockage PostgreSQL, saisie et chiffrement des données de paie | Acceptée |
 | [0019](ADR-0019-dpae-signalement-dsn.md) | DPAE produite comme signalement DSN de nature 10, en essai seulement | Proposée |
 | [0020](ADR-0020-conges-bulletin-cloture.md) | Congés dans le bulletin, clôture mensuelle et congés d'ancienneté Syntec | Proposée |
+| [0021](ADR-0021-regle-prouvee.md) | Ce qu'est une règle prouvée : énoncé borné, source primaire, arrondi hors preuve, validation du référentiel | Acceptée |

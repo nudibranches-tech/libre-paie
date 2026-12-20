@@ -20,3 +20,34 @@ url = "https://www.legisocial.fr/reperes-sociaux/cotisations-agirc-arrco-2027.ht
 consulte_le = 2026-12-18
 
 # Source secondaire seule : texte de l'ANI APEC non lu. À relire sur la source primaire.
+
+[[valeur]]
+id = "apec-limite-pass-0002"
+cle = {}
+effet_debut = 2026-01-01
+effet_fin = 2026-12-31
+publie_le = 2025-10-30
+saisi_le = 2026-12-20T06:00:00Z
+saisi_par = "agent:v4-regles"
+valeur = "4"
+[valeur.source]
+reference = "Circulaire Agirc-Arrco 2025-16-SG-DRJ du 30/10/2025, « Paramètres 2026 », tableau « Cotisation APEC recouvrée par les institutions Agirc-Arrco » : salaires des cadres dans la limite de 4 PSS (source citée par la circulaire : protocole Agirc-Arrco - Apec du 24/04/2024)"
+url = "https://www.agirc-arrco.fr/storage/CirculaireAgircArrco2025-16sg-drj.pdf"
+consulte_le = 2026-12-20
+
+# Relecture sur la circulaire, qui n'est pas la source primaire de l'Apec (l'Agirc-Arrco la recouvre, elle ne la fixe pas ; question « Apec : texte qui fixe le taux, la répartition et l'assiette de la cotisation ») : circulaire Agirc-Arrco 2026-4-SG-DRJ du 19/11/2026, « Paramètres 2027 » (agirc-arrco.fr) : cotisation Apec, salaires des cadres dans la limite de 4 PSS
+[[validation]]
+valeur_id = "apec-limite-pass-0001"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = false
+avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : circulaire Agirc-Arrco 2025-16-SG-DRJ du 30/10/2025, « Paramètres 2026 », paramètres « à compter du 1er janvier 2026 » (PDF agirc-arrco.fr, lu le 20/12/2026), tableau « Cotisation APEC recouvrée par les institutions Agirc-Arrco » : « Salaires des cadres dans la limite de 4 PSS », soit 192 240 € par an et 16 020 € par mois pour 2026 ; la circulaire 2026-4-SG-DRJ (paramètres 2027) prend le relais au 01/01/2027
+# Requalifiée après la revue juridique du 2026-12-20 : la circulaire est celle de l'organisme qui recouvre l'Apec, pas le texte qui la fixe (ADR-0021) ; le relecteur a confirmé la concordance avec la circulaire, pas une source primaire.
+[[validation]]
+valeur_id = "apec-limite-pass-0002"
+relu_par = "agent:v4-regles-relecture"
+relu_le = 2026-12-20
+primaire = false
+avis = "conforme"

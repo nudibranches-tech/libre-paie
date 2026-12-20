@@ -28,3 +28,11 @@ relu_par = "agent:revue-juridique-r26"
 relu_le = 2026-12-18
 primaire = true
 avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : CSS, art. D. 241-7 (LEGIARTI000055077174, en vigueur depuis le 11/11/2026 ; mêmes valeurs dans les versions du 01/01/2026, LEGIARTI000053302444, et du 15/06/2026, LEGIARTI000054252241), II : SMIC « applicable au 1er janvier 2026 » ; décret n° 2025-1228 du 17/12/2025 portant relèvement du salaire minimum de croissance (JORFTEXT000053042520, JO du 18/12/2025), art. 1 : 12,02 € l'heure à compter du 01/01/2026
+[[validation]]
+valeur_id = "rgdu-smic-reference-horaire-0001"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"

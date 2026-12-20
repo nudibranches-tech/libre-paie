@@ -26,3 +26,11 @@ relu_par = "agent:revue-juridique-r26"
 relu_le = 2026-12-18
 primaire = true
 avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : règlement général annexé à la convention du 15/11/2024 relative à l'assurance chômage, art. 49 (LEGIARTI000050847399) : quatre fois le plafond de L. 241-3 ; C. trav., art. L. 3253-18 (LEGIARTI000018767219) : même assiette pour l'AGS
+[[validation]]
+valeur_id = "plafond-chomage-ags-multiple-pass-0001"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"

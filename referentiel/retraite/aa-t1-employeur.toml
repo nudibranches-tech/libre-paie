@@ -40,3 +40,19 @@ relu_par = "agent:revue-juridique-r26"
 relu_le = 2026-12-18
 primaire = true
 avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : circulaire Agirc-Arrco 2025-16-SG-DRJ du 30/10/2025, « Paramètres 2026 » (agirc-arrco.fr) : tranche 1, part patronale 4,72 %
+[[validation]]
+valeur_id = "aa-t1-employeur-0001"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : circulaire Agirc-Arrco 2026-4-SG-DRJ du 19/11/2026, « Paramètres 2027 » (agirc-arrco.fr) : tranche 1, part patronale 4,72 %
+[[validation]]
+valeur_id = "aa-t1-employeur-0002"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"

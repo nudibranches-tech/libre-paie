@@ -1,0 +1,62 @@
+# Accord national interprofessionnel du 17 novembre 2017 relatif au régime AGIRC-ARRCO de retraite complémentaire
+# (base KALI de la DILA, Licence Ouverte 2.0 ; archive globale du 08/11/2026, téléchargée le 20/12/2026 ;
+# aucune modification de ces articles dans les mises à jour quotidiennes jusqu'au 19/12/2026)
+
+#### art. 32 | KALIARTI000052361580 | Accord national interprofessionnel du 17 novembre 2017 relatif au régime AGIRC-ARRCO de retraite complémentaire [VIGUEUR_ETEN ; en vigueur du 2025-06-19 au 2999-01-01]
+1. Pour la détermination des cotisations relevant du présent régime, l'assiette de cotisation telle que définie aux articles 30 et 31 est constituée comme suit :
+– la tranche 1 des rémunérations (dite T1) est constituée de l'ensemble des éléments de l'assiette dont le montant n'excède pas le plafond fixé en application de l'article L. 241-3 du code de la sécurité sociale ;
+– la tranche 2 des rémunérations (dite T2) est constituée de l'ensemble des éléments de l'assiette dont le montant est compris entre le plafond fixé en application de l'article L. 241-3 du code de la sécurité sociale et le montant égal à 8 fois ce même plafond.
+2. Par dérogation, les entreprises ou les secteurs professionnels appliquant, au 31 décembre 2018, des assiettes de cotisation supérieures à celles définies aux paragraphes ci-dessus, en application d'une obligation (adhésion, accord collectif, convention collective, reprise d'entreprise…) née antérieurement au 2 janvier 1993 continuent à les appliquer sauf à opter, par accord collectif, pour l'une des deux solutions suivantes :
+– revenir aux assiettes mentionnées au paragraphe 1. sous réserve du versement d'une contribution de maintien de droits calculée de façon actuarielle ;
+– revenir aux assiettes mentionnées au paragraphe 1. et leur appliquer un taux de cotisation dit d'équivalence déterminé dans les mêmes conditions que celles précisées au B de l'article 40 pour la définition du taux moyen.
+
+#### art. 34 | KALIARTI000036731897 | Accord national interprofessionnel du 17 novembre 2017 relatif au régime AGIRC-ARRCO de retraite complémentaire [VIGUEUR_ETEN ; en vigueur du 2019-01-01 au 2999-01-01]
+Les taux de cotisations, dues par l'employeur et le salarié, correspondent aux taux de calcul des points multipliés par un pourcentage d'appel.
+Les montants de cotisations versés au titre des taux de calcul des points entraînent l'inscription de points au compte du participant salarié.
+Les montants de cotisations versés au titre du seul pourcentage d'appel ne sont pas générateurs de points pour le participant salarié.
+De même, les cotisations appelées au titre de la contribution d'équilibre général et de la contribution d'équilibre technique, définies à l'article 37, ne sont pas génératrices de points.
+
+#### art. 35 | KALIARTI000052361578 | Accord national interprofessionnel du 17 novembre 2017 relatif au régime AGIRC-ARRCO de retraite complémentaire [VIGUEUR_ETEN ; en vigueur du 2025-06-19 au 2999-01-01]
+1. Principe.
+Les cotisations dues au titre du présent régime sont assises :
+– sur la tranche 1 (T1) définie à l'article 32, sur la base d'un taux de calcul des points égal à 6,20 %.
+– sur la tranche 2 (T2) définie à l'article 32, sur la base d'un taux de calcul des points égal à 17 %.
+2. Accords spécifiques.
+Toutefois, les entreprises ou les secteurs professionnels appliquant, au 31 décembre 2018, des taux de cotisation supérieurs, en application d'une obligation (adhésion, accord collectif, convention collective, reprise d'entreprise…) née antérieurement au 2 janvier 1993, continuent à les appliquer sauf à opter, par accord collectif, pour l'une des deux solutions suivantes :
+– revenir aux taux visés au paragraphe 1. du présent article dans les conditions prévues à l'article 41, sous réserve du versement d'une contribution de maintien des droits, calculée de façon actuarielle ;
+– appliquer un taux de cotisations dit d'équivalence, déterminé dans les mêmes conditions que celles précisées au B de l'article 40 pour la définition du taux moyen.
+
+#### art. 36 | KALIARTI000036731899 | Accord national interprofessionnel du 17 novembre 2017 relatif au régime AGIRC-ARRCO de retraite complémentaire [VIGUEUR_ETEN ; en vigueur du 2019-01-01 au 2999-01-01]
+Un pourcentage d'appel, fixé à 127 %, est appliqué aux taux visés à l'article 35.
+Les taux ainsi appelés sont arrondis au centième.
+
+#### art. 37 | KALIARTI000036731900 | Accord national interprofessionnel du 17 novembre 2017 relatif au régime AGIRC-ARRCO de retraite complémentaire [VIGUEUR_ETEN ; en vigueur du 2019-01-01 au 2999-01-01]
+Dans une perspective de financement des opérations du régime, il est institué les contributions suivantes :
+Afin de financer plus particulièrement les charges d'anticipation du régime par rapport à l'âge visé à l'article 84, une contribution d'équilibre général, aux taux de :
+– 2,15 % sur la tranche 1 des revenus définie à l'article 32 ;
+– 2,70 % sur la tranche 2 des revenus définie à l'article 32.
+Pour les participants dont la rémunération excède le plafond fixé en application de l'article L. 241-3 du code de la sécurité sociale, une contribution d'équilibre technique de 0,35 % applicable sur les tranches 1 et 2 des revenus définies à l'article 32.
+
+#### art. 38 | KALIARTI000036731799 | Accord national interprofessionnel du 17 novembre 2017 relatif au régime AGIRC-ARRCO de retraite complémentaire [VIGUEUR_ETEN ; en vigueur du 2019-01-01 au 2999-01-01]
+Les cotisations dues au présent régime, tant au titre de la tranche 1 que de la tranche 2, sont prises en charge par l'employeur à hauteur de 60 % et par le salarié à hauteur de 40 %.
+Les employeurs peuvent appliquer une répartition plus favorable pour les salariés.
+
+#### art. 44 | KALIARTI000047202416 | Accord national interprofessionnel du 17 novembre 2017 relatif au régime AGIRC-ARRCO de retraite complémentaire [VIGUEUR_ETEN ; en vigueur du 2019-12-31 au 2999-01-01]
+1. Déclaration des rémunérations nécessaires au calcul des cotisations.
+Pour le calcul des cotisations, l'entreprise est tenue d'établir chaque mois à destination de son institution d'adhésion, une déclaration sociale nominative (DSN) comportant les rémunérations permettant de définir l'assiette des cotisations.
+En l'absence d'établissement de la DSN par l'entreprise, les cotisations sont estimées sur la base de la dernière assiette déclarée ayant fait l'objet d'un calcul de cotisations. L'assiette des cotisations est régularisée après production de la déclaration des rémunérations.
+Pour les employeurs dont les salariés relèvent d'un régime mentionné à l'article L. 711-1 du code de la sécurité sociale, au nombre desquels figurent les employeurs de droit public l'obligation d'établir une DSN s'applique à compter d'une date fixée par décret. Avant cette date, ces employeurs restent tenus d'établir un état nominatif annuel des salaires (ENA).
+2. Responsabilité et périodicité du paiement des cotisations.
+L'entreprise est, sauf exception, responsable du paiement de la totalité des cotisations.
+L'employeur verse en même temps ses cotisations et les cotisations du participant précomptées lors de chaque paie par l'entreprise qui agit en qualité de mandataire de l'institution.
+Les cotisations dues par les entreprises de plus de 9 salariés font l'objet de versements mensuels.
+Les cotisations dues par les entreprises de moins de 10 salariés font l'objet de versements trimestriels. Ces entreprises ont toutefois la possibilité d'opter pour le paiement mensuel à effet du 1er janvier de l'exercice suivant.
+Les versements de cotisations donnent lieu à une régularisation progressive telle que prévue au II. de l'article R. 242-2 du code de la sécurité sociale.
+Toutefois, les versements peuvent être annuels pour les seules entreprises n'employant que du personnel saisonnier, des apprentis ou des enseignants contractuels de l'enseignement agricole privé, n'ayant aucun salarié permanent et dont le montant annuel des cotisations n'excède pas 1 500 euros.
+Les dates de ces versements sont fixées par une délibération du conseil d'administration de l'institution ou, le cas échéant, par le règlement de l'institution, sans préjudice des mesures d'ordre général prises par la commission paritaire ou par la fédération.
+3. Exigibilité et date limite de paiement des cotisations.
+Les cotisations, calculées sur les salaires dus au titre du mois/trimestre civil d'emploi au cours de chaque mois civil, sont exigibles dès le premier jour du mois civil suivant.
+Les cotisations, calculées sur les salaires dus au titre du mois/trimestre civil d'emploi au cours de chaque trimestre civil, sont exigibles dès le premier jour du trimestre civil suivant.
+Les cotisations calculées annuellement sont exigibles dès le premier jour de l'année suivante.
+Les entreprises disposent d'un délai de 1 mois, à compter de la date d'exigibilité, pour verser leurs cotisations. Le versement doit être effectif au plus tard le 25 du mois.
+Des exceptions aux règles de recouvrement sont accordées par le conseil d'administration de la fédération aux institutions dont les circuits particuliers de recouvrement conduisent à faire gérer leur contentieux par le régime de base.

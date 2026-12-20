@@ -26,3 +26,11 @@ relu_par = "agent:revue-juridique-r26"
 relu_le = 2026-12-18
 primaire = true
 avis = "conforme"
+
+# Requalification (ADR-0021) : la relecture du 2026-12-18 portait sur boss.gouv.fr, qui n'est pas une source primaire. Valeur conforme à cette reprise, non relue sur le texte qui la fixe : elle redevient non validée.
+[[validation]]
+valeur_id = "duree-legale-mensuelle-0001"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = false
+avis = "conforme"

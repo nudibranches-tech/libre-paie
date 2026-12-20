@@ -48,3 +48,19 @@ relu_par = "agent:revue-juridique-r26"
 relu_le = 2026-12-18
 primaire = true
 avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : arrêté du 22/12/2025 portant fixation du plafond de la sécurité sociale pour 2026 (JORFTEXT000053143451, JO du 23/12/2025), art. 1 : valeur mensuelle 4 005 €, valeur journalière 220 €, périodes d'activité courant à compter du 01/01/2026
+[[validation]]
+valeur_id = "plafond-journalier-ss-0001"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : arrêté du 18/11/2026 portant fixation du plafond de la sécurité sociale pour l'année 2027 (JORFTEXT000055159295, JO du 28/11/2026), art. 1 : valeur mensuelle 4 075 €, valeur journalière 224 €, périodes d'activité courant à compter du 01/01/2027
+[[validation]]
+valeur_id = "plafond-journalier-ss-0002"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"

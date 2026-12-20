@@ -26,3 +26,11 @@ relu_par = "agent:revue-juridique-r26"
 relu_le = 2026-12-18
 primaire = true
 avis = "conforme"
+
+# Relecture sur la source primaire (ADR-0021) : CSS, art. D. 241-2-4 (LEGIARTI000053302458, en vigueur depuis le 01/01/2026) : sans pouvoir excéder 0,49 % de la rémunération
+[[validation]]
+valeur_id = "rgdu-at-mp-taux-imputable-max-0001"
+relu_par = "agent:v4-regles"
+relu_le = 2026-12-20
+primaire = true
+avis = "conforme"
