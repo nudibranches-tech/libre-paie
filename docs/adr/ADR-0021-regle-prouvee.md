@@ -26,6 +26,7 @@ Tant qu'aucune source ne fixe l'arrondi d'une ligne (question juridique « Arron
 ### 3. Source primaire
 Sont primaires :
 - le Journal officiel et les textes consolidés, lus dans les **données ouvertes de la DILA** (bases JORF, LEGI et KALI), qui sont les données publiées par Légifrance ; le site Légifrance refuse les robots, la DILA publie les mêmes textes sous Licence Ouverte 2.0 ;
+- le **Bulletin officiel des conventions collectives** (BOCC), diffusé par la DILA sous Licence Ouverte 2.0, pour un texte conventionnel que la base KALI ne porte pas encore : c'est la publication à laquelle renvoie l'arrêté d'extension. Le texte est relu dans KALI dès qu'il y est consolidé, avec les réserves et exclusions de l'arrêté ;
 - le document de l'organisme qui **fixe** la valeur : circulaire de l'Agirc-Arrco pour les taux du régime, convention d'assurance chômage agréée.
 
 Ne sont pas primaires : le BOSS et le BOFiP (doctrine opposable, que l'on cite sans la copier et qui ne remplace pas le texte), les fiches de service-public.gouv.fr et d'urssaf.fr, les éditeurs, et le document d'un organisme qui **recouvre** une cotisation sans la fixer (l'Agirc-Arrco pour l'Apec, l'Unédic pour l'AGS). Une valeur lue seulement là reste à relire, et **elle n'est pas `validee`** : sa relecture porte `primaire = false`.

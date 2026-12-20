@@ -44,5 +44,8 @@
 CSS L. 911-7, L. 242-1, D. 242-1, L. 137-15, L. 137-16, L. 136-1-1, L. 136-2 ; CGI 83 (LEGI,
 `fixtures/sources/regles/legi-articles.txt`) ; ANI du 17/11/2017 (KALI) ; Syntec : accord du
 27/03/1997 et avenant n° 8 du 16/12/2025, accord du 07/10/2015, accord du 24/10/2023 (KALI,
-`fixtures/sources/regles/kali-psc-articles.txt`). BOSS « Protection sociale complémentaire » cité,
+`fixtures/sources/regles/kali-psc-articles.txt`) ; accord du 27/05/2026 relatif à la complémentaire
+santé, qui remplace celui du 07/10/2015 au 01/01/2027 (BOCC n° 2026/27,
+`fixtures/sources/regles/bocc-syntec-sante-2026.txt`) et son arrêté d'extension du 11/12/2026 (JORF,
+`fixtures/sources/regles/jorf-textes.txt`). BOSS « Protection sociale complémentaire » cité,
 non copié. ADR : 0003, 0005, 0007, 0008, 0009, 0010.

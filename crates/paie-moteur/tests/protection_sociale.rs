@@ -78,8 +78,9 @@ fn refus(r: Result<paie_moteur::Bulletin, ErreurCalcul>, extrait: &str) {
 const ETAM: &str = "02-etam-35h-au-smic";
 const CADRE: &str = "01-cadre-forfait-jours-au-dessus-du-plafond";
 
-/// L. 911-7 et Syntec 1.1.5 : la part de l'employeur ne descend pas sous la moitié. 40,24 € sur
-/// 80,50 € est refusé ; 40,25 € (la moitié pile) passe.
+/// L. 911-7 et Syntec (accord du 07/10/2015, art. 1.1.5, puis accord du 27/05/2026, art. 4.1) :
+/// la part de l'employeur ne descend pas sous la moitié. 40,24 € sur 80,50 € est refusé ; 40,25 €
+/// (la moitié pile) passe.
 #[test]
 fn regle_psc_sante_part_employeur_sous_le_minimum_refusee() {
     let e = lire_cas(ETAM).entrees;
@@ -96,6 +97,78 @@ fn regle_psc_sante_part_employeur_sous_le_minimum_refusee() {
         "part de l'employeur sous le minimum",
     );
     assert!(avec("40.25", "40.25").is_ok());
+}
+
+/// L'accord Syntec du 27/05/2026 relatif à la complémentaire santé remplace celui du 07/10/2015
+/// sans changer le plancher. Sources, consultées le 2026-12-20 :
+/// - accord, art. 4.1 : « au moins 50 % à la charge de l'employeur » ; art. 10 : effet « le
+///   premier jour du mois civil suivant la date de publication de l'arrêté d'extension au Journal
+///   officiel » (BOCC n° 2026/27, `fixtures/sources/regles/bocc-syntec-sante-2026.txt`) ;
+/// - arrêté d'extension du 11/12/2026, JORF n° 0297 du 20/12/2026 (JORFTEXT000055298517,
+///   `fixtures/sources/regles/jorf-textes.txt`).
+///
+/// Attendu, tiré des textes : publication le 20/12/2026, donc effet le 01/01/2027 ; 50 % la veille
+/// (accord de 2015, CSS L. 911-7 III) et 50 % ce jour-là. Le moteur lit un seul plancher, celui de
+/// L. 911-7 III : il doit valoir la moitié aux deux dates, et le refus doit citer les deux accords.
+#[test]
+fn regle_psc_sante_plancher_inchange_par_l_accord_syntec_du_27_05_2026() {
+    use paie_referentiel::time::{Date, Month};
+    let lire = |nom: &str| {
+        std::fs::read_to_string(commun::racine().join("fixtures/sources/regles").join(nom)).unwrap()
+    };
+    let accord = lire("bocc-syntec-sante-2026.txt");
+    assert!(accord.contains(
+        "selon des taux d’au moins 50 % à la charge de l’employeur et au plus 50 % à la charge du salarié"
+    ));
+    assert!(accord.contains(
+        "Il prend effet le premier jour du mois civil suivant la date de publication de l’arrêté d’extension au Journal officiel."
+    ));
+    assert!(accord.contains("se substitue à l’accord du 7 octobre 2015"));
+    let jorf = lire("jorf-textes.txt");
+    assert!(jorf.contains("| JORFTEXT000055298517 | JORF n°0297 du 20 décembre 2026 |"));
+    assert!(
+        jorf.contains(
+            "les stipulations de l'accord du 27 mai 2026 relatif à la complémentaire santé"
+        )
+    );
+
+    let publication = Date::from_calendar_date(2026, Month::December, 20).unwrap();
+    let effet = {
+        let mois = publication.month().next();
+        let annee = publication.year() + i32::from(mois == Month::January);
+        Date::from_calendar_date(annee, mois, 1).unwrap()
+    };
+    assert_eq!(effet.to_string(), "2027-01-01");
+
+    let cas = lire_cas(ETAM);
+    let referentiel = referentiel_golden();
+    let plancher = |date: Date| {
+        let v = referentiel
+            .resoudre(
+                "psc-sante-part-employeur-min",
+                &paie_referentiel::Cle::nouvelle(std::iter::empty::<(&str, &str)>()),
+                date,
+                paie_referentiel::instant_exact("2026-12-21T00:00:00Z").unwrap(),
+                &paie_referentiel::SansSurcharges,
+            )
+            .unwrap();
+        (v.valeur.id.clone(), v.valeur.contenu.clone())
+    };
+    let moitie = paie_referentiel::Contenu::Decimal(paie_referentiel::rationnel("0.5").unwrap());
+    let veille = plancher(effet.previous_day().unwrap());
+    assert_eq!(veille.1, moitie);
+    assert_eq!(plancher(effet), veille);
+
+    let e = cas.entrees.clone();
+    let sous_le_plancher = calcule_avec(&e, ETAM, |c| {
+        let g = c.non_cadre.as_mut().unwrap();
+        g.sante_salariale = "40.26".parse().unwrap();
+        g.sante_patronale = "40.24".parse().unwrap();
+    });
+    refus(
+        sous_le_plancher,
+        "accord du 07/10/2015, art. 1.1.5, puis accord du 27/05/2026 relatif à la complémentaire santé",
+    );
 }
 
 /// Syntec, annexe de l'accord du 27/03/1997, art. 2.3 : la part salariale ne dépasse pas 50 % du
