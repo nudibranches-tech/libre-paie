@@ -91,7 +91,36 @@ pub mod ids {
     pub const MAINTIEN_SYNTEC_IC_REDUIT: &str = "maintien-ic-jours-reduit";
     pub const MAINTIEN_SYNTEC_TAUX_PLEIN: &str = "maintien-taux-plein";
     pub const MAINTIEN_SYNTEC_TAUX_REDUIT: &str = "maintien-taux-reduit";
+    pub const PSC_PREVOYANCE_TAUX_SALARIAL: &str = "psc-prevoyance-taux-salarial";
+    pub const PSC_PREVOYANCE_TAUX_PATRONAL: &str = "psc-prevoyance-taux-patronal";
+    pub const PSC_SANTE_COTISATION_SALARIALE: &str = "psc-sante-cotisation-salariale";
+    pub const PSC_SANTE_COTISATION_PATRONALE: &str = "psc-sante-cotisation-patronale";
+    pub const PSC_SANTE_PART_EMPLOYEUR_MIN: &str = "psc-sante-part-employeur-min";
+    pub const PSC_PREVOYANCE_PART_SALARIE_MAX: &str = "prevoyance-part-salarie-max";
+    pub const PSC_PREVOYANCE_CADRE_EMPLOYEUR_T1: &str = "prevoyance-cadre-garantie-employeur-t1";
+    pub const PSC_EXCLUSION_FRACTION_PLAFOND: &str = "psc-exclusion-fraction-plafond";
+    pub const PSC_EXCLUSION_FRACTION_REMUNERATION: &str = "psc-exclusion-fraction-remuneration";
+    pub const PSC_EXCLUSION_PLAFOND_FRACTION: &str = "psc-exclusion-plafond-fraction";
+    pub const PSC_DEDUCTION_IR_FRACTION_PLAFOND: &str = "psc-deduction-ir-fraction-plafond";
+    pub const PSC_DEDUCTION_IR_FRACTION_REMUNERATION: &str =
+        "psc-deduction-ir-fraction-remuneration";
+    pub const PSC_DEDUCTION_IR_PLAFOND_FRACTION: &str = "psc-deduction-ir-plafond-fraction";
+    pub const PSC_DEDUCTION_IR_PLAFOND_MULTIPLE: &str = "psc-deduction-ir-plafond-multiple";
+    pub const FORFAIT_SOCIAL_PREVOYANCE: &str = "forfait-social-prevoyance";
 }
+
+/// Paramètres nationaux de la protection sociale complémentaire, sans dimension.
+pub(crate) const PSC_NATIONAUX: [&str; 9] = [
+    ids::PSC_SANTE_PART_EMPLOYEUR_MIN,
+    ids::PSC_PREVOYANCE_CADRE_EMPLOYEUR_T1,
+    ids::PSC_EXCLUSION_FRACTION_PLAFOND,
+    ids::PSC_EXCLUSION_FRACTION_REMUNERATION,
+    ids::PSC_EXCLUSION_PLAFOND_FRACTION,
+    ids::PSC_DEDUCTION_IR_FRACTION_PLAFOND,
+    ids::PSC_DEDUCTION_IR_FRACTION_REMUNERATION,
+    ids::PSC_DEDUCTION_IR_PLAFOND_FRACTION,
+    ids::PSC_DEDUCTION_IR_PLAFOND_MULTIPLE,
+];
 
 /// Paramètres du maintien de salaire Syntec (CCN art. 9.2), de dimension `idcc`.
 const MAINTIEN_SYNTEC: [&str; 10] = [
@@ -230,6 +259,30 @@ pub fn besoins(e: &EntreesBulletin) -> Vec<Besoin> {
         } {
             b.push(avec_cle(id, "idcc", &idcc));
         }
+    }
+    // Protection sociale complémentaire : contrats du dossier (portée tenant) selon la catégorie
+    // du salarié, planchers et limites nationaux, part salariale maximale Syntec.
+    let categorie = e.contrat.categorie_prevoyance.cle();
+    for id in [PSC_PREVOYANCE_TAUX_SALARIAL, PSC_PREVOYANCE_TAUX_PATRONAL] {
+        for tranche in ["t1", "t2"] {
+            b.push(Besoin {
+                identifiant: id,
+                cle: Cle::nouvelle([("categorie", categorie), ("tranche", tranche)]),
+            });
+        }
+    }
+    for id in [
+        PSC_SANTE_COTISATION_SALARIALE,
+        PSC_SANTE_COTISATION_PATRONALE,
+    ] {
+        b.push(avec_cle(id, "categorie", categorie));
+    }
+    for id in PSC_NATIONAUX {
+        b.push(sans_cle(id));
+    }
+    b.push(sans_cle(FORFAIT_SOCIAL_PREVOYANCE));
+    if e.dossier.idcc.as_deref() == Some("1486") {
+        b.push(avec_cle(PSC_PREVOYANCE_PART_SALARIE_MAX, "idcc", "1486"));
     }
     b.sort();
     b.dedup();
@@ -409,6 +462,14 @@ impl<'a> Lecteur<'a> {
 /// Besoin sans clé (pour la lecture).
 pub(crate) fn b0(identifiant: &'static str) -> Besoin {
     sans_cle(identifiant)
+}
+
+/// Besoin à plusieurs dimensions (pour la lecture).
+pub(crate) fn bn(identifiant: &'static str, couples: &[(&str, &str)]) -> Besoin {
+    Besoin {
+        identifiant,
+        cle: Cle::nouvelle(couples.iter().copied()),
+    }
 }
 
 /// Besoin à une dimension (pour la lecture).

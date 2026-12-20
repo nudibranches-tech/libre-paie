@@ -20,6 +20,7 @@ mod erreur;
 mod justification;
 pub mod nombre;
 mod parametres;
+mod protection_sociale;
 mod scelle;
 mod statut_regles;
 mod validation;
@@ -35,6 +36,7 @@ pub use erreur::{ErreurCalcul, Resultat};
 pub use justification::{EtapeMoteur, Justification, Origine, RegleCatala, regle};
 pub use nombre::Nombre;
 pub use parametres::{Besoin, ParametreUtilise, besoins, ids, resoudre_instantane};
+pub use protection_sociale::{CategoriePrevoyance, ContratsPsc, GarantiesCategorie};
 pub use scelle::{BulletinScelle, calculer_scelle};
 pub use statut_regles::{
     EtatRegle, PERIMETRE_INCOMPLET, etats_des_regles, fermeture, motifs_regles_non_validees,

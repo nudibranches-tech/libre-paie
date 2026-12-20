@@ -91,13 +91,13 @@ note = "guide v5.2, § 6.2"
 # Montant net versé (S21.G00.50.004), d'après la définition de la rubrique (cahier CT2027.1.3,
 # bloc S21.G00.50, consulté le 2026-12-19) : la rémunération nette fiscale, moins la CSG non
 # déductible, moins la CRDS, moins la part patronale « frais de santé » réintégrée dans la base
-# fiscale ; le prélèvement à la source n'est pas déduit. Le moteur ne produit aucune part
-# patronale de santé : un bulletin qui en porterait une s'écarte du net à payer avant impôt et
-# est refusé par le générateur, de même qu'un versement non soumis ou une autre retenue (place
-# dans la rubrique non tranchée). Le cas d'un revenu intégralement non imposable (autre formule
-# de la définition) est refusé.
+# fiscale (ligne `frais_sante` du moteur, part patronale) ; le prélèvement à la source n'est pas
+# déduit. Le générateur vérifie que le résultat égale le net à payer avant impôt : un élément du
+# net fiscal que la définition ne place pas, un versement non soumis ou une autre retenue (place
+# dans la rubrique non tranchée) refusent la DSN. Le cas d'un revenu intégralement non imposable
+# (autre formule de la définition) est refusé.
 [versement]
-net_verse = ["net_imposable", "-csg_non_deductible.salarial", "-crds.salarial"]
+net_verse = ["net_imposable", "-csg_non_deductible.salarial", "-crds.salarial", "-frais_sante.patronal"]
 statut = "non_validee"
 confiance = "primaire"
 sources = ["S1"]
@@ -242,6 +242,28 @@ rubrique = "deduction_patronale_heures_supplementaires"
 organisme = "urssaf"
 prise_en_charge = false
 motif = "heures supplémentaires non prises en charge (voir heures_supplementaires_)"
+# Protection sociale complémentaire et forfait social : calculés par le moteur, pas encore
+# déclarés. Les blocs de la complémentaire (S21.G00.15 adhésion, S21.G00.70 affiliation,
+# S21.G00.78 base 31 et S21.G00.81 cotisations individuelles) et le code du forfait social au
+# bordereau Urssaf ne sont pas sourcés ni testés au format : la DSN n'est produite qu'en essai,
+# avec un avertissement par ligne (issue « DSN : déclarer la protection sociale complémentaire et
+# le forfait social »).
+[[ligne]]
+rubrique = "prevoyance_t1"
+organisme = "non_declaree"
+motif = "prévoyance : blocs S21.G00.15, 70, 78 (base 31) et 81 non produits"
+[[ligne]]
+rubrique = "prevoyance_t2"
+organisme = "non_declaree"
+motif = "prévoyance : blocs S21.G00.15, 70, 78 (base 31) et 81 non produits"
+[[ligne]]
+rubrique = "frais_sante"
+organisme = "non_declaree"
+motif = "frais de santé : blocs S21.G00.15, 70, 78 (base 31) et 81 non produits"
+[[ligne]]
+rubrique = "forfait_social"
+organisme = "non_declaree"
+motif = "forfait social : code de cotisation agrégée du bordereau Urssaf non sourcé"
 [[ligne]]
 rubrique = "retraite_t1"
 organisme = "retraite_complementaire"

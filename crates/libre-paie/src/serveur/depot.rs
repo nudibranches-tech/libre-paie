@@ -155,6 +155,9 @@ pub(crate) struct Dossier {
     /// Entrées du moteur de niveau dossier, pour un dossier saisi. Absent : dossier de
     /// démonstration en lecture seule (entrées des bulletins de référence).
     pub(crate) paie: Option<paie_moteur::Dossier>,
+    /// Contrats de prévoyance et de frais de santé du dossier (paramètres de portée tenant).
+    /// Absents : le calcul échoue fermé (paramètres `psc-*` sans valeur).
+    pub(crate) contrats_psc: Option<paie_moteur::ContratsPsc>,
 }
 
 impl Dossier {

@@ -4,6 +4,6 @@ include_dirs = ["legal", "syntec", "conges", "tests"]
 
 [[target]]
 name = "regles"
-modules = ["Arrondis", "Assiettes", "Cotisations", "Nets", "Rgdu", "Pas", "Heures_supplementaires", "Syntec_minima", "Syntec_modalites", "Syntec_prime_vacances", "Syntec_maintien_maladie", "Conges_payes"]
+modules = ["Arrondis", "Assiettes", "Cotisations", "Nets", "Rgdu", "Pas", "Heures_supplementaires", "Syntec_minima", "Syntec_modalites", "Syntec_prime_vacances", "Syntec_maintien_maladie", "Conges_payes", "Protection_sociale"]
 backends = ["ocaml"]
 tests = ["tests/"]

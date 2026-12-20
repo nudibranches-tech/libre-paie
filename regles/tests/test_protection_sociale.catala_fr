@@ -1,0 +1,402 @@
+# Tests : protection sociale complémentaire (module `Protection_sociale`)
+
+> Usage de Protection_sociale
+
+> Usage de Cotisations
+
+## Jeu de données de test
+
+Les taux et montants des contrats sont **fictifs** (contrats inventés, mêmes
+valeurs que `tests/golden/contrats-psc.toml`). Les planchers et limites sont
+ceux lus dans les textes (voir `regles/legal/protection_sociale.catala_fr`) :
+part de l'employeur en santé 50 % (CSS L. 911-7 ; Syntec, accord du
+07/10/2015, art. 1.1.5), part salariale de prévoyance Syntec 50 % au plus
+(accord du 27/03/1997, annexe, art. 2.3), prévoyance des cadres 1,50 % de la
+tranche 1 (ANI du 17/11/2017, art. 1er), exclusion d'assiette 6 % du plafond
++ 1,5 % de la rémunération dans la limite de 12 % du plafond (CSS D. 242-1),
+déduction fiscale 5 % du plafond + 2 % de la rémunération dans la limite de
+2 % de huit plafonds (CGI 83 1° quater), forfait social 8 % (CSS L. 137-16).
+Plafond du mois : 4 005 € (PMSS 2026). Tous les résultats sont calculés à la
+main ; arrondi au centime le plus proche, demi-centime s'éloignant de zéro.
+
+```catala
+déclaration champ d'application TestJeuPsc:
+  résultat limites contenu Protection_sociale.LimitesProtectionSociale
+  résultat non_cadre contenu Protection_sociale.TauxPrevoyance
+  résultat cadre contenu Protection_sociale.TauxPrevoyance
+
+champ d'application TestJeuPsc:
+  définition limites égal à Protection_sociale.LimitesProtectionSociale {
+    -- sante_part_employeur_minimale: 0,5
+    -- prevoyance_cadre_taux_employeur_minimal: 1,5 %
+    -- exclusion_fraction_plafond: 6 %
+    -- exclusion_fraction_remuneration: 1,5 %
+    -- exclusion_plafond_fraction: 12 %
+    -- deduction_fraction_plafond: 5 %
+    -- deduction_fraction_remuneration: 2 %
+    -- deduction_plafond_fraction: 2 %
+    -- deduction_plafond_multiple: 8,0
+  }
+  définition non_cadre égal à Protection_sociale.TauxPrevoyance {
+    -- salarial_tranche_1: 0,40 %
+    -- patronal_tranche_1: 0,45 %
+    -- salarial_tranche_2: 0,55 %
+    -- patronal_tranche_2: 0,55 %
+  }
+  définition cadre égal à Protection_sociale.TauxPrevoyance {
+    -- salarial_tranche_1: 0 %
+    -- patronal_tranche_1: 1,5 %
+    -- salarial_tranche_2: 0,6 %
+    -- patronal_tranche_2: 0,6 %
+  }
+```
+
+## Non-cadre Syntec à 2 500 €
+
+Tranche 1 = 2 500 € (sous le plafond), tranche 2 = 0. Santé 32,20 € + 48,30 €.
+
+- Prévoyance T1 : salarié 2 500 × 0,40 % = **10,00 €** ; employeur
+  2 500 × 0,45 % = **11,25 €**.
+- Totaux : salarial 10,00 + 32,20 = **42,20 €** ; patronal 11,25 + 48,30 =
+  **59,55 €** ; part patronale de santé **48,30 €**.
+- Forfait social : 59,55 × 8 % = 4,764 → **4,76 €**.
+- Contrôles : santé 48,30 ≥ 50 % × 80,50 = 40,25 ; part salariale de
+  prévoyance 10,00 ≤ 50 % × 21,25 = 10,625 ; exclusion 59,55 ≤ min(240,30 +
+  37,50, 480,60) = 277,80 ; déduction 42,20 + 11,25 = 53,45 ≤ min(200,25 +
+  50,00, 640,80) = 250,25 : tous vrais.
+
+```catala
+#[test]
+déclaration champ d'application TestPscNonCadre:
+  résultat r contenu Protection_sociale.ProtectionSocialeComplementaire
+
+champ d'application TestPscNonCadre:
+  définition r égal à
+    résultat de Protection_sociale.ProtectionSocialeComplementaire avec {
+      -- categorie: Protection_sociale.CategoriePrevoyance.NonCadre
+      -- convention_syntec_applicable: vrai
+      -- assujetti_forfait_social: vrai
+      -- remuneration_brute: 2 500 €
+      -- plafond_periode: 4 005 €
+      -- assiette_tranche_1: 2 500 €
+      -- assiette_tranche_2: 0 €
+      -- taux_prevoyance: (résultat de TestJeuPsc).non_cadre
+      -- sante_cotisation_salariale: 32,20 €
+      -- sante_cotisation_patronale: 48,30 €
+      -- prevoyance_part_salariale_maximale: Présent contenu 0,5
+      -- forfait_social_taux: 8 %
+      -- limites: (résultat de TestJeuPsc).limites
+    }
+  assertion r.prevoyance_tranche_1.montant_salarial = 10,00 €
+  assertion r.prevoyance_tranche_1.montant_patronal = 11,25 €
+  assertion r.prevoyance_tranche_2.montant_salarial = 0 €
+  assertion r.prevoyance_tranche_2.montant_patronal = 0 €
+  assertion r.total_salarial = 42,20 €
+  assertion r.total_patronal = 59,55 €
+  assertion r.part_patronale_frais_de_sante = 48,30 €
+  assertion r.forfait_social.assiette_patronale = 59,55 €
+  assertion r.forfait_social.montant_patronal = 4,76 €
+  assertion r.sante_couverture_presente
+  assertion r.sante_part_employeur_respectee
+  assertion r.prevoyance_regime_branche_present
+  assertion r.prevoyance_part_salariale_respectee
+  assertion r.prevoyance_cadre_minimum_respecte
+  assertion r.dans_limite_exclusion_assiette
+  assertion r.dans_limite_deduction_impot
+```
+
+## Cadre à 6 000 €, plafond atteint
+
+Tranche 1 = 4 005 €, tranche 2 = 1 995 €. Santé 40,25 € + 40,25 €.
+
+- Prévoyance T1 : salarié 0 ; employeur 4 005 × 1,5 % = 60,075 →
+  **60,08 €** (demi-centime arrondi en s'éloignant de zéro).
+- Prévoyance T2 : 1 995 × 0,6 % = **11,97 €** pour chaque part.
+- Totaux : salarial 11,97 + 40,25 = **52,22 €** ; patronal 60,08 + 11,97 +
+  40,25 = **112,30 €**.
+- Forfait social : 112,30 × 8 % = 8,984 → **8,98 €**.
+- Prévoyance des cadres : 1,5 % ≥ 1,5 % (minimum atteint pile) : vrai.
+- Part salariale : 11,97 ≤ 50 % × (11,97 + 72,05) = 42,01 : vrai.
+
+```catala
+#[test]
+déclaration champ d'application TestPscCadre:
+  résultat r contenu Protection_sociale.ProtectionSocialeComplementaire
+
+champ d'application TestPscCadre:
+  définition r égal à
+    résultat de Protection_sociale.ProtectionSocialeComplementaire avec {
+      -- categorie: Protection_sociale.CategoriePrevoyance.Cadre
+      -- convention_syntec_applicable: vrai
+      -- assujetti_forfait_social: vrai
+      -- remuneration_brute: 6 000 €
+      -- plafond_periode: 4 005 €
+      -- assiette_tranche_1: 4 005 €
+      -- assiette_tranche_2: 1 995 €
+      -- taux_prevoyance: (résultat de TestJeuPsc).cadre
+      -- sante_cotisation_salariale: 40,25 €
+      -- sante_cotisation_patronale: 40,25 €
+      -- prevoyance_part_salariale_maximale: Présent contenu 0,5
+      -- forfait_social_taux: 8 %
+      -- limites: (résultat de TestJeuPsc).limites
+    }
+  assertion r.prevoyance_tranche_1.montant_salarial = 0 €
+  assertion r.prevoyance_tranche_1.montant_patronal = 60,08 €
+  assertion r.prevoyance_tranche_2.montant_salarial = 11,97 €
+  assertion r.prevoyance_tranche_2.montant_patronal = 11,97 €
+  assertion r.total_salarial = 52,22 €
+  assertion r.total_patronal = 112,30 €
+  assertion r.part_patronale_frais_de_sante = 40,25 €
+  assertion r.forfait_social.montant_patronal = 8,98 €
+  assertion r.prevoyance_cadre_minimum_respecte
+  assertion r.prevoyance_part_salariale_respectee
+  # Santé 40,25 sur 80,50 : la moitié pile, part de l'employeur respectée.
+  assertion r.sante_part_employeur_respectee
+  assertion r.dans_limite_exclusion_assiette
+  assertion r.dans_limite_deduction_impot
+```
+
+## Planchers non respectés
+
+Mêmes entrées que le non-cadre à 2 500 €, une seule modification par test.
+
+- Cadre dont l'employeur ne cotise que 1,49 % sur la tranche 1 : minimum des
+  cadres non respecté.
+- Santé 40,26 € salarié + 40,24 € employeur : 40,24 < 50 % × 80,50 = 40,25,
+  part de l'employeur sous le minimum (un centime).
+- Prévoyance 0,50 % salarié + 0,35 % employeur : 12,50 > 50 % × (12,50 +
+  8,75) = 10,625, part salariale au-delà du maximum Syntec. Hors Syntec, le
+  même contrat passe (aucune part salariale maximale conventionnelle).
+- Contrat Syntec sans cotisation de prévoyance sur la tranche 1 : pas de
+  régime.
+- Santé sans aucune cotisation : couverture absente.
+
+```catala
+#[test]
+déclaration champ d'application TestPscPlanchers:
+  résultat cadre_sous_minimum contenu Protection_sociale.ProtectionSocialeComplementaire
+  résultat sante_sous_minimum contenu Protection_sociale.ProtectionSocialeComplementaire
+  résultat part_salariale_excessive contenu Protection_sociale.ProtectionSocialeComplementaire
+  résultat part_salariale_hors_syntec contenu Protection_sociale.ProtectionSocialeComplementaire
+  résultat sans_prevoyance contenu Protection_sociale.ProtectionSocialeComplementaire
+  résultat sans_sante contenu Protection_sociale.ProtectionSocialeComplementaire
+
+champ d'application TestPscPlanchers:
+  définition cadre_sous_minimum égal à
+    résultat de Protection_sociale.ProtectionSocialeComplementaire avec {
+      -- categorie: Protection_sociale.CategoriePrevoyance.Cadre
+      -- convention_syntec_applicable: vrai
+      -- assujetti_forfait_social: vrai
+      -- remuneration_brute: 2 500 €
+      -- plafond_periode: 4 005 €
+      -- assiette_tranche_1: 2 500 €
+      -- assiette_tranche_2: 0 €
+      -- taux_prevoyance: Protection_sociale.TauxPrevoyance {
+          -- salarial_tranche_1: 0 %
+          -- patronal_tranche_1: 1,49 %
+          -- salarial_tranche_2: 0 %
+          -- patronal_tranche_2: 0 %
+        }
+      -- sante_cotisation_salariale: 32,20 €
+      -- sante_cotisation_patronale: 48,30 €
+      -- prevoyance_part_salariale_maximale: Présent contenu 0,5
+      -- forfait_social_taux: 8 %
+      -- limites: (résultat de TestJeuPsc).limites
+    }
+  définition sante_sous_minimum égal à
+    résultat de Protection_sociale.ProtectionSocialeComplementaire avec {
+      -- categorie: Protection_sociale.CategoriePrevoyance.NonCadre
+      -- convention_syntec_applicable: vrai
+      -- assujetti_forfait_social: vrai
+      -- remuneration_brute: 2 500 €
+      -- plafond_periode: 4 005 €
+      -- assiette_tranche_1: 2 500 €
+      -- assiette_tranche_2: 0 €
+      -- taux_prevoyance: (résultat de TestJeuPsc).non_cadre
+      -- sante_cotisation_salariale: 40,26 €
+      -- sante_cotisation_patronale: 40,24 €
+      -- prevoyance_part_salariale_maximale: Présent contenu 0,5
+      -- forfait_social_taux: 8 %
+      -- limites: (résultat de TestJeuPsc).limites
+    }
+  définition part_salariale_excessive égal à
+    résultat de Protection_sociale.ProtectionSocialeComplementaire avec {
+      -- categorie: Protection_sociale.CategoriePrevoyance.NonCadre
+      -- convention_syntec_applicable: vrai
+      -- assujetti_forfait_social: vrai
+      -- remuneration_brute: 2 500 €
+      -- plafond_periode: 4 005 €
+      -- assiette_tranche_1: 2 500 €
+      -- assiette_tranche_2: 0 €
+      -- taux_prevoyance: Protection_sociale.TauxPrevoyance {
+          -- salarial_tranche_1: 0,50 %
+          -- patronal_tranche_1: 0,35 %
+          -- salarial_tranche_2: 0 %
+          -- patronal_tranche_2: 0 %
+        }
+      -- sante_cotisation_salariale: 32,20 €
+      -- sante_cotisation_patronale: 48,30 €
+      -- prevoyance_part_salariale_maximale: Présent contenu 0,5
+      -- forfait_social_taux: 8 %
+      -- limites: (résultat de TestJeuPsc).limites
+    }
+  définition part_salariale_hors_syntec égal à
+    résultat de Protection_sociale.ProtectionSocialeComplementaire avec {
+      -- categorie: Protection_sociale.CategoriePrevoyance.NonCadre
+      -- convention_syntec_applicable: faux
+      -- assujetti_forfait_social: faux
+      -- remuneration_brute: 2 500 €
+      -- plafond_periode: 4 005 €
+      -- assiette_tranche_1: 2 500 €
+      -- assiette_tranche_2: 0 €
+      -- taux_prevoyance: Protection_sociale.TauxPrevoyance {
+          -- salarial_tranche_1: 0,50 %
+          -- patronal_tranche_1: 0,35 %
+          -- salarial_tranche_2: 0 %
+          -- patronal_tranche_2: 0 %
+        }
+      -- sante_cotisation_salariale: 32,20 €
+      -- sante_cotisation_patronale: 48,30 €
+      -- prevoyance_part_salariale_maximale: Absent
+      -- forfait_social_taux: 8 %
+      -- limites: (résultat de TestJeuPsc).limites
+    }
+  définition sans_prevoyance égal à
+    résultat de Protection_sociale.ProtectionSocialeComplementaire avec {
+      -- categorie: Protection_sociale.CategoriePrevoyance.NonCadre
+      -- convention_syntec_applicable: vrai
+      -- assujetti_forfait_social: vrai
+      -- remuneration_brute: 2 500 €
+      -- plafond_periode: 4 005 €
+      -- assiette_tranche_1: 2 500 €
+      -- assiette_tranche_2: 0 €
+      -- taux_prevoyance: Protection_sociale.TauxPrevoyance {
+          -- salarial_tranche_1: 0 %
+          -- patronal_tranche_1: 0 %
+          -- salarial_tranche_2: 0,55 %
+          -- patronal_tranche_2: 0,55 %
+        }
+      -- sante_cotisation_salariale: 32,20 €
+      -- sante_cotisation_patronale: 48,30 €
+      -- prevoyance_part_salariale_maximale: Présent contenu 0,5
+      -- forfait_social_taux: 8 %
+      -- limites: (résultat de TestJeuPsc).limites
+    }
+  définition sans_sante égal à
+    résultat de Protection_sociale.ProtectionSocialeComplementaire avec {
+      -- categorie: Protection_sociale.CategoriePrevoyance.NonCadre
+      -- convention_syntec_applicable: vrai
+      -- assujetti_forfait_social: vrai
+      -- remuneration_brute: 2 500 €
+      -- plafond_periode: 4 005 €
+      -- assiette_tranche_1: 2 500 €
+      -- assiette_tranche_2: 0 €
+      -- taux_prevoyance: (résultat de TestJeuPsc).non_cadre
+      -- sante_cotisation_salariale: 0 €
+      -- sante_cotisation_patronale: 0 €
+      -- prevoyance_part_salariale_maximale: Présent contenu 0,5
+      -- forfait_social_taux: 8 %
+      -- limites: (résultat de TestJeuPsc).limites
+    }
+  assertion non cadre_sous_minimum.prevoyance_cadre_minimum_respecte
+  assertion non sante_sous_minimum.sante_part_employeur_respectee
+  assertion non part_salariale_excessive.prevoyance_part_salariale_respectee
+  assertion part_salariale_hors_syntec.prevoyance_part_salariale_respectee
+  assertion part_salariale_hors_syntec.forfait_social.montant_patronal = 0 €
+  assertion non sans_prevoyance.prevoyance_regime_branche_present
+  assertion non sans_sante.sante_couverture_presente
+```
+
+## Limites d'exclusion et de déduction
+
+Non-cadre à 2 500 € (prévoyance 10,00 € + 11,25 €).
+
+- Santé 240 € + 240 € : contributions patronales 11,25 + 240 = 251,25 ≤
+  277,80 (exclusion respectée) ; cotisations comptées pour la déduction
+  10,00 + 240 + 11,25 = 261,25 > 250,25 : limite de déduction dépassée.
+- Santé 270 € + 270 € : contributions patronales 281,25 > 277,80 : limite
+  d'exclusion dépassée.
+- Santé 266,55 € + 266,55 € : contributions patronales 277,80 = 277,80 :
+  limite d'exclusion atteinte pile, respectée.
+- Santé 229 € + 229 € : cotisations comptées pour la déduction 10,00 + 229 +
+  11,25 = 250,25 = 250,25 : limite de déduction atteinte pile, respectée.
+
+```catala
+#[test]
+déclaration champ d'application TestPscLimites:
+  résultat deduction_depassee contenu Protection_sociale.ProtectionSocialeComplementaire
+  résultat exclusion_depassee contenu Protection_sociale.ProtectionSocialeComplementaire
+  résultat exclusion_pile contenu Protection_sociale.ProtectionSocialeComplementaire
+  résultat deduction_pile contenu Protection_sociale.ProtectionSocialeComplementaire
+
+champ d'application TestPscLimites:
+  définition deduction_depassee égal à
+    résultat de Protection_sociale.ProtectionSocialeComplementaire avec {
+      -- categorie: Protection_sociale.CategoriePrevoyance.NonCadre
+      -- convention_syntec_applicable: vrai
+      -- assujetti_forfait_social: vrai
+      -- remuneration_brute: 2 500 €
+      -- plafond_periode: 4 005 €
+      -- assiette_tranche_1: 2 500 €
+      -- assiette_tranche_2: 0 €
+      -- taux_prevoyance: (résultat de TestJeuPsc).non_cadre
+      -- sante_cotisation_salariale: 240 €
+      -- sante_cotisation_patronale: 240 €
+      -- prevoyance_part_salariale_maximale: Présent contenu 0,5
+      -- forfait_social_taux: 8 %
+      -- limites: (résultat de TestJeuPsc).limites
+    }
+  définition exclusion_depassee égal à
+    résultat de Protection_sociale.ProtectionSocialeComplementaire avec {
+      -- categorie: Protection_sociale.CategoriePrevoyance.NonCadre
+      -- convention_syntec_applicable: vrai
+      -- assujetti_forfait_social: vrai
+      -- remuneration_brute: 2 500 €
+      -- plafond_periode: 4 005 €
+      -- assiette_tranche_1: 2 500 €
+      -- assiette_tranche_2: 0 €
+      -- taux_prevoyance: (résultat de TestJeuPsc).non_cadre
+      -- sante_cotisation_salariale: 270 €
+      -- sante_cotisation_patronale: 270 €
+      -- prevoyance_part_salariale_maximale: Présent contenu 0,5
+      -- forfait_social_taux: 8 %
+      -- limites: (résultat de TestJeuPsc).limites
+    }
+  définition exclusion_pile égal à
+    résultat de Protection_sociale.ProtectionSocialeComplementaire avec {
+      -- categorie: Protection_sociale.CategoriePrevoyance.NonCadre
+      -- convention_syntec_applicable: vrai
+      -- assujetti_forfait_social: vrai
+      -- remuneration_brute: 2 500 €
+      -- plafond_periode: 4 005 €
+      -- assiette_tranche_1: 2 500 €
+      -- assiette_tranche_2: 0 €
+      -- taux_prevoyance: (résultat de TestJeuPsc).non_cadre
+      -- sante_cotisation_salariale: 266,55 €
+      -- sante_cotisation_patronale: 266,55 €
+      -- prevoyance_part_salariale_maximale: Présent contenu 0,5
+      -- forfait_social_taux: 8 %
+      -- limites: (résultat de TestJeuPsc).limites
+    }
+  définition deduction_pile égal à
+    résultat de Protection_sociale.ProtectionSocialeComplementaire avec {
+      -- categorie: Protection_sociale.CategoriePrevoyance.NonCadre
+      -- convention_syntec_applicable: vrai
+      -- assujetti_forfait_social: vrai
+      -- remuneration_brute: 2 500 €
+      -- plafond_periode: 4 005 €
+      -- assiette_tranche_1: 2 500 €
+      -- assiette_tranche_2: 0 €
+      -- taux_prevoyance: (résultat de TestJeuPsc).non_cadre
+      -- sante_cotisation_salariale: 229 €
+      -- sante_cotisation_patronale: 229 €
+      -- prevoyance_part_salariale_maximale: Présent contenu 0,5
+      -- forfait_social_taux: 8 %
+      -- limites: (résultat de TestJeuPsc).limites
+    }
+  assertion deduction_depassee.dans_limite_exclusion_assiette
+  assertion non deduction_depassee.dans_limite_deduction_impot
+  assertion non exclusion_depassee.dans_limite_exclusion_assiette
+  assertion exclusion_pile.dans_limite_exclusion_assiette
+  assertion deduction_pile.dans_limite_deduction_impot
+```

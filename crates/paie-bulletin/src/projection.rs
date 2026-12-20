@@ -40,6 +40,10 @@ const COTISATIONS: &[&str] = &[
     "csg_deductible",
     "csg_non_deductible",
     "crds",
+    "prevoyance_t1",
+    "prevoyance_t2",
+    "frais_sante",
+    "forfait_social",
 ];
 
 /// Rubriques d'allègement connues du moteur.
@@ -179,6 +183,25 @@ fn ligne_agregee(libelle: &'static str, briques: &[Brique]) -> Resultat<Option<L
         base_employeur: None,
         taux_salarie: None,
         montant_salarie: None,
+        taux_employeur: None,
+        montant_employeur: somme_option(briques.iter().map(|b| b.montant_p))?,
+        composants: briques.iter().map(|b| b.composant.clone()).collect(),
+    }))
+}
+
+/// Ligne sans base ni taux communs, avec les montants salarié et employeur additionnés : la
+/// cotisation forfaitaire de frais de santé, et la prévoyance dont les tranches 1 et 2 ont des
+/// bases différentes (le détail de chaque tranche, base et taux, reste dans les composants).
+fn ligne_montants(libelle: &'static str, briques: &[Brique]) -> Resultat<Option<LigneCotisation>> {
+    if briques.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(LigneCotisation {
+        libelle,
+        base: None,
+        base_employeur: None,
+        taux_salarie: None,
+        montant_salarie: somme_option(briques.iter().map(|b| b.montant_s))?,
         taux_employeur: None,
         montant_employeur: somme_option(briques.iter().map(|b| b.montant_p))?,
         composants: briques.iter().map(|b| b.composant.clone()).collect(),
@@ -498,10 +521,20 @@ fn cotisations(
     };
     ajoute(
         Some("Santé"),
-        vec![ligne(
-            "Sécurité Sociale Maladie Maternité Invalidité Décès",
-            &briques(&["maladie"]),
-        )?],
+        vec![
+            ligne(
+                "Sécurité Sociale Maladie Maternité Invalidité Décès",
+                &briques(&["maladie"]),
+            )?,
+            ligne_montants(
+                crate::libelles::SANTE_COMPLEMENTAIRE,
+                &briques(&["frais_sante"]),
+            )?,
+            ligne_montants(
+                crate::libelles::PREVOYANCE,
+                &briques(&["prevoyance_t1", "prevoyance_t2"]),
+            )?,
+        ],
     );
     ajoute(
         None,
@@ -538,7 +571,13 @@ fn cotisations(
         None,
         vec![ligne_agregee(
             "Autres charges dues par l'employeur",
-            &briques(&["csa", "fnal", "versement_mobilite", "dialogue_social"]),
+            &briques(&[
+                "csa",
+                "fnal",
+                "versement_mobilite",
+                "dialogue_social",
+                "forfait_social",
+            ]),
         )?],
     );
     ajoute(
@@ -663,7 +702,7 @@ const NON_CALCULEES: &[(&str, &[&str], &str)] = &[
     ),
     (
         crate::libelles::PREVOYANCE,
-        &["prevoyance"],
+        &["prevoyance_t1", "prevoyance_t2"],
         "cotisations de prévoyance (incapacité, invalidité, décès)",
     ),
     (
@@ -681,14 +720,9 @@ const NON_CALCULEES: &[(&str, &[&str], &str)] = &[
         &["taxe_apprentissage"],
         "taxe d'apprentissage (art. 3 de l'arrêté)",
     ),
-    (
-        "Autres charges dues par l'employeur (forfait social)",
-        &["forfait_social"],
-        "forfait social (art. 3 de l'arrêté)",
-    ),
 ];
 
-fn motifs_lignes_non_calculees(b: &Bulletin, motifs: &mut Vec<String>) {
+pub(crate) fn motifs_lignes_non_calculees(b: &Bulletin, motifs: &mut Vec<String>) {
     for (ligne, rubriques, objet) in NON_CALCULEES {
         if !b
             .lignes
