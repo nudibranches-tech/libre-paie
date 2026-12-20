@@ -21,9 +21,19 @@ const VARIABLES_OIDC: [&str; 8] = [
     "LIBRE_PAIE_ANNUAIRE_FILE",
 ];
 
+/// Variables du stockage, retirées elles aussi.
+const VARIABLES_STOCKAGE: [&str; 6] = [
+    "LIBRE_PAIE_DEPOT",
+    "LIBRE_PAIE_DATABASE_URL",
+    "LIBRE_PAIE_DATABASE_URL_FILE",
+    "LIBRE_PAIE_KEK_FILE",
+    "LIBRE_PAIE_SCHEMA",
+    "LIBRE_PAIE_DB_CONNEXIONS",
+];
+
 fn lance_avec(args: &[&str], env: &[(&str, &str)]) -> Output {
     let mut c = Command::new(env!("CARGO_BIN_EXE_libre-paie"));
-    for v in VARIABLES_OIDC {
+    for v in VARIABLES_OIDC.iter().chain(VARIABLES_STOCKAGE.iter()) {
         c.env_remove(v);
     }
     c.args(args)
@@ -163,4 +173,48 @@ fn serveur_refuse_une_configuration_oidc_partielle() {
     assert_eq!(sortie.status.code(), Some(1));
     let erreur = String::from_utf8_lossy(&sortie.stderr);
     assert!(erreur.contains("configuration OIDC partielle"), "{erreur}");
+}
+
+/// Une variable du stockage posée sans `LIBRE_PAIE_DEPOT=postgresql` arrête le démarrage : jamais
+/// de repli silencieux sur les données de démonstration.
+#[test]
+fn serveur_refuse_une_configuration_de_stockage_incomplete() {
+    let sortie = lance_avec(
+        &["serveur", "--adresse", "127.0.0.1:0"],
+        &[("LIBRE_PAIE_KEK_FILE", "kek-absente")],
+    );
+    assert_eq!(sortie.status.code(), Some(1));
+    let erreur = String::from_utf8_lossy(&sortie.stderr);
+    assert!(erreur.contains("LIBRE_PAIE_DEPOT=postgresql"), "{erreur}");
+    let sortie = lance_avec(
+        &["serveur", "--adresse", "127.0.0.1:0"],
+        &[
+            ("LIBRE_PAIE_DEPOT", "postgresql"),
+            ("LIBRE_PAIE_KEK_FILE", "kek-absente"),
+        ],
+    );
+    assert_eq!(sortie.status.code(), Some(1));
+    let erreur = String::from_utf8_lossy(&sortie.stderr);
+    assert!(erreur.contains("LIBRE_PAIE_DATABASE_URL"), "{erreur}");
+}
+
+/// Avec l'OIDC (déploiement), le dépôt en mémoire et ses données de démonstration sont refusés.
+#[test]
+fn serveur_refuse_la_memoire_avec_oidc() {
+    let sortie = lance_avec(
+        &["serveur", "--adresse", "127.0.0.1:0"],
+        &[
+            ("OIDC_ISSUER_URL", "https://idp.example/emetteur"),
+            ("OIDC_CLIENT_ID", "client-libre-paie"),
+            ("OIDC_SCOPES", "openid email"),
+            ("LIBRE_PAIE_URL_PUBLIQUE", "https://paie.example"),
+            ("LIBRE_PAIE_MFA_ACR", "mfa"),
+        ],
+    );
+    assert_eq!(sortie.status.code(), Some(1));
+    let erreur = String::from_utf8_lossy(&sortie.stderr);
+    assert!(
+        erreur.contains("réservé à la démonstration locale"),
+        "{erreur}"
+    );
 }

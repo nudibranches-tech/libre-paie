@@ -233,6 +233,22 @@ async fn saisie_refusee_sans_valeur_par_defaut() {
 }
 
 #[tokio::test]
+async fn matricule_en_double_refuse() {
+    let r = routeur_saisie(A, &[A]);
+    let (d, _) = saisir_tout(&r).await;
+    let etab = etablissement_de(&r, &d).await;
+    let mut champs = identite();
+    champs.extend(fiche(&etab, &[("matricule", "s-0001")]));
+    let (st, _, corps) = envoyer(&r, &format!("/dossiers/{d}/salaries"), &paires(&champs)).await;
+    assert_eq!(st, StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(corps.contains("matricule déjà présent"));
+    let mut champs = identite();
+    champs.extend(fiche(&etab, &[("matricule", "S-0002")]));
+    let (st, _, _) = envoyer(&r, &format!("/dossiers/{d}/salaries"), &paires(&champs)).await;
+    assert_eq!(st, StatusCode::SEE_OTHER, "contrôle positif");
+}
+
+#[tokio::test]
 async fn saisie_exige_le_jeton_csrf() {
     let r = routeur_saisie(A, &[A]);
     let (s, _, _) = poster(&r, "/dossiers", DOSSIER_OK, None).await;

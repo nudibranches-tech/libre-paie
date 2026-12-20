@@ -259,6 +259,62 @@ async fn tenant_pg_membre_absent_de_la_base() {
     assert_ne!(get(&mal_forme, "/").await.0, StatusCode::OK);
 }
 
+/// Un utilisateur membre de deux cabinets en base, dont la session vaut pour B, ne lit pas un
+/// dossier mandaté à A : le dépôt vérifie le cabinet du tenant avant d'ouvrir la transaction (la
+/// RLS seule l'aurait laissé passer). Contrôle positif : la même personne, en session A, le lit.
+#[tokio::test]
+async fn tenant_pg_utilisateur_de_deux_cabinets() {
+    let b = base().await;
+    let r_a = routeur_pg(&b, A, U_A);
+    let (d, s) = saisir_tout(&r_a).await;
+    b.admin
+        .execute(sqlx::AssertSqlSafe(format!(
+            "INSERT INTO appartenance (utilisateur_id, cabinet_id, role) VALUES ('{U_A}', '{CABINET_B}', 'cabinet_gestionnaire')"
+        )))
+        .await
+        .unwrap();
+    let en_b = routeur_pg(&b, B, U_A);
+    for uri in [
+        format!("/dossiers/{d}"),
+        format!("/dossiers/{d}/salaries/{s}"),
+        format!("/dossiers/{d}/salaries/{s}/modifier"),
+    ] {
+        assert_eq!(get(&en_b, &uri).await.0, StatusCode::NOT_FOUND, "{uri}");
+        assert_eq!(
+            get(&r_a, &uri).await.0,
+            StatusCode::OK,
+            "contrôle positif {uri}"
+        );
+    }
+    let (_, liste) = get(&en_b, "/").await;
+    assert!(!liste.contains("Société Saisie Exemple"));
+}
+
+/// Un matricule déjà présent (casse ignorée) est refusé, et le salarié n'est pas créé.
+#[tokio::test]
+async fn tenant_pg_matricule_en_double_refuse() {
+    let b = base().await;
+    let r = routeur_pg(&b, A, U_A);
+    let (d, _) = saisir_tout(&r).await;
+    let etab = etablissement_de(&r, &d).await;
+    let mut champs = vec![
+        ("nom", "Autre".to_owned()),
+        ("prenoms", "Dominique".to_owned()),
+        ("nir", "180019999999940".to_owned()),
+    ];
+    champs.extend(fiche(&etab, &[("matricule", "s-0001")]));
+    let (st, _, corps) = envoyer(&r, &format!("/dossiers/{d}/salaries"), &paires(&champs)).await;
+    assert_eq!(st, StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(corps.contains("matricule déjà présent"));
+    assert_eq!(compter(&b, "SELECT count(*) FROM salarie").await, 1);
+    // Contrôle positif : un autre matricule est accepté.
+    champs.retain(|(k, _)| *k != "matricule");
+    champs.push(("matricule", "S-0002".to_owned()));
+    let (st, _, _) = envoyer(&r, &format!("/dossiers/{d}/salaries"), &paires(&champs)).await;
+    assert_eq!(st, StatusCode::SEE_OTHER);
+    assert_eq!(compter(&b, "SELECT count(*) FROM salarie").await, 2);
+}
+
 /// Un mandat révoqué en base coupe l'accès au dossier, quoi que dise l'annuaire.
 #[tokio::test]
 async fn tenant_pg_mandat_revoque() {
