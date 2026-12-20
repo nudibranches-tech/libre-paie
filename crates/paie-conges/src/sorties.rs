@@ -87,6 +87,53 @@ impl VariablesCongesMois {
     }
 }
 
+/// Salaire qui aurait été perçu pendant les jours de congé du mois (L. 3141-24 II), valorisé
+/// comme une absence par la méthode des unités réelles du moteur : `salaire_base × jours de congé
+/// du mois ÷ jours décomptés du mois`, arrondi par `Arrondis.arrondi_centime_plus_proche`
+/// (`regles/legal/arrondis.catala_fr`).
+///
+/// Hypothèse du cas couvert, vérifiée par l'appelant : horaire réparti également sur les jours
+/// décomptés du mois (temps plein, jours ouvrés du dossier). La méthode des unités réelles est un
+/// choix du moteur (aucune méthode légale imposée) et l'arrondi attend la question juridique
+/// ouverte sur les arrondis : valeur non validée.
+///
+/// # Errors
+/// Jours du mois non strictement positifs, jours de congé négatifs ou supérieurs aux jours du
+/// mois, règle Catala en échec.
+pub fn maintien_au_prorata(
+    salaire_base: Montant,
+    jours_conge: &BigRational,
+    jours_du_mois: &BigRational,
+) -> Resultat<Montant> {
+    if !jours_du_mois.is_positive() {
+        return EntreeInvalideSnafu {
+            champ: "jours_du_mois",
+            raison: "le mois doit compter au moins un jour décompté".to_owned(),
+        }
+        .fail();
+    }
+    if jours_conge.is_negative() || jours_conge > jours_du_mois {
+        return EntreeInvalideSnafu {
+            champ: "jours_conge",
+            raison:
+                "les jours de congé du mois sont compris entre 0 et les jours décomptés du mois"
+                    .to_owned(),
+        }
+        .fail();
+    }
+    let base = BigRational::new(
+        num_bigint::BigInt::from(salaire_base.centimes()),
+        num_bigint::BigInt::from(100),
+    );
+    let exact = crate::calc::div(&crate::calc::mul(&base, jours_conge)?, jours_du_mois)?;
+    let arrondi = appeler(
+        "Arrondis.arrondi_centime_plus_proche",
+        paie_regles::arrondis::arrondi_centime_plus_proche,
+        exact,
+    )?;
+    depuis_catala(&arrondi, "maintien de salaire pendant le congé")
+}
+
 /// Indemnité d'un lot de jours pris (ou non pris à la rupture), par la règle Catala.
 ///
 /// # Errors
@@ -182,7 +229,13 @@ pub fn variables_du_mois(
             }
             .build()
         })?;
-        let droit = journal.droit_exercice(exercice)?;
+        // L. 3141-24 I, dernier alinéa : un congé plus long que celui de L. 3141-3 est indemnisé
+        // « proportionnellement à la durée du congé effectivement dû » ; les jours supplémentaires
+        // (fractionnement, ancienneté conventionnelle) ne diluent donc pas le dixième.
+        let droit = sub(
+            &journal.droit_exercice(exercice)?,
+            &journal.jours_supplementaires_conventionnels(exercice)?,
+        )?;
         let fractionnement = journal.jours_fractionnement(exercice)?;
         let ind = indemnite(params, &jours, &droit, &fractionnement, r)?;
         let droit_hors_fractionnement = sub(&droit, &fractionnement)?;

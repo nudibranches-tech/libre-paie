@@ -19,9 +19,9 @@ use paie_regles::conges_payes::{
 };
 use paie_types::Periode;
 
-use crate::calc::{add, date, entier, mul, somme, zero};
+use crate::calc::{add, date, entier, mul, somme};
 use crate::catala::appeler;
-use crate::config::{ConfigConges, Exercice};
+use crate::config::{ConfigConges, Exercice, UniteJours};
 use crate::erreur::{
     EntreeInvalideSnafu, ErreurConges, MouvementSnafu, NonPrisEnChargeSnafu, Resultat,
 };
@@ -42,8 +42,11 @@ pub struct MoisAcquisition {
     pub arret_non_professionnel: Nombre,
     /// Parmi cette part, celle avec maintien de salaire conventionnel (CCN Syntec 5.5).
     pub arret_avec_maintien: Nombre,
-    /// Ancienneté du salarié en années révolues (congés d'ancienneté Syntec 5.1, 2.).
-    pub annees_anciennete: u32,
+    /// Date à partir de laquelle court l'ancienneté du salarié dans l'entreprise (congés
+    /// d'ancienneté Syntec 5.1, 2.), **déclarée** par le dossier. Exigée pour un dossier Syntec le
+    /// mois d'ouverture de la période de prise ; aucune valeur par défaut (ni la date du contrat,
+    /// ni l'ancienneté du bulletin : la convention ne définit pas ici ce qui compte).
+    pub date_anciennete: Option<Date>,
 }
 
 fn invalide(champ: &'static str, raison: impl Into<String>) -> ErreurConges {
@@ -121,9 +124,30 @@ pub(crate) fn dans_l_unite(
     mul(ouvrables, &rapport_unite(config, params)?)
 }
 
-/// Congés d'ancienneté Syntec (5.1, 2.) : calculés par `CongesAnciennete` ; non attribués par ce
-/// module, donc **refusés** quand le salarié y a droit (jamais ignorés en silence).
-fn refuser_si_anciennete(params: &ParametresConges, annees: u32) -> Resultat<()> {
+/// Années révolues entre `depuis` et `a` (0 si `a` précède `depuis`). Un anniversaire au
+/// 29 février est atteint le 1er mars les années non bissextiles (comparaison du mois et du jour).
+#[must_use]
+pub fn annees_revolues(depuis: Date, a: Date) -> u32 {
+    if a < depuis {
+        return 0;
+    }
+    let ecart = a.year().saturating_sub(depuis.year());
+    let anniversaire_passe =
+        (u8::from(a.month()), a.day()) >= (u8::from(depuis.month()), depuis.day());
+    let annees = if anniversaire_passe {
+        ecart
+    } else {
+        ecart.saturating_sub(1)
+    };
+    u32::try_from(annees).unwrap_or(0)
+}
+
+/// Jours ouvrés de congés d'ancienneté Syntec (5.1, 2.) dus pour `annees` d'ancienneté, calculés
+/// par `CongesAnciennete` avec les paliers du référentiel.
+///
+/// # Errors
+/// Règle Catala en échec.
+pub fn jours_anciennete_syntec(params: &ParametresConges, annees: u32) -> Resultat<BigRational> {
     let paliers: Vec<PalierAnciennete> = params
         .syntec_paliers_anciennete
         .iter()
@@ -140,17 +164,74 @@ fn refuser_si_anciennete(params: &ParametresConges, annees: u32) -> Resultat<()>
             paliers_in: paie_regles::runtime::array(paliers),
         },
     )?;
-    if r.jours_ouvres_supplementaires > zero() {
-        return NonPrisEnChargeSnafu {
-            quoi: format!(
-                "congés d'ancienneté Syntec (5.1, 2.) : {} jour(s) ouvré(s) dus pour {annees} an(s) \
-                 d'ancienneté, non attribués par ce module",
-                Nombre(r.jours_ouvres_supplementaires).canonique()
-            ),
-        }
-        .fail();
+    Ok(r.jours_ouvres_supplementaires)
+}
+
+/// Mouvement de congés d'ancienneté Syntec à inscrire avec l'acquisition du mois `mois`, si ce
+/// mois contient la date d'ouverture de la période de prise (le 1er du mois
+/// `conges-periode-prise-mois-debut`, le 1er mai à défaut de stipulation : CCN 5.1, 2. et
+/// L. 3141-13).
+///
+/// Cas couvert, sinon refus (`NonPrisEnCharge`, question juridique ouverte) : dossier en jours
+/// ouvrés (l'unité de la convention : aucune conversion), période de référence du 1er juin au
+/// 31 mai (R. 3141-4), refus seulement si des jours sont dus ; les jours vont à l'exercice qui contient la date d'ouverture, celui dont
+/// les congés s'ouvrent ce jour-là. Une stipulation qui déplace la période de prise n'est pas
+/// modélisée par [`ConfigConges`] : elle n'est pas prise en charge.
+fn anciennete_du_mois(
+    config: &ConfigConges,
+    params: &ParametresConges,
+    mois: &MoisAcquisition,
+) -> Resultat<Option<NouveauMouvement>> {
+    if !config.convention_syntec || BigInt::from(mois.periode.mois()) != params.prise_mois_debut {
+        return Ok(None);
     }
-    Ok(())
+    let ouverture = date(i32::from(mois.periode.annee()), mois.periode.mois(), 1)?;
+    let non_pris = |quoi: String| -> Resultat<Option<NouveauMouvement>> {
+        NonPrisEnChargeSnafu {
+            quoi: format!("congés d'ancienneté Syntec (5.1, 2.) au {ouverture} : {quoi}"),
+        }
+        .fail()
+    };
+    let Some(depuis) = mois.date_anciennete else {
+        return non_pris(
+            "date d'ancienneté du salarié non déclarée (aucune valeur par défaut)".to_owned(),
+        );
+    };
+    let exercice = config.exercice_de(ouverture);
+    let annees = annees_revolues(depuis, ouverture);
+    let jours = jours_anciennete_syntec(params, annees)?;
+    if !jours.is_positive() {
+        return Ok(None);
+    }
+    if config.unite != UniteJours::Ouvres {
+        return non_pris(
+            "dossier en jours ouvrables : la convention compte ces jours en jours ouvrés, \
+             conversion non sourcée"
+                .to_owned(),
+        );
+    }
+    if (
+        config.debut_periode_reference.mois(),
+        config.debut_periode_reference.jour(),
+    ) != (6, 1)
+    {
+        return non_pris(
+            "période de référence autre que du 1er juin au 31 mai : exercice de rattachement \
+             non défini"
+                .to_owned(),
+        );
+    }
+    Ok(Some(NouveauMouvement {
+        date: ouverture,
+        exercice,
+        nature: Nature::Acquisition,
+        jours,
+        nouvelle_echeance: None,
+        source: Source::AncienneteSyntec {
+            annees,
+            appreciee_le: ouverture,
+        },
+    }))
 }
 
 impl Journal {
@@ -170,11 +251,16 @@ impl Journal {
     /// Inscrit l'acquisition d'un mois de paie. Renvoie l'identifiant du mouvement et le nombre de
     /// jours acquis ce mois-ci (dans l'unité du journal, éventuellement nul).
     ///
+    /// Le mois qui contient la date d'ouverture de la période de prise, un dossier Syntec reçoit
+    /// aussi ses congés d'ancienneté (CCN 5.1, 2.), dans un second mouvement daté de ce jour
+    /// (voir `anciennete_du_mois`). Atomique : en cas de refus, rien n'est inscrit.
+    ///
     /// Un mois ne s'acquiert qu'une fois ; une correction passe par [`Journal::regulariser`].
     ///
     /// # Errors
     /// Parts de mois incohérentes, mois déjà acquis, unité du dossier différente de celle du
-    /// journal, règle Catala en échec.
+    /// journal, règle Catala en échec, congés d'ancienneté dus hors du cas couvert ou déjà
+    /// attribués.
     pub fn acquerir_mois(
         &mut self,
         config: &ConfigConges,
@@ -188,8 +274,20 @@ impl Journal {
             ));
         }
         mois.controler()?;
-        if config.convention_syntec {
-            refuser_si_anciennete(params, mois.annees_anciennete)?;
+        let anciennete = anciennete_du_mois(config, params, mois)?;
+        if let Some(a) = &anciennete
+            && self
+                .jours_supplementaires_conventionnels(a.exercice)?
+                .is_positive()
+        {
+            return Err(MouvementSnafu {
+                raison: format!(
+                    "l'exercice {} a déjà des congés d'ancienneté ou des jours supplémentaires \
+                     repris : une nouvelle attribution pourrait les compter deux fois",
+                    a.exercice.0
+                ),
+            }
+            .build());
         }
         let premier = date(i32::from(mois.periode.annee()), mois.periode.mois(), 1)?;
         let dernier = date(
@@ -233,7 +331,8 @@ impl Journal {
         let total_apres = total_ouvrables(config, params, &apres)?;
         let delta = crate::calc::sub(&total_apres, &total_avant)?;
         let jours = dans_l_unite(config, params, &delta)?;
-        let id = self.ajouter(NouveauMouvement {
+        let mut copie = self.clone();
+        let id = copie.ajouter(NouveauMouvement {
             date: dernier,
             exercice,
             nature: Nature::Acquisition,
@@ -244,6 +343,10 @@ impl Journal {
                 cumul: apres,
             },
         })?;
+        if let Some(a) = anciennete {
+            copie.ajouter(a)?;
+        }
+        *self = copie;
         Ok((id, jours))
     }
 

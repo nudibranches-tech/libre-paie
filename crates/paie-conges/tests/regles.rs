@@ -34,7 +34,8 @@ fn mois(
         travail_effectif: Nombre(n(travail.0, travail.1)),
         arret_non_professionnel: Nombre(n(arret.0, arret.1)),
         arret_avec_maintien: Nombre(n(maintien.0, maintien.1)),
-        annees_anciennete: 0,
+        // Embauche au 01/01/2026 : moins de 5 ans à toute date d'ouverture de ces tests.
+        date_anciennete: Some(d(2026, 1, 1)),
     }
 }
 

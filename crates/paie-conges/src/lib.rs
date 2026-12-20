@@ -27,16 +27,19 @@ mod report;
 mod sorties;
 mod unite;
 
-pub use acquisition::MoisAcquisition;
+pub use acquisition::{MoisAcquisition, annees_revolues, jours_anciennete_syntec};
 pub use config::{ConfigConges, Exercice, JourMois, JourSemaine, PolitiqueSolde, UniteJours};
-pub use decompte::{PeriodeConge, decompter, decompter_par_mois};
+pub use decompte::{PeriodeConge, decompter, decompter_par_mois, jours_decomptes_du_mois};
 pub use dsn::{Absence, AbsenceDsn, BlocDsn, MotifAbsence, absences_dsn};
 pub use erreur::{ErreurConges, Resultat};
-pub use journal::{CumulMois, Journal, Lot, Mouvement, Nature, NouveauMouvement, Source};
+pub use journal::{
+    CumulMois, Journal, Lot, Mouvement, Nature, NouveauMouvement, PartReprise, RepriseExercice,
+    Source,
+};
 pub use parametres::{ParametresConges, besoins_conges, ids};
 pub use prise::ResultatPrise;
 pub use report::{EntreeReport, ResultatReport};
 pub use sorties::{
     CongesLot, IndemniteMois, RemunerationsReference, VariablesCongesMois, indemnite,
-    variables_du_mois,
+    maintien_au_prorata, variables_du_mois,
 };

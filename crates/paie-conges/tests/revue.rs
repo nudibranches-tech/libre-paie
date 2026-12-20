@@ -39,13 +39,17 @@ fn regul(j: &mut Journal, annee: i32, jours: i64) {
     .unwrap();
 }
 
-fn mois_travail(annee: u16, m: u8, anciennete: u32) -> MoisAcquisition {
+fn mois_travail(
+    annee: u16,
+    m: u8,
+    anciennete: Option<paie_referentiel::time::Date>,
+) -> MoisAcquisition {
     MoisAcquisition {
         periode: Periode::new(annee, m).unwrap(),
         travail_effectif: Nombre(n(1, 1)),
         arret_non_professionnel: Nombre(n(0, 1)),
         arret_avec_maintien: Nombre(n(0, 1)),
-        annees_anciennete: anciennete,
+        date_anciennete: anciennete,
     }
 }
 
@@ -253,36 +257,30 @@ fn regle_equivalence_ouvres_ouvrables_plancher() {
         let config =
             ConfigConges::ouvres(PolitiqueSolde::Signaler, juin(), false, Nombre(n(num, den)));
         let mut j = Journal::nouveau(UniteJours::Ouvres);
-        let r = j.acquerir_mois(&config, &p, &mois_travail(2026, 6, 0));
+        let r = j.acquerir_mois(&config, &p, &mois_travail(2026, 6, None));
         assert_eq!(r.is_ok(), ok, "{num}/{den}");
     }
     // Syntec : le rapport vient du référentiel, 5/6 : 3 jours ouvrables du premier mois = 2,5.
     let mut j = Journal::nouveau(UniteJours::Ouvres);
     let (_, jours) = j
-        .acquerir_mois(&syntec_ouvres(), &p, &mois_travail(2026, 6, 0))
+        .acquerir_mois(&syntec_ouvres(), &p, &mois_travail(2026, 6, None))
         .unwrap();
     assert_eq!(jours, n(5, 2));
 }
 
-/// CCN Syntec 5.1, 2. : 5, 10, 15 et 20 ans d'ancienneté donnent 1 à 4 jours ouvrés
-/// supplémentaires, que ce module n'attribue pas : refus explicite. 4 ans : rien de dû. Hors
-/// Syntec : sans effet.
+/// Hors du mois d'ouverture de la période de prise, et hors Syntec, l'ancienneté n'est ni lue ni
+/// exigée : aucune attribution, aucun refus.
 #[test]
-fn regle_anciennete_syntec_refusee_quand_due() {
+fn anciennete_sans_effet_hors_mois_d_ouverture() {
     let p = params();
-    for (annees, refus) in [(4, false), (5, true), (12, true), (20, true), (30, true)] {
-        let mut j = Journal::nouveau(UniteJours::Ouvrables);
-        let config = ConfigConges::ouvrables(PolitiqueSolde::Signaler, juin(), true);
-        let r = j.acquerir_mois(&config, &p, &mois_travail(2026, 6, annees));
-        assert_eq!(r.is_err(), refus, "{annees} ans");
-        if refus {
-            assert!(r.unwrap_err().to_string().contains("ancienneté"));
-            assert!(j.mouvements().is_empty());
-        }
-    }
-    let mut j = Journal::nouveau(UniteJours::Ouvrables);
-    j.acquerir_mois(&config_ouvrables(false), &p, &mois_travail(2026, 6, 30))
+    let mut j = Journal::nouveau(UniteJours::Ouvres);
+    j.acquerir_mois(&syntec_ouvres(), &p, &mois_travail(2026, 6, None))
         .unwrap();
+    assert!(j.jours_anciennete(Exercice(2026)).unwrap() == n(0, 1));
+    let mut j = Journal::nouveau(UniteJours::Ouvrables);
+    j.acquerir_mois(&config_ouvrables(false), &p, &mois_travail(2026, 5, None))
+        .unwrap();
+    assert_eq!(j.mouvements().len(), 1);
 }
 
 /// `prendre` en mode « bloquer » : lot 2025 à −3, lot 2026 à +4 : solde net 1. Une prise de 4 est
@@ -496,7 +494,7 @@ fn annulation_comptee_au_mois_de_la_prise() {
 fn mois_de_plus_d_un_mois_refuse() {
     let p = params();
     let mut j = Journal::nouveau(UniteJours::Ouvrables);
-    let mut m = mois_travail(2026, 6, 0);
+    let mut m = mois_travail(2026, 6, None);
     m.travail_effectif = Nombre(n(3, 5));
     m.arret_non_professionnel = Nombre(n(3, 5));
     assert!(j.acquerir_mois(&config_ouvrables(false), &p, &m).is_err());
