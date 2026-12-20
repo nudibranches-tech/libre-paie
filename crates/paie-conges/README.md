@@ -13,6 +13,7 @@ Congés : compteurs de congés payés, demandes, absences pour la DSN. **Pur** :
 - Jours ouvrables ou ouvrés : choix du dossier (`ConfigConges`), conversion par le rapport du dossier.
 - Machine à états de la demande (`demande`), solde insuffisant signalé ou bloquant au choix du dossier, chevauchement refusé ; proptest contre un modèle écrit à part.
 - Sorties : `variables_du_mois` (`CongesPris` du moteur, indemnité dixième/maintien par Catala), `absences_dsn` (blocs 60 et 65, type local à aligner avec le générateur DSN).
+- `Journal::pris_exercice` : jours pris d'un exercice, annulations déduites (affichage des compteurs).
 - Tests : `tests/regles.rs` et `tests/revue.rs` (`regle_*` calculés à la main, mutations tuées), `tests/proprietes.rs`, `tests/sorties.rs`.
 
 ## Pas fait / écarts
@@ -22,5 +23,5 @@ Congés : compteurs de congés payés, demandes, absences pour la DSN. **Pur** :
 - Congés d'ancienneté Syntec : **refusés à l'exécution** quand le salarié y a droit (`MoisAcquisition::annees_anciennete`), non attribués.
 - `paie-moteur` ne lit qu'un lot de congés par mois : voir `docs/dev/demandes-de-contrat/paie-conges.md`.
 - Codage des rubriques DSN 60 et 65 : à faire dans `paie-dsn` (générateur DSN).
-- Les jours fériés sont fournis par l'appelant. Pas de persistance, pas de serveur.
+- Les jours fériés sont fournis par l'appelant. Pas de persistance dans ce crate. Branché sur le serveur `libre-paie` (`src/serveur/conges.rs`, ADR-0017) : compteurs, demandes, décisions ; pas sur le bulletin.
 - Maquettes 08 et 09 non validées : le workflow suit leur parcours (manager puis gestionnaire), à confirmer.

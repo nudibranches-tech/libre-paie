@@ -141,6 +141,8 @@ pub(crate) fn vue(
         actions: Some(html! {
             (pastille_etat(bilan.etat))
             a class="bouton bouton--second" href=(url_variables(d)) { "Variables du mois" }
+            a class="bouton bouton--second" href=(super::conges::url_conges_dossier(d)) { "Congés" }
+            a class="bouton bouton--second" href=(super::dsn::url_dsn(d)) { "DSN d'essai" }
             a class="bouton" href=(url_controle(d)) { "Contrôle de la paie" }
         }),
         cycle: Some(cycle(d, bilan, "dossier")),

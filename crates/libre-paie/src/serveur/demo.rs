@@ -15,7 +15,22 @@ use paie_types::{CabinetId, Periode};
 use serde::Deserialize;
 use snafu::Snafu;
 
-use super::depot::{Cabinet, Cycle, Dossier, Etablissement, Salarie};
+use std::collections::{BTreeMap, BTreeSet};
+
+use paie_conges::demande::{Role, TypeConge};
+use paie_conges::{
+    ConfigConges, Exercice, JourMois, JourSemaine, PeriodeConge, PolitiqueSolde, UniteJours,
+};
+use paie_dsn::generateur::{
+    ContactEntree, EmetteurEntree, EntrepriseEntree, EnvoiEntree, EtablissementEntree,
+    OrganismeEntree, SalarieEntree,
+};
+
+use super::conges::{self, Acte, Decision};
+use super::depot::{
+    Cabinet, CompteConges, Cycle, Dossier, Etablissement, EtablissementDsn, NatureDeclaration,
+    ParametrageConges, ParametresDsn, Salarie,
+};
 use super::memoire::DonneesCabinet;
 
 /// Identifiant du cabinet de démonstration.
@@ -26,6 +41,10 @@ const CABINET: &str = include_str!("../../demo/cabinet.toml");
 /// Contrats de protection sociale complémentaire fictifs des bulletins de référence, repris pour
 /// chaque dossier de démonstration.
 const CONTRATS_PSC: &str = include_str!("../../../../tests/golden/contrats-psc.toml");
+
+const DSN: &str = include_str!("../../demo/dsn.toml");
+
+const CONGES: &str = include_str!("../../demo/conges.toml");
 
 /// Bulletins de référence utilisables par la démonstration.
 const CAS: &[(&str, &str)] = &[
@@ -175,6 +194,12 @@ pub(crate) fn gestionnaire_demo() -> Result<String, ErreurDemo> {
     Ok(f.cabinet.gestionnaire)
 }
 
+/// Codes des dossiers de la démonstration.
+pub(crate) fn codes_dossiers_demo() -> Result<Vec<String>, ErreurDemo> {
+    let f: Fichier = toml::from_str(CABINET).map_err(|e| erreur(e.to_string()))?;
+    Ok(f.dossier.into_iter().map(|d| d.code).collect())
+}
+
 fn date(texte: &str) -> Result<Date, ErreurDemo> {
     Date::parse(texte, &Iso8601::DATE).map_err(|e| erreur(format!("date {texte} : {e}")))
 }
@@ -213,8 +238,9 @@ pub(crate) fn lire_cas(
     Ok((entrees, connu_a))
 }
 
-/// Le cabinet de démonstration.
-pub(crate) fn cabinet_demo() -> Result<DonneesCabinet, ErreurDemo> {
+/// Le cabinet de démonstration : dossiers, données déclaratives DSN, congés. Les acquisitions
+/// de congés sont calculées par `paie-conges` avec les paramètres de `referentiel`.
+pub(crate) fn cabinet_demo(referentiel: &Referentiel) -> Result<DonneesCabinet, ErreurDemo> {
     let f: Fichier = toml::from_str(CABINET).map_err(|e| erreur(e.to_string()))?;
     let mut dossiers = Vec::new();
     for d in f.dossier {
@@ -287,13 +313,357 @@ pub(crate) fn cabinet_demo() -> Result<DonneesCabinet, ErreurDemo> {
             salaries,
         ));
     }
+    let dsn = dsn_demo()?;
+    let (conges, comptes) = conges_demo(&dossiers, referentiel)?;
     Ok(DonneesCabinet {
         cabinet: Cabinet {
             id: CABINET_DEMO,
             nom: f.cabinet.nom,
         },
         dossiers,
+        dsn,
+        conges,
+        comptes,
     })
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FichierDsn {
+    dossier: Vec<FichierDsnDossier>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FichierDsnDossier {
+    code: String,
+    envoi: EnvoiEntree,
+    emetteur: EmetteurEntree,
+    contact: ContactEntree,
+    declaration: NatureDeclaration,
+    entreprise: EntrepriseEntree,
+    etablissement: Vec<FichierDsnEtablissement>,
+    salarie: Vec<FichierDsnSalarie>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FichierDsnEtablissement {
+    code: String,
+    entree: EtablissementEntree,
+    urssaf: OrganismeEntree,
+    retraite_complementaire: Option<OrganismeEntree>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FichierDsnSalarie {
+    code: String,
+    dsn: SalarieEntree,
+}
+
+/// Données déclaratives DSN de la démonstration (`demo/dsn.toml`).
+fn dsn_demo() -> Result<BTreeMap<String, ParametresDsn>, ErreurDemo> {
+    let f: FichierDsn = toml::from_str(DSN).map_err(|e| erreur(format!("dsn.toml : {e}")))?;
+    Ok(f.dossier
+        .into_iter()
+        .map(|d| {
+            (
+                d.code,
+                ParametresDsn {
+                    envoi: d.envoi,
+                    emetteur: d.emetteur,
+                    contact: d.contact,
+                    declaration: d.declaration,
+                    entreprise: d.entreprise,
+                    etablissements: d
+                        .etablissement
+                        .into_iter()
+                        .map(|e| {
+                            (
+                                e.code,
+                                EtablissementDsn {
+                                    entree: e.entree,
+                                    urssaf: e.urssaf,
+                                    retraite_complementaire: e.retraite_complementaire,
+                                },
+                            )
+                        })
+                        .collect(),
+                    salaries: d.salarie.into_iter().map(|s| (s.code, s.dsn)).collect(),
+                },
+            )
+        })
+        .collect())
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FichierConges {
+    referentiel_connu_a: String,
+    dossier: Vec<FichierCongesDossier>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FichierCongesDossier {
+    code: String,
+    unite: UniteJours,
+    politique_solde: PolitiqueSolde,
+    debut_periode_reference: String,
+    convention_syntec: bool,
+    annees_calendrier: Vec<i32>,
+    feries_chomes: Vec<String>,
+    salarie: Vec<FichierCongesSalarie>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FichierCongesSalarie {
+    code: String,
+    reprise: Option<String>,
+    acquis_du: Option<String>,
+    acquis_au: Option<String>,
+    #[serde(default)]
+    demande: Vec<FichierDemande>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FichierDemande {
+    #[serde(rename = "type")]
+    type_conge: String,
+    du: String,
+    au: String,
+    #[serde(default)]
+    demi_debut: bool,
+    #[serde(default)]
+    demi_fin: bool,
+    gestes: Vec<FichierGeste>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FichierGeste {
+    le: String,
+    geste: String,
+    motif: Option<String>,
+}
+
+/// Utilisateurs fictifs qui ont fait les gestes rejoués de la démonstration.
+const AUTEUR_GESTIONNAIRE: &str = "demo-gestionnaire";
+const AUTEUR_EMPLOYEUR: &str = "demo-employeur";
+
+fn config_demo(d: &FichierCongesDossier) -> Result<ConfigConges, ErreurDemo> {
+    let (m, j) = d
+        .debut_periode_reference
+        .split_once('-')
+        .ok_or_else(|| erreur(format!("{} : debut_periode_reference", d.code)))?;
+    let debut = JourMois::new(
+        m.parse().map_err(|_| erreur("mois de début"))?,
+        j.parse().map_err(|_| erreur("jour de début"))?,
+    )
+    .map_err(|e| erreur(e.to_string()))?;
+    let jours_decomptes = match d.unite {
+        UniteJours::Ouvres => vec![
+            JourSemaine::Lundi,
+            JourSemaine::Mardi,
+            JourSemaine::Mercredi,
+            JourSemaine::Jeudi,
+            JourSemaine::Vendredi,
+        ],
+        UniteJours::Ouvrables => vec![
+            JourSemaine::Lundi,
+            JourSemaine::Mardi,
+            JourSemaine::Mercredi,
+            JourSemaine::Jeudi,
+            JourSemaine::Vendredi,
+            JourSemaine::Samedi,
+        ],
+    };
+    if d.unite == UniteJours::Ouvres && !d.convention_syntec {
+        return Err(erreur(format!(
+            "{} : jours ouvrés hors Syntec sans équivalence du dossier",
+            d.code
+        )));
+    }
+    Ok(ConfigConges {
+        unite: d.unite,
+        politique_solde: d.politique_solde,
+        debut_periode_reference: debut,
+        convention_syntec: d.convention_syntec,
+        jours_decomptes,
+        ratio_ouvres: None,
+        stipulation_fractionnement: false,
+    })
+}
+
+fn type_conge(t: &str) -> Result<TypeConge, ErreurDemo> {
+    match t {
+        "conges_payes" => Ok(TypeConge::CongesPayes),
+        "conge_sans_solde" => Ok(TypeConge::CongeSansSolde),
+        "evenement_familial" => Ok(TypeConge::EvenementFamilial),
+        autre => Err(erreur(format!("type de congé inconnu : {autre}"))),
+    }
+}
+
+/// Mois de `du` à `au` inclus.
+fn mois_entre(du: Periode, au: Periode) -> Result<Vec<Periode>, ErreurDemo> {
+    let mut v = Vec::new();
+    let mut p = du;
+    while p <= au {
+        v.push(p);
+        p = p.suivante().map_err(|e| erreur(e.to_string()))?;
+    }
+    Ok(v)
+}
+
+/// Rejoue l'historique d'un salarié : reprise, acquisitions mensuelles, demandes (chacune par la
+/// machine à états de `paie-conges`, à sa date).
+fn compte_demo(
+    s: &FichierCongesSalarie,
+    p: &ParametrageConges,
+    sal: &Salarie,
+    referentiel: &Referentiel,
+    connu_a: paie_referentiel::time::OffsetDateTime,
+) -> Result<CompteConges, ErreurDemo> {
+    let mut compte = conges::compte_vide(p);
+    let premier = |x: &Option<String>| x.as_deref().map(periode).transpose();
+    let (du, au) = (premier(&s.acquis_du)?, premier(&s.acquis_au)?);
+    if let Some(r) = &s.reprise {
+        let debut = du.unwrap_or(sal.entrees.periode);
+        let jour = date(&format!("{:04}-{:02}-01", debut.annee(), debut.mois()))?;
+        let courant = p.config.exercice_de(jour);
+        let jours = paie_referentiel::rationnel(r).ok_or_else(|| erreur(format!("reprise {r}")))?;
+        compte
+            .journal
+            .regulariser(
+                p.config
+                    .debut_exercice(courant)
+                    .map_err(|e| erreur(e.to_string()))?,
+                Exercice(courant.0.saturating_sub(1)),
+                jours,
+                "reprise du solde de la période précédente (démonstration)",
+                AUTEUR_GESTIONNAIRE,
+            )
+            .map_err(|e| erreur(format!("{} : reprise : {e}", s.code)))?;
+    }
+    if let (Some(du), Some(au)) = (du, au) {
+        for mois in mois_entre(du, au)? {
+            conges::acquerir_mois_entier(
+                &mut compte,
+                p,
+                referentiel,
+                connu_a,
+                mois,
+                sal.entrees.salarie.anciennete_annees,
+            );
+        }
+    }
+    for dem in &s.demande {
+        let periode_conge = PeriodeConge {
+            debut: date(&dem.du)?,
+            fin: date(&dem.au)?,
+            demi_debut: dem.demi_debut,
+            demi_fin: dem.demi_fin,
+        };
+        let t = type_conge(&dem.type_conge)?;
+        for g in &dem.gestes {
+            let le = date(&g.le)?;
+            let acte = |role, utilisateur: &str| Acte {
+                date: le,
+                utilisateur: utilisateur.to_owned(),
+                role,
+            };
+            let motif = || g.motif.clone().unwrap_or_default();
+            let id = compte.demandes.iter().map(|d| d.demande.id).max();
+            let resultat = match (g.geste.as_str(), id) {
+                ("saisie", _) => conges::soumettre(
+                    &compte,
+                    p,
+                    t,
+                    periode_conge,
+                    &acte(Role::Gestionnaire, AUTEUR_GESTIONNAIRE),
+                ),
+                (geste, Some(id)) => {
+                    let (decision, role, qui) = match geste {
+                        "valider_employeur" => {
+                            (Decision::ValiderEmployeur, Role::Manager, AUTEUR_EMPLOYEUR)
+                        }
+                        "refuser_employeur" => (
+                            Decision::RefuserEmployeur { motif: motif() },
+                            Role::Manager,
+                            AUTEUR_EMPLOYEUR,
+                        ),
+                        "valider_gestionnaire" => (
+                            Decision::ValiderGestionnaire,
+                            Role::Gestionnaire,
+                            AUTEUR_GESTIONNAIRE,
+                        ),
+                        "refuser_gestionnaire" => (
+                            Decision::RefuserGestionnaire { motif: motif() },
+                            Role::Gestionnaire,
+                            AUTEUR_GESTIONNAIRE,
+                        ),
+                        "annuler" => (Decision::Annuler, Role::Gestionnaire, AUTEUR_GESTIONNAIRE),
+                        autre => return Err(erreur(format!("geste inconnu : {autre}"))),
+                    };
+                    conges::decider(&compte, p, id, &decision, &acte(role, qui))
+                }
+                (geste, None) => return Err(erreur(format!("{geste} avant toute saisie"))),
+            };
+            compte = resultat.map_err(|e| erreur(format!("{} : {} : {e}", s.code, g.geste)))?;
+        }
+    }
+    Ok(compte)
+}
+
+type Comptes = BTreeMap<(String, String), CompteConges>;
+
+/// Paramétrage et comptes de congés de la démonstration (`demo/conges.toml`).
+fn conges_demo(
+    dossiers: &[(Dossier, Vec<Salarie>)],
+    referentiel: &Referentiel,
+) -> Result<(BTreeMap<String, ParametrageConges>, Comptes), ErreurDemo> {
+    let f: FichierConges =
+        toml::from_str(CONGES).map_err(|e| erreur(format!("conges.toml : {e}")))?;
+    let connu_a = instant_exact(&f.referentiel_connu_a)
+        .map_err(|e| erreur(format!("conges.toml : referentiel_connu_a : {e}")))?;
+    let mut parametrages = BTreeMap::new();
+    let mut comptes = BTreeMap::new();
+    for d in f.dossier {
+        let (_, salaries) = dossiers
+            .iter()
+            .find(|(x, _)| x.code == d.code)
+            .ok_or_else(|| erreur(format!("conges.toml : dossier inconnu {}", d.code)))?;
+        let feries: BTreeSet<_> = d
+            .feries_chomes
+            .iter()
+            .map(|x| date(x))
+            .collect::<Result<_, _>>()?;
+        let annees: BTreeSet<i32> = d.annees_calendrier.iter().copied().collect();
+        if feries.iter().any(|j| !annees.contains(&j.year())) {
+            return Err(erreur(format!(
+                "{} : férié hors des années déclarées",
+                d.code
+            )));
+        }
+        let p = ParametrageConges {
+            config: config_demo(&d)?,
+            annees_calendrier: annees,
+            feries_chomes: feries,
+        };
+        for s in &d.salarie {
+            let sal = salaries
+                .iter()
+                .find(|x| x.code == s.code)
+                .ok_or_else(|| erreur(format!("conges.toml : salarié inconnu {}", s.code)))?;
+            let compte = compte_demo(s, &p, sal, referentiel, connu_a)?;
+            comptes.insert((d.code.clone(), s.code.clone()), compte);
+        }
+        parametrages.insert(d.code, p);
+    }
+    Ok((parametrages, comptes))
 }
 
 fn fichiers(dir: &Path, base: &Path, out: &mut Vec<(String, Vec<u8>)>) -> Result<(), ErreurDemo> {
