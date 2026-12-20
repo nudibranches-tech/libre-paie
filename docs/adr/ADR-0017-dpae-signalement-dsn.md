@@ -45,7 +45,7 @@ oracle gratuit, comme pour la DSN mensuelle (ADR-0010).
    chargement refuse un catalogue où la liste `evalue` diffère du code. Le générateur relit son
    propre fichier et refuse la moindre anomalie bloquante.
 5. **Délai légal en paramètre daté** : le nombre maximal de jours d'anticipation est lu dans
-   `referentiel/dpae/dpae-delai-anticipation-max-jours.toml` à la date prévisible d'embauche
+   `referentiel/divers/dpae-delai-anticipation-max-jours.toml` à la date prévisible d'embauche
    (`non_validee` tant qu'il n'est pas relu sur la source primaire). Une déclaration tardive ou
    prématurée est refusée ; le jour même, le générateur exige qu'elle précède l'heure prévisible
    d'embauche (l'heure de constitution est une entrée, non écrite dans le fichier).

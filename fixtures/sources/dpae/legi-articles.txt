@@ -1,0 +1,72 @@
+# Source : DILA, base LEGI (Licence Ouverte 2.0). Archive Freemium_legi_global_20261108-140000 et mises à jour quotidiennes LEGI_20261108-210452 à LEGI_20261219-212351, téléchargées le 20/12/2026 depuis https://echanges.dila.gouv.fr/OPENDATA/LEGI/. Extraction et mise en texte par fixtures/sources/regles/outils/.
+
+# Code du travail (LEGITEXT000006072050)
+#### L1221-10 | LEGIARTI000006900849 [VIGUEUR ; en vigueur du 2008-05-01 au 2999-01-01]
+L'embauche d'un salarié ne peut intervenir qu'après déclaration nominative accomplie par l'employeur auprès des organismes de protection sociale désignés à cet effet.
+L'employeur accomplit cette déclaration dans tous les lieux de travail où sont employés des salariés.
+
+#### L1221-11 | LEGIARTI000006900850 [VIGUEUR ; en vigueur du 2008-05-01 au 2999-01-01]
+Le non-respect de l'obligation de déclaration préalable à l'embauche, constaté par les agents mentionnés à l'article L. 8271-7, entraîne une pénalité dont le montant est égal à trois cents fois le taux horaire du minimum garanti prévu à l'article L. 3231-12.
+
+#### L1221-12 | LEGIARTI000006900851 [VIGUEUR ; en vigueur du 2008-05-01 au 2999-01-01]
+Un décret en Conseil d'Etat détermine :
+1° Les conditions dans lesquelles la déclaration préalable à l'embauche est réalisée ;
+2° Les modalités de recouvrement de la pénalité prévue à l'article L. 1221-11.
+
+#### L1221-12-1 | LEGIARTI000028393578 [VIGUEUR ; en vigueur du 2013-12-25 au 2999-01-01]
+Sont tenus d'adresser les déclarations préalables à l'embauche par voie électronique :
+1° Les employeurs dont le personnel relève du régime général de sécurité sociale, autres que les particuliers employant un salarié à leur service, et dont le nombre de déclarations préalables à l'embauche accomplies au cours de l'année civile précédente excède un seuil fixé par décret ;
+2° Les employeurs dont le personnel relève du régime de protection sociale agricole et dont le nombre de déclarations préalables à l'embauche accomplies au cours de l'année civile précédente excède un seuil fixé par décret.
+Le non-respect de cette obligation entraîne l'application d'une pénalité, fixée par décret, dans la limite de 0,5 % du plafond mensuel de la sécurité sociale par salarié, recouvrée et contrôlée selon les règles, garanties et sanctions relatives au recouvrement des cotisations de sécurité sociale. Les pénalités dues au titre d'une année civile sont versées au plus tard à la première date d'exigibilité des cotisations de sécurité sociale de l'année suivante.
+
+#### R1221-1 | LEGIARTI000035492419 [VIGUEUR ; en vigueur du 2017-09-01 au 2999-01-01]
+La déclaration préalable à l'embauche comporte les mentions suivantes :
+1° Dénomination sociale ou nom et prénoms de l'employeur, code APE, adresse de l'employeur, numéro du système d'identification du répertoire des entreprises et de leurs établissements ainsi que le service de santé au travail dont l'employeur dépend s'il relève du régime général de sécurité sociale ;
+2° Nom, prénoms, sexe, date et lieu de naissance du salarié ainsi que son numéro national d'identification s'il est déjà immatriculé à la sécurité sociale ;
+3° Date et heure d'embauche ;
+4° Nature, durée du contrat ainsi que durée de la période d'essai éventuelle pour les contrats à durée indéterminée et les contrats à durée déterminée dont le terme ou la durée minimale excède six mois ;
+5° Lorsqu'il s'agit de l'embauche d'un salarié agricole, les données nécessaires au calcul par les caisses de mutualité sociale agricole des cotisations dues pour l'emploi de salariés agricoles, à l'affiliation de ces mêmes salariés aux institutions mentionnées à l'article L. 727-2 du code rural et de la pêche maritime et à l'organisation de la visite d'information et de prévention ou de l'examen médical d'aptitude à l'embauche prévus aux articles R. 717-13 et R. 717-16 du même code.
+
+#### R1221-2 | LEGIARTI000039809034 [VIGUEUR ; en vigueur du 2020-01-01 au 2999-01-01]
+Au moyen de la déclaration préalable à l'embauche, l'employeur accomplit les déclarations et demandes suivantes :
+1° L'immatriculation de l'employeur au régime général de la sécurité sociale, s'il s'agit d'un salarié non agricole, prévue à l'article R. 243-2 du code de la sécurité sociale, ou l'immatriculation de l'employeur à l'établissement national des invalides de la marine, si la déclaration est relative à un marin salarié ;
+2° L'immatriculation du salarié à la caisse primaire d'assurance maladie prévue à l'article R. 312-4 du code de la sécurité sociale ou, s'il s'agit d'un salarié agricole, à la caisse de mutualité sociale agricole prévue à l'article R. 722-34 du code rural et de la pêche maritime ou, s'il s'agit d'un marin salarié, à l'établissement national des invalides de la marine, en application des articles L. 5551-1 et L. 5551-2 du code des transports ;
+3° L'affiliation de l'employeur au régime d'assurance chômage prévue à l'article R. 5422-5 du présent code ;
+4° La demande d'adhésion à un service de santé au travail, s'il s'agit d'un salarié non agricole, prévu à l'article L. 4622-7 du présent code ;
+5° La demande de visite d'information et de prévention prévue au deuxième alinéa de l'article L. 4624-1 du présent code ou la demande d'examen médical d'aptitude à l'embauche prévu à l'article L. 4624-2 du présent code, ou, s'il s'agit d'un salarié agricole, aux articles R. 717-13 et R. 717-16 du code rural et de la pêche maritime ;
+6° La déclaration destinée à l'affiliation des salariés agricoles aux institutions prévues à l'article L. 727-2 du code rural et de la pêche maritime.
+
+#### R1221-3 | LEGIARTI000039809055 [VIGUEUR ; en vigueur du 2020-01-01 au 2999-01-01]
+La déclaration préalable à l'embauche est adressée par l'employeur :
+1° Soit à l'organisme de recouvrement des cotisations du régime général de sécurité sociale dans le ressort territorial duquel est situé l'établissement devant employer le salarié et au service de santé au travail mentionné au 1° de l'article R. 1221-1 ;
+2° Soit, s'il s'agit d'un salarié relevant du régime de la protection sociale agricole, à la caisse de mutualité sociale agricole du lieu de travail de ce salarié.
+3° Soit, s'il s'agit d'un salarié relevant du régime spécial des marins, à l'union pour le recouvrement des cotisations de sécurité sociale et d'allocations familiales mentionnée à l'article L. 213-4 du code de la sécurité sociale.
+
+#### R1221-4 | LEGIARTI000024214323 [VIGUEUR ; en vigueur du 2011-08-01 au 2999-01-01]
+La déclaration préalable à l'embauche est adressée au plus tôt dans les huit jours précédant la date prévisible de l'embauche.
+
+#### R1221-5 | LEGIARTI000053220410 [VIGUEUR ; en vigueur du 2025-12-28 au 2999-01-01]
+La déclaration préalable à l'embauche est effectuée par voie électronique.
+A défaut d'utiliser la voie électronique, la déclaration est effectuée au moyen d'un formulaire fixé par arrêté des ministres chargés du travail et de la sécurité sociale, ainsi que, lorsque la déclaration concerne un salarié relevant du régime de protection sociale agricole, du ministre chargé de l'agriculture.
+L'employeur adresse ce formulaire, signé par lui, à l'organisme mentionné à l'article R. 1221-3 par lettre recommandée avec demande d'avis de réception envoyée au plus tard le dernier jour ouvrable précédant l'embauche, le cachet de la poste faisant foi. L'employeur conserve un double de la lettre et le récépissé postal jusqu'à réception du document prévu à l'article R. 1221-7.
+L'indisponibilité de l'un des moyens de transmission mentionnés ci-dessus n'exonère pas l'employeur de son obligation de déclaration par l'autre moyen.
+
+#### R1221-6 | LEGIARTI000024214315 [VIGUEUR ; en vigueur du 2011-08-01 au 2999-01-01]
+Lorsque la déclaration est effectuée par voie électronique par un employeur relevant du régime général de sécurité sociale préalablement inscrit à un service d'authentification, la formalité est réputée accomplie au moyen de la fourniture du numéro d'identification de l'établissement employeur, du numéro national d'identification du salarié s'il est déjà immatriculé à la sécurité sociale et s'il a déjà fait l'objet d'une déclaration préalable à l'embauche dans un délai fixé par arrêté ainsi que des mentions prévues aux 3° et 4° de l'article R. 1221-1.
+
+#### R1221-7 | LEGIARTI000024214313 [VIGUEUR ; en vigueur du 2011-08-01 au 2999-01-01]
+L'organisme destinataire adresse à l'employeur un document accusant réception de la déclaration et mentionnant les informations enregistrées, dans les cinq jours ouvrables suivant celui de la réception du formulaire de déclaration.
+A défaut de contestation par l'employeur des informations figurant sur ce document, dans le délai de deux jours ouvrables suivant la réception de celui-ci, le document constitue une preuve de la déclaration.
+
+#### R1221-8 | LEGIARTI000024214311 [VIGUEUR ; en vigueur du 2011-08-01 au 2999-01-01]
+L'employeur conserve l'avis de réception jusqu'à l'accomplissement de la déclaration prévue par l'article R. 243-14 du code de la sécurité sociale pour les salariés non agricoles et par l'article R. 741-2 du code rural et de la pêche maritime pour les salariés agricoles.
+
+#### R1221-9 | LEGIARTI000024214309 [VIGUEUR ; en vigueur du 2011-08-01 au 2999-01-01]
+Lors de l'embauche du salarié, l'employeur lui fournit une copie de la déclaration préalable à l'embauche ou de l'accusé de réception.
+Cette obligation de remise est considérée comme satisfaite dès lors que le salarié dispose d'un contrat de travail écrit, accompagné de la mention de l'organisme destinataire de la déclaration.
+
+#### R1221-12 | LEGIARTI000024214305 [VIGUEUR ; en vigueur du 2011-08-01 au 2999-01-01]
+Sur toute demande des agents de contrôle mentionnés à l'article L. 8271-7, l'employeur :
+1° Présente l'avis de réception de la déclaration préalable à l'embauche s'il est encore tenu de le conserver en application de l'article R. 1221-8 ;
+2° Communique, tant qu'il n'a pas reçu l'avis de réception, les éléments leur permettant de vérifier qu'il a bien procédé à la déclaration préalable à l'embauche du salarié.
+

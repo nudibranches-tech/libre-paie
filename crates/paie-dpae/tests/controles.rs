@@ -230,6 +230,14 @@ fn dpae_rapport_honnete() {
 
 #[test]
 fn dpae_validation_generique_et_structure() {
+    let r = |rub: &str, v: &str| vec!["remplacer".to_owned(), rub.to_owned(), v.to_owned()];
+    let l = leves_sur(&appliquer(base("cdi"), &[r("S10.G00.02.005", "0100")]));
+    assert!(l.contains("S10.G00.02.005/GEN-LONGUEUR"), "{l:?}");
+    let l = leves_sur(&appliquer(
+        base("cdi"),
+        &[r("S10.G00.02.005", "0100000000")],
+    ));
+    assert!(!l.contains("S10.G00.02.005/GEN-LONGUEUR"), "{l:?}");
     let l = leves_sur(&appliquer(
         base("cdi"),
         &[vec![

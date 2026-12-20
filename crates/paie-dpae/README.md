@@ -38,7 +38,7 @@ let rapport = valider(&catalogue, &octets, Some(&parametres)); // fichier quelco
 | `DpaeEssai` | Seul résultat possible de `generer` (non constructible ailleurs). `Debug` : taille et empreinte seulement. |
 | `valider`, `valider_lignes` | Validateur natif pur. Entrée non fiable : la lecture du format physique est celle de `paie-dsn` (bornée, fuzzée), la cible `fuzz/fuzz_targets/fuzz_valider_dpae.rs` couvre la chaîne complète. |
 | `Rapport` | Anomalies (identifiant du contrôle, rubrique, ligne, bloquant, origine, explication sans valeur) ; contrôles évalués ; contrôles non évalués avec motif. |
-| `ParametresDpae`, `delai`, `Delai` | Délai d'anticipation lu dans `referentiel/dpae/` ; classement d'une déclaration (dans le délai, même jour, tardive, prématurée). |
+| `ParametresDpae`, `delai`, `Delai` | Délai d'anticipation lu dans `referentiel/divers/` ; classement d'une déclaration (dans le délai, même jour, tardive, prématurée). |
 | `Catalogue` | `fixtures/dpae/P27V01/*.toml` + `donnees/*.toml`, vérifiés : références croisées, expressions, traitement de chaque contrôle, liste `evalue` = code. |
 
 Branchement prévu (tâche suivante) : le serveur construit `Embauche` depuis le dossier, lit la date
@@ -67,6 +67,11 @@ registre ; il ne journalise jamais les octets.
 - Douze fixtures invalides (`fixtures/dpae/synthetique/`) : le validateur natif lève chaque code
   relevé par DSN-Val, sauf deux contrôles propres au contrat de mission (déjà refusé), déclarés
   non évalués (`dpae_differentiel_dsn_val`).
+- Règles du Code du travail (textes de la base LEGI de la DILA, `fixtures/sources/dpae/`) :
+  `regle_dpae_delai_huit_jours_r1221_4`, `regle_dpae_declaration_prealable_l1221_10`,
+  `regle_dpae_meme_jour_avant_l_heure_l1221_10`, `regle_dpae_delai_lu_dans_le_referentiel_r1221_4`,
+  `regle_dpae_periode_essai_r1221_1`, `regle_dpae_delai_sans_parametre_refuse`. Attendus calculés
+  au calendrier ; **aucune revue juridique**, paramètre `non_validee`.
 - Échec fermé, déterminisme, isolation de deux dossiers (`tenant_dpae_deux_dossiers_en_parallele`),
   `Debug` masqué type par type (`dpae_debug_masque_*`), robustesse (proptest), cible de fuzzing.
 
@@ -74,6 +79,10 @@ registre ; il ne journalise jamais les octets.
 - **Aucun envoi réel**, ni client de dépôt, ni lecture des retours (CRM Bilan DPAE, CRM
   informatif, CRM identité).
 - Branchement sur le serveur et la ligne de commande.
+- Délai vérifié à la date de constitution du fichier, pas à la date d'envoi. Une DPAE tardive est
+  refusée : elle reste due et se fait à la main.
+- Mentions du R. 1221-1, 1° absentes du format (code APE, dénomination, voie de l'adresse de
+  l'entreprise) : question juridique ouverte.
 - Format DPAE historique de l'Urssaf (« format 120 ») : dessin d'enregistrement officiel non obtenu.
 - Tables de référence (codes postaux, pays, identifiants des services de santé au travail, PCS-ESE,
   conventions collectives) et existence dans SIRENE : non vérifiées.

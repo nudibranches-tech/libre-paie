@@ -21,7 +21,7 @@ travail avec un paramètre daté du référentiel. DSN-Val sert d'oracle local, 
 | Principe | Application |
 |---|---|
 | 1. Règle prouvée | Tests `regle_dpae_*` sourcés (L. 1221-10, R. 1221-… : textes DILA capturés), attendus calculés au calendrier, indépendamment du code |
-| 2. Pas de seuil en dur | Délai d'anticipation dans `referentiel/dpae/` ; bornes de la **norme** (fraction, âge, six mois) dans `donnees/constantes-P27V01.toml`, citées par leur contrôle |
+| 2. Pas de seuil en dur | Délai d'anticipation dans `referentiel/divers/` ; bornes de la **norme** (fraction, âge, six mois) dans `donnees/constantes-P27V01.toml`, citées par leur contrôle |
 | 3 et 4. IA | Aucune IA dans la crate |
 | 5. Multi-tenant | Crate pure, sans données stockées ; `tenant_dpae_deux_dossiers_en_parallele` et son contrôle positif |
 | 6. Pas de donnée réelle | Identifiants fictifs prouvés absents de l'annuaire public (requêtes datées), NIR de commune inexistante |
@@ -52,5 +52,5 @@ fixtures/dpae/P27V01/   catalogue + outils d'extraction
 fixtures/dpae/generees/ cas de référence figés
 fixtures/dpae/synthetique/ fixtures invalides + relevé DSN-Val
 fixtures/sources/dpae/  articles du Code du travail (DILA)
-referentiel/dpae/       délai d'anticipation
+referentiel/divers/       délai d'anticipation
 ```

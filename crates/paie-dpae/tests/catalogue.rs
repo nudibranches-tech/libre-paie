@@ -1,5 +1,5 @@
 //! Catalogue du signalement DPAE : chargé, cohérent, et refusé dès qu'il est altéré.
-#![allow(clippy::unwrap_used, clippy::panic)]
+#![allow(clippy::arithmetic_side_effects, clippy::unwrap_used, clippy::panic)]
 
 use paie_dpae::catalogue::{Catalogue, Maximum, Usage, sources};
 

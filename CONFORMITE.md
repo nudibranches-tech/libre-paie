@@ -46,7 +46,7 @@ Rien n'est conforme : les règles `AcquisitionConges`, `ReportMaladie`, `Indemni
 Convention collective Syntec (IDCC 1486) d'abord ; paie, bulletin, DSN, DPAE, congés. Sont livrés, sur le périmètre ci-dessus : le
 calcul du bulletin (moteur), le bulletin clarifié (HTML et PDF) et le serveur avec authentification
 OIDC. Le calcul des congés (`paie-conges`) est implémenté, non branché : aucune crate ne l'appelle.
-Pas de DPAE. La DSN mensuelle P27V01 est générée en **essai** seulement : format et contrôles
+La DPAE (`paie-dpae`) est produite en **essai** seulement, sous la forme du signalement DSN de nature 10 : format, contrôles du cahier et délai légal vérifiés, aucune règle prouvée. La DSN mensuelle P27V01 est générée en **essai** seulement : format et contrôles
 déterministes du cahier vérifiés, correspondance des cotisations non validée.
 
 ## Écarts connus
@@ -132,6 +132,26 @@ déterministes du cahier vérifiés, correspondance des cotisations non validée
   paragraphes éditoriaux, blocs S21.G00.62/66 et S89 absents du catalogue) ; il le dit dans son
   rapport. Écarts avec DSN-Val sur les fixtures : `S21.G00.40.001/SIG-14` (datation, non
   automatisable) et `S21.G00.78.003/SIG-17` (exige le bloc 62), tous deux non bloquants.
+- DPAE (`paie-dpae`, ADR-0017) : **essai seulement**, aucune transmission ; le service DPAE en DSN
+  n'ouvre qu'à la fin du premier semestre 2027 (fiche net-entreprises, source secondaire) : d'ici
+  là, la DPAE se fait à la main. Règles implémentées, **non validées** : délai d'anticipation de
+  huit jours (C. trav. R. 1221-4, paramètre `dpae-delai-anticipation-max-jours` `non_validee`, lu
+  dans la base LEGI de la DILA et non relu sur Légifrance) et déclaration préalable à l'embauche
+  (L. 1221-10), tests `regle_dpae_*` à attendus calculés au calendrier ; aucune revue juridique.
+  Le délai est vérifié à la date de constitution du fichier, pas à celle de l'envoi : un envoi
+  réel devra le revérifier. Une déclaration tardive est refusée par le générateur : elle reste due
+  et se fait alors à la main.
+- DPAE, point **ambigu** : le signalement de nature 10 ne porte ni code APE, ni dénomination, ni
+  voie de l'adresse de l'entreprise, que cite le R. 1221-1, 1° (question « DPAE en DSN : mentions
+  du R. 1221-1, 1° (code APE, dénomination, adresse de l'employeur) absentes du signalement de
+  nature 10 »).
+- DPAE, validateur natif : 62 contrôles du cahier évalués sur 141 ; 79 non évalués et listés dans
+  le rapport (45 sur des rubriques que libre-paie n'émet pas, 15 tables externes ou SIRENE, 14 sans
+  objet dans le modèle DPAE, 4 éditoriaux, 1 historique) ; traitement des contrôles relu par
+  l'auteur seulement. Contrôle `S20.G00.07.004/CCH-11` appliqué selon le cahier alors que DSN-Val
+  2027.1.0.6 ne le lève pas en nature 10. Format DPAE historique de l'Urssaf non couvert (issue
+  « DPAE : obtenir le dessin d'enregistrement officiel du format historique de l'Urssaf »). Date
+  de naissance partiellement inconnue non prise en charge par le générateur.
 - Archivage légal non couvert par l'hébergeur (voir ADR-0005).
 - Authentification OIDC : **jamais exécutée contre un vrai fournisseur d'identité** (fournisseur simulé
   en processus seulement). La preuve de la MFA exige un `acr` ou `amr` distinctif du fournisseur (issue

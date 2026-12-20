@@ -44,7 +44,7 @@ DSN-Val) ; `dpae_rapport_honnete` (contrôles non évalués listés) ; robustess
 ### Histoire 3 : ne rien divulguer (P1)
 
 **Test indépendant** : `dpae_debug_masque_*` : chaque type qui contient une donnée personnelle, seul et
-dans ses parents, ainsi que le rapport, l'erreur et le fichier produit, ne montrent aucune valeur
+dans ses parents, ainsi que le rapport, l'erreur et le `Debug` du fichier produit, ne montrent aucune valeur
 en clair ni en octets.
 
 ## Exigences
