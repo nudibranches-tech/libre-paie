@@ -1,4 +1,4 @@
-# ADR-0021 : données déclaratives et congés saisis à l'écran, DPAE d'essai dans le serveur
+# ADR-0022 : données déclaratives et congés saisis à l'écran, DPAE d'essai dans le serveur
 
 - Statut : proposée. Répond à l'issue « Saisie à l'écran des données déclaratives DSN et des congés, DPAE d'essai depuis la fiche salarié » et à `specs/009-saisie-declarative-dpae/`.
 - Précise : [ADR-0017](ADR-0017-dsn-essai-et-conges-dans-le-serveur.md), [ADR-0018](ADR-0018-serveur-sur-stockage-et-saisie.md), [ADR-0019](ADR-0019-dpae-signalement-dsn.md).
@@ -29,11 +29,11 @@ flowchart LR
 
 ### Stockage
 - Un document chiffré par dossier (nature `parametres_dsn`, déjà prévue par la migration 0004), `DonneesDeclaratives` en JSON (`deny_unknown_fields`), écrit **à version attendue** : chaque formulaire relit le document, remplace sa partie et réécrit la version suivante ; une écriture concurrente est refusée (409). Le dépôt vérifie que chaque établissement et chaque salarié cité est du dossier.
-- Le paramétrage des congés (document `parametrage_conges`) s'écrit avec la réouverture de la saisie du mois dans la même transaction (il touche le bulletin par la reprise des congés). Dès qu'un compte de congés existe, l'unité, la période de référence et les jours décomptés ne se modifient plus : le journal est tenu avec eux (refus, dans la même transaction que l'écriture).
+- Le paramétrage des congés (document `parametrage_conges`) s'écrit avec la réouverture de la saisie du mois dans la même transaction (il touche le bulletin par la reprise des congés). Dès qu'un compte de congés existe, l'unité, la période de référence et les jours décomptés ne se modifient plus : le journal est tenu avec eux (refus, dans la même transaction que l'écriture). Sur PostgreSQL, cette écriture et toute écriture d'un compte de congés (saisie, décision, clôture) prennent le même verrou consultatif de transaction (`verrouiller_nature`, nature `compte_conges`) : la décision « un compte existe-t-il ? » ne croise pas la création concurrente d'un premier compte.
 - La démonstration garde ses données DSN en fichiers ; le dépôt en mémoire garde aussi, désormais, l'identité saisie (mémoire du processus).
 
 ### DPAE d'essai (écran 10)
-- Route `GET /dossiers/{d}/salaries/{s}/dpae` et fichier `…/dpae/fichier`, action `PreparerDpae` (sensible, journalisée, réservée au cabinet : le fichier porte le NIR). Essai seulement : `paie-dpae` n'a pas de variante réelle, aucun paramètre ne change rien, aucune route d'écriture. Fichier `no-store`, nom `DPAE-ESSAI-<SIRET>-<AAAAMMJJ>.dsn`, empreinte affichée.
+- Route `GET /dossiers/{d}/salaries/{s}/dpae` et fichier `…/dpae/fichier`, action `PreparerDpae` (sensible, journalisée, réservée au cabinet : le fichier porte le NIR). Essai seulement : `paie-dpae` n'a pas de variante réelle, aucun paramètre ne change rien, aucune route d'écriture. Fichier `no-store`, nom `DPAE-ESSAI-<SIRET>-<date de constitution AAAAMMJJ>.dsn` (ni nom, ni NIR, ni date d'embauche), empreinte affichée.
 - Date et heure de la déclaration : l'instant de l'horloge de la bordure, en **heure légale de la France métropolitaine** (UTC+1, UTC+2 du dernier dimanche de mars au dernier dimanche d'octobre à 1 h UTC, directive 2000/84/CE, art. 2 et 3). Un établissement hors métropole est refusé.
 - Le délai légal est lu au référentiel à l'instant de la déclaration ; une DPAE tardive ou prématurée est refusée et l'écran le dit.
 - Le code `99` (aucun dispositif) de la DSN mensuelle n'est pas admis en nature 10 (`S21.G00.40.008/CCH-17`) : la rubrique, facultative, est omise.

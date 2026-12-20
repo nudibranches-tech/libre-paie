@@ -1,4 +1,4 @@
-//! Données déclaratives, paramétrage des congés et DPAE d'essai saisis à l'écran (ADR-0021), sur
+//! Données déclaratives, paramétrage des congés et DPAE d'essai saisis à l'écran (ADR-0022), sur
 //! le dépôt en mémoire : parcours complet jusqu'à la DSN et à la DPAE d'essai, refus sans valeur
 //! par défaut, CSRF, isolation des cabinets en écriture (au niveau des routes et du dépôt),
 //! écriture à version attendue, essai forcé pour la DPAE.
@@ -218,7 +218,8 @@ pub(super) fn rubrique(octets: &[u8], id: &str) -> Option<String> {
 }
 
 /// Vérifie la DPAE d'essai produite : écran, fichier (octets exacts, empreinte, essai, nom sans
-/// donnée personnelle, `no-store`), mode réel inaccessible.
+/// donnée personnelle ni date d'embauche : SIRET et date de constitution, `no-store`), mode réel
+/// inaccessible.
 pub(super) async fn verifier_dpae(r: &Router, d: &str, s: &str) {
     let (st, page) = get(r, &format!("/dossiers/{d}/salaries/{s}/dpae")).await;
     assert_eq!(st, StatusCode::OK, "{page}");
@@ -237,7 +238,7 @@ pub(super) async fn verifier_dpae(r: &Router, d: &str, s: &str) {
     let disposition = h[header::CONTENT_DISPOSITION].to_str().unwrap();
     assert_eq!(
         disposition,
-        "attachment; filename=\"DPAE-ESSAI-99999998000017-20261221.dsn\""
+        "attachment; filename=\"DPAE-ESSAI-99999998000017-20261220.dsn\""
     );
     assert!(
         page.contains(&sha256(&octets)),

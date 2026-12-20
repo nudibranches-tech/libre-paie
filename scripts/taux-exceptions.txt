@@ -33,5 +33,5 @@ crates/libre-paie/src/serveur/vues/conges.rs:^"(Déclarez la date déjà corrig�
 crates/libre-paie/src/serveur/amorce.rs:^const ORDRES_NIR: u64 = 1000;$ # numéros d'ordre sur trois chiffres d'un NIR fictif de démonstration (format INSEE), rien de réglementaire
 crates/libre-paie/src/serveur/declaratif.rs:^const (ANNEES_MAX|FERIES_MAX|LONGUEUR_ZONE_MAX): usize = \d+;$ # bornes techniques de la saisie du calendrier (taille des listes), rien de réglementaire
 crates/libre-paie/src/serveur/declaratif.rs:^const ESSAI_MAX_JOURS: u64 = 999;$ # borne du format de la rubrique S21.G00.40.082 (trois chiffres), pas une durée légale
-crates/libre-paie/src/serveur/declaratif.rs:par exemple # exemple de format dans un message d'erreur de saisie ; jamais lu par le calcul, rien de réglementaire
-crates/libre-paie/src/serveur/vues/declaratif.rs:(P|p)ar exemple # exemple de format dans un texte d'aide de formulaire ; jamais lu par le calcul, rien de réglementaire
+crates/libre-paie/src/serveur/declaratif.rs:"[^"]*par exemple[^"]*" # exemple de format dans un message d'erreur de saisie ; jamais lu par le calcul, rien de réglementaire
+crates/libre-paie/src/serveur/vues/declaratif.rs:"[^"]*(P|p)ar exemple[^"]*" # exemple de format dans un texte d'aide de formulaire ; jamais lu par le calcul, rien de réglementaire

@@ -689,7 +689,7 @@ pub(crate) trait Depot: Send + Sync + 'static {
         saisie: &SaisieSalarie,
     ) -> impl Future<Output = ResultatDepot<()>> + Send;
 
-    // --- Données déclaratives et paramétrage des congés saisis (ADR-0021) ---
+    // --- Données déclaratives et paramétrage des congés saisis (ADR-0022) ---
 
     /// Données déclaratives saisies d'un dossier, avec leur version (0 et vides : rien n'est
     /// saisi). Un dossier de démonstration n'en a pas : ses données DSN viennent des fichiers.

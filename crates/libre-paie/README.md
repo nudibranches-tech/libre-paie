@@ -79,7 +79,7 @@ contrats de `tests/golden/contrats-psc.toml` (non-cadres : prévoyance 0,4 % et 
 | Saisie : dossier | `GET /dossiers/nouveau`, `POST /dossiers` ; `GET`/`POST /dossiers/{d}/modifier` | raison sociale, SIREN, adresse, période, effectifs, régularisation RGDU (Syntec) |
 | Saisie : établissement | `GET …/etablissements/nouveau`, `POST /dossiers/{d}/etablissements` ; `GET`/`POST …/etablissements/{e}/modifier` | SIRET, NAF, commune et code INSEE, territoire, versement mobilité, horaire collectif, taux AT/MP notifié |
 | Saisie : salarié | `GET …/salaries/nouveau`, `POST /dossiers/{d}/salaries` ; `GET`/`POST …/salaries/{s}/modifier` | identité et NIR (création seulement), emploi, statut, position, coefficient, contrat, prélèvement à la source, variables du mois, cumuls |
-| Saisie : déclarant | `GET`/`POST /dossiers/{d}/declarations` | émetteur, contact (et son objet dans la DPAE), siège, point de dépôt, type d'envoi, numéro d'ordre, date de versement des salaires du mois (ADR-0021) |
+| Saisie : déclarant | `GET`/`POST /dossiers/{d}/declarations` | émetteur, contact (et son objet dans la DPAE), siège, point de dépôt, type d'envoi, numéro d'ordre, date de versement des salaires du mois (ADR-0022) |
 | Saisie : déclarations d'un établissement | `GET`/`POST …/etablissements/{e}/declarations` | adresse, Urssaf, retraite complémentaire (NIC et IDCC imposés) |
 | Saisie : déclarations d'un salarié | `GET`/`POST …/salaries/{s}/declarations` | naissance, sexe, adresse, contrat au sens DSN (codes de la norme en listes), ancienneté, taux PAS, heures, embauche (heure, période d'essai, santé au travail) ; nom, prénoms et NIR imposés par l'identité chiffrée |
 | Saisie : paramétrage des congés | `GET`/`POST /dossiers/{d}/conges/parametrage` | unité, politique de solde, début de la période de référence, jours décomptés, fractionnement stipulé, calendrier des jours fériés chômés |
@@ -105,7 +105,7 @@ contrats de `tests/golden/contrats-psc.toml` (non-cadres : prévoyance 0,4 % et 
   formulaire (422) avec les erreurs sous chaque champ et un récapitulatif. Toute écriture rouvre
   la saisie du mois (calcul annulé) ; une fiche modifiée redevient « à confirmer ». Les dossiers
   de démonstration sont en lecture seule.
-- **Données déclaratives** (`declaratif.rs`, `vues/declaratif.rs`, ADR-0021) : validation pure,
+- **Données déclaratives** (`declaratif.rs`, `vues/declaratif.rs`, ADR-0022) : validation pure,
   chaque code contrôlé par la norme (catalogues de `paie-dsn` et `paie-dpae`), ce qui ne se saisit
   pas imposé par le serveur ; document chiffré par dossier, écrit à version attendue.
 - **DPAE** (`dpae.rs`, `vues/dpae.rs`) : assemble l'embauche de `paie-dpae`, date et heure de la
@@ -394,7 +394,7 @@ police de repli.
     d'authentification pour une action sensible.
 - Saisie : heures supplémentaires, congés pris, arrêts, indemnité compensatrice, plusieurs
   primes ; historique daté du contrat (avenants) ; clôture du mois et passage au mois suivant
-  (les cumuls se saisissent) ; IBAN ; données déclaratives non couvertes (ADR-0021) : médecine
+  (les cumuls se saisissent) ; IBAN ; données déclaratives non couvertes (ADR-0022) : médecine
   du travail interne, établissement hors métropole, prélèvement des organismes, adresse du
   salarié à l'étranger, date de versement par salarié.
 - Validation des bulletins : le bouton est désactivé, car aucun bulletin n'est émissible.

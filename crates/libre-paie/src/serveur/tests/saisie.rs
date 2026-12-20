@@ -695,7 +695,7 @@ async fn roles_sur_chaque_route_de_saisie() {
         format!("/dossiers/{d}/etablissements/{e}/modifier"),
         format!("/dossiers/{d}/salaries/nouveau"),
         format!("/dossiers/{d}/salaries/{s}/modifier"),
-        // Données déclaratives, congés et DPAE d'essai (ADR-0021).
+        // Données déclaratives, congés et DPAE d'essai (ADR-0022).
         format!("/dossiers/{d}/declarations"),
         format!("/dossiers/{d}/etablissements/{e}/declarations"),
         format!("/dossiers/{d}/salaries/{s}/declarations"),

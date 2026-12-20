@@ -24,4 +24,4 @@ Légende : `[x]` fait ; `[ ]` à faire. Chaque tâche de code nomme son test. Un
 - [ ] T023 Annuaire et sessions en base ; gestion des utilisateurs
 - [x] T024 Chiffrer les données de paie et de congés (version dans les données associées). Tests `sec_document_chiffre_lie_et_illisible_en_base`, `sec_effacement`, `tenant_pg_conges_et_dsn`
 - [x] T025 Revue de sécurité : SIREN par cabinet (`tenant_siren_unique_par_cabinet`), `Debug` masqués (`debug_masque_sur_chaque_type_personnel`), écriture et réouverture atomiques, TLS exigé (`tls_exige_sauf_boucle_locale_nommee`), bandeau de démonstration
-- [x] T026 Saisie à l'écran des données déclaratives DSN et du paramétrage des congés (PostgreSQL) : `specs/009-saisie-declarative-dpae/`, ADR-0021
+- [x] T026 Saisie à l'écran des données déclaratives DSN et du paramétrage des congés (PostgreSQL) : `specs/009-saisie-declarative-dpae/`, ADR-0022

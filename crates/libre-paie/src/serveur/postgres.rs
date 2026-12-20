@@ -923,6 +923,11 @@ impl Depot for DepotPostgres {
         let (mut tx, d) = self.ouvrir_lire(t, dossier).await?;
         let r = async {
             let objet = objet_dossier(&d)?;
+            // Même verrou que toute écriture d'un compte de congés : la décision « un compte
+            // existe-t-il ? » ne peut pas croiser la création concurrente d'un premier compte.
+            tx.verrouiller_nature(NatureDocument::CompteConges)
+                .await
+                .map_err(depuis)?;
             let lu = tx
                 .lire_document(NatureDocument::ParametrageConges, objet)
                 .await
@@ -1014,6 +1019,9 @@ impl Depot for DepotPostgres {
     ) -> ResultatDepot<()> {
         let (mut tx, _d) = self.ouvrir_lire(t, dossier).await?;
         let r = async {
+            tx.verrouiller_nature(NatureDocument::CompteConges)
+                .await
+                .map_err(depuis)?;
             let id = salarie_existant(&mut tx, salarie).await?;
             let version_lue =
                 i64::try_from(compte.version).map_err(|_| ErreurDepot::Concurrence {
@@ -1053,6 +1061,9 @@ impl Depot for DepotPostgres {
     ) -> ResultatDepot<()> {
         let (mut tx, d) = self.ouvrir_lire(t, dossier).await?;
         let r = async {
+            tx.verrouiller_nature(NatureDocument::CompteConges)
+                .await
+                .map_err(depuis)?;
             if d.periode != cloture.periode {
                 return Err(ErreurDepot::Concurrence {
                     quoi: format!(

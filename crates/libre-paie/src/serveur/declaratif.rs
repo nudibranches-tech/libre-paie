@@ -1,6 +1,6 @@
 //! Données déclaratives saisies à l'écran : ce que la DSN mensuelle et la DPAE exigent en plus du
 //! bulletin (émetteur, contact, adresses, organismes destinataires, identité et contrat au sens
-//! DSN de chaque salarié, données d'embauche), et paramétrage des congés du dossier (ADR-0021).
+//! DSN de chaque salarié, données d'embauche), et paramétrage des congés du dossier (ADR-0022).
 //!
 //! - **Validation pure, côté serveur**, champ par champ, sans valeur par défaut : un champ
 //!   obligatoire vide est une erreur sur ce champ ; un champ facultatif l'est par son étiquette

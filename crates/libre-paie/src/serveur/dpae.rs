@@ -1,4 +1,4 @@
-//! Bordure de la DPAE **d'essai** (ADR-0019, ADR-0021) : assemble l'embauche de `paie-dpae` à
+//! Bordure de la DPAE **d'essai** (ADR-0019, ADR-0022) : assemble l'embauche de `paie-dpae` à
 //! partir des données saisies (dossier, fiche de paie, données déclaratives, identité chiffrée),
 //! puis appelle le générateur, qui relit son fichier avec le validateur natif.
 //!
@@ -124,18 +124,18 @@ fn refus(calendrier: Option<Calendrier>, motif: impl Into<String>) -> Preparatio
     }
 }
 
-/// Nom du fichier téléchargé : « ESSAI », le SIRET de l'établissement et la date d'embauche.
-/// Aucune donnée personnelle (ni nom, ni NIR).
-pub(crate) fn nom_fichier(d: &Dossier, s: &Salarie) -> String {
+/// Nom du fichier téléchargé : « ESSAI », le SIRET de l'établissement et la date de constitution
+/// du fichier. Aucune donnée personnelle (ni nom, ni NIR, ni date d'embauche : avec le SIRET d'une
+/// petite entreprise, elle pourrait désigner une personne).
+pub(crate) fn nom_fichier(d: &Dossier, s: &Salarie, constitue_le: Date) -> String {
     let siret = d
         .etablissement(&s.etablissement)
         .map_or("", |e| e.siret.as_str());
-    let c = &s.entrees.contrat.date_debut;
     format!(
         "DPAE-ESSAI-{siret}-{:04}{:02}{:02}.dsn",
-        c.year(),
-        u8::from(c.month()),
-        c.day()
+        constitue_le.year(),
+        u8::from(constitue_le.month()),
+        constitue_le.day()
     )
 }
 

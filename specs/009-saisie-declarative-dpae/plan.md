@@ -1,6 +1,6 @@
 # Plan : saisie déclarative, paramétrage des congés et DPAE d'essai
 
-**Spec** : `specs/009-saisie-declarative-dpae/spec.md` ; décision : ADR-0021.
+**Spec** : `specs/009-saisie-declarative-dpae/spec.md` ; décision : ADR-0022.
 
 ## Conception
 - `serveur/declaratif.rs` : formes saisies et stockées (`DonneesDeclaratives` : déclarant, établissements, salariés), validation pure contrôlée par la norme (`Regles` : catalogue P27V01 de `paie-dsn`, catalogue de la nature 10 de `paie-dpae`), assemblage de `ParametresDsn` (entrée du générateur) avec l'identité chiffrée, paramétrage des congés.

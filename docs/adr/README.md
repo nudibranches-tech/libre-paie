@@ -22,4 +22,4 @@
 | [0018](ADR-0018-serveur-sur-stockage-et-saisie.md) | Serveur branché sur le stockage PostgreSQL, saisie et chiffrement des données de paie | Acceptée |
 | [0019](ADR-0019-dpae-signalement-dsn.md) | DPAE produite comme signalement DSN de nature 10, en essai seulement | Proposée |
 | [0020](ADR-0020-conges-bulletin-cloture.md) | Congés dans le bulletin, clôture mensuelle et congés d'ancienneté Syntec | Proposée |
-| [0021](ADR-0021-saisie-declarative-et-dpae-dans-le-serveur.md) | Données déclaratives et congés saisis à l'écran, DPAE d'essai dans le serveur | Proposée |
+| [0022](ADR-0022-saisie-declarative-et-dpae-dans-le-serveur.md) | Données déclaratives et congés saisis à l'écran, DPAE d'essai dans le serveur | Proposée |

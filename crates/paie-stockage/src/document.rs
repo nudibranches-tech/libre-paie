@@ -90,6 +90,26 @@ impl TransactionDossier {
         Ok(DocumentLu { version, contenu })
     }
 
+    /// Verrou consultatif de transaction sur **tous** les documents d'une nature du dossier :
+    /// sérialise une écriture qui décide d'après l'existence de documents de cette nature (par
+    /// exemple « aucun compte de congés n'existe encore ») avec les écritures de cette nature qui
+    /// prennent le même verrou. Libéré à la fin de la transaction.
+    ///
+    /// # Errors
+    /// Base.
+    pub async fn verrouiller_nature(&mut self, nature: NatureDocument) -> Resultat<()> {
+        sqlx::query(
+            "SELECT pg_advisory_xact_lock(hashtextextended(
+                 'lp.nature:' || $1::text || ':' || $2, 0))",
+        )
+        .bind(uuid_dossier(self.dossier))
+        .bind(nature.nom())
+        .execute(&mut *self.tx)
+        .await
+        .context(BaseSnafu)?;
+        Ok(())
+    }
+
     /// Dernière version du document (`nature`, `objet`), déchiffrée ; `None` s'il n'existe pas.
     ///
     /// # Errors

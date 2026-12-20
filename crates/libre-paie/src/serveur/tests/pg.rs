@@ -903,7 +903,7 @@ async fn sec_pg_amorcage_refuse_base_non_vide() {
     );
 }
 
-/// Le parcours de ce lot sur PostgreSQL (ADR-0021) : dossier et salarié créés à l'écran,
+/// Le parcours de ce lot sur PostgreSQL (ADR-0022) : dossier et salarié créés à l'écran,
 /// déclarations et congés saisis, calcul, DSN d'essai sans anomalie bloquante, DPAE d'essai ; un
 /// serveur neuf relit tout ; les données déclaratives sont chiffrées en base ; le cabinet B ne
 /// voit ni n'écrit rien, par les routes comme par le dépôt (contrôle positif : A).
@@ -1054,6 +1054,49 @@ async fn tenant_pg_declarations_dsn_et_dpae() {
         .enregistrer_donnees_declaratives(&ta, &d, lu.clone())
         .await
         .unwrap();
+    // Utilisateur membre des deux cabinets en base, connecté au titre de B : introuvable aussi
+    // (la RLS seule l'aurait laissé passer, le double contrôle du cabinet l'arrête) ; rien
+    // n'est écrit.
+    b.admin
+        .execute(sqlx::AssertSqlSafe(format!(
+            "INSERT INTO appartenance (utilisateur_id, cabinet_id, role) VALUES ('{U_A}', '{CABINET_B}', 'cabinet_gestionnaire')"
+        )))
+        .await
+        .unwrap();
+    let ta_en_b = Tenant::nouveau(
+        B,
+        crate::serveur::auth::autorisation::UtilisateurId::nouveau(U_A).unwrap(),
+    );
+    let versions = || async {
+        compter(
+            &b,
+            "SELECT count(*) FROM document_chiffre WHERE nature IN ('parametres_dsn', 'parametrage_conges')",
+        )
+        .await
+    };
+    let avant = versions().await;
+    let courant = depot.donnees_declaratives(&ta, &d).await.unwrap();
+    assert!(matches!(
+        depot.donnees_declaratives(&ta_en_b, &d).await,
+        Err(ErreurDepot::Introuvable { .. })
+    ));
+    assert!(matches!(
+        depot
+            .enregistrer_donnees_declaratives(&ta_en_b, &d, courant.clone())
+            .await,
+        Err(ErreurDepot::Introuvable { .. })
+    ));
+    assert!(matches!(
+        depot.enregistrer_parametrage_conges(&ta_en_b, &d, &p).await,
+        Err(ErreurDepot::Introuvable { .. })
+    ));
+    assert_eq!(versions().await, avant, "rien n'est écrit");
+    // Contrôle positif : le même utilisateur, au titre de A, lit et écrit.
+    depot
+        .enregistrer_donnees_declaratives(&ta, &d, courant)
+        .await
+        .unwrap();
+    assert_eq!(versions().await, avant + 1);
     // Paramétrage : la tenue du compteur se fige dès qu'un compte existe (même transaction).
     let mut ouvrables = p.clone();
     ouvrables.config.unite = paie_conges::UniteJours::Ouvrables;
@@ -1081,5 +1124,118 @@ async fn tenant_pg_declarations_dsn_et_dpae() {
     assert!(
         !controle.contains("Net à payer au salarié"),
         "calcul annulé"
+    );
+}
+
+/// Le figement du paramétrage des congés ne croise pas la création concurrente d'un premier
+/// compte : une transaction qui écrit un compte sous le verrou des comptes fait attendre le
+/// changement de tenue, qui voit ensuite le compte et refuse. Contrôle positif : sans compte, le
+/// même changement passe.
+#[tokio::test]
+async fn tenant_pg_figement_du_parametrage_sans_course() {
+    use super::declaratif::{EMBAUCHE, declarer, saisir};
+    use crate::serveur::depot::{Depot, ErreurDepot, Tenant};
+    use crate::serveur::documents::CompteStocke;
+    use paie_stockage::{ContexteDossier, NatureDocument};
+
+    let b = base().await;
+    let r = routeur_pg(&b, A, U_A);
+    let (d, e, s) = saisir(&r, EMBAUCHE).await;
+    declarer(&r, &d, &e, &s).await;
+    let depot = DepotPostgres::nouveau(b.stockage.clone());
+    let ta = Tenant::nouveau(
+        A,
+        crate::serveur::auth::autorisation::UtilisateurId::nouveau(U_A).unwrap(),
+    );
+    let p = depot.parametrage_conges(&ta, &d).await.unwrap().unwrap();
+    let mut ouvrables = p.clone();
+    ouvrables.config.unite = paie_conges::UniteJours::Ouvrables;
+    // Contrôle positif : sans compte, la tenue change, puis revient.
+    depot
+        .enregistrer_parametrage_conges(&ta, &d, &ouvrables)
+        .await
+        .unwrap();
+    depot
+        .enregistrer_parametrage_conges(&ta, &d, &p)
+        .await
+        .unwrap();
+    // Une transaction crée le premier compte sous le verrou des comptes, sans valider encore.
+    let id_d =
+        paie_types::DossierId::depuis_octets(crate::serveur::postgres::uuid_octets(&d).unwrap());
+    let id_s = paie_stockage::SalarieId::depuis_texte(&s).unwrap();
+    let mut tx = b
+        .stockage
+        .ouvrir(ContexteDossier {
+            utilisateur: paie_stockage::UtilisateurId::depuis_texte(U_A).unwrap(),
+            dossier: id_d,
+        })
+        .await
+        .unwrap();
+    tx.verrouiller_nature(NatureDocument::CompteConges)
+        .await
+        .unwrap();
+    let compte = serde_json::to_vec(&CompteStocke::depuis(&crate::serveur::conges::compte_vide(
+        &p,
+    )))
+    .unwrap();
+    tx.ecrire_document(NatureDocument::CompteConges, id_s.octets(), 0, &compte)
+        .await
+        .unwrap();
+    // Le changement de tenue, lancé pendant ce temps, attend le verrou…
+    let concurrent = tokio::spawn({
+        let depot = depot.clone();
+        let (ta, d, ouvrables) = (ta.clone(), d.clone(), ouvrables.clone());
+        async move {
+            depot
+                .enregistrer_parametrage_conges(&ta, &d, &ouvrables)
+                .await
+        }
+    });
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    assert!(!concurrent.is_finished(), "il attend le verrou des comptes");
+    tx.valider().await.unwrap();
+    // … puis voit le compte et refuse.
+    assert!(matches!(
+        concurrent.await.unwrap(),
+        Err(ErreurDepot::Refuse { .. })
+    ));
+    assert_eq!(
+        depot.parametrage_conges(&ta, &d).await.unwrap(),
+        Some(p.clone())
+    );
+    // Réciproque : l'écriture d'un compte prend le même verrou et attend une transaction qui le
+    // tient (celle d'un changement de paramétrage).
+    let lu = depot.compte_conges(&ta, &d, &s).await.unwrap().unwrap();
+    let mut tx = b
+        .stockage
+        .ouvrir(ContexteDossier {
+            utilisateur: paie_stockage::UtilisateurId::depuis_texte(U_A).unwrap(),
+            dossier: id_d,
+        })
+        .await
+        .unwrap();
+    tx.verrouiller_nature(NatureDocument::CompteConges)
+        .await
+        .unwrap();
+    let ecriture = tokio::spawn({
+        let depot = depot.clone();
+        let (ta, d, s) = (ta.clone(), d.clone(), s.clone());
+        async move { depot.enregistrer_compte_conges(&ta, &d, &s, lu).await }
+    });
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    assert!(
+        !ecriture.is_finished(),
+        "l'écriture du compte attend le verrou"
+    );
+    tx.valider().await.unwrap();
+    ecriture.await.unwrap().unwrap();
+    assert_eq!(
+        depot
+            .compte_conges(&ta, &d, &s)
+            .await
+            .unwrap()
+            .unwrap()
+            .version,
+        2
     );
 }

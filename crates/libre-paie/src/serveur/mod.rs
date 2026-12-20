@@ -1471,7 +1471,7 @@ async fn modifier_salarie<D: Depot>(
     )))
 }
 
-// ---------- Données déclaratives, paramétrage des congés et DPAE d'essai (ADR-0021) ----------
+// ---------- Données déclaratives, paramétrage des congés et DPAE d'essai (ADR-0022) ----------
 
 /// Règles de la norme qui contrôlent les codes saisis.
 fn regles<D>(e: &Etat<D>) -> declaratif::Regles<'_> {
@@ -1869,7 +1869,7 @@ async fn fichier_dpae<D: Depot>(
     )
     .await?;
     let (d, sal, prep) = preparer_dpae(&e, &t, &ctx, &code, &matricule).await?;
-    let dpae::IssueDpae::Generee(g) = &prep.issue else {
+    let (dpae::IssueDpae::Generee(g), Some(c)) = (&prep.issue, &prep.calendrier) else {
         return Err(Erreur::new(
             Some(ctx),
             Echec::Conflit(
@@ -1878,7 +1878,10 @@ async fn fichier_dpae<D: Depot>(
             ),
         ));
     };
-    let nom = format!("attachment; filename=\"{}\"", dpae::nom_fichier(&d, &sal));
+    let nom = format!(
+        "attachment; filename=\"{}\"",
+        dpae::nom_fichier(&d, &sal, c.declaree_le.date())
+    );
     Ok((
         [
             (header::CONTENT_TYPE, "application/octet-stream".to_owned()),

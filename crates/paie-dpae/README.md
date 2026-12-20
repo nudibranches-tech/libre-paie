@@ -41,7 +41,7 @@ let rapport = valider(&catalogue, &octets, Some(&parametres)); // fichier quelco
 | `ParametresDpae`, `delai`, `Delai` | Délai d'anticipation lu dans `referentiel/divers/` ; classement d'une déclaration (dans le délai, même jour, tardive, prématurée). |
 | `Catalogue` | `fixtures/dpae/P27V01/*.toml` + `donnees/*.toml`, vérifiés : références croisées, expressions, traitement de chaque contrôle, liste `evalue` = code. |
 
-Branchement (ADR-0021) : le serveur (`crates/libre-paie/src/serveur/dpae.rs`, écran 10) construit
+Branchement (ADR-0022) : le serveur (`crates/libre-paie/src/serveur/dpae.rs`, écran 10) construit
 `Embauche` depuis les données saisies, lit la date et l'heure (heure légale de métropole), résout
 `ParametresDpae`, appelle `generer` et affiche `empreinte_hex()` ; il ne journalise jamais les
 octets. L'empreinte n'est pas encore inscrite au registre.
