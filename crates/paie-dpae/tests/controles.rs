@@ -158,6 +158,8 @@ struct CasDsnVal {
     dsn_val: Vec<String>,
     #[serde(default)]
     ecarts: Vec<String>,
+    #[serde(default)]
+    natif_seul: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -187,8 +189,25 @@ fn dpae_differentiel_dsn_val() {
         );
         let octets = std::fs::read(racine().join("synthetique").join(&c.fichier)).unwrap();
         let r = valider(&cat, &octets, Some(&parametres(8)));
-        assert!(!r.sans_anomalie_bloquante(), "{} accepté", c.fichier);
         let leves = r.controles_leves();
+        let bloquants: BTreeSet<&str> = r.bloquantes().map(|a| a.controle.as_str()).collect();
+        let attendus_natifs: BTreeSet<&str> = c.natif_seul.iter().map(String::as_str).collect();
+        if c.dsn_val.is_empty() {
+            assert_eq!(
+                bloquants, attendus_natifs,
+                "{} : accepté par DSN-Val, bloqué par le natif",
+                c.fichier
+            );
+        } else {
+            assert!(!r.sans_anomalie_bloquante(), "{} accepté", c.fichier);
+        }
+        for code in &c.natif_seul {
+            assert!(
+                leves.contains(code.as_str()),
+                "{} : {code} non levé",
+                c.fichier
+            );
+        }
         for code in &c.dsn_val {
             if c.ecarts.contains(code) {
                 assert!(

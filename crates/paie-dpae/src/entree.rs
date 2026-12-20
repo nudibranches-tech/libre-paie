@@ -104,8 +104,9 @@ impl fmt::Debug for Coordonnees {
     }
 }
 
-/// Adresse en France d'une personne morale (émetteur, établissement).
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Adresse en France de l'employeur ou de l'émetteur (émetteur, établissement). L'employeur peut
+/// être une personne physique : jamais affichée par `Debug`.
+#[derive(Clone, PartialEq, Eq)]
 pub struct AdresseEntreprise {
     /// Numéro, extension, nature et libellé de la voie.
     pub voie: String,
@@ -115,8 +116,15 @@ pub struct AdresseEntreprise {
     pub localite: String,
 }
 
-/// Émetteur de l'envoi (`S10.G00.01`) et son contact (`S10.G00.02`).
-#[derive(Debug, Clone, PartialEq, Eq)]
+impl fmt::Debug for AdresseEntreprise {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("AdresseEntreprise(<masquée>)")
+    }
+}
+
+/// Émetteur de l'envoi (`S10.G00.01`) et son contact (`S10.G00.02`). La raison sociale peut être
+/// le nom d'une personne physique : jamais affichée par `Debug`.
+#[derive(Clone, PartialEq, Eq)]
 pub struct Emetteur {
     /// SIREN.
     pub siren: String,
@@ -130,8 +138,21 @@ pub struct Emetteur {
     pub contact: Coordonnees,
 }
 
-/// Entreprise déclarée (`S21.G00.06`).
-#[derive(Debug, Clone, PartialEq, Eq)]
+impl fmt::Debug for Emetteur {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Emetteur")
+            .field("siren", &self.siren)
+            .field("nic", &self.nic)
+            .field("raison_sociale", &"<masquée>")
+            .field("adresse", &self.adresse)
+            .field("contact", &self.contact)
+            .finish()
+    }
+}
+
+/// Entreprise déclarée (`S21.G00.06`). Code postal et localité du siège peuvent être ceux du
+/// domicile d'une personne physique : jamais affichés par `Debug`.
+#[derive(Clone, PartialEq, Eq)]
 pub struct Entreprise {
     /// SIREN.
     pub siren: String,
@@ -139,6 +160,16 @@ pub struct Entreprise {
     pub code_postal: String,
     /// Localité du siège.
     pub localite: String,
+}
+
+impl fmt::Debug for Entreprise {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Entreprise")
+            .field("siren", &self.siren)
+            .field("code_postal", &"<masqué>")
+            .field("localite", &"<masquée>")
+            .finish()
+    }
 }
 
 /// Établissement d'affectation du salarié (`S21.G00.11`).

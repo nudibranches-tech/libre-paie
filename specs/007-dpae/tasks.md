@@ -9,7 +9,7 @@ Légende : `[x]` fait et prouvé dans la PR ; `[ ]` à faire.
 - [x] T004 Types d'entrée, `Debug` masqué (`dpae_debug_masque_*`).
 - [x] T005 Générateur pur, essai seulement, relu par le validateur (`dpae_generation_*`, `dpae_refus_*`).
 - [x] T006 Validateur natif : structure, usages, génériques, 62 contrôles explicites (`dpae_controles_cas_positifs_et_negatifs`).
-- [x] T007 Oracle DSN-Val local : 3 cas de référence à 0 anomalie, 12 fixtures invalides relevées (`dpae_differentiel_dsn_val`).
+- [x] T007 Oracle DSN-Val local : 3 cas de référence à 0 anomalie, 17 fixtures différentielles relevées (`dpae_differentiel_dsn_val`).
 - [x] T008 Délai légal : paramètre daté `referentiel/divers/`, tests `regle_dpae_*` sourcés sur les textes de la DILA.
 - [x] T009 Robustesse : proptest, cible de fuzzing `fuzz_valider_dpae` (compilée par `just deny`).
 - [x] T010 Isolation de deux dossiers (`tenant_dpae_deux_dossiers_en_parallele`).

@@ -8,7 +8,10 @@
 fraction_signalement = "11"
 # S21.G00.30.006/CCH-12 : année de naissance au plus 120 ans avant l'année en cours.
 age_max_annees = 120
-# S21.G00.40.082/CCH-12 : CDD dont la durée prévisionnelle dépasse ce nombre de mois.
+# S21.G00.40.082/CCH-12 : CDD dont la durée prévisionnelle atteint ce nombre de mois. C'est aussi le
+# seuil légal du C. trav. R. 1221-1, 4° (période d'essai déclarée pour un CDD dont le terme ou la
+# durée minimale excède six mois) ; le décompte (date de fin comprise ou non) est une question
+# ouverte : « DPAE : décompte des six mois du R. 1221-1, 4° et du contrôle S21.G00.40.082/CCH-12 ».
 essai_cdd_duree_mois = 6
 # S21.G00.30.001/CCH-11 et S21.G00.30.014/CCH-11 : départements de naissance 20 / 2A-2B, et 96.
 annee_departements_corse = 1976

@@ -7,7 +7,7 @@ Spécification : `specs/007-dpae/`. Décision : [ADR-0019](../../docs/adr/ADR-00
 **Aucune transmission, aucun appel réseau.** Le fichier produit porte toujours le code d'envoi
 d'essai (`S10.G00.00.005 = 01`) ; l'API n'a pas de variante « réel ». Le dépôt réel est une action
 humaine future (le service DPAE en DSN de net-entreprises n'ouvre qu'à la fin du premier semestre
-2027 ; d'ici là, la DPAE se fait à la main auprès de l'Urssaf).
+2027, selon la fiche n° 3300 de net-entreprises modifiée le 15/10/2026 ; d'ici là, la DPAE se fait à la main auprès de l'Urssaf).
 
 ## Décisions d'architecture
 - [ADR-0019](../../docs/adr/ADR-0019-dpae-signalement-dsn.md) : format, essai seulement, crate séparée.
@@ -64,8 +64,10 @@ registre ; il ne journalise jamais les octets.
 - Trois cas de référence figés (`fixtures/dpae/generees/`) : CDI ; CDD avec numéro technique
   temporaire et naissance à l'étranger ; médecine du travail interne. **0 anomalie avec DSN-Val
   2027.1.0.6** (relevé local, voir `fixtures/dpae/README.md`).
-- Douze fixtures invalides (`fixtures/dpae/synthetique/`) : le validateur natif lève chaque code
-  relevé par DSN-Val, sauf deux contrôles propres au contrat de mission (déjà refusé), déclarés
+- Dix-sept fixtures différentielles (`fixtures/dpae/synthetique/`, quatorze refusées, trois à la
+  limite des six mois) : le validateur natif lève chaque code relevé par DSN-Val et ne bloque pas
+  ce que DSN-Val accepte, sauf un CDD du 11/01 au 11/07/2027 sans période d'essai, refusé par la
+  borne d'attente plus stricte (voir plus bas), et deux contrôles propres au contrat de mission (déjà refusé), déclarés
   non évalués (`dpae_differentiel_dsn_val`).
 - Règles du Code du travail (textes de la base LEGI de la DILA, `fixtures/sources/dpae/`) :
   `regle_dpae_delai_huit_jours_r1221_4`, `regle_dpae_declaration_prealable_l1221_10`,
@@ -90,5 +92,12 @@ registre ; il ne journalise jamais les octets.
   générateur ne sait pas l'écrire.
 - Rubriques facultatives non émises (statut conventionnel, PCS-ESE, convention collective,
   quotités…) : leurs contrôles ne sont pas tous évalués.
+- `S21.G00.40.082/CCH-12` (période d'essai d'un CDD de plus de six mois) : décompte ambigu
+  (date de fin comprise ou non) et DSN-Val 2027.1.0.6 suit un autre seuil (il accepte la fin au
+  11, 12 ou 13/07 pour un début au 11/01, refuse le 01/09 pour un début au 01/03). Borne d'attente,
+  en échec fermé : période d'essai exigée dès que la fin atteint le début augmenté de six mois,
+  ce qui refuse tout ce que DSN-Val refuse sur les séries relevées et quelques cas qu'il accepte
+  (question « DPAE : décompte des six mois du R. 1221-1, 4° et du contrôle S21.G00.40.082/CCH-12
+  (date de fin comprise ou non, écart avec DSN-Val) »).
 - Contrôle `S20.G00.07.004/CCH-11` (contact 17 si et seulement si médecine interne) : appliqué
   selon le cahier ; DSN-Val 2027.1.0.6 ne le lève pas en nature 10 (lecture plus stricte, assumée).

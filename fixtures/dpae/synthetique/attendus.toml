@@ -3,7 +3,11 @@
 # bloquants levés, sans les messages de l'outil. `CST-03` (rubrique obligatoire absente) et `CST-04`
 # (rubrique interdite présente) correspondent aux contrôles génériques `GEN-OBLIGATOIRE` et
 # `GEN-INTERDITE` du validateur natif. Le test `dpae_differentiel_dsn_val` vérifie que le validateur
-# natif lève chaque code, sauf les écarts listés avec leur motif.
+# natif lève chaque code, sauf les écarts listés avec leur motif ; qu'il ne bloque pas un fichier
+# que DSN-Val accepte (`dsn_val = []`), sauf les contrôles de `natif_seul`, où le validateur natif
+# est volontairement plus strict (motif en commentaire).
+# Fixtures `*_cdd_sans_essai_*` (borne des six mois de S21.G00.40.082/CCH-12) : dérivées de
+# ../generees/dpae_cdd_ntt_etranger.dsn, relevé DSN-Val du 2026-12-20.
 # Fixtures dérivées de ../generees/dpae_cdi.dsn par ../P27V01/outils/deriver_invalides.py.
 
 [[cas]]
@@ -55,3 +59,26 @@ dsn_val = ["S21.G00.30.020/CCH-12"]
 [[cas]]
 fichier = "invalide_siren_cle.dsn"
 dsn_val = ["S21.G00.06.001/CSL-11", "S21.G00.11.001/CSL-12"]
+
+[[cas]]
+fichier = "limite_cdd_sans_essai_1101_1007.dsn"
+dsn_val = []
+
+[[cas]]
+fichier = "limite_cdd_sans_essai_1101_1107.dsn"
+dsn_val = []
+# Borne d'attente plus stricte que DSN-Val (fin = début + 6 mois, date de fin comprise) : question
+# « DPAE : décompte des six mois du R. 1221-1, 4° et du contrôle S21.G00.40.082/CCH-12 ».
+natif_seul = ["S21.G00.40.082/CCH-12"]
+
+[[cas]]
+fichier = "invalide_cdd_sans_essai_1101_1407.dsn"
+dsn_val = ["S21.G00.40.082/CCH-12"]
+
+[[cas]]
+fichier = "limite_cdd_sans_essai_0103_3108.dsn"
+dsn_val = []
+
+[[cas]]
+fichier = "invalide_cdd_sans_essai_0103_0109.dsn"
+dsn_val = ["S21.G00.40.082/CCH-12"]

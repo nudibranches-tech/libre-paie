@@ -138,7 +138,7 @@ correspondance des cotisations non validée.
   rapport. Écarts avec DSN-Val sur les fixtures : `S21.G00.40.001/SIG-14` (datation, non
   automatisable) et `S21.G00.78.003/SIG-17` (exige le bloc 62), tous deux non bloquants.
 - DPAE (`paie-dpae`, ADR-0019) : **essai seulement**, aucune transmission ; le service DPAE en DSN
-  n'ouvre qu'à la fin du premier semestre 2027 (fiche net-entreprises, source secondaire) : d'ici
+  n'ouvre qu'à la fin du premier semestre 2027 (fiche n° 3300 de la base de connaissances net-entreprises « Déclaration préalable à l'embauche (DPAE) en DSN », modifiée le 15/10/2026, consultée le 2026-12-20) : d'ici
   là, la DPAE se fait à la main. Règles implémentées, **non validées** : délai d'anticipation de
   huit jours (C. trav. R. 1221-4, paramètre `dpae-delai-anticipation-max-jours` `non_validee`, lu
   dans la base LEGI de la DILA et non relu sur Légifrance) et déclaration préalable à l'embauche
@@ -150,6 +150,15 @@ correspondance des cotisations non validée.
   voie de l'adresse de l'entreprise, que cite le R. 1221-1, 1° (question « DPAE en DSN : mentions
   du R. 1221-1, 1° (code APE, dénomination, adresse de l'employeur) absentes du signalement de
   nature 10 »).
+- DPAE, point **ambigu** : décompte des six mois de la période d'essai d'un CDD (C. trav.
+  R. 1221-1, 4°, contrôle `S21.G00.40.082/CCH-12`) : date de fin comprise ou non, et DSN-Val
+  2027.1.0.6 applique un autre seuil (début 11/01/2027 : levé à partir d'une fin au 14/07 ; début
+  01/03/2027 : levé pour une fin au 01/09, pas au 31/08). Borne d'attente en échec fermé : période
+  d'essai exigée dès que la fin atteint le début augmenté de six mois ; elle refuse tout ce que
+  DSN-Val refuse sur ces séries, et aussi des CDD qu'il accepte (11/01 → 11, 12 ou 13/07). Le test
+  `regle_dpae_periode_essai_r1221_1` fixe cette borne, pas une règle prouvée (question « DPAE :
+  décompte des six mois du R. 1221-1, 4° et du contrôle S21.G00.40.082/CCH-12 (date de fin comprise
+  ou non, écart avec DSN-Val) »).
 - DPAE, validateur natif : 62 contrôles du cahier évalués sur 141 ; 79 non évalués et listés dans
   le rapport (45 sur des rubriques que libre-paie n'émet pas, 15 tables externes ou SIRENE, 14 sans
   objet dans le modèle DPAE, 4 éditoriaux, 1 historique) ; traitement des contrôles relu par

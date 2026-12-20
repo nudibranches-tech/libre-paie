@@ -36,7 +36,7 @@ travail avec un paramètre daté du référentiel. DSN-Val sert d'oracle local, 
 | ADR-0010 | Catalogue de la norme en données embarquées, DSN-Val oracle local |
 | ADR-0007, ADR-0009 | Paramètre de délai bitemporel |
 | Cahier CT2027.1.3 (06/11/2026), tableurs `dsn-datatypes-CT2027.xlsx` (révision 20261203) et `dsn-tableau-des-usages-CT2027.1.xlsx` | Données factuelles seulement (codes, types, longueurs, usages, identifiants de contrôles) |
-| Fiche net-entreprises « DPAE en DSN » (modifiée le 15/10/2026, consultée le 2026-12-20) | Calendrier et caractère facultatif ; source secondaire pour la date d'ouverture |
+| Fiche n° 3300 de la base de connaissances net-entreprises « Déclaration préalable à l'embauche (DPAE) en DSN » (modifiée le 15/10/2026, consultée le 2026-12-20) | Calendrier et caractère facultatif ; source secondaire pour la date d'ouverture |
 | C. trav. L. 1221-10 s., R. 1221-1 s. (DILA, base LEGI) | Obligation, délai, contenu |
 
 ## Structure

@@ -722,6 +722,11 @@ const REGISTRE: &[ControleExplicite] = &[
             })
         },
     },
+    // Borne en attente de la question « DPAE : décompte des six mois du R. 1221-1, 4° et du
+    // contrôle S21.G00.40.082/CCH-12 » : période d'essai exigée dès que la fin atteint le début
+    // augmenté de six mois (date de fin comprise). Plus stricte que DSN-Val 2027.1.0.6, qui
+    // accepte par exemple 11/01 → 11, 12 ou 13/07 ; elle refuse tout ce que DSN-Val refuse sur les
+    // séries relevées (échec fermé).
     ControleExplicite {
         id: "S21.G00.40.082/CCH-12",
         verifier: |ctx| {
@@ -729,7 +734,7 @@ const REGISTRE: &[ControleExplicite] = &[
             par_contrat(ctx, |_, c| {
                 let (debut, fin) = (date_de(c, "001")?, date_de(c, "010")?);
                 let limite = outils::plus_mois(debut, mois)?;
-                (dans(c.valeur("007"), &["02", "10"]) && fin > limite && c.valeur("082").is_none())
+                (dans(c.valeur("007"), &["02", "10"]) && fin >= limite && c.valeur("082").is_none())
                     .then(|| c.ligne_de("082"))
             })
         },

@@ -136,13 +136,13 @@ fn dpae_refus_periode_essai_cdi_absente() {
 fn dpae_refus_periode_essai_cdd_de_plus_de_six_mois() {
     let mut e = embauche();
     e.contrat.periode_essai_jours = None;
-    // 11/01/2027 + 6 mois = 11/07/2027 : le 11/07 est accepté, le 12/07 exige la période d'essai.
+    // Borne d'attente (date de fin comprise) : 10/07 accepté, 11/07 exige la période d'essai.
     e.contrat.nature = NatureContrat::CddPrive {
-        fin_previsionnelle: date(11, 7, 2027),
+        fin_previsionnelle: date(10, 7, 2027),
     };
     assert!(generer(&catalogue(), &e, &parametres(8)).is_ok());
     e.contrat.nature = NatureContrat::CddPrive {
-        fin_previsionnelle: date(12, 7, 2027),
+        fin_previsionnelle: date(11, 7, 2027),
     };
     assert!(refus(&e, 8).contains(&"S21.G00.40.082/CCH-12".to_owned()));
 }

@@ -17,8 +17,8 @@ formats de fichier coexistent :
 2. le **signalement DPAE de la DSN** : nature de déclaration `10` (`S20.G00.05.001`), créé avec la
    norme P26V01 et présent dans la norme **P27V01** (cahier technique CT2027.1.3 du 06/11/2026,
    §5.7 et arborescence page 125), entièrement décrit par les tableurs officiels que le dépôt
-   exploite déjà pour la DSN mensuelle. net-entreprises (fiche « DPAE en DSN », modifiée le
-   15/10/2026, consultée le 2026-12-20) annonce l'ouverture du service à la fin du premier
+   exploite déjà pour la DSN mensuelle. La fiche n° 3300 de la base de connaissances net-entreprises « Déclaration préalable à l'embauche (DPAE) en DSN », modifiée le 15/10/2026
+   (consultée le 2026-12-20), annonce l'ouverture du service à la fin du premier
    semestre 2027 ; le signalement est **facultatif** : les canaux historiques restent ouverts.
 
 L'outil officiel DSN-Val 2027.1.0.6 contrôle les fichiers de nature 10 et tourne en local : c'est un

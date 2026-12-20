@@ -13,6 +13,7 @@ const SECRETS: &[&str] = &[
     NIR,
     NOM,
     PRENOMS,
+    COMMUNE,
     VOIE,
     "BORDEAUX",
     "33000",
@@ -59,10 +60,6 @@ fn dpae_debug_masque_chaque_type() {
     propre(&format!("{:?}", s.sexe));
     propre(&format!("{:?}", Sexe::Feminin));
     propre(&format!("{:?}", s.lieu_naissance));
-    // La commune de naissance (PARIS) est aussi la localité, publique, de l'établissement : elle
-    // est vérifiée sur les seuls types du salarié.
-    assert!(!format!("{:?}", s.lieu_naissance).contains(COMMUNE));
-    assert!(!format!("{s:?}").contains(COMMUNE));
     propre(&format!(
         "{:?}",
         LieuNaissance::Etranger {
@@ -106,4 +103,30 @@ fn dpae_debug_masque_sortie_et_erreurs() {
     let err = generer(&catalogue(), &e, &parametres(8)).unwrap_err();
     assert!(matches!(err, ErreurGeneration::Refusee { .. }));
     propre(&format!("{err:?} {err}"));
+}
+
+/// L'employeur peut être une personne physique : sa raison sociale et ses adresses sont masquées.
+#[test]
+fn dpae_debug_masque_employeur() {
+    let e = embauche();
+    let employeur = ["ENTREPRISE FICTIVE", "1 RUE DE L ESSAI", "75001", "PARIS"];
+    for rendu in [
+        format!("{:?}", e.emetteur.adresse),
+        format!("{:?}", e.emetteur),
+        format!("{:?}", e.entreprise),
+        format!("{:?}", e.etablissement.adresse),
+        format!("{:?}", e.etablissement),
+        format!("{e:?}"),
+        format!("{e:#?}"),
+    ] {
+        for v in employeur {
+            assert!(
+                !rendu.contains(v),
+                "donnée de l'employeur dans un Debug : {rendu}"
+            );
+            assert!(!rendu.contains(&format!("{:?}", v.as_bytes())));
+        }
+    }
+    // Contrôle positif : le SIREN, public, reste visible.
+    assert!(format!("{:?}", e.entreprise).contains("999999980"));
 }

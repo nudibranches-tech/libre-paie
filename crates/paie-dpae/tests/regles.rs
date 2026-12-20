@@ -154,20 +154,25 @@ fn regle_dpae_delai_lu_dans_le_referentiel_r1221_4() {
     );
 }
 
-/// R. 1221-1, 4° : période d'essai déclarée pour un CDI ; pour un CDD, seulement au-delà de six
-/// mois (contrôles S21.G00.40.082/CCH-11 et CCH-12 du cahier, mêmes bornes). CDD du 11/01/2027 :
-/// six mois mènent au 11/07/2027 ; fin le 11/07 = six mois, n'excède pas ; fin le 12/07 excède.
+/// R. 1221-1, 4° : période d'essai déclarée pour un CDI, et pour un CDD dont la durée « excède six
+/// mois ». Le décompte (date de fin comprise ou non) est **ambigu** : question ouverte « DPAE :
+/// décompte des six mois du R. 1221-1, 4° et du contrôle S21.G00.40.082/CCH-12 (date de fin comprise
+/// ou non, écart avec DSN-Val) ». Lecture d'attente retenue, en échec fermé : date de fin comprise,
+/// un CDD du 11/01/2027 au 10/07/2027 dure exactement six mois (11/01 → 10/07 inclus) et n'excède
+/// pas ; au 11/07/2027, il dure six mois et un jour et excède. Cette lecture refuse tout ce que
+/// DSN-Val 2027.1.0.6 refuse sur les séries relevées (il ne lève le contrôle qu'à partir du 14/07).
+/// Ce test fixe la borne d'attente, pas une règle prouvée.
 #[test]
 fn regle_dpae_periode_essai_r1221_1() {
     let mut e = embauche();
     e.contrat.periode_essai_jours = None;
     assert_eq!(refus(&e, 8), vec!["S21.G00.40.082/CCH-11"]);
     e.contrat.nature = paie_dpae::entree::NatureContrat::CddPrive {
-        fin_previsionnelle: date(11, 7, 2027),
+        fin_previsionnelle: date(10, 7, 2027),
     };
     assert!(refus(&e, 8).is_empty());
     e.contrat.nature = paie_dpae::entree::NatureContrat::CddPrive {
-        fin_previsionnelle: date(12, 7, 2027),
+        fin_previsionnelle: date(11, 7, 2027),
     };
     assert_eq!(refus(&e, 8), vec!["S21.G00.40.082/CCH-12"]);
 }

@@ -38,8 +38,8 @@ fichiers figés de `fixtures/dpae/generees/`, 0 anomalie au validateur natif et 
 ### Histoire 2 : valider un signalement DPAE (P1)
 
 **Test indépendant** : `dpae_controles_cas_positifs_et_negatifs` (chaque contrôle évalué a un cas
-levé et un cas non levé) ; `dpae_differentiel_dsn_val` (12 fixtures invalides, codes relevés sur
-DSN-Val) ; `dpae_rapport_honnete` (contrôles non évalués listés) ; robustesse (proptest, fuzzing).
+levé et un cas non levé) ; `dpae_differentiel_dsn_val` (17 fixtures, codes relevés sur
+DSN-Val, écarts assumés) ; `dpae_rapport_honnete` (contrôles non évalués listés) ; robustesse (proptest, fuzzing).
 
 ### Histoire 3 : ne rien divulguer (P1)
 

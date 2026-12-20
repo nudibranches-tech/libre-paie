@@ -34,8 +34,9 @@ Le traitement de chaque contrôle par le validateur natif est dans
 
 - `generees/` : cas de référence produits par `paie-dpae` et figés (`tests/generation.rs` ;
   `LP_REGENERER_FIXTURES=1` les réécrit, à relire avant de commiter).
-- `synthetique/` : douze fixtures invalides, une altération chacune, et `attendus.toml` (codes
-  relevés sur DSN-Val).
+- `synthetique/` : douze fixtures invalides dérivées du CDI (une altération chacune), cinq fixtures
+  de part et d'autre de la borne des six mois de `S21.G00.40.082/CCH-12` dérivées du CDD, et
+  `attendus.toml` (codes relevés sur DSN-Val, écarts assumés).
 
 ## Oracle DSN-Val (local, hors CI)
 
@@ -47,6 +48,11 @@ DSN-Val 2027.1.0.6, mode batch `-nc` (procédure : `docs/dsn/depot.md`, §3), re
 | `generees/dpae_cdd_ntt_etranger.dsn` | `72505946e386a216` | 0 |
 | `generees/dpae_cdi_medecine_interne.dsn` | `299303adb15c58a5` | 0 |
 | `synthetique/*.dsn` | voir `attendus.toml` | codes bloquants relevés |
+| `synthetique/limite_cdd_sans_essai_1101_1007.dsn` | `593cc1f913bba8e0` | 0 |
+| `synthetique/limite_cdd_sans_essai_1101_1107.dsn` | `a235cee640bb380f` | 0 (le natif refuse : borne d'attente) |
+| `synthetique/invalide_cdd_sans_essai_1101_1407.dsn` | `882d6c92d03d3294` | 1 (`S21.G00.40.082/CCH-12`) |
+| `synthetique/limite_cdd_sans_essai_0103_3108.dsn` | `cf65e2ec3f8ec192` | 0 |
+| `synthetique/invalide_cdd_sans_essai_0103_0109.dsn` | `012135e3c14b1f8e` | 1 (`S21.G00.40.082/CCH-12`) |
 
 Constats sur DSN-Val en nature 10 : il ne contrôle pas le délai légal de la déclaration ; il ne
 lève pas `S20.G00.07.004/CCH-11` (contact de type 17 si et seulement si médecine du travail
