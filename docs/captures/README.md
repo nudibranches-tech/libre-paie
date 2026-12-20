@@ -1,8 +1,8 @@
 # Captures de l'interface
 
 Captures du serveur de démonstration (`libre-paie serveur`, données fictives de
-`crates/libre-paie/demo/`), prises le 2026-12-19 avec Chromium sans interface, à 1440 px de large
-(390 px pour la vue mobile), mouvements réduits. Elles servent à juger la direction visuelle ; elles
+`crates/libre-paie/demo/`), prises le 2026-12-20 (après la fusion des écrans 07 à 09) avec Chromium sans interface, à 1440 px de large
+(390 px pour la vue mobile), mouvements réduits, thème clair (le thème sombre suit `prefers-color-scheme`). Elles servent à juger la direction visuelle ; elles
 ne prouvent aucune règle de paie.
 
 | Fichier | Écran | URL |
@@ -18,6 +18,8 @@ ne prouvent aucune règle de paie.
 | [`07-dsn-refusee.png`](07-dsn-refusee.png) | 07 DSN refusée : salarié non déclarable, bulletin refusé | `/dossiers/alpha/dsn` |
 | [`08-conges-dossier.png`](08-conges-dossier.png) | 08 Congés du dossier, compteur incomplet | `/dossiers/alpha/conges` |
 | [`09-conges-salarie.png`](09-conges-salarie.png) | 09 Congés d'un salarié : compteurs, demandes, saisie | `/dossiers/gamma/salaries/g-0002/conges` |
+| [`11-conges-salarie-mobile.png`](11-conges-salarie-mobile.png) | 09 à 390 px | `/dossiers/gamma/salaries/g-0002/conges` |
+| [`10-cabinet-sombre.png`](10-cabinet-sombre.png) | 01 en mode sombre | `/` |
 
 Pour les refaire : `cargo run -p libre-paie -- serveur`, puis (pour `07-dsn-essai`, confirmer la
 saisie des deux salariés de Gamma et lancer le calcul depuis l'écran 04)

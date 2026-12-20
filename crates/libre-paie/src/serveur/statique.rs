@@ -10,12 +10,32 @@ pub(crate) const HTMX: &str = "/statique/js/htmx-2.0.11.min.js";
 /// Chemin public de la feuille de style.
 pub(crate) const CSS: &str = "/statique/app.css";
 
+/// Chemins publics des icônes (source : `docs/assets/logo/`).
+pub(crate) const FAVICON_SVG: &str = "/statique/favicon.svg";
+pub(crate) const FAVICON_PNG: &str = "/statique/favicon-32.png";
+pub(crate) const APPLE_TOUCH: &str = "/statique/apple-touch-icon.png";
+
 /// Fichiers servis : (chemin sous `/statique/`, type MIME, contenu).
 pub(crate) const FICHIERS: &[(&str, &str, &[u8])] = &[
     (
         "app.css",
         "text/css; charset=utf-8",
         include_bytes!("../../statique/app.css"),
+    ),
+    (
+        "favicon.svg",
+        "image/svg+xml",
+        include_bytes!("../../statique/favicon.svg"),
+    ),
+    (
+        "favicon-32.png",
+        "image/png",
+        include_bytes!("../../statique/favicon-32.png"),
+    ),
+    (
+        "apple-touch-icon.png",
+        "image/png",
+        include_bytes!("../../statique/apple-touch-icon.png"),
     ),
     (
         "js/htmx-2.0.11.min.js",
