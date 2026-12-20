@@ -15,7 +15,8 @@ Légende : `[x]` fait et prouvé dans la PR ; `[ ]` à faire.
 - [x] T013 Démonstration : les congés des cas 07 et 08 viennent du journal ; ancienneté attribuée (EXEMPLE Alice) ; compteur incomplet sans date d'ancienneté (PLAFOND Marc).
 
 ## Reste à faire (hors de cette PR)
-- [ ] T020 Parts de mois depuis les absences et arrêts du bulletin, régularisation et formulaires de reprise dans l'interface (issue « Congés : acquisition d'un mois incomplet, régularisation et reprise d'exercice depuis l'interface »).
+- [x] T014 Suites de la revue juridique : compteur incomplet refusé dans le bulletin (`regle_compteur_incomplet_refuse_la_reprise_du_conge`), formulaires de la date d'ancienneté et de la reprise (`compte_saisies_anciennete_et_reprise`, `compte_saisies_roles_et_csrf`, `tenant_compte_saisies`), mois repris non réinscrit à la clôture, période de la clôture vérifiée par le dépôt.
+- [ ] T020 Parts de mois depuis les absences et arrêts du bulletin, régularisation du compteur dans l'interface (issue « Congés : acquisition d'un mois incomplet, régularisation et reprise d'exercice depuis l'interface »).
 - [ ] T021 Dépôt PostgreSQL : clôtures, rémunérations de référence, date d'ancienneté (issue « Serveur : données DSN et congés dans le dépôt PostgreSQL »).
 - [ ] T022 Fractionnement déclenché par la clôture de fin de période de prise.
 - [ ] T023 Plusieurs lots de congés par mois (demande de contrat au moteur).
