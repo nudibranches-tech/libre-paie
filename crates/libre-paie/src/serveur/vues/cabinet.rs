@@ -132,6 +132,9 @@ pub(crate) fn vue(ctx: &Contexte, lignes: &[LigneDossier], filtre: &Filtre) -> M
             "{} dossiers employeurs, chacun à sa période en cours",
             lignes.len()
         )),
+        actions: Some(html! {
+            a class="bouton" href="/dossiers/nouveau" { "Nouveau dossier" }
+        }),
         ..Bandeau::default()
     };
     let choix = [

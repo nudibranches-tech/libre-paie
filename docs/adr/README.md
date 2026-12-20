@@ -19,5 +19,6 @@
 | [0015](ADR-0015-stockage-postgresql.md) | Stockage PostgreSQL multi-tenant : rôles, contexte, enveloppe, registre, tests jetables | Acceptée |
 | [0016](ADR-0016-liste-blanche-postgresql-gere.md) | Liste blanche du rôle d'exécution compatible avec un PostgreSQL géré | Acceptée |
 | [0017](ADR-0017-dsn-essai-et-conges-dans-le-serveur.md) | DSN d'essai et congés dans le serveur : essai forcé, rôles du workflow, échec fermé du bulletin | Proposée |
+| [0018](ADR-0018-serveur-sur-stockage-et-saisie.md) | Serveur branché sur le stockage PostgreSQL, saisie et chiffrement des données de paie | Acceptée |
 | [0019](ADR-0019-dpae-signalement-dsn.md) | DPAE produite comme signalement DSN de nature 10, en essai seulement | Proposée |
 | [0020](ADR-0020-conges-bulletin-cloture.md) | Congés dans le bulletin, clôture mensuelle et congés d'ancienneté Syntec | Proposée |

@@ -1,10 +1,10 @@
 //! Tests `tenant_*` et `sec_*` contre un vrai PostgreSQL, éphémère.
 //!
-//! Chaque exécution lance **son** conteneur PostgreSQL (image figée par empreinte, [`IMAGE`]),
-//! publié sur `127.0.0.1` seulement, avec le moteur de conteneurs de `LP_TEST_PG_MOTEUR`
+//! Chaque exécution lance **son** conteneur PostgreSQL (image figée par empreinte,
+//! `conteneur::IMAGE`), publié sur `127.0.0.1` seulement, avec le moteur de conteneurs de `LP_TEST_PG_MOTEUR`
 //! (`docker` par défaut ; `podman` convient). Aucune base distante n'est utilisée. Le conteneur
 //! est créé par le harnais et détruit à la fin du processus de test, quelle qu'en soit la cause
-//! (réussite, échec, `SIGINT`, `SIGKILL`) : voir [`armer_ramasseur`]. La crate `testcontainers`
+//! (réussite, échec, `SIGINT`, `SIGKILL`) : voir `conteneur::armer_ramasseur` (`commun/conteneur.rs`). La crate `testcontainers`
 //! n'est pas utilisée : elle dépend d'`async-trait`, refusé par `deny.toml` (ADR-0015).
 //!
 //! Dans ce conteneur jetable, le superutilisateur crée les rôles `lp_migrations`, `lp_execution`
@@ -34,241 +34,31 @@
     missing_docs
 )]
 
-use std::process::{ChildStdin, Command, Stdio};
-use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
 use paie_referentiel::{Cle, Contenu, Portee, Referentiel, Statut, rationnel};
 use paie_stockage::{
-    Administration, Avis, ContexteDossier, DonneeSensible, ErreurStockage, Kek, NomSchema,
-    NouveauSalarie, NouvelleAnnulation, NouvelleSurcharge, NouvelleValidation, PorteeSurcharge,
-    SalarieId, Source, Stockage, UtilisateurId, ValeurSurcharge, appliquer_migrations,
-    verifier_role_administration, verifier_role_execution,
+    Administration, Avis, ContexteDossier, DonneeSensible, ErreurStockage, Kek, NatureDocument,
+    NomSchema, NouveauSalarie, NouvelleAnnulation, NouvelleSurcharge, NouvelleValidation,
+    ParametresDossier, ParametresEtablissement, PorteeSurcharge, SalarieId, Source, Stockage,
+    UtilisateurId, ValeurSurcharge, appliquer_migrations, verifier_role_administration,
+    verifier_role_execution,
 };
-use paie_types::{DossierId, EtablissementId};
-use sqlx::postgres::{PgArguments, PgConnectOptions, PgPoolOptions, PgQueryResult, PgSslMode};
+use paie_types::{CabinetId, DossierId, EtablissementId};
+use sqlx::postgres::{PgArguments, PgConnectOptions, PgPoolOptions, PgQueryResult};
 use sqlx::query::{Query, QueryScalar};
 use sqlx::{Connection, Executor, PgConnection, PgPool, Postgres, Transaction};
 use time::macros::{date, datetime};
 use uuid::Uuid;
 
-/// Image PostgreSQL, figée par empreinte (index multi-architecture de `postgres:17`).
-const IMAGE: &str =
-    "postgres:17@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a";
-/// Étiquette posée sur le conteneur ; sa valeur est l'identifiant de l'exécution.
-const ETIQUETTE: &str = "libre-paie.test-pg";
-/// Base de test, créée par l'image au démarrage.
-const BASE: &str = "libre_paie";
-/// Rôles applicatifs créés dans le conteneur.
-const ROLES: [&str; 3] = ["lp_migrations", "lp_execution", "lp_administration"];
-/// Délai maximal de démarrage du conteneur.
-const DEMARRAGE: Duration = Duration::from_secs(90);
+#[path = "commun/conteneur.rs"]
+mod conteneur;
+
+use conteneur::{execution, grappe, options_role, options_su};
 
 /// Une seule exécution de test à la fois dans ce processus (voir l'en-tête).
 static SERIE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-
-/// Le conteneur de l'exécution : port publié sur `127.0.0.1` et mots de passe aléatoires.
-struct Grappe {
-    port: u16,
-    mdp_su: String,
-    mdp_roles: String,
-}
-
-/// Identifiant de l'exécution : `LP_TEST_PG_EXECUTION` (donné par `just test-pg`, qui supprime
-/// ensuite le conteneur qui porte cette étiquette), ou un aléa.
-fn execution() -> &'static str {
-    static ID: OnceLock<String> = OnceLock::new();
-    ID.get_or_init(|| {
-        let id = std::env::var("LP_TEST_PG_EXECUTION")
-            .ok()
-            .filter(|v| !v.is_empty())
-            .unwrap_or_else(|| Uuid::new_v4().simple().to_string());
-        assert!(
-            id.len() <= 32
-                && id
-                    .bytes()
-                    .all(|o| o.is_ascii_lowercase() || o.is_ascii_digit()),
-            "LP_TEST_PG_EXECUTION : 32 caractères [a-z0-9] au plus"
-        );
-        id.chars().take(16).collect()
-    })
-}
-
-fn moteur() -> String {
-    std::env::var("LP_TEST_PG_MOTEUR")
-        .ok()
-        .filter(|v| !v.is_empty())
-        .unwrap_or_else(|| "docker".to_owned())
-}
-
-/// Lance une commande du moteur ; renvoie sa sortie standard, ou une erreur lisible.
-fn lancer(args: &[&str], env: &[(&str, &str)]) -> Result<String, String> {
-    let moteur = moteur();
-    let sortie = Command::new(&moteur)
-        .args(args)
-        .envs(env.iter().copied())
-        .output()
-        .map_err(|e| {
-            format!(
-                "moteur de conteneurs requis pour les tests PostgreSQL : `{moteur}` introuvable \
-                 ou inutilisable ({e}). Installer docker (ou podman, avec \
-                 LP_TEST_PG_MOTEUR=podman) puis relancer `just test-pg`."
-            )
-        })?;
-    if !sortie.status.success() {
-        return Err(format!(
-            "moteur de conteneurs requis pour les tests PostgreSQL : `{moteur} {}` a échoué : {}",
-            args.first().copied().unwrap_or_default(),
-            String::from_utf8_lossy(&sortie.stderr).trim()
-        ));
-    }
-    Ok(String::from_utf8_lossy(&sortie.stdout).trim().to_owned())
-}
-
-fn options_su(g: &Grappe) -> PgConnectOptions {
-    PgConnectOptions::new()
-        .host("127.0.0.1")
-        .port(g.port)
-        .username("postgres")
-        .password(&g.mdp_su)
-        .database(BASE)
-        .ssl_mode(PgSslMode::Disable)
-}
-
-/// Démarre le conteneur, attend PostgreSQL, puis crée les rôles applicatifs.
-fn demarrer() -> Result<Grappe, String> {
-    let mdp_su = Uuid::new_v4().simple().to_string();
-    let mdp_roles = Uuid::new_v4().simple().to_string();
-    let etiquette = format!("{ETIQUETTE}={}", execution());
-    let base = format!("POSTGRES_DB={BASE}");
-    // Le mot de passe passe par l'environnement du client (`--env NOM` sans valeur), jamais par
-    // la ligne de commande.
-    let id = lancer(
-        &[
-            "run",
-            "--detach",
-            "--rm",
-            "--label",
-            &etiquette,
-            "--env",
-            "POSTGRES_PASSWORD",
-            "--env",
-            &base,
-            "--publish",
-            "127.0.0.1::5432",
-            IMAGE,
-        ],
-        &[("POSTGRES_PASSWORD", &mdp_su)],
-    )?;
-    if let Err(e) = armer_ramasseur(&id) {
-        let _ = lancer(&["rm", "--force", &id], &[]);
-        return Err(e);
-    }
-    let publie = lancer(&["port", &id, "5432/tcp"], &[])?;
-    let port = publie
-        .lines()
-        .filter_map(|l| l.rsplit_once(':'))
-        .find_map(|(_, p)| p.parse::<u16>().ok())
-        .ok_or_else(|| format!("port publié illisible : {publie}"))?;
-    let g = Grappe {
-        port,
-        mdp_su,
-        mdp_roles,
-    };
-    // Le client sqlx vit dans son propre fil : chaque test a son environnement d'exécution tokio.
-    std::thread::scope(|s| {
-        s.spawn(|| {
-            tokio::runtime::Builder::new_current_thread()
-                .enable_all()
-                .build()
-                .map_err(|e| e.to_string())?
-                .block_on(preparer(&g))
-        })
-        .join()
-        .map_err(|_| "préparation du conteneur interrompue".to_owned())?
-    })?;
-    Ok(g)
-}
-
-/// Arme la destruction du conteneur `id` à la fin du processus de test.
-///
-/// Un `sh` enfant attend la fin de son entrée standard, puis supprime le conteneur. Seul ce
-/// processus tient l'extrémité d'écriture du tube (gardée dans un `static`, jamais libérée, et
-/// fermée à l'`exec` des autres commandes) : le noyau la ferme quand le processus se termine,
-/// de quelque façon que ce soit, `SIGKILL` compris. L'enfant ignore `SIGINT`, `SIGHUP` et
-/// `SIGTERM` (dispositions héritées par `cat` et par la commande de suppression) : un `Ctrl-C`
-/// envoyé au groupe de processus ne l'empêche pas de faire le ménage.
-fn armer_ramasseur(id: &str) -> Result<(), String> {
-    static ENTREE: OnceLock<ChildStdin> = OnceLock::new();
-    let mut enfant = Command::new("sh")
-        .args([
-            "-c",
-            "trap '' INT HUP TERM; cat > /dev/null; exec \"$0\" rm --force \"$1\" > /dev/null 2>&1",
-            &moteur(),
-            id,
-        ])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|e| format!("ramasseur du conteneur impossible à lancer : {e}"))?;
-    let entree = enfant
-        .stdin
-        .take()
-        .ok_or_else(|| "ramasseur du conteneur sans entrée standard".to_owned())?;
-    ENTREE
-        .set(entree)
-        .map_err(|_| "un seul conteneur par processus de test".to_owned())
-}
-
-/// Attend que PostgreSQL accepte les connexions TCP (l'amorçage de l'image n'écoute que sur son
-/// socket local), puis prépare la grappe en superutilisateur.
-async fn preparer(g: &Grappe) -> Result<(), String> {
-    let debut = Instant::now();
-    let mut su = loop {
-        match PgConnection::connect_with(&options_su(g)).await {
-            Ok(c) => break c,
-            Err(e) if debut.elapsed() > DEMARRAGE => {
-                return Err(format!("PostgreSQL du conteneur injoignable : {e}"));
-            }
-            Err(_) => tokio::time::sleep(Duration::from_millis(250)).await,
-        }
-    };
-    let mut sql = String::new();
-    for role in ROLES {
-        sql.push_str(&format!(
-            "CREATE ROLE {role} LOGIN NOINHERIT PASSWORD '{}';",
-            g.mdp_roles
-        ));
-    }
-    // lp_migrations crée les schémas ; personne ne crée d'objet temporaire.
-    sql.push_str(&format!(
-        "GRANT CREATE ON DATABASE {BASE} TO lp_migrations;"
-    ));
-    for base in [BASE, "postgres", "template1"] {
-        sql.push_str(&format!("REVOKE TEMPORARY ON DATABASE {base} FROM PUBLIC;"));
-    }
-    su.execute(sqlx::AssertSqlSafe(sql))
-        .await
-        .map_err(|e| format!("préparation des rôles : {e}"))?;
-    su.close().await.map_err(|e| e.to_string())
-}
-
-fn grappe() -> &'static Grappe {
-    static G: OnceLock<Result<Grappe, String>> = OnceLock::new();
-    match G.get_or_init(demarrer) {
-        Ok(g) => g,
-        Err(e) => panic!("{e}"),
-    }
-}
-
-/// Options d'un rôle applicatif, sans chemin de recherche.
-fn options_role(role: &str) -> PgConnectOptions {
-    assert!(ROLES.contains(&role), "rôle de test inconnu : {role}");
-    let g = grappe();
-    options_su(g).username(role).password(&g.mdp_roles)
-}
 
 struct Base {
     schema: NomSchema,
@@ -383,7 +173,7 @@ async fn nouvelle_base() -> Base {
         .await
         .unwrap();
     let appliquees = appliquer_migrations(&mut migr, &schema).await.unwrap();
-    assert_eq!(appliquees, vec![1, 2, 3]);
+    assert_eq!(appliquees, vec![1, 2, 3, 4]);
     // Rejouer est sans effet.
     assert!(
         appliquer_migrations(&mut migr, &schema)
@@ -477,8 +267,6 @@ fn utilisateur(u: Uuid) -> UtilisateurId {
 async fn monde() -> Monde {
     let base = nouvelle_base().await;
     let su = &base;
-    let a = inserer_uuid(su, "INSERT INTO dossier (siren, raison_sociale) VALUES ('100000001', 'Alpha FICTIF') RETURNING id", &[]).await;
-    let b = inserer_uuid(su, "INSERT INTO dossier (siren, raison_sociale) VALUES ('200000002', 'Beta FICTIF') RETURNING id", &[]).await;
     let c1 = inserer_uuid(
         su,
         "INSERT INTO cabinet (denomination) VALUES ('Cabinet mandaté') RETURNING id",
@@ -491,6 +279,10 @@ async fn monde() -> Monde {
         &[],
     )
     .await;
+    // Cabinet créateur des deux dossiers : le cabinet mandaté (ADR-0018, unicité du SIREN par
+    // cabinet). Le mandat seul ouvre l'accès ; le cabinet créateur ne donne aucun droit.
+    let a = inserer_uuid(su, "INSERT INTO dossier (siren, raison_sociale, cabinet_createur) VALUES ('100000001', 'Alpha FICTIF', $1) RETURNING id", &[c1]).await;
+    let b = inserer_uuid(su, "INSERT INTO dossier (siren, raison_sociale, cabinet_createur) VALUES ('200000002', 'Beta FICTIF', $1) RETURNING id", &[c1]).await;
     let mut users = Vec::new();
     for sujet in ["u-a", "u-b", "u-c1", "u-c2", "u-sal"] {
         users.push(
@@ -695,6 +487,9 @@ const TABLES_DOSSIER: &[&str] = &[
     "cle_dossier",
     "parametre_surcharge",
     "registre",
+    "dossier_parametres",
+    "etablissement_parametres",
+    "document_chiffre",
 ];
 
 /// Nombre de lignes visibles du dossier `d`, toutes tables métier confondues.
@@ -1354,7 +1149,7 @@ async fn sec_migrations_refusent_un_schema_usurpe() {
         .unwrap();
     assert_eq!(
         appliquer_migrations(&mut migr, &libre).await.unwrap(),
-        vec![1, 2, 3]
+        vec![1, 2, 3, 4]
     );
     admin
         .execute(sqlx::AssertSqlSafe(format!(
@@ -1866,6 +1661,30 @@ async fn sec_effacement() {
     let s = t.lire_salarie(m.salarie_a).await.unwrap().unwrap();
     assert_eq!(s.nir.exposer(), "299999999999999");
     assert!(t.lire_entree(1).await.unwrap().is_some());
+    // Documents de paie et de congés (ADR-0018) : lisibles avant destruction.
+    t.ecrire_document(
+        NatureDocument::PaieSalarie,
+        m.salarie_a.octets(),
+        0,
+        &paie("Effacé", "2500.00"),
+    )
+    .await
+    .unwrap();
+    t.ecrire_document(
+        NatureDocument::CompteConges,
+        m.salarie_a.octets(),
+        0,
+        b"{\"absence\":\"PAIE-EN-CLAIR\"}",
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        t.lire_documents(NatureDocument::PaieSalarie)
+            .await
+            .unwrap()
+            .len(),
+        1
+    );
     t.valider().await.unwrap();
     let admin = Administration::connecter(options_role("lp_administration"), &m.base.schema, 1)
         .await
@@ -1885,6 +1704,37 @@ async fn sec_effacement() {
         t.inscrire("dsn", b"x").await,
         Err(ErreurStockage::CleDetruite)
     ));
+    // Après destruction : plus aucun document lisible, ni écrivable.
+    for nature in [NatureDocument::PaieSalarie, NatureDocument::CompteConges] {
+        assert!(matches!(
+            t.lire_document(nature, m.salarie_a.octets()).await,
+            Err(ErreurStockage::CleDetruite)
+        ));
+        assert!(matches!(
+            t.lire_documents(nature).await,
+            Err(ErreurStockage::CleDetruite)
+        ));
+        assert!(matches!(
+            t.ecrire_document(nature, m.salarie_a.octets(), 1, b"x")
+                .await,
+            Err(ErreurStockage::CleDetruite)
+        ));
+    }
+    // Et rien en clair dans la table, lue par le superutilisateur.
+    let clairs: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM document_chiffre
+         WHERE position(convert_to('PAIE-EN-CLAIR', 'UTF8') IN contenu_chiffre) > 0
+            OR position(convert_to('2500.00', 'UTF8') IN contenu_chiffre) > 0",
+    )
+    .par_proprio(&m.base)
+    .await
+    .unwrap();
+    assert_eq!(clairs, 0);
+    let lignes: i64 = sqlx::query_scalar("SELECT count(*) FROM document_chiffre")
+        .par_proprio(&m.base)
+        .await
+        .unwrap();
+    assert_eq!(lignes, 2, "contrôle positif : les chiffrés sont là");
     // La chaîne reste vérifiable : elle porte sur les chiffrés.
     assert_eq!(t.verifier_registre().await.unwrap().longueur, 1);
     // Aucune clé ne peut être recréée ni ressuscitée.
@@ -2556,6 +2406,32 @@ async fn sec_role_execution_liste_blanche() {
             "INSERT sur {s}.registre",
         ),
         (
+            "politique de création ouverte à l'application",
+            "ALTER POLICY creation_dossier ON dossier TO lp_execution, lp_migrations".into(),
+            "ALTER POLICY creation_dossier ON dossier TO lp_migrations".into(),
+            "politique creation_dossier sur {s}.dossier : rôles",
+        ),
+        (
+            "politique de création élargie",
+            "ALTER POLICY creation_dossier ON dossier WITH CHECK (true)".into(),
+            "ALTER POLICY creation_dossier ON dossier WITH CHECK \
+             (id = nullif(current_setting('lp.dossier_cree', true), '')::uuid)"
+                .into(),
+            "politique creation_dossier sur {s}.dossier : condition",
+        ),
+        (
+            "clé modifiable",
+            "GRANT UPDATE (contenu_chiffre) ON document_chiffre TO lp_execution".into(),
+            "REVOKE UPDATE (contenu_chiffre) ON document_chiffre FROM lp_execution".into(),
+            "UPDATE sur {s}.document_chiffre.contenu_chiffre",
+        ),
+        (
+            "suppression des paramètres",
+            "GRANT DELETE ON dossier_parametres TO lp_execution".into(),
+            "REVOKE DELETE ON dossier_parametres FROM lp_execution".into(),
+            "DELETE sur {s}.dossier_parametres",
+        ),
+        (
             "politique ouverte à PUBLIC",
             "ALTER POLICY dossier_courant ON salarie TO PUBLIC".into(),
             "ALTER POLICY dossier_courant ON salarie TO lp_execution, lp_migrations".into(),
@@ -2720,7 +2596,8 @@ async fn sec_creer_cle_format_controle() {
     let m = monde().await;
     // Un dossier C sans clé, dont l'employeur est l'utilisateur de A.
     let c: Uuid = sqlx::query_scalar(
-        "INSERT INTO dossier (siren, raison_sociale) VALUES ('300000003', 'Gamma FICTIF') RETURNING id",
+        "INSERT INTO dossier (siren, raison_sociale, cabinet_createur)
+         VALUES ('300000003', 'Gamma FICTIF', (SELECT min(id::text)::uuid FROM cabinet)) RETURNING id",
     )
     .par_proprio(&m.base)
     .await
@@ -3131,7 +3008,7 @@ async fn sec_migrations_refusent_un_role_qui_contourne_la_rls() {
         .unwrap();
     assert_eq!(
         appliquer_migrations(&mut migr, &cible).await.unwrap(),
-        vec![1, 2, 3]
+        vec![1, 2, 3, 4]
     );
     admin
         .execute(sqlx::AssertSqlSafe(format!(
@@ -3139,4 +3016,991 @@ async fn sec_migrations_refusent_un_role_qui_contourne_la_rls() {
         )))
         .await
         .unwrap();
+}
+
+// ---------- Saisie (migration 4) ----------
+
+fn cabinet(u: Uuid) -> CabinetId {
+    CabinetId::depuis_octets(*u.as_bytes())
+}
+
+/// Cabinet d'appartenance de `qui` (préparation, superutilisateur).
+async fn cabinet_de(m: &Monde, qui: UtilisateurId) -> CabinetId {
+    let c: Uuid = sqlx::query_scalar(
+        "SELECT cabinet_id FROM appartenance WHERE utilisateur_id = $1 AND cabinet_id IS NOT NULL",
+    )
+    .bind(u(qui))
+    .par_proprio(&m.base)
+    .await
+    .unwrap();
+    cabinet(c)
+}
+
+fn parametres_dossier(periode: &str) -> ParametresDossier {
+    ParametresDossier {
+        adresse: vec!["1 rue de l'Exemple".into(), "75008 Paris".into()],
+        idcc: Some("1486".into()),
+        convention: "Bureaux d'études techniques (Syntec)".into(),
+        categorie_effectif: "moins_de_50".into(),
+        categorie_effectif_hs: "20_et_plus".into(),
+        regularisation_rgdu: "progressive".into(),
+        assujetti_forfait_social: true,
+        periode: periode.into(),
+        cycle: "saisie".into(),
+    }
+}
+
+fn parametres_etablissement(nom: &str, at_mp: Option<&str>) -> ParametresEtablissement {
+    ParametresEtablissement {
+        nom: nom.into(),
+        naf: "6202A".into(),
+        commune_libelle: "Paris 8e".into(),
+        commune_insee: "75108".into(),
+        territoire: "metropole".into(),
+        assujetti_versement_mobilite: true,
+        horaire_collectif_mensuel: Some("151.67".into()),
+        at_mp_taux: at_mp.map(str::to_owned),
+        at_mp_source: at_mp.map(|_| "Notification FICTIVE".to_owned()),
+    }
+}
+
+/// Contenu d'un document de paie fictif : sa marque doit rester introuvable en clair en base.
+fn paie(emploi: &str, salaire: &str) -> Vec<u8> {
+    format!("{{\"emploi\":\"{emploi}\",\"salaire\":\"{salaire}\",\"marque\":\"PAIE-EN-CLAIR\"}}")
+        .into_bytes()
+}
+
+/// Écrit les trois structures de saisie d'un dossier par l'API, sous le contexte `qui`.
+async fn ecrire_saisie(
+    m: &Monde,
+    qui: UtilisateurId,
+    d: DossierId,
+    etab: EtablissementId,
+    sal: SalarieId,
+    marque: &str,
+) {
+    let mut tx = m
+        .stockage
+        .ouvrir(ContexteDossier {
+            utilisateur: qui,
+            dossier: d,
+        })
+        .await
+        .unwrap();
+    tx.ecrire_parametres_dossier(&parametres_dossier("2026-12"))
+        .await
+        .unwrap();
+    tx.ecrire_parametres_etablissement(etab, &parametres_etablissement(marque, Some("0.009")))
+        .await
+        .unwrap();
+    assert_eq!(
+        tx.ecrire_document(
+            NatureDocument::PaieSalarie,
+            sal.octets(),
+            0,
+            &paie(marque, "2500.00")
+        )
+        .await
+        .unwrap(),
+        1
+    );
+    tx.valider().await.unwrap();
+}
+
+/// Appelle `creer_dossier` en SQL direct sous le contexte de `qui` et renvoie le message du
+/// refus : la fonction doit refuser **elle-même**, avant toute écriture, et non compter sur la
+/// politique du mandat ou sur la revérification du contexte par la crate.
+async fn refus_de_la_fonction(m: &Monde, qui: UtilisateurId, cab: CabinetId) -> String {
+    let mut tx = m.base.exec.begin().await.unwrap();
+    sqlx::query("SELECT set_config('lp.utilisateur_id', $1, true)")
+        .bind(qui.to_string())
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let e = sqlx::query("SELECT creer_dossier($1, '700000007', 'Refusé FICTIF')")
+        .bind(u(cab))
+        .execute(&mut *tx)
+        .await
+        .unwrap_err();
+    assert_eq!(code(&e), "42501", "{e}");
+    tx.rollback().await.unwrap();
+    e.as_database_error().unwrap().message().to_owned()
+}
+
+const REFUS_CREATION: &str = "création de dossier : contexte absent ou non autorisé";
+
+const TABLES_SAISIE: &[&str] = &[
+    "dossier_parametres",
+    "etablissement_parametres",
+    "document_chiffre",
+];
+
+#[tokio::test]
+async fn tenant_parametres_isoles() {
+    let m = monde().await;
+    ecrire_saisie(&m, m.u_a, m.a, m.etab_a, m.salarie_a, "Siège A").await;
+    ecrire_saisie(&m, m.u_b, m.b, m.etab_b, m.salarie_b, "Siège B").await;
+
+    // Par l'API, sous le contexte de A : seulement A.
+    let mut tx = m
+        .stockage
+        .ouvrir(ContexteDossier {
+            utilisateur: m.u_a,
+            dossier: m.a,
+        })
+        .await
+        .unwrap();
+    assert_eq!(
+        tx.lire_parametres_dossier().await.unwrap(),
+        Some(parametres_dossier("2026-12"))
+    );
+    let etabs = tx.etablissements_detailles().await.unwrap();
+    assert_eq!(etabs.len(), 1);
+    assert_eq!(etabs[0].0.id, m.etab_a);
+    assert_eq!(
+        etabs[0].1,
+        Some(parametres_etablissement("Siège A", Some("0.009")))
+    );
+    let paies = tx
+        .lire_documents(NatureDocument::PaieSalarie)
+        .await
+        .unwrap();
+    assert_eq!(paies.len(), 1);
+    assert_eq!(paies[0].0, m.salarie_a.octets());
+    assert_eq!(*paies[0].1.contenu, paie("Siège A", "2500.00"));
+    assert_eq!(
+        tx.lire_document(NatureDocument::PaieSalarie, m.salarie_b.octets())
+            .await
+            .unwrap(),
+        None
+    );
+    assert!(
+        !tx.modifier_affectation(m.salarie_b, m.etab_a, "PIRATE")
+            .await
+            .unwrap()
+    );
+    let salaries = tx.salaries().await.unwrap();
+    assert_eq!(salaries.len(), 1);
+    assert_eq!(salaries[0].id, m.salarie_a);
+    // Contrôle positif : A écrit la version suivante du document de son salarié.
+    assert_eq!(
+        tx.ecrire_document(
+            NatureDocument::PaieSalarie,
+            m.salarie_a.octets(),
+            1,
+            &paie("Siège A", "2600.00")
+        )
+        .await
+        .unwrap(),
+        2
+    );
+    tx.annuler().await.unwrap();
+
+    // Écrire chez B depuis A par l'API : la clé étrangère composite (dossier de A,
+    // établissement ou salarié de B) refuse.
+    for essai in 0..2 {
+        let mut tx = m
+            .stockage
+            .ouvrir(ContexteDossier {
+                utilisateur: m.u_a,
+                dossier: m.a,
+            })
+            .await
+            .unwrap();
+        let e = if essai == 0 {
+            tx.ecrire_parametres_etablissement(m.etab_b, &parametres_etablissement("X", None))
+                .await
+                .unwrap_err()
+        } else {
+            // Document sur le salarié de B, ou sur le dossier B lui-même : refusé par la base.
+            tx.ecrire_document(
+                NatureDocument::PaieSalarie,
+                m.salarie_b.octets(),
+                0,
+                &paie("X", "1.00"),
+            )
+            .await
+            .unwrap_err()
+        };
+        let attendu = if essai == 0 { "23503" } else { "LPD01" };
+        assert_eq!(code_stockage(&e), attendu, "{e}");
+        tx.annuler().await.unwrap();
+    }
+
+    // En SQL direct, sous le contexte de A : rien de B n'est lisible ni modifiable.
+    for table in TABLES_SAISIE {
+        let mut tx = tx_ctx(&m.base.exec, m.u_a, m.a).await;
+        let n: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+            "SELECT count(*) FROM {table} WHERE dossier_id = $1"
+        )))
+        .bind(u(m.b))
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap();
+        assert_eq!(n, 0, "{table} : B lisible depuis A");
+        let n_a: i64 =
+            sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT count(*) FROM {table}")))
+                .fetch_one(&mut *tx)
+                .await
+                .unwrap();
+        assert_eq!(n_a, 1, "{table} : contrôle positif, A voit sa ligne");
+        if *table == "document_chiffre" {
+            // Ajout seul : aucune modification, même de ses propres lignes.
+            let e = sqlx::query("UPDATE document_chiffre SET version = 9")
+                .execute(&mut *tx)
+                .await
+                .unwrap_err();
+            assert_eq!(code(&e), "42501", "{e}");
+            tx.rollback().await.unwrap();
+            continue;
+        }
+        let colonne = match *table {
+            "dossier_parametres" => "convention",
+            _ => "nom",
+        };
+        let r = sqlx::query(sqlx::AssertSqlSafe(format!(
+            "UPDATE {table} SET {colonne} = 'PIRATE' WHERE dossier_id = $1"
+        )))
+        .bind(u(m.b))
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+        assert_eq!(r.rows_affected(), 0, "{table} : B modifiable depuis A");
+        tx.rollback().await.unwrap();
+    }
+    // Insertion d'une ligne étiquetée B depuis A : refusée par WITH CHECK (la ligne de B
+    // existe déjà, mais la politique est évaluée avant l'unicité).
+    let mut tx = tx_ctx(&m.base.exec, m.u_a, m.a).await;
+    let e = sqlx::query(
+        "INSERT INTO dossier_parametres (dossier_id, adresse, convention, categorie_effectif,
+             categorie_effectif_hs, regularisation_rgdu, periode, cycle, assujetti_forfait_social)
+         VALUES ($1, '[\"x\"]', 'x', 'moins_de_50', 'moins_de_20', 'annuelle', '2026-12', 'saisie', false)",
+    )
+    .bind(u(m.b))
+    .execute(&mut *tx)
+    .await
+    .unwrap_err();
+    assert_eq!(code(&e), "42501", "{e}");
+    tx.rollback().await.unwrap();
+    // Contrôle positif : B lit toujours ses propres valeurs, intactes.
+    let mut tx = m
+        .stockage
+        .ouvrir(ContexteDossier {
+            utilisateur: m.u_b,
+            dossier: m.b,
+        })
+        .await
+        .unwrap();
+    assert_eq!(
+        *tx.lire_document(NatureDocument::PaieSalarie, m.salarie_b.octets())
+            .await
+            .unwrap()
+            .unwrap()
+            .contenu,
+        paie("Siège B", "2500.00")
+    );
+    tx.annuler().await.unwrap();
+}
+
+#[tokio::test]
+async fn saisie_aller_retour() {
+    let m = monde().await;
+    let mut tx = m
+        .stockage
+        .ouvrir(ContexteDossier {
+            utilisateur: m.u_a,
+            dossier: m.a,
+        })
+        .await
+        .unwrap();
+    // Sans paramètres : rien à lire, cycle non modifiable.
+    assert_eq!(tx.lire_parametres_dossier().await.unwrap(), None);
+    assert!(!tx.changer_cycle("calcule").await.unwrap());
+    assert_eq!(tx.etablissements_detailles().await.unwrap()[0].1, None);
+    tx.ecrire_parametres_dossier(&parametres_dossier("2026-11"))
+        .await
+        .unwrap();
+    // Mise à jour (insertion puis remplacement).
+    let mut p = parametres_dossier("2026-12");
+    p.idcc = None;
+    p.adresse = vec!["Ligne unique".into()];
+    tx.ecrire_parametres_dossier(&p).await.unwrap();
+    assert!(tx.changer_cycle("calcule").await.unwrap());
+    p.cycle = "calcule".into();
+    assert_eq!(tx.lire_parametres_dossier().await.unwrap(), Some(p));
+    tx.modifier_raison_sociale("Alpha RENOMMÉE").await.unwrap();
+    assert_eq!(
+        tx.lire_dossier().await.unwrap().unwrap().raison_sociale,
+        "Alpha RENOMMÉE"
+    );
+    tx.ecrire_parametres_etablissement(m.etab_a, &parametres_etablissement("A", None))
+        .await
+        .unwrap();
+    let pe = parametres_etablissement("A bis", Some("0.0123"));
+    tx.ecrire_parametres_etablissement(m.etab_a, &pe)
+        .await
+        .unwrap();
+    assert_eq!(tx.etablissements_detailles().await.unwrap()[0].1, Some(pe));
+    let sa = m.salarie_a.octets();
+    let n = NatureDocument::PaieSalarie;
+    assert_eq!(
+        tx.ecrire_document(n, sa, 0, &paie("A", "1.00"))
+            .await
+            .unwrap(),
+        1
+    );
+    assert_eq!(
+        tx.ecrire_document(n, sa, 1, &paie("A bis", "3000.00"))
+            .await
+            .unwrap(),
+        2
+    );
+    let lu = tx.lire_document(n, sa).await.unwrap().unwrap();
+    assert_eq!(lu.version, 2);
+    assert_eq!(*lu.contenu, paie("A bis", "3000.00"));
+    // Version lue dépassée : refus typé, rien n'est écrit.
+    assert!(matches!(
+        tx.ecrire_document(n, sa, 1, b"x").await,
+        Err(ErreurStockage::VersionConcurrente)
+    ));
+    assert_eq!(tx.lire_document(n, sa).await.unwrap().unwrap().version, 2);
+    // Document de dossier : objet = le dossier, et rien d'autre.
+    let da = m.a.octets();
+    assert_eq!(
+        tx.ecrire_document(NatureDocument::ParametresDsn, da, 0, b"{}")
+            .await
+            .unwrap(),
+        1
+    );
+
+    assert!(
+        tx.modifier_affectation(m.salarie_a, m.etab_a, "M009")
+            .await
+            .unwrap()
+    );
+    let s = tx.salaries().await.unwrap();
+    assert_eq!(s[0].matricule, "M009");
+    assert_eq!(s[0].nom.exposer(), "FICTIF");
+    // Valeurs refusées par la base : cycle inconnu, taux sans source, adresse vide.
+    for essai in 0..3 {
+        let e = match essai {
+            0 => tx.changer_cycle("valide").await.unwrap_err(),
+            1 => {
+                let mut x = parametres_etablissement("A", Some("0.01"));
+                x.at_mp_source = None;
+                tx.ecrire_parametres_etablissement(m.etab_a, &x)
+                    .await
+                    .unwrap_err()
+            }
+            _ => {
+                let mut x = parametres_dossier("2026-12");
+                x.adresse = vec![String::new()];
+                tx.ecrire_parametres_dossier(&x).await.unwrap_err()
+            }
+        };
+        assert_eq!(code_stockage(&e), "23514", "{e}");
+        tx.annuler().await.unwrap();
+        tx = m
+            .stockage
+            .ouvrir(ContexteDossier {
+                utilisateur: m.u_a,
+                dossier: m.a,
+            })
+            .await
+            .unwrap();
+    }
+    tx.annuler().await.unwrap();
+    // Document de dossier dont l'objet n'est pas le dossier : refusé par la base.
+    let mut tx = m
+        .stockage
+        .ouvrir(ContexteDossier {
+            utilisateur: m.u_a,
+            dossier: m.a,
+        })
+        .await
+        .unwrap();
+    let e = tx
+        .ecrire_document(
+            NatureDocument::ParametrageConges,
+            m.salarie_a.octets(),
+            0,
+            b"{}",
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(code_stockage(&e), "LPD01", "{e}");
+    tx.annuler().await.unwrap();
+    // Identifiants relus depuis leur forme texte, et seulement elle.
+    assert_eq!(
+        SalarieId::depuis_texte(&m.salarie_a.to_string()),
+        Some(m.salarie_a)
+    );
+    assert_eq!(UtilisateurId::depuis_texte(&m.u_a.to_string()), Some(m.u_a));
+    let majuscules = m.u_a.to_string().to_uppercase();
+    assert_eq!(UtilisateurId::depuis_texte(&majuscules), None);
+    assert_eq!(
+        SalarieId::depuis_texte(&u(m.salarie_a).simple().to_string()),
+        None
+    );
+}
+
+#[tokio::test]
+async fn tenant_creer_dossier_reserve_au_cabinet() {
+    let m = monde().await;
+    let c1 = cabinet_de(&m, m.u_cab_mandate).await;
+    let c2 = cabinet_de(&m, m.u_cab_sans_mandat).await;
+    // Contrôle positif : un gestionnaire du cabinet crée un dossier, sa clé et ses données.
+    let mut tx = m
+        .stockage
+        .creer_dossier(m.u_cab_mandate, c1, "300000003", "Gamma FICTIF")
+        .await
+        .unwrap();
+    let g = tx.dossier();
+    tx.creer_cle().await.unwrap();
+    let etab = tx.ajouter_etablissement("30000000300013").await.unwrap();
+    tx.ecrire_parametres_dossier(&parametres_dossier("2026-12"))
+        .await
+        .unwrap();
+    tx.ecrire_parametres_etablissement(etab, &parametres_etablissement("Siège G", None))
+        .await
+        .unwrap();
+    tx.valider().await.unwrap();
+    let liste = m
+        .stockage
+        .dossiers_du_cabinet(m.u_cab_mandate, c1)
+        .await
+        .unwrap();
+    assert!(liste.contains(&g) && liste.contains(&m.a), "{liste:?}");
+    let mut tx = m
+        .stockage
+        .ouvrir(ContexteDossier {
+            utilisateur: m.u_cab_mandate,
+            dossier: g,
+        })
+        .await
+        .unwrap();
+    assert_eq!(tx.lire_dossier().await.unwrap().unwrap().siren, "300000003");
+    tx.annuler().await.unwrap();
+
+    // Le dossier créé est invisible d'un autre cabinet et de l'employeur d'un autre dossier.
+    for qui in [m.u_cab_sans_mandat, m.u_a, m.u_b] {
+        let e = m
+            .stockage
+            .ouvrir(ContexteDossier {
+                utilisateur: qui,
+                dossier: g,
+            })
+            .await
+            .unwrap_err();
+        assert!(matches!(e, ErreurStockage::ContexteRefuse), "{e:?}");
+    }
+    assert!(
+        !m.stockage
+            .dossiers_du_cabinet(m.u_cab_sans_mandat, c2)
+            .await
+            .unwrap()
+            .contains(&g)
+    );
+
+    // Refus : membre d'un autre cabinet, employeur, salarié, utilisateur inconnu.
+    let inconnu = utilisateur(Uuid::new_v4());
+    for (qui, cab) in [
+        (m.u_cab_sans_mandat, c1),
+        (m.u_cab_mandate, c2),
+        (m.u_a, c1),
+        (m.u_salarie_a, c1),
+        (inconnu, c1),
+    ] {
+        let e = m
+            .stockage
+            .creer_dossier(qui, cab, "400000004", "Refusé FICTIF")
+            .await
+            .unwrap_err();
+        assert!(matches!(e, ErreurStockage::ContexteRefuse), "{e:?}");
+        assert_eq!(refus_de_la_fonction(&m, qui, cab).await, REFUS_CREATION);
+    }
+    // Sans contexte, en SQL direct : refusé.
+    let mut c = m.base.connexion("lp_execution").await;
+    let e = sqlx::query("SELECT creer_dossier($1, '400000004', 'Refusé FICTIF')")
+        .bind(u(c1))
+        .execute(&mut c)
+        .await
+        .unwrap_err();
+    assert_eq!(code(&e), "42501", "{e}");
+
+    // Membre révoqué, puis utilisateur désactivé : refusés ; actifs, ils créaient.
+    let membre: Uuid =
+        sqlx::query_scalar("INSERT INTO utilisateur (sujet_oidc) VALUES ('u-cree') RETURNING id")
+            .par_proprio(&m.base)
+            .await
+            .unwrap();
+    let appartenance: Uuid = sqlx::query_scalar(
+        "INSERT INTO appartenance (utilisateur_id, cabinet_id, role)
+         VALUES ($1, $2, 'cabinet_admin') RETURNING id",
+    )
+    .bind(membre)
+    .bind(u(c1))
+    .par_proprio(&m.base)
+    .await
+    .unwrap();
+    let tx = m
+        .stockage
+        .creer_dossier(utilisateur(membre), c1, "400000004", "Admin FICTIF")
+        .await
+        .unwrap();
+    // Sans validation, rien n'est créé : le SIREN reste libre.
+    tx.annuler().await.unwrap();
+    assert_eq!(
+        m.stockage
+            .dossiers_du_cabinet(m.u_cab_mandate, c1)
+            .await
+            .unwrap()
+            .len(),
+        2
+    );
+    sqlx::query("UPDATE utilisateur SET desactive_le = now() WHERE id = $1")
+        .bind(membre)
+        .par_proprio(&m.base)
+        .await
+        .unwrap();
+    let e = m
+        .stockage
+        .creer_dossier(utilisateur(membre), c1, "400000004", "Admin FICTIF")
+        .await
+        .unwrap_err();
+    assert!(matches!(e, ErreurStockage::ContexteRefuse), "{e:?}");
+    assert_eq!(
+        refus_de_la_fonction(&m, utilisateur(membre), c1).await,
+        REFUS_CREATION
+    );
+    sqlx::query("UPDATE utilisateur SET desactive_le = NULL WHERE id = $1")
+        .bind(membre)
+        .par_proprio(&m.base)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE appartenance SET revoque_le = now() WHERE id = $1")
+        .bind(appartenance)
+        .par_proprio(&m.base)
+        .await
+        .unwrap();
+    let e = m
+        .stockage
+        .creer_dossier(utilisateur(membre), c1, "400000004", "Admin FICTIF")
+        .await
+        .unwrap_err();
+    assert!(matches!(e, ErreurStockage::ContexteRefuse), "{e:?}");
+    assert_eq!(
+        refus_de_la_fonction(&m, utilisateur(membre), c1).await,
+        REFUS_CREATION
+    );
+}
+
+#[tokio::test]
+async fn tenant_dossiers_du_cabinet() {
+    let m = monde().await;
+    let c1 = cabinet_de(&m, m.u_cab_mandate).await;
+    let c2 = cabinet_de(&m, m.u_cab_sans_mandat).await;
+    // Contrôle positif : le cabinet mandaté sur A liste A, et lit sa dénomination.
+    assert_eq!(
+        m.stockage
+            .dossiers_du_cabinet(m.u_cab_mandate, c1)
+            .await
+            .unwrap(),
+        vec![m.a]
+    );
+    assert_eq!(
+        m.stockage.cabinet(m.u_cab_mandate, c1).await.unwrap(),
+        Some("Cabinet mandaté".to_owned())
+    );
+    // Cabinet dont l'utilisateur n'est pas membre, cabinet sans mandat, employeur de A (qui
+    // voit le mandat sur son dossier, mais n'est membre d'aucun cabinet) : rien.
+    for (qui, cab) in [
+        (m.u_cab_mandate, c2),
+        (m.u_cab_sans_mandat, c1),
+        (m.u_cab_sans_mandat, c2),
+        (m.u_a, c1),
+    ] {
+        assert!(
+            m.stockage
+                .dossiers_du_cabinet(qui, cab)
+                .await
+                .unwrap()
+                .is_empty(),
+            "{qui} {cab:?}"
+        );
+    }
+    assert_eq!(m.stockage.cabinet(m.u_cab_mandate, c2).await.unwrap(), None);
+    assert_eq!(m.stockage.cabinet(m.u_a, c1).await.unwrap(), None);
+    // Mandat révoqué : plus listé.
+    sqlx::query("UPDATE mandat SET revoque_le = now() WHERE dossier_id = $1")
+        .bind(u(m.a))
+        .par_proprio(&m.base)
+        .await
+        .unwrap();
+    assert!(
+        m.stockage
+            .dossiers_du_cabinet(m.u_cab_mandate, c1)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+}
+
+/// L'unicité du SIREN vaut par cabinet (ADR-0018) : deux cabinets créent chacun leur dossier du
+/// même SIREN, chacun ne voit que le sien, et aucun refus ne révèle le dossier de l'autre. Le
+/// même cabinet ne crée pas deux fois le même SIREN (contrôle positif du refus).
+#[tokio::test]
+async fn tenant_siren_unique_par_cabinet() {
+    let m = monde().await;
+    let c1 = cabinet_de(&m, m.u_cab_mandate).await;
+    let c2 = cabinet_de(&m, m.u_cab_sans_mandat).await;
+    // Le cabinet 2 crée le SIREN de A, dossier du cabinet 1 : accepté, aucun oracle.
+    let tx = m
+        .stockage
+        .creer_dossier(m.u_cab_sans_mandat, c2, "100000001", "Alpha bis FICTIF")
+        .await
+        .unwrap();
+    let d2 = tx.dossier();
+    tx.valider().await.unwrap();
+    assert_ne!(d2, m.a);
+    assert_eq!(
+        m.stockage
+            .dossiers_du_cabinet(m.u_cab_sans_mandat, c2)
+            .await
+            .unwrap(),
+        vec![d2]
+    );
+    assert!(
+        !m.stockage
+            .dossiers_du_cabinet(m.u_cab_mandate, c1)
+            .await
+            .unwrap()
+            .contains(&d2)
+    );
+    let e = m
+        .stockage
+        .ouvrir(ContexteDossier {
+            utilisateur: m.u_cab_mandate,
+            dossier: d2,
+        })
+        .await
+        .unwrap_err();
+    assert!(matches!(e, ErreurStockage::ContexteRefuse), "{e:?}");
+    // Le même cabinet, deux fois le même SIREN : refus typé, sans la valeur.
+    for (qui, cab, siren) in [
+        (m.u_cab_mandate, c1, "100000001"),
+        (m.u_cab_sans_mandat, c2, "100000001"),
+    ] {
+        let e = m
+            .stockage
+            .creer_dossier(qui, cab, siren, "Doublon FICTIF")
+            .await
+            .unwrap_err();
+        assert!(matches!(e, ErreurStockage::SirenDejaEnregistre), "{e:?}");
+        assert!(!e.to_string().contains(siren));
+    }
+    let e = m
+        .stockage
+        .creer_dossier(m.u_cab_mandate, c1, "12345678", "Court FICTIF")
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(e, ErreurStockage::IdentifiantInvalide { quoi: "SIREN" }),
+        "{e:?}"
+    );
+    // Contrôle positif : un SIREN libre dans le cabinet est accepté.
+    m.stockage
+        .creer_dossier(m.u_cab_mandate, c1, "500000005", "Libre FICTIF")
+        .await
+        .unwrap()
+        .valider()
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn sec_politique_creation_dossier() {
+    let m = monde().await;
+    let c1 = cabinet_de(&m, m.u_cab_mandate).await;
+    let id = Uuid::new_v4();
+    let inserer = "INSERT INTO dossier (id, siren, raison_sociale, cabinet_createur)
+        VALUES ($1, '600000006', 'X', $2)";
+    // lp_execution, même en posant `lp.dossier_cree` : aucun INSERT sur `dossier`.
+    let mut tx = m.base.exec.begin().await.unwrap();
+    sqlx::query(
+        "SELECT set_config('lp.utilisateur_id', $1, true), set_config('lp.dossier_cree', $2, true)",
+    )
+    .bind(m.u_cab_mandate.to_string())
+    .bind(id.to_string())
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    let e = sqlx::query(inserer)
+        .bind(id)
+        .bind(u(c1))
+        .execute(&mut *tx)
+        .await
+        .unwrap_err();
+    assert_eq!(code(&e), "42501", "{e}");
+    tx.rollback().await.unwrap();
+    // Le propriétaire lui-même n'insère que la ligne désignée par `lp.dossier_cree`.
+    let mut tx = m.base.su.begin().await.unwrap();
+    let e = sqlx::query(inserer)
+        .bind(id)
+        .bind(u(c1))
+        .execute(&mut *tx)
+        .await
+        .unwrap_err();
+    assert_eq!(code(&e), "42501", "{e}");
+    tx.rollback().await.unwrap();
+    let mut tx = m.base.su.begin().await.unwrap();
+    sqlx::query("SELECT set_config('lp.dossier_cree', $1, true)")
+        .bind(Uuid::new_v4().to_string())
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let e = sqlx::query(inserer)
+        .bind(id)
+        .bind(u(c1))
+        .execute(&mut *tx)
+        .await
+        .unwrap_err();
+    assert_eq!(code(&e), "42501", "{e}");
+    tx.rollback().await.unwrap();
+    // Contrôle positif : la ligne désignée passe la politique (annulée ensuite).
+    let mut tx = m.base.su.begin().await.unwrap();
+    sqlx::query("SELECT set_config('lp.dossier_cree', $1, true)")
+        .bind(id.to_string())
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    sqlx::query(inserer)
+        .bind(id)
+        .bind(u(c1))
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    tx.rollback().await.unwrap();
+    // Et la fonction, elle, crée bien pour un membre.
+    m.stockage
+        .creer_dossier(m.u_cab_mandate, c1, "600000006", "Créé FICTIF")
+        .await
+        .unwrap()
+        .valider()
+        .await
+        .unwrap();
+}
+
+/// Un document chiffré remis à une autre version (ancienne version rejouée), déplacé vers un
+/// autre salarié ou vers un autre dossier est refusé au déchiffrement (données associées : dossier,
+/// nature, objet, version). Le contenu n'est jamais en clair en base.
+#[tokio::test]
+async fn sec_document_chiffre_lie_et_illisible_en_base() {
+    let m = monde().await;
+    ecrire_saisie(&m, m.u_a, m.a, m.etab_a, m.salarie_a, "Siège A").await;
+    ecrire_saisie(&m, m.u_b, m.b, m.etab_b, m.salarie_b, "Siège B").await;
+    let n = NatureDocument::PaieSalarie;
+    let mut tx = m
+        .stockage
+        .ouvrir(ContexteDossier {
+            utilisateur: m.u_a,
+            dossier: m.a,
+        })
+        .await
+        .unwrap();
+    tx.ecrire_document(n, m.salarie_a.octets(), 1, &paie("Siège A v2", "2600.00"))
+        .await
+        .unwrap();
+    tx.valider().await.unwrap();
+    // Rien en clair.
+    let clairs: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM document_chiffre
+         WHERE position(convert_to('PAIE-EN-CLAIR', 'UTF8') IN contenu_chiffre) > 0
+            OR position(convert_to('Siège', 'UTF8') IN contenu_chiffre) > 0",
+    )
+    .par_proprio(&m.base)
+    .await
+    .unwrap();
+    assert_eq!(clairs, 0);
+    let lire = |qui: UtilisateurId, d: DossierId, objet: [u8; 16]| {
+        let stockage = m.stockage.clone();
+        async move {
+            let mut tx = stockage
+                .ouvrir(ContexteDossier {
+                    utilisateur: qui,
+                    dossier: d,
+                })
+                .await
+                .unwrap();
+            let r = tx.lire_document(n, objet).await;
+            tx.annuler().await.unwrap();
+            r
+        }
+    };
+    // Contrôle positif : la version 2 se lit.
+    assert_eq!(
+        lire(m.u_a, m.a, m.salarie_a.octets())
+            .await
+            .unwrap()
+            .unwrap()
+            .version,
+        2
+    );
+    // Ancienne version rejouée en version 3 (superutilisateur, hors application).
+    sqlx::query(
+        "INSERT INTO document_chiffre (dossier_id, nature, objet, version, contenu_chiffre)
+         SELECT dossier_id, nature, objet, 3, contenu_chiffre FROM document_chiffre
+         WHERE dossier_id = $1 AND version = 1",
+    )
+    .bind(u(m.a))
+    .par_proprio(&m.base)
+    .await
+    .unwrap();
+    assert!(matches!(
+        lire(m.u_a, m.a, m.salarie_a.octets()).await,
+        Err(ErreurStockage::Dechiffrement)
+    ));
+    // Chiffré déplacé vers un autre salarié du même dossier, même nature, même version : seul
+    // l'objet diffère, et il suffit au refus.
+    let mut tx = m
+        .stockage
+        .ouvrir(ContexteDossier {
+            utilisateur: m.u_a,
+            dossier: m.a,
+        })
+        .await
+        .unwrap();
+    let autre = tx
+        .ajouter_salarie(&salarie(m.etab_a, "M002"))
+        .await
+        .unwrap();
+    tx.valider().await.unwrap();
+    sqlx::query(
+        "INSERT INTO document_chiffre (dossier_id, nature, objet, version, contenu_chiffre)
+         SELECT dossier_id, nature, $2, 1, contenu_chiffre FROM document_chiffre
+         WHERE dossier_id = $1 AND objet = $3 AND version = 1",
+    )
+    .bind(u(m.a))
+    .bind(u(autre))
+    .bind(u(m.salarie_a))
+    .par_proprio(&m.base)
+    .await
+    .unwrap();
+    assert!(matches!(
+        lire(m.u_a, m.a, autre.octets()).await,
+        Err(ErreurStockage::Dechiffrement)
+    ));
+    // Chiffré de A déplacé sur le salarié de B, dans le dossier B.
+    sqlx::query(
+        "INSERT INTO document_chiffre (dossier_id, nature, objet, version, contenu_chiffre)
+         SELECT $2, nature, $3, 2, contenu_chiffre FROM document_chiffre
+         WHERE dossier_id = $1 AND version = 2",
+    )
+    .bind(u(m.a))
+    .bind(u(m.b))
+    .bind(u(m.salarie_b))
+    .par_proprio(&m.base)
+    .await
+    .unwrap();
+    assert!(matches!(
+        lire(m.u_b, m.b, m.salarie_b.octets()).await,
+        Err(ErreurStockage::Dechiffrement)
+    ));
+}
+
+/// R4 : sans le contrôle d'appartenance de `creer_dossier`, la RLS du mandat refuse encore. Le
+/// propriétaire (comme dans la fonction) insère le dossier désigné, puis un mandat pour un cabinet
+/// dont l'utilisateur du contexte n'est pas membre : la politique `mandat_parties` le refuse.
+/// Contrôle positif : pour son propre cabinet, le mandat passe.
+#[tokio::test]
+async fn sec_creer_dossier_mandat_refuse_par_la_rls() {
+    let m = monde().await;
+    let c1 = cabinet_de(&m, m.u_cab_mandate).await;
+    let c2 = cabinet_de(&m, m.u_cab_sans_mandat).await;
+    for (cab, refuse) in [(c2, true), (c1, false)] {
+        let id = Uuid::new_v4();
+        let mut tx = m.base.su.begin().await.unwrap();
+        sqlx::query(
+            "SELECT set_config('lp.utilisateur_id', $1, true), set_config('lp.dossier_cree', $2, true)",
+        )
+        .bind(m.u_cab_mandate.to_string())
+        .bind(id.to_string())
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+        sqlx::query(
+            "INSERT INTO dossier (id, siren, raison_sociale, cabinet_createur)
+             VALUES ($1, '800000008', 'RLS FICTIF', $2)",
+        )
+        .bind(id)
+        .bind(u(cab))
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+        let r = sqlx::query("INSERT INTO mandat (cabinet_id, dossier_id) VALUES ($1, $2)")
+            .bind(u(cab))
+            .bind(id)
+            .execute(&mut *tx)
+            .await;
+        if refuse {
+            let e = r.unwrap_err();
+            assert_eq!(code(&e), "42501", "{e}");
+            assert!(
+                e.to_string().contains("row-level security"),
+                "refus de la RLS attendu : {e}"
+            );
+        } else {
+            r.unwrap();
+        }
+        tx.rollback().await.unwrap();
+    }
+}
+
+/// `document_chiffre` en ajout seul, prouvé par le comportement : `lp_execution` n'a pas le
+/// droit ; le propriétaire (`lp_migrations`, dans le contexte du dossier) et le superutilisateur
+/// sont arrêtés par le déclencheur. Limite (S17) : le propriétaire peut désactiver le déclencheur,
+/// ce que montre le contrôle positif.
+#[tokio::test]
+async fn sec_document_chiffre_refuse_modification() {
+    let m = monde().await;
+    ecrire_saisie(&m, m.u_a, m.a, m.etab_a, m.salarie_a, "Siège A").await;
+    let ordres = [
+        "UPDATE document_chiffre SET version = 7",
+        "DELETE FROM document_chiffre",
+        "TRUNCATE document_chiffre",
+    ];
+    for sql in ordres {
+        let mut tx = tx_ctx(&m.base.exec, m.u_a, m.a).await;
+        let e = sqlx::query(sql).execute(&mut *tx).await.unwrap_err();
+        assert_eq!(code(&e), "42501", "{sql} : {e}");
+        tx.rollback().await.unwrap();
+    }
+    for sql in ordres {
+        // Propriétaire, contexte du dossier posé : la ligne lui est visible.
+        let mut tx = tx_ctx(&m.base.su, m.u_a, m.a).await;
+        let n: i64 = sqlx::query_scalar("SELECT count(*) FROM document_chiffre")
+            .fetch_one(&mut *tx)
+            .await
+            .unwrap();
+        assert_eq!(n, 1, "contrôle positif : le propriétaire voit la ligne");
+        let e = sqlx::query(sql).execute(&mut *tx).await.unwrap_err();
+        assert_eq!(code(&e), "LPA01", "propriétaire, {sql} : {e}");
+        tx.rollback().await.unwrap();
+        let e = sqlx::query(sql).par_proprio(&m.base).await.unwrap_err();
+        assert_eq!(code(&e), "LPA01", "superutilisateur, {sql} : {e}");
+    }
+    let mut tx = m.base.proprio().await;
+    tx.execute("ALTER TABLE document_chiffre DISABLE TRIGGER ajout_seul")
+        .await
+        .unwrap();
+    let r = sqlx::query("DELETE FROM document_chiffre")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    assert_eq!(
+        r.rows_affected(),
+        1,
+        "limite S17 : trigger désactivé, la suppression passe"
+    );
+    tx.rollback().await.unwrap();
 }

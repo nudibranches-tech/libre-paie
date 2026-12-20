@@ -86,13 +86,46 @@ pub const LISTE_EXECUTION: ListeBlanche = ListeBlanche {
         table("appartenance", &["SELECT"]),
         table("cabinet", &["SELECT"]),
         table("cle_dossier", &["SELECT"]),
+        table("document_chiffre", &["INSERT", "SELECT"]),
         DroitsTable {
             table: "dossier",
             table_privs: &["SELECT"],
             colonnes_select: &[],
             colonnes_update: &["raison_sociale"],
         },
+        DroitsTable {
+            table: "dossier_parametres",
+            table_privs: &["INSERT", "SELECT"],
+            colonnes_select: &[],
+            colonnes_update: &[
+                "adresse",
+                "assujetti_forfait_social",
+                "categorie_effectif",
+                "categorie_effectif_hs",
+                "convention",
+                "cycle",
+                "idcc",
+                "periode",
+                "regularisation_rgdu",
+            ],
+        },
         table("etablissement", &["INSERT", "SELECT"]),
+        DroitsTable {
+            table: "etablissement_parametres",
+            table_privs: &["INSERT", "SELECT"],
+            colonnes_select: &[],
+            colonnes_update: &[
+                "assujetti_versement_mobilite",
+                "at_mp_source",
+                "at_mp_taux",
+                "commune_insee",
+                "commune_libelle",
+                "horaire_collectif_mensuel",
+                "naf",
+                "nom",
+                "territoire",
+            ],
+        },
         table("mandat", &["SELECT"]),
         table("parametre_surcharge", &["INSERT", "SELECT"]),
         table("parametre_validation", &["INSERT", "SELECT"]),
@@ -107,6 +140,7 @@ pub const LISTE_EXECUTION: ListeBlanche = ListeBlanche {
     ],
     fonctions: &[
         "creer_cle_dossier",
+        "creer_dossier",
         "dossier_courant",
         "dossier_demande",
         "registre_empreinte",
@@ -133,8 +167,11 @@ pub const TABLES_METIER: &[&str] = &[
     "appartenance",
     "cabinet",
     "cle_dossier",
+    "document_chiffre",
     "dossier",
+    "dossier_parametres",
     "etablissement",
+    "etablissement_parametres",
     "mandat",
     "parametre_surcharge",
     "parametre_validation",
@@ -144,7 +181,12 @@ pub const TABLES_METIER: &[&str] = &[
 ];
 
 /// Tables en ajout seul.
-pub const TABLES_AJOUT_SEUL: &[&str] = &["registre", "parametre_surcharge", "parametre_validation"];
+pub const TABLES_AJOUT_SEUL: &[&str] = &[
+    "registre",
+    "parametre_surcharge",
+    "parametre_validation",
+    "document_chiffre",
+];
 
 /// Politiques attendues, (table, nom), et seulement elles.
 pub const POLITIQUES: &[(&str, &str)] = &[
@@ -152,8 +194,12 @@ pub const POLITIQUES: &[(&str, &str)] = &[
     ("cabinet", "cabinet_membre"),
     ("cle_dossier", "administration_effacement"),
     ("cle_dossier", "dossier_courant"),
+    ("document_chiffre", "dossier_courant"),
+    ("dossier", "creation_dossier"),
     ("dossier", "dossier_courant"),
+    ("dossier_parametres", "dossier_courant"),
     ("etablissement", "dossier_courant"),
+    ("etablissement_parametres", "dossier_courant"),
     ("mandat", "mandat_parties"),
     ("parametre_surcharge", "dossier_courant"),
     ("parametre_validation", "dossier_courant"),
@@ -165,10 +211,20 @@ pub const POLITIQUES: &[(&str, &str)] = &[
 /// Condition exacte (forme analysée par PostgreSQL) de la politique d'effacement.
 const EFFACEMENT_WITH_CHECK: &str = "((dek_enveloppee IS NULL) AND (detruite_le IS NOT NULL))";
 
+/// Politique d'insertion d'un dossier par le propriétaire seul, dans `creer_dossier`.
+const CREATION_DOSSIER: &str = "creation_dossier";
+
+/// Condition exacte (forme analysée par PostgreSQL) de la politique de création de dossier.
+const CREATION_DOSSIER_WITH_CHECK: &str =
+    "(id = (NULLIF(current_setting('lp.dossier_cree'::text, true), ''::text))::uuid)";
+
 /// Déclencheurs qui portent une garantie, (table, nom) : présents et actifs.
 pub const DECLENCHEURS: &[(&str, &str)] = &[
     ("cle_dossier", "cycle_de_vie"),
     ("cle_dossier", "sans_troncature"),
+    ("document_chiffre", "ajout_seul"),
+    ("document_chiffre", "ajout_seul_troncature"),
+    ("document_chiffre", "objet_et_version"),
     ("etablissement", "siret_du_dossier"),
     ("parametre_surcharge", "ajout_seul"),
     ("parametre_surcharge", "ajout_seul_troncature"),
@@ -474,8 +530,11 @@ pub fn analyser(etat: &EtatRole, liste: &ListeBlanche, schema: &NomSchema) -> Re
     for (t, p, roles, proprietaire, with_check) in &etat.politiques {
         let reels: BTreeSet<&str> = roles.iter().map(String::as_str).collect();
         let effacement = p == "administration_effacement";
+        let creation = p == CREATION_DOSSIER;
         let attendus: BTreeSet<&str> = if effacement {
             BTreeSet::from(["lp_administration"])
+        } else if creation {
+            BTreeSet::from([proprietaire.as_str()])
         } else {
             BTreeSet::from(["lp_execution", proprietaire.as_str()])
         };
@@ -484,7 +543,16 @@ pub fn analyser(etat: &EtatRole, liste: &ListeBlanche, schema: &NomSchema) -> Re
                 "politique {p} sur {schema}.{t} : rôles {reels:?}, attendus {attendus:?}"
             ));
         }
-        if effacement && with_check.as_deref() != Some(EFFACEMENT_WITH_CHECK) {
+        let condition = if effacement {
+            Some(EFFACEMENT_WITH_CHECK)
+        } else if creation {
+            Some(CREATION_DOSSIER_WITH_CHECK)
+        } else {
+            None
+        };
+        if let Some(attendue) = condition
+            && with_check.as_deref() != Some(attendue)
+        {
             constats.push(format!(
                 "politique {p} sur {schema}.{t} : condition {with_check:?} inattendue"
             ));
@@ -848,11 +916,16 @@ mod tests {
             .map(|(t, p)| {
                 let roles = if *p == "administration_effacement" {
                     vec!["lp_administration".to_owned()]
+                } else if *p == CREATION_DOSSIER {
+                    vec!["lp_migrations".to_owned()]
                 } else {
                     vec!["lp_execution".to_owned(), "lp_migrations".to_owned()]
                 };
-                let wc =
-                    (*p == "administration_effacement").then(|| EFFACEMENT_WITH_CHECK.to_owned());
+                let wc = match *p {
+                    "administration_effacement" => Some(EFFACEMENT_WITH_CHECK.to_owned()),
+                    CREATION_DOSSIER => Some(CREATION_DOSSIER_WITH_CHECK.to_owned()),
+                    _ => None,
+                };
                 (
                     (*t).to_owned(),
                     (*p).to_owned(),
@@ -1017,7 +1090,7 @@ mod tests {
     fn listes_attendues_explicites() {
         let s = schema();
         let t = attendus_tables(&LISTE_EXECUTION, &s);
-        assert_eq!(t.len(), 16);
+        assert_eq!(t.len(), 22);
         for (table, p) in [
             ("paie.registre", "INSERT"),
             ("paie.registre", "SELECT"),
@@ -1057,7 +1130,27 @@ mod tests {
     #[test]
     fn sec_liste_blanche_catalogue_de_paie() {
         type Attaque = (&'static str, fn(&mut EtatRole));
-        let attaques: [Attaque; 9] = [
+        let attaques: [Attaque; 11] = [
+            (
+                "politique creation_dossier sur paie.dossier : rôles",
+                |e| {
+                    for p in &mut e.politiques {
+                        if p.1 == "creation_dossier" {
+                            p.2.push("lp_execution".into());
+                        }
+                    }
+                },
+            ),
+            (
+                "politique creation_dossier sur paie.dossier : condition Some(\"true\") inattendue",
+                |e| {
+                    for p in &mut e.politiques {
+                        if p.1 == "creation_dossier" {
+                            p.4 = Some("true".into());
+                        }
+                    }
+                },
+            ),
             ("RLS non forcée sur paie.registre", |e| {
                 for t in &mut e.tables {
                     if t.0 == "registre" {

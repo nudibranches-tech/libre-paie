@@ -21,6 +21,9 @@ use tower::ServiceExt;
 
 mod conges_dsn;
 mod oidc;
+#[cfg(feature = "test-pg")]
+mod pg;
+mod saisie;
 
 use super::auth::annuaire::{AnnuaireMemoire, Utilisateur};
 use super::auth::audit::JournalMemoire;
@@ -100,7 +103,7 @@ pub(super) fn maintenant_test() -> OffsetDateTime {
 }
 
 /// État du serveur sur ce dépôt, horloge fixe.
-pub(super) fn etat(depot: DepotMemoire) -> Etat<DepotMemoire> {
+pub(super) fn etat<D>(depot: D) -> Etat<D> {
     Etat {
         depot,
         calculateur: calculateur(),
@@ -124,13 +127,24 @@ fn auth_locale(cabinet: CabinetId) -> Arc<Authentification> {
     auth_habilitations(vec![Habilitation::Gestionnaire { cabinet }])
 }
 
+/// Démonstration locale : l'utilisateur `utilisateur`, habilité gestionnaire de `cabinet`.
+#[cfg_attr(not(feature = "test-pg"), allow(dead_code))]
+fn auth_pour(cabinet: CabinetId, utilisateur: &str) -> Arc<Authentification> {
+    auth_utilisateur(utilisateur, vec![Habilitation::Gestionnaire { cabinet }])
+}
+
 /// Démonstration locale : l'utilisateur fictif, avec ces habilitations.
 fn auth_habilitations(habilitations: Vec<Habilitation>) -> Arc<Authentification> {
+    auth_utilisateur(UTILISATEUR_DEMO, habilitations)
+}
+
+/// Démonstration locale : `utilisateur`, avec ces habilitations.
+fn auth_utilisateur(utilisateur: &str, habilitations: Vec<Habilitation>) -> Arc<Authentification> {
     let annuaire = AnnuaireMemoire::vide();
-    let id = UtilisateurId::nouveau(UTILISATEUR_DEMO).unwrap();
+    let id = UtilisateurId::nouveau(utilisateur).unwrap();
     annuaire.inscrire(
         "demonstration-locale",
-        UTILISATEUR_DEMO,
+        utilisateur,
         Utilisateur {
             id: id.clone(),
             nom: "test".to_owned(),

@@ -17,6 +17,7 @@ Convention : `sec_*` prouve une propriété de sécurité, `tenant_*` une propri
 |---|---|
 | Étanchéité entre dossiers | secret professionnel, RGPD |
 | NIR, IBAN, nom, prénoms | données à régime renforcé ; un IBAN remplacé détourne un virement |
+| Fiche de paie, données DSN, congés et absences | salaire, taux personnalisé du prélèvement à la source (donnée fiscale), absences qui peuvent révéler un état de santé (ADR-0018) |
 | KEK et DEK | qui les tient lit tout |
 | Registre | preuve de ce qui a été calculé et émis |
 | Disponibilité de l'application | la paie a des échéances légales |
@@ -58,9 +59,14 @@ La frontière qui compte est entre l'application et la base : la base fait respe
 | S13 | Réécriture complète ou troncature en queue du registre par le propriétaire ou un superutilisateur | **non couvert** : empreinte sans clé, tête non ancrée hors de la base (issues ouvertes) | `troncature_de_queue_non_detectee` (limite documentée) |
 | S14 | Le propriétaire remplace une fonction de contexte, une politique ou la fonction d'un déclencheur sous le même nom | **non couvert** : la liste blanche ne compare pas encore l'empreinte du catalogue (issue ouverte) | aucune |
 | S15 | Migrations lancées par un rôle qui contourne la RLS | le lanceur refuse un autre rôle que `lp_migrations`, ou ce rôle superutilisateur ou `BYPASSRLS` | `sec_migrations_refusent_un_role_qui_contourne_la_rls`, `sec_migrations_refusent_un_schema_usurpe` |
-| S16 | Effacement RGPD incomplet | destruction de la DEK par `lp_administration` seul | `sec_effacement`, `sec_dek_ecriture_reservee` ; limite : sauvegardes et WAL tant que la KEK ne tourne pas |
+| S16 | Effacement RGPD incomplet | destruction de la DEK par `lp_administration` seul ; **toute** donnée personnelle est chiffrée par cette DEK : identité (`salarie`) et documents (`document_chiffre` : fiche de paie, DSN, congés, ADR-0018). En clair ne restent que les données de l'entreprise, le matricule et les dates techniques | `sec_effacement` (identité, registre et documents illisibles après destruction, aucun clair en base), `sec_dek_ecriture_reservee` ; limite : sauvegardes et WAL tant que la KEK ne tourne pas |
+| S17 | Ancienne version d'un document chiffré remise à la place de la nouvelle, ou document déplacé vers un autre salarié ou dossier | données associées : dossier, nature, objet, **version** ; table en ajout seul (aucun `UPDATE`), version consécutive imposée par la base ; propriétaire et superutilisateur arrêtés par le déclencheur. **Limite** : le propriétaire peut désactiver `ajout_seul` et supprimer la dernière version, la précédente redevient lue sans détection (même classe que S13 et S14) | `sec_document_chiffre_lie_et_illisible_en_base`, `sec_document_chiffre_refuse_modification`, `tenant_parametres_isoles`, `domaines_des_donnees_associees_disjoints` |
+| S18 | Oracle d'existence ou « squat » d'un SIREN entre cabinets | unicité du SIREN par cabinet créateur (`dossier_cabinet_siren`) ; le refus ne vaut qu'au sein du même cabinet | `tenant_siren_unique_par_cabinet`, `tenant_pg_un_cabinet_ne_voit_ni_ne_modifie_l_autre` |
+| S19 | Connexion à PostgreSQL rétrogradée en clair, ou détournée vers un faux serveur | contrôle sur les options **effectives** de sqlx (URL lue une seule fois) : mode `verify-full` ou `verify-ca` seulement (`require` refusé : pas d'authentification du serveur), ni `hostaddr` ni socket ; exception nommée `LIBRE_PAIE_DB_TLS=desactive_boucle_locale` admise vers la boucle locale **effective** seulement | `tls_exige_sauf_boucle_locale_nommee` (dont `ssl-mode=disable` ajouté après `sslmode`, `host=` qui remplace la boucle locale, `hostaddr`, socket) |
 
 ## Fuites connues, acceptées
+
+- Entrepreneur individuel : la raison sociale et l'adresse du siège (`dossier`, `dossier_parametres`, en clair) sont alors le nom et souvent l'adresse personnelle d'une personne physique (question ouverte, voir `CONFORMITE.md`).
 
 - `pg_stat_user_tables` révèle le nombre de lignes par table, tous dossiers confondus.
 - `LISTEN`/`NOTIFY` ne sont pas cloisonnés entre sessions du même rôle ; l'application ne s'en sert pas, et le pool désabonne chaque connexion à l'emprunt.

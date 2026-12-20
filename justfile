@@ -16,6 +16,7 @@ fmt-check:
 lint:
     cargo clippy --workspace --all-targets -- -D warnings
     cargo clippy -p paie-stockage --all-targets --features test-pg -- -D warnings
+    cargo clippy -p libre-paie --all-targets --features test-pg -- -D warnings
 
 test:
     cargo test --workspace
@@ -30,7 +31,18 @@ deny:
     cargo deny --manifest-path crates/paie-dpae/fuzz/Cargo.toml check
     cargo check --locked --manifest-path crates/paie-dpae/fuzz/Cargo.toml
 
-# Tests PostgreSQL de paie-stockage (`tenant_*`, `sec_*`) contre un conteneur PostgreSQL jetable,
+# Démonstration locale en mémoire : données fictives du binaire (six dossiers de démonstration),
+# serveur sur http://127.0.0.1:8080/ (boucle locale seulement, sans connexion). Ctrl-C pour arrêter.
+demo:
+    env -u LIBRE_PAIE_DEPOT -u LIBRE_PAIE_DATABASE_URL -u LIBRE_PAIE_DATABASE_URL_FILE -u LIBRE_PAIE_KEK_FILE -u OIDC_ISSUER_URL cargo run --quiet -p libre-paie -- serveur --referentiel referentiel
+
+# Démonstration locale sur PostgreSQL : conteneur jetable (supprimé à l'arrêt), migrations, cabinet
+# fictif amorcé, serveur branché sur paie-stockage (RLS, chiffrement) sur http://127.0.0.1:8080/.
+# Exige docker (ou podman avec LP_DEMO_PG_MOTEUR=podman).
+demo-pg:
+    scripts/demo-pg.sh
+
+# Tests PostgreSQL de paie-stockage et du serveur (`tenant_*`, `sec_*`) contre un conteneur PostgreSQL jetable,
 # créé et détruit par le harnais, connectés avec les rôles réels. Exige un moteur de conteneurs
 # (docker, ou podman avec LP_TEST_PG_MOTEUR=podman) ; sans lui, la recette ÉCHOUE. Échoue aussi
 # si un conteneur de l'exécution reste après les tests.

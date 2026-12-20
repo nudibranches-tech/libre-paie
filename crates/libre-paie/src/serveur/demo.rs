@@ -260,6 +260,7 @@ pub(crate) fn cabinet_demo(referentiel: &Referentiel) -> Result<DonneesCabinet, 
                 commune: e.commune,
                 at_mp: e.at_mp,
                 at_mp_source: e.at_mp_source,
+                paie: None,
             })
             .collect();
         let mut salaries = Vec::new();
@@ -302,6 +303,7 @@ pub(crate) fn cabinet_demo(referentiel: &Referentiel) -> Result<DonneesCabinet, 
                 conge,
                 variables_confirmees: s.variables_confirmees,
                 cas_reference: Some(s.cas),
+                saisie: None,
             });
         }
         dossiers.push((
@@ -318,6 +320,7 @@ pub(crate) fn cabinet_demo(referentiel: &Referentiel) -> Result<DonneesCabinet, 
                     Cycle::Saisie
                 },
                 etablissements,
+                paie: None,
                 contrats_psc: Some(
                     toml::from_str(CONTRATS_PSC)
                         .map_err(|e| erreur(format!("contrats de protection sociale : {e}")))?,
