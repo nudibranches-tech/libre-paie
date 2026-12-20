@@ -27,7 +27,7 @@ relu_le = 2026-12-18
 primaire = true
 avis = "conforme"
 
-# Relecture sur la source primaire (ADR-0021) : CGI, art. 154 quinquies, I (LEGIARTI000054336634) : déductible à hauteur de 6,8 points
+# Relecture sur la source primaire (ADR-0021) : CGI, art. 154 quinquies, I (LEGIARTI000054336634, en vigueur depuis le 27/06/2026 ; même règle dans la version antérieure, LEGIARTI000047288608) : déductible à hauteur de 6,8 points
 [[validation]]
 valeur_id = "csg-deductible-0001"
 relu_par = "agent:v4-regles"

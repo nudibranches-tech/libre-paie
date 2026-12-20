@@ -30,6 +30,11 @@ fn lit(r: &Referentiel, id: &str, c: &Cle, d: Date) -> Result<ValeurResolue, Err
     r.resoudre(id, c, d, INSTANT, &SansSurcharges)
 }
 
+/// Forme canonique d'un nombre attendu (fraction irréductible).
+fn attendu_canonique(s: &str) -> String {
+    Contenu::Decimal(dec(s)).canonique()
+}
+
 fn dec(s: &str) -> Rationnel {
     paie_referentiel::rationnel(s).expect("rationnel de test")
 }
@@ -170,15 +175,31 @@ fn regle_agirc_arrco_valeurs_des_circulaires_2026_et_2027() {
     }
 }
 
-/// Mêmes circulaires : cotisation Apec de 0,06 %, soit 0,036 % employeur et 0,024 % salarié,
-/// sur les salaires des cadres dans la limite de quatre plafonds, en 2026 comme en 2027.
+/// **Hors des règles prouvées** (le nom du test ne commence pas par `regle_`) : cotisation Apec
+/// de 0,06 %, soit 0,036 % employeur et 0,024 % salarié, sur les salaires des cadres dans la
+/// limite de quatre plafonds, en 2026 comme en 2027, d'après les circulaires Agirc-Arrco
+/// 2025-16-SG-DRJ et 2026-4-SG-DRJ. L'Agirc-Arrco recouvre l'Apec, elle ne la fixe pas : ces
+/// valeurs restent `non_validee` tant que le texte qui les fixe n'est pas lu (question juridique
+/// « Apec : texte qui fixe le taux, la répartition et l'assiette de la cotisation »).
 #[test]
-fn regle_apec_valeurs_des_circulaires_2026_et_2027() {
+fn apec_valeurs_des_circulaires_2026_et_2027() {
     let r = referentiel();
     let s = cle(&[]);
-    vaut(&r, "apec-salarie", &s, &DE_2026_A_2027, "0.00024");
-    vaut(&r, "apec-employeur", &s, &DE_2026_A_2027, "0.00036");
-    vaut(&r, "apec-limite-pass", &s, &DE_2026_A_2027, "4");
+    for (id, attendu) in [
+        ("apec-salarie", "0.00024"),
+        ("apec-employeur", "0.00036"),
+        ("apec-limite-pass", "4"),
+    ] {
+        for d in DE_2026_A_2027 {
+            let v = lit(&r, id, &s, d).unwrap_or_else(|e| panic!("{id} au {d} : {e}"));
+            assert_eq!(
+                v.contenu().canonique(),
+                attendu_canonique(attendu),
+                "{id} au {d}"
+            );
+            assert_eq!(v.statut(), Statut::NonValidee, "{id} au {d}");
+        }
+    }
 }
 
 /// CSS D. 241-7 (mêmes valeurs dans ses trois versions de 2026 : 01/01, 15/06 et 11/11) : I, seuil de trois fois le SMIC ;

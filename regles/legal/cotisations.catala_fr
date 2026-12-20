@@ -29,9 +29,9 @@ le contrat a été conclu avant le 1er mars 2025, réduction du plafond pour
 absence non rémunérée.
 
 Source des textes : base LEGI de la DILA (données ouvertes, Licence Ouverte 2.0 ; voir
-`fixtures/sources/regles/`), à jour au 18/12/2026, non relue sur Légifrance. Les règles de la retraite
-complémentaire (ANI du 17/11/2017 Agirc-Arrco) n'ont **pas** été lues : les
-lignes correspondantes sont **non validées**.
+`fixtures/sources/regles/`), à jour au 18/12/2026. L'ANI du 17/11/2017
+Agirc-Arrco (art. 32, 34 à 38, 44) a été lu dans la base KALI ; ce qui reste
+ouvert est dans `regles/README.md`.
 
 ## Déclarations
 
@@ -573,10 +573,10 @@ champ d'application CotisationsLegales:
 ## Retraite complémentaire Agirc-Arrco (non validé)
 
 Source : accord national interprofessionnel du 17 novembre 2017 instituant le
-régime Agirc-Arrco, et circulaires annuelles de l'Agirc-Arrco. **Ces textes
-n'ont pas été lus** : seule la structure est formalisée, d'après le rapport de
-recherche préalable (sources secondaires). Toutes les lignes de
-cette section restent **non validées** tant qu'un relecteur n'a pas lu l'ANI.
+régime Agirc-Arrco (art. 32, 35 à 38, 44) et circulaires annuelles de
+l'Agirc-Arrco. Restent **non validées** la CET quand la rémunération franchit le
+plafond en cours d'année et l'Apec, dont le texte n'est pas lu (voir
+`regles/README.md`).
 
 - cotisation de retraite et contribution d'équilibre général (CEG) sur la
   tranche 1 et sur la tranche 2 (de un à huit plafonds) ;

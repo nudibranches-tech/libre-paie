@@ -24,8 +24,7 @@
 //! - Agirc-Arrco : ANI du 17/11/2017, art. 32 (tranches), 35 à 38 (taux, appel, répartition),
 //!   37 (CEG, CET), 44 (régularisation progressive) ; circulaire Agirc-Arrco 2025-16-SG-DRJ du
 //!   30/10/2025 « Paramètres 2026 » (3,15 % et 4,72 % ; 8,64 % et 12,95 % ; CEG 0,86 % et
-//!   1,29 %, puis 1,08 % et 1,62 % ; CET 0,14 % et 0,21 % ; Apec 0,024 % et 0,036 % dans la
-//!   limite de quatre plafonds) ;
+//!   1,29 %, puis 1,08 % et 1,62 % ; CET 0,14 % et 0,21 %) ;
 //! - RGDU : CSS L. 241-13 II et III, D. 241-7 I à IV (version en vigueur depuis le 11/11/2026),
 //!   D. 241-2-4 (accidents du travail : 0,49 % au plus) ; SMIC du 01/01/2026 : décret
 //!   n° 2025-1228 du 17/12/2025 (JORFTEXT000053042520), art. 1 : 12,02 € l'heure.
@@ -381,12 +380,17 @@ fn regle_agirc_arrco_cet_si_le_salaire_excede_la_tranche_1() {
     patronale(&b, "cet", "32040.00", "0.0021", None);
 }
 
+/// **Hors des règles prouvées** (le nom du test ne commence pas par `regle_`) : l'Agirc-Arrco
+/// recouvre l'Apec, elle ne la fixe pas, et le texte qui la fixe n'est pas lu (question juridique
+/// « Apec : texte qui fixe le taux, la répartition et l'assiette de la cotisation »). Vérification
+/// sur cas, d'après la circulaire.
+///
 /// Circulaire Agirc-Arrco 2025-16-SG-DRJ : Apec, « salaires des cadres dans la limite de
 /// 4 PSS » (16 020 € par mois en 2026), 0,024 % salarié et 0,036 % employeur.
 /// - 10 000,00 : 2,40 et 3,60 ; un non-cadre n'a pas de ligne ;
 /// - quatre plafonds pile, un centime au-dessus et 20 000,00 : assiette 16 020,00.
 #[test]
-fn regle_apec_cadres_dans_la_limite_de_quatre_plafonds() {
+fn apec_cadres_dans_la_limite_de_quatre_plafonds() {
     absente(&etam("3000.00"), "apec");
     let b = cadre("10000.00");
     salariale(&b, "apec", "10000.00", "0.00024", Some("2.40"));
