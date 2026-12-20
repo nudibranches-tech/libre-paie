@@ -87,3 +87,10 @@ absents. Le NIR fictif `180019999999940` a une clé de contrôle correcte et le 
 (« né à l'étranger ») ; **aucun registre public des NIR n'existe**, son absence ne peut donc pas
 être prouvée par une requête. Il ne sert qu'en démonstration et en test, n'est jamais affiché
 (chiffré par la clé du dossier dans le stockage PostgreSQL) et n'est jamais transmis.
+
+Pour saisir un **nouveau** dossier dans `just demo` ou `just demo-pg` (dont les six dossiers
+fictifs occupent les SIREN ci-dessus, et le SIREN est unique par cabinet), le README de la crate
+donne le SIREN `999999915` et les SIRET `99999991500013` et `99999991500021` (clés de Luhn
+correctes). Preuve d'absence : API `recherche-entreprises.api.gouv.fr`, requêtes
+`GET /search?q=<identifiant>` du **2026-12-20** (04:50 et 04:51 UTC) : `total_results: 0` pour
+chacun.

@@ -36,7 +36,8 @@ Parcours de test (dans les deux modes) : « Nouveau dossier » → « Ajouter un
 sans eux, le calcul est refusé) → « Ajouter un salarié » (contrat Syntec, variables
 du mois, cumuls) → « Variables du mois » : confirmer → « Lancer le calcul » → contrôle et
 bulletin (non émissible : le référentiel n'est pas validé). Exemple fictif qui reproduit le
-bulletin de référence 02 : SIREN 999999980, SIRET 99999998000017, commune 75108, territoire
+bulletin de référence 02 : SIREN 999999915, SIRET 99999991500013 (libres dans les deux
+démonstrations, dont les dossiers fictifs occupent les autres SIREN), commune 75108, territoire
 `metropole`, période 2026-12, forfait social « oui », ETAM non-cadre, entrée le 2026-12-01,
 1 897,39 €, 151,67 h, 154 unités théoriques, grille du taux non personnalisé, cumuls nuls ;
 contrats de `tests/golden/contrats-psc.toml` (non-cadres : prévoyance 0,4 % et 0,45 % en tranche
