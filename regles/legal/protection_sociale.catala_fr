@@ -239,18 +239,15 @@ couverture collective à adhésion obligatoire des salariés en matière de
 remboursement complémentaire des frais occasionnés par une maladie, une
 maternité ou un accident. [...]
 
-### Accord Syntec du 7 octobre 2015 relatif à la complémentaire santé, article 1.1.5 | KALIARTI000031964523
-
-Les cotisations au titre de la couverture minimum de branche obligatoire sont
-réparties entre l'entreprise et le salarié selon des taux d'au moins 50 % à
-la charge de l'employeur et au plus 50 % la charge du salarié.
-La quote-part salariale de la cotisation de la couverture collective
-obligatoire est retenue mensuellement par précompte sur la rémunération brute
-du salarié et figure sur le bulletin de paie.
-
 La part de l'employeur est contrôlée sur toute la cotisation obligatoire du
 contrat : L. 911-7 III vise le financement de la couverture collective à
-adhésion obligatoire, sans la limiter à la couverture minimale.
+adhésion obligatoire, sans la limiter à la couverture minimale. Ce contrôle
+emporte celui de l'accord de branche tant que la couverture obligatoire du
+contrat contient la couverture minimum de branche (hypothèse du dossier).
+
+Le contrôle est celui de la loi, vrai à toute date : la justification d'un
+bulletin cite L. 911-7. Les accords de branche Syntec qui posent le même
+plancher sont reproduits après le code.
 
 ```catala
 champ d'application ProtectionSocialeComplementaire:
@@ -275,6 +272,43 @@ champ d'application ProtectionSocialeComplementaire:
   assertion sante_cotisation_salariale >= Arrondis.zero_euro
   assertion sante_cotisation_patronale >= Arrondis.zero_euro
 ```
+
+### Accord Syntec du 7 octobre 2015 relatif à la complémentaire santé, article 1.1.5 | KALIARTI000031964523
+
+Les cotisations au titre de la couverture minimum de branche obligatoire sont
+réparties entre l'entreprise et le salarié selon des taux d'au moins 50 % à
+la charge de l'employeur et au plus 50 % la charge du salarié.
+La quote-part salariale de la cotisation de la couverture collective
+obligatoire est retenue mensuellement par précompte sur la rémunération brute
+du salarié et figure sur le bulletin de paie.
+
+Cet article s'applique jusqu'au 31 décembre 2026 : l'accord du 27 mai 2026
+« se substitue à l'accord du 7 octobre 2015 » (préambule) à sa date d'effet.
+
+### Accord Syntec du 27 mai 2026 relatif à la complémentaire santé, article 4.1 | NOR ASET2650669M
+
+Les cotisations au titre de la couverture minimum de branche obligatoire sont
+réparties entre l'entreprise et le salarié selon des taux d'au moins 50 % à
+la charge de l'employeur et au plus 50 % à la charge du salarié.
+La quote-part salariale de la cotisation de la couverture collective
+obligatoire est retenue mensuellement par précompte sur la rémunération brute
+du salarié et figure sur le bulletin de paie.
+
+L'accord « prend effet le premier jour du mois civil suivant la date de
+publication de l'arrêté d'extension au Journal officiel » (article 10).
+L'arrêté d'extension du 11 décembre 2026 (JORFTEXT000055298517) est publié au
+Journal officiel du 20 décembre 2026 : l'accord s'applique à compter du
+1er janvier 2027, à tous les employeurs du champ de la convention. Le
+plancher est le même que celui de l'article 1.1.5 qu'il remplace : aucun
+paramètre ne change à cette date. Texte lu dans le Bulletin officiel des
+conventions collectives n° 2026/27 (`fixtures/sources/regles/bocc-syntec-sante-2026.txt`),
+faute de figurer dans la base KALI au 18 décembre 2026.
+
+Les salariés dont le contrat dure trois mois au plus ou dont la durée du
+travail est de quinze heures par semaine au plus « relèvent exclusivement du
+dispositif du versement santé » (accord du 27 mai 2026, article 4.2 ;
+auparavant accord du 7 octobre 2015, article 3.2) : ce module ne le calcule
+pas et ne les reconnaît pas (écart écrit dans `CONFORMITE.md`).
 
 ## Exclusion de l'assiette des cotisations
 

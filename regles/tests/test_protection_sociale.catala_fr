@@ -10,7 +10,7 @@ Les taux et montants des contrats sont **fictifs** (contrats inventés, mêmes
 valeurs que `tests/golden/contrats-psc.toml`). Les planchers et limites sont
 ceux lus dans les textes (voir `regles/legal/protection_sociale.catala_fr`) :
 part de l'employeur en santé 50 % (CSS L. 911-7 ; Syntec, accord du
-07/10/2015, art. 1.1.5), part salariale de prévoyance Syntec 50 % au plus
+07/10/2015, art. 1.1.5, puis accord du 27/05/2026, art. 4.1, au 01/01/2027), part salariale de prévoyance Syntec 50 % au plus
 (accord du 27/03/1997, annexe, art. 2.3), prévoyance des cadres 1,50 % de la
 tranche 1 (ANI du 17/11/2017, art. 1er), exclusion d'assiette 6 % du plafond
 + 1,5 % de la rémunération dans la limite de 12 % du plafond (CSS D. 242-1),

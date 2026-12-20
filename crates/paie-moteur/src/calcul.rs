@@ -1762,7 +1762,7 @@ fn protection_sociale(
     }
     if !r.sante_part_employeur_respectee {
         return refus(
-            "frais de santé : part de l'employeur sous le minimum (CSS L. 911-7 ; CCN Syntec, accord du 07/10/2015, art. 1.1.5)",
+            "frais de santé : part de l'employeur sous le minimum (CSS L. 911-7 ; CCN Syntec, accord du 07/10/2015, art. 1.1.5, puis accord du 27/05/2026 relatif à la complémentaire santé)",
         );
     }
     if !r.prevoyance_regime_branche_present {

@@ -46,7 +46,7 @@ lecture » : règle lue sans recalcul de cas.
 | Maintien de salaire Syntec et légal | `MaintienSalaire` | NV | `regle_golden_arret_maladie_maintien_syntec` | cas 05 (revue juridique 1) | revue juridique 2 |
 | Indemnité de congés payés, dixième ou maintien | `IndemniteConges` | NV | `regle_golden_conges_dixieme`, `regle_golden_conges_maintien`, `regle_golden_sortie_solde_conges`, `regle_reprise_conges_reproduit_les_bulletins_de_reference_07_et_08`, `regle_indemnite_non_diluee_par_l_anciennete` | cas 07 (revue juridique 1) ; cas 09 (revue juridique 2) ; cas 08 : aucun avis juridique | — |
 | Congés d'ancienneté Syntec | `CongesAnciennete` (CCN 5.1, 2.) | NV | `regle_anciennete_syntec_paliers_a_la_date_d_ouverture`, `regle_cloture_de_mai_attribue_l_anciennete` | aucun (attendus de l'auteur) | — |
-| Protection sociale complémentaire : prévoyance (taux du contrat du dossier, tranches 1 et 2), frais de santé (forfait du contrat), forfait social, CSG et CRDS sur les contributions patronales, part patronale de santé au net imposable ; planchers et limites contrôlés, refus au-delà | `ProtectionSocialeComplementaire` | NV | `regle_golden_*` (10 cas recalculés), `regle_psc_*` (12 tests de bout en bout), `TestPscNonCadre`, `TestPscCadre`, `TestPscPlanchers`, `TestPscLimites`, `regle_dsn_montant_net_verse_avant_pas` | cas 01 (cadre) et 02 (ETAM) recalculés par un relecteur indépendant, hors du moteur, avant la revue de la PR ; revue juridique à faire | — |
+| Protection sociale complémentaire : prévoyance (taux du contrat du dossier, tranches 1 et 2), frais de santé (forfait du contrat), forfait social, CSG et CRDS sur les contributions patronales, part patronale de santé au net imposable ; planchers et limites contrôlés, refus au-delà | `ProtectionSocialeComplementaire` | NV | `regle_golden_*` (10 cas recalculés), `regle_psc_*` (13 tests de bout en bout), `TestPscNonCadre`, `TestPscCadre`, `TestPscPlanchers`, `TestPscLimites`, `regle_dsn_montant_net_verse_avant_pas` | cas 01 (cadre) et 02 (ETAM) recalculés par un relecteur indépendant, hors du moteur, avant la revue de la PR ; revue juridique à faire | — |
 
 ## Congés payés (`paie-conges`) : écarts connus
 Rien n'est conforme : les règles `AcquisitionConges`, `ReportMaladie`, `IndemniteConges`, `PeriodePrise`, `Fractionnement`, `EquivalenceOuvres` sont NV (`regles/README.md`) et toutes les valeurs de `referentiel/conges/` et des paramètres Syntec de congés sont `non_validee`. Écarts :
@@ -160,6 +160,31 @@ correspondance des cotisations non validée.
     d'incapacité ou d'invalidité (annexe de l'accord du 27/03/1997, art. 2, point 3) : non
     formalisé (question juridique « Prévoyance Syntec : cotisation non due pendant le versement des
     prestations d'incapacité ou d'invalidité ») ;
+  - accord Syntec du 27/05/2026 relatif à la complémentaire santé, étendu par l'arrêté du
+    11/12/2026 (JORF du 20/12/2026) : lu le 2026-12-20 dans le Bulletin officiel des conventions
+    collectives n° 2026/27 (il n'est pas dans la base KALI au 18/12/2026) et capturé
+    (`fixtures/sources/regles/bocc-syntec-sante-2026.txt`, arrêté dans `jorf-textes.txt`). Il
+    remplace l'accord du 07/10/2015 le 01/01/2027 (art. 10 : premier jour du mois civil qui suit
+    la publication de l'arrêté d'extension), pour tous les employeurs du champ de la convention.
+    **Aucun paramètre ni contrôle du moteur ne change** : la part de l'employeur reste d'au moins
+    50 % (art. 4.1, rédaction de l'ancien art. 1.1.5), sans montant minimal ni distinction de
+    catégorie ; `regle_psc_sante_plancher_inchange_par_l_accord_syntec_du_27_05_2026` le vérifie
+    sur les textes capturés et sur le référentiel, la veille et le jour de l'effet. Lecture non
+    encore refaite par un relecteur indépendant ;
+  - stipulations de cet accord que le moteur n'applique pas (hypothèses du dossier) : garanties
+    minimales de la « base conventionnelle » (annexe I, étendue sous réserve de CSS R. 871-2) ;
+    cotisations de l'annexe II (tarif des organismes recommandés, dont la recommandation n'a
+    « aucune valeur contraignante », art. 5 : l'accord ne fixe pas de montant minimal de
+    participation) ; dispenses d'adhésion (art. 1.3 : plus de dispense conventionnelle) ; maintien
+    ou suspension de la cotisation pendant une suspension du contrat (art. 3.1) ; portabilité
+    (art. 3.2, étendu sous réserves) ; délai de trois mois des entreprises en création (art. 10) ;
+  - **versement santé non reconnu** : le salarié dont le contrat dure trois mois au plus, ou dont
+    la durée du travail est de quinze heures par semaine au plus, relève du seul versement santé
+    (accord du 27/05/2026, art. 4.2 ; avant lui, accord du 07/10/2015, art. 3.2). Le moteur lui
+    applique le forfait de santé du contrat et ne calcule pas le versement : **ce n'est pas un
+    échec fermé** (issue « Versement santé Syntec : contrats de trois mois au plus et temps très
+    partiel non reconnus par le moteur » ; question juridique « Complémentaire santé Syntec :
+    versement santé avant 2027, accord du 27/05/2026 absent de KALI, contrats de trois mois ») ;
   - refuser d'imputer la part patronale de santé sur le 1,50 % des cadres bloque un cas courant
     (employeur Syntec adhérent au régime de branche, 0,85 % sur la tranche 1, complété par la
     santé) : échec fermé, à trancher avant le premier client (question « Protection sociale
