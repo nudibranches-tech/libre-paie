@@ -69,11 +69,15 @@ let rapport = valider(&norme, &octets);             // anomalies + contrôles no
   correspondance est `non_validee` (revue juridique à faire).
 - Non pris en charge par le générateur (refus explicite) : arrêts de travail (S21.G00.60),
   suspensions (65), heures supplémentaires (rémunérations 017/018, S21.G00.58 type 01, CTP 003 et
-  004), primes (S21.G00.52), fin de contrat (S21.G00.62, absent du catalogue), prévoyance
-  (S21.G00.15/70, non calculée par le moteur), plusieurs contrats ou versements par salarié,
+  004), primes (S21.G00.52), fin de contrat (S21.G00.62, absent du catalogue), plusieurs
+  contrats ou versements par salarié,
   régularisations, DSN « néant », DSN événementielles.
 - Non déclarés, faute d'être calculés par le moteur : formation professionnelle, taxe
-  d'apprentissage, prévoyance. Préalable à tout envoi réel.
+  d'apprentissage. Préalable à tout envoi réel.
+- Calculés par le moteur mais non déclarés (nature de ligne `non_declaree` de la table :
+  avertissement, essai seulement, réel refusé) : prévoyance, frais de santé (blocs S21.G00.15,
+  70, 78 base 31, 81) et forfait social (code du bordereau). Test
+  `dsn_protection_sociale_non_declaree_essai_seulement`.
 - Entrées libres, non recoupées avec la paie scellée : heures rémunérées (`S21.G00.53.002`),
   quotités du contrat, ancienneté (`S21.G00.86`).
 - Contrôles non évalués : tables de référence externes (CRE, communes, PCS-ESE, IDCC, organismes),

@@ -38,6 +38,10 @@ pub(crate) const CABINET_DEMO: CabinetId = CabinetId::depuis_octets([0x0d; 16]);
 
 const CABINET: &str = include_str!("../../demo/cabinet.toml");
 
+/// Contrats de protection sociale complémentaire fictifs des bulletins de référence, repris pour
+/// chaque dossier de démonstration.
+const CONTRATS_PSC: &str = include_str!("../../../../tests/golden/contrats-psc.toml");
+
 const DSN: &str = include_str!("../../demo/dsn.toml");
 
 const CONGES: &str = include_str!("../../demo/conges.toml");
@@ -301,6 +305,10 @@ pub(crate) fn cabinet_demo(referentiel: &Referentiel) -> Result<DonneesCabinet, 
                     Cycle::Saisie
                 },
                 etablissements,
+                contrats_psc: Some(
+                    toml::from_str(CONTRATS_PSC)
+                        .map_err(|e| erreur(format!("contrats de protection sociale : {e}")))?,
+                ),
             },
             salaries,
         ));

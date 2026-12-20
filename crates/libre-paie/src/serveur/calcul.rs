@@ -106,10 +106,18 @@ pub(crate) struct Bilan {
 #[derive(Debug, Clone)]
 struct SurchargeAtMp<'a> {
     etablissement: &'a Etablissement,
+    /// Contrats de protection sociale du dossier (portée tenant).
+    contrats_psc: Option<&'a paie_moteur::ContratsPsc>,
 }
 
 impl Surcharges for SurchargeAtMp<'_> {
     fn entrees(&self, identifiant: &str, portee: Portee) -> Result<Vec<Entree>, ErreurSurcharges> {
+        if portee == Portee::Tenant {
+            return match self.contrats_psc {
+                Some(c) => c.entrees(identifiant, portee),
+                None => Ok(Vec::new()),
+            };
+        }
         if identifiant != "at-mp-taux" || portee != Portee::Etablissement {
             return Ok(Vec::new());
         }
@@ -247,7 +255,10 @@ impl Calculateur {
                 motif: format!("établissement inconnu : {}", s.etablissement),
             };
         };
-        let surcharges = SurchargeAtMp { etablissement: e };
+        let surcharges = SurchargeAtMp {
+            etablissement: e,
+            contrats_psc: d.contrats_psc.as_ref(),
+        };
         let instantane = match resoudre_instantane(
             &self.referentiel,
             &besoins(&s.entrees),

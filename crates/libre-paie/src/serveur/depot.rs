@@ -142,6 +142,9 @@ pub(crate) struct Dossier {
     pub(crate) cycle: Cycle,
     /// Établissements.
     pub(crate) etablissements: Vec<Etablissement>,
+    /// Contrats de prévoyance et de frais de santé du dossier (paramètres de portée tenant).
+    /// Absents : le calcul échoue fermé (paramètres `psc-*` sans valeur).
+    pub(crate) contrats_psc: Option<paie_moteur::ContratsPsc>,
 }
 
 impl Dossier {

@@ -1,0 +1,10 @@
+# Principe : cotisation forfaitaire mensuelle du contrat de frais de santé souscrit par l'employeur
+# (paramètre du dossier). Le moteur suppose un forfait dû pour tout mois d'emploi, sans prorata :
+# un contrat qui proratise n'est pas pris en charge (écart écrit dans CONFORMITE.md).
+identifiant = "psc-sante-cotisation-salariale"
+libelle = "Frais de santé collectifs et obligatoires (contrat responsable) : cotisation mensuelle forfaitaire à la charge du salarié, au titre de la couverture obligatoire du contrat de l'employeur, par catégorie objective (cadre ou non-cadre). Aucune valeur par défaut : la valeur vit en base, dans le dossier, et son absence fait échouer le calcul"
+type = "decimal"
+unite = "euro_par_mois"
+portee = "tenant"
+surchargeable_par = ["tenant"]
+dimensions = ["categorie"]

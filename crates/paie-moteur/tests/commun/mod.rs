@@ -65,12 +65,24 @@ pub(crate) fn referentiel_golden() -> Referentiel {
     Referentiel::depuis_fichiers(&base).unwrap_or_else(|e| panic!("référentiel des tests : {e}"))
 }
 
-/// Surcharge d'établissement : le taux AT/MP notifié de l'établissement fictif.
+/// Surcharges du dossier fictif : le taux AT/MP notifié de l'établissement et les contrats de
+/// protection sociale complémentaire du dossier.
 #[derive(Debug, Clone)]
 pub(crate) struct SurchargeAtMp(pub(crate) String);
 
+/// Contrats de protection sociale complémentaire du dossier fictif des bulletins de référence
+/// (`tests/golden/contrats-psc.toml`), fournis comme surcharges de portée tenant.
+pub(crate) fn contrats_psc() -> paie_moteur::ContratsPsc {
+    let chemin = racine().join("tests/golden/contrats-psc.toml");
+    let texte = std::fs::read_to_string(&chemin).unwrap_or_else(|e| panic!("{chemin:?} : {e}"));
+    toml::from_str(&texte).unwrap_or_else(|e| panic!("{chemin:?} : {e}"))
+}
+
 impl Surcharges for SurchargeAtMp {
     fn entrees(&self, identifiant: &str, portee: Portee) -> Result<Vec<Entree>, ErreurSurcharges> {
+        if portee == Portee::Tenant {
+            return contrats_psc().entrees(identifiant, portee);
+        }
         if identifiant != "at-mp-taux" || portee != Portee::Etablissement {
             return Ok(Vec::new());
         }

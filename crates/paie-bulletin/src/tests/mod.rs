@@ -59,13 +59,10 @@ fn plus_un(m: Montant) -> Montant {
 
 /// Lignes que le moteur produira un jour : présentes (sans montant), elles lèvent les motifs
 /// propres du bulletin. Sert de contrôle positif.
-const RUBRIQUES_A_PRODUIRE: [&str; 6] = [
-    "frais_sante",
-    "prevoyance",
+const RUBRIQUES_A_PRODUIRE: [&str; 3] = [
     "cotisations_statutaires",
     "formation_professionnelle",
     "taxe_apprentissage",
-    "forfait_social",
 ];
 
 fn complet(b: &Bulletin) -> Bulletin {
@@ -112,20 +109,71 @@ fn motif_propre(rubrique: &str, extrait: &str) {
     assert!(commun::texte_pdf(&r.pdf().unwrap()).contains("NON ÉMISSIBLE"));
 }
 
+/// Motifs propres du bulletin pour les lignes de santé et de prévoyance : la projection complète
+/// refuserait d'abord le bulletin amputé (ses totaux ne se recoupent plus), on éprouve donc la
+/// fonction des motifs seule, avec son contrôle positif.
+fn motifs_sans(nom: &str, retirees: &[&str]) -> Vec<String> {
+    let (_, mut b) = cas(nom);
+    b.lignes
+        .retain(|l| !retirees.contains(&l.rubrique.as_str()));
+    let mut motifs = Vec::new();
+    crate::projection::motifs_lignes_non_calculees(&b, &mut motifs);
+    motifs
+}
+
 #[test]
 fn motif_propre_complementaire_sante() {
-    motif_propre(
-        "frais_sante",
-        "Complémentaire garanties frais de santé obligatoire",
+    let motifs = motifs_sans("02-etam-35h-au-smic", &["frais_sante"]);
+    assert!(
+        motifs
+            .iter()
+            .any(|m| m.contains("Complémentaire garanties frais de santé obligatoire")),
+        "{motifs:?}"
+    );
+    assert!(
+        !motifs_sans("02-etam-35h-au-smic", &[])
+            .iter()
+            .any(|m| m.contains("frais de santé"))
     );
 }
 
 #[test]
 fn motif_propre_prevoyance() {
-    motif_propre(
-        "prevoyance",
-        "Prévoyance, Incapacité, Invalidité, Décès, Autres",
+    let toutes = motifs_sans(
+        "10-cadre-au-dessus-de-4-plafonds",
+        &["prevoyance_t1", "prevoyance_t2"],
     );
+    assert!(
+        toutes
+            .iter()
+            .any(|m| m.contains("Prévoyance, Incapacité, Invalidité, Décès, Autres")),
+        "{toutes:?}"
+    );
+    // Contrôle positif : une seule tranche suffit.
+    let une = motifs_sans("10-cadre-au-dessus-de-4-plafonds", &["prevoyance_t2"]);
+    assert!(!une.iter().any(|m| m.contains("Prévoyance")), "{une:?}");
+}
+
+#[test]
+fn lignes_de_sante_et_de_prevoyance_affichees() {
+    // Cas 02 (ETAM, contrat non-cadre de tests/golden/contrats-psc.toml) : santé 32,20 € salarié et
+    // 48,30 € employeur ; prévoyance tranche 1 seule.
+    let (c, b) = cas("02-etam-35h-au-smic");
+    let r = projette(&c, &complet(&b), &[]).unwrap();
+    let l = |libelle: &str| {
+        r.cotisations()
+            .iter()
+            .flat_map(|g| &g.lignes)
+            .find(|l| l.libelle == libelle)
+            .unwrap_or_else(|| panic!("ligne {libelle} absente"))
+            .clone()
+    };
+    let sante = l("Complémentaire garanties frais de santé obligatoire");
+    assert_eq!(sante.montant_salarie.unwrap().to_string(), "32,20");
+    assert_eq!(sante.montant_employeur.unwrap().to_string(), "48,30");
+    assert!(sante.base.is_none() && sante.taux_salarie.is_none());
+    let prevoyance = l("Prévoyance, Incapacité, Invalidité, Décès, Autres");
+    assert_eq!(prevoyance.composants.len(), 1);
 }
 
 #[test]
@@ -147,18 +195,13 @@ fn motif_propre_taxe_apprentissage() {
 }
 
 #[test]
-fn motif_propre_forfait_social() {
-    motif_propre("forfait_social", "forfait social");
-}
-
-#[test]
 fn le_moteur_qui_retire_son_motif_ne_rend_pas_le_bulletin_emissible() {
     // Cas de la revue (J2) : drapeau vrai et motifs vidés, sans les lignes de santé, prévoyance…
     let (c, mut b) = cas("02-etam-35h-au-smic");
     b.emissible = true;
     b.motifs_non_emissible.clear();
     let r = projette(&c, &b, &[]).unwrap();
-    assert!(matches!(r.emissibilite(), Emissibilite::NonEmissible(m) if m.len() == 6));
+    assert!(matches!(r.emissibilite(), Emissibilite::NonEmissible(m) if m.len() == 3));
 }
 
 #[test]
