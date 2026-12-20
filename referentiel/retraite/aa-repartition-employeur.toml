@@ -20,6 +20,19 @@ reference = "Chiffr'Agirc-Arrco 2026 (PDF Agirc-Arrco), paramètres du régime 2
 url = "https://www.agirc-arrco.fr/storage/chiffrAA_2026_VF.pdf"
 consulte_le = 2026-12-18
 
+[[valeur]]
+id = "aa-repartition-employeur-0002"
+cle = {}
+effet_debut = 2027-01-01
+publie_le = 2026-11-19
+saisi_le = 2026-12-20T08:00:00Z
+saisi_par = "agent:v4-params2027"
+valeur = "0.6"
+[valeur.source]
+reference = "Circulaire Agirc-Arrco 2026-4-SG-DRJ du 19/11/2026, « Paramètres 2027 », annexe « Paramètres Agirc-Arrco au 1er janvier 2027 », tableau « Taux sur les tranches 1 et 2 des salaires » : Valeur déduite : part patronale du taux de calcul des points, 3,72 % sur 6,20 % en tranche 1 et 10,20 % sur 17,00 % en tranche 2, soit 0,6 dans les deux tranches (sauf dispositions particulières applicables dans l'entreprise, note 3) ; publie_le = date de la circulaire"
+url = "https://www.agirc-arrco.fr/storage/CirculaireAgircArrco2026-4sg-drj.pdf"
+consulte_le = 2026-12-20
+
 # Source : https://www.agirc-arrco.fr/storage/chiffrAA_2026_VF.pdf (Chiffr'Agirc-Arrco 2026, p. 6-10) — 2026 ; taux effectifs = contractuel × 127 %, arrondis à 2 décimales
 [[validation]]
 valeur_id = "aa-repartition-employeur-0001"

@@ -68,6 +68,39 @@ Rien n'est conforme : les règles `AcquisitionConges`, `ReportMaladie`, `Indemni
 - Reprise d'une période de référence : elle porte les mois de travail effectif déjà acquis ; l'arrondi à l'entier supérieur (L. 3141-7) et le plafond de 30 jours ouvrables (L. 3141-3) portent sur le cumul de toute la période, reprise comprise (`regle_reprise_dans_le_cumul_arrondi_et_plafond_sur_la_periode` ; borne basse plafonnée au-delà de douze mois : `regle_borne_basse_du_droit_repris_plafonnee_l3141_3`). Refusée si le droit repris dépasse celui du cumul ou est inférieur au droit des mois déclarés avant l’arrondi de L. 3141-7, si le dernier mois repris n'est pas antérieur à la paie en cours, ou si un montant ou un nombre est négatif ; un mois couvert par la reprise ne s'acquiert jamais une seconde fois. La reprise ne porte pas de mois d'arrêt (formulaire) : un historique avec arrêts n'est pas repris exactement.
 - Calendrier des jours fériés chômés : donnée du dossier, non vérifiée par libre-paie (L. 3133-1 liste les fêtes légales ; leur chômage relève de l'accord ou de l'employeur, sauf le 1er mai).
 
+## Paie de 2027 : paramètres
+**Janvier 2027 n'est pas calculable** au 20/12/2026 : il manque le SMIC de référence de la
+réduction générale pour 2027 (`rgdu-smic-reference-horaire`), dont la lecture est **ambiguë**.
+D'un côté, le décret n° 2026-1037 (JO du 10/11/2026), art. 1er, II, 1°, modifie l'alinéa de
+CSS D. 241-7, II qui fixe la référence, et son art. 3, II l'applique aux périodes d'emploi
+courant à compter du 01/01/2027 : la rédaction applicable en 2027 vise toujours le SMIC
+« applicable au 1er janvier 2026 » (lecture littérale : 12,02 €, hors dérogation de branche).
+De l'autre, le décret n° 2026-509 (JO du 14/06/2026), art. 2, applique ces mots « au titre de
+l'année 2026 ». Aucun texte paru depuis (JORF lu jusqu'au 20/12/2026) ne tranche. Aucune valeur
+n'est saisie : le calcul échoue fermé jusqu'à la décision demandée au mainteneur (issue
+« Paramètres 2027 à saisir à parution » ; question « RGDU 2027 : SMIC de référence et
+dérogation de branche »). **Incohérence assumée** : Tmin, Tdelta et P, écrits dans le même
+article et la même version, sont tenus pour valables en 2027 (texte sans date de fin), alors que
+la référence ne l'est pas ; le même raisonnement donnerait 12,02 €, et c'est la portée de
+l'art. 2 du décret n° 2026-509 qui empêche de le retenir sans décision. C'est le **seul**
+paramètre absent d'une paie de janvier 2027 :
+`regle_janvier_2027_etam_seul_le_smic_de_reference_rgdu_manque`,
+`regle_janvier_2027_cadre_forfait_jours_seul_le_smic_de_reference_rgdu_manque` et leur contrôle
+positif `regle_janvier_2027_controle_positif_seul_ce_parametre_bloque`
+(`crates/paie-moteur/tests/janvier_2027.rs`).
+
+| Paramètre | Valeur 2027 | Source | Statut |
+|---|---|---|---|
+| `aa-taux-appel`, `aa-taux-contractuel-t1`, `aa-taux-contractuel-t2`, `aa-repartition-employeur` | 127 % ; 6,20 % ; 17,00 % ; 0,6 (déduite) | circulaire Agirc-Arrco 2026-4-SG-DRJ du 19/11/2026 | `non_validee` ; tests `regle_agirc_arrco_2027_*` |
+| `pass`, `plafond-horaire-ss` | 48 900 € ; 30 € (déduites) | CSS D. 242-19 et arrêté du 18/11/2026 (JO du 28/11/2026) | `non_validee` ; test `regle_plafond_annuel_et_horaire_2027_deduits_de_d_242_19` |
+| `rgdu-smic-reference-horaire` | **absente** | **ambigu** : D. 241-7 dans sa rédaction applicable en 2027 (décret n° 2026-1037, art. 1er, II, 1° et art. 3, II) vise le SMIC du 01/01/2026 ; décret n° 2026-509, art. 2 : « au titre de l'année 2026 » | échec fermé jusqu'à décision ; `regle_rgdu_2027_smic_de_reference_absent_echec_ferme` |
+| `titre-restaurant-exoneration-max`, `avantage-nature-repas-forfait`, `avantage-nature-logement-1-piece`, `avantage-nature-logement-piece-supplementaire` | **absentes** | revalorisation 2027 non publiée | échec fermé, hors du calcul d'aujourd'hui |
+
+La liste des absences est figée par `parametres_absents_au_1er_janvier_2027`
+(`crates/paie-referentiel/tests/parametres_2027.rs`). Les autres paramètres ont une valeur au
+01/01/2027 parce que leur texte est en vigueur sans date de fin ; la loi de financement de la
+sécurité sociale et la loi de finances pour 2027, non publiées, peuvent en changer.
+
 ## Périmètre visé
 Convention collective Syntec (IDCC 1486) d'abord ; paie, bulletin, DSN, DPAE, congés. Sont livrés, sur le périmètre ci-dessus : le
 calcul du bulletin (moteur), le bulletin clarifié (HTML et PDF) et le serveur avec authentification
@@ -131,7 +164,7 @@ correspondance des cotisations non validée.
     santé) : échec fermé, à trancher avant le premier client (question « Protection sociale
     complémentaire : tranche 2, cumuls, contrôles mensuels et forfait de santé », point 4).
 - Bulletins de référence sur 2026 seulement : **aucun bulletin de 2027 ne se calcule** (SMIC de
-  référence de la RGDU 2027 absent, échec fermé ; question « RGDU 2027 : SMIC de référence et
+  référence de la RGDU 2027 **ambigu**, non saisi : échec fermé ; question « RGDU 2027 : SMIC de référence et
   dérogation de branche »). L'Apec 2026 est dans le référentiel depuis le 20/12/2026 ; les bulletins
   de référence, lus à un instant antérieur, lisent encore leur complément de test.
 - Valeurs du référentiel : toutes les relectures viennent d'agents de revue, aucune d'un humain

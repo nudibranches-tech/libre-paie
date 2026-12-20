@@ -26,7 +26,7 @@ Le commentaire qui précède chaque bloc `[[validation]]` dit ce qui a été lu.
 ## Index
 
 <!-- index:debut -->
-**206 valeurs, dont 109 `validee` et 97 `non_validee`.**
+**212 valeurs, dont 109 `validee` et 103 `non_validee`.**
 
 | Domaine | Paramètre | Valeurs | Validées | Période d'effet | Relecteurs |
 |---|---|---|---|---|---|
@@ -102,16 +102,16 @@ Le commentaire qui précède chaque bloc `[[validation]]` dit ce qui a été lu.
 | retraite | [`aa-ceg-t2-salarie`](retraite/aa-ceg-t2-salarie.toml) | 2 | 2 | 2026-01-01 → ouvert | agent:revue-juridique-r26, agent:v4-regles |
 | retraite | [`aa-cet-employeur`](retraite/aa-cet-employeur.toml) | 2 | 2 | 2026-01-01 → ouvert | agent:revue-juridique-r26, agent:v4-regles |
 | retraite | [`aa-cet-salarie`](retraite/aa-cet-salarie.toml) | 2 | 2 | 2026-01-01 → ouvert | agent:revue-juridique-r26, agent:v4-regles |
-| retraite | [`aa-repartition-employeur`](retraite/aa-repartition-employeur.toml) | 1 | 1 | 2026-01-01 → 2026-12-31 | agent:revue-juridique-r26, agent:v4-regles |
+| retraite | [`aa-repartition-employeur`](retraite/aa-repartition-employeur.toml) | 2 | 1 | 2026-01-01 → ouvert | agent:revue-juridique-r26, agent:v4-regles |
 | retraite | [`aa-t1-employeur`](retraite/aa-t1-employeur.toml) | 2 | 2 | 2026-01-01 → ouvert | agent:revue-juridique-r26, agent:v4-regles |
 | retraite | [`aa-t1-limite-pass`](retraite/aa-t1-limite-pass.toml) | 1 | 1 | 2026-01-01 → ouvert | agent:revue-juridique-r26, agent:v4-regles |
 | retraite | [`aa-t1-salarie`](retraite/aa-t1-salarie.toml) | 2 | 2 | 2026-01-01 → ouvert | agent:revue-juridique-r26, agent:v4-regles |
 | retraite | [`aa-t2-employeur`](retraite/aa-t2-employeur.toml) | 2 | 2 | 2026-01-01 → ouvert | agent:revue-juridique-r26, agent:v4-regles |
 | retraite | [`aa-t2-limite-pass`](retraite/aa-t2-limite-pass.toml) | 1 | 1 | 2026-01-01 → ouvert | agent:revue-juridique-r26, agent:v4-regles |
 | retraite | [`aa-t2-salarie`](retraite/aa-t2-salarie.toml) | 2 | 2 | 2026-01-01 → ouvert | agent:revue-juridique-r26, agent:v4-regles |
-| retraite | [`aa-taux-appel`](retraite/aa-taux-appel.toml) | 1 | 1 | 2026-01-01 → 2026-12-31 | agent:revue-juridique-r26, agent:v4-regles |
-| retraite | [`aa-taux-contractuel-t1`](retraite/aa-taux-contractuel-t1.toml) | 1 | 1 | 2026-01-01 → 2026-12-31 | agent:revue-juridique-r26, agent:v4-regles |
-| retraite | [`aa-taux-contractuel-t2`](retraite/aa-taux-contractuel-t2.toml) | 1 | 1 | 2026-01-01 → 2026-12-31 | agent:revue-juridique-r26, agent:v4-regles |
+| retraite | [`aa-taux-appel`](retraite/aa-taux-appel.toml) | 2 | 1 | 2026-01-01 → ouvert | agent:revue-juridique-r26, agent:v4-regles |
+| retraite | [`aa-taux-contractuel-t1`](retraite/aa-taux-contractuel-t1.toml) | 2 | 1 | 2026-01-01 → ouvert | agent:revue-juridique-r26, agent:v4-regles |
+| retraite | [`aa-taux-contractuel-t2`](retraite/aa-taux-contractuel-t2.toml) | 2 | 1 | 2026-01-01 → ouvert | agent:revue-juridique-r26, agent:v4-regles |
 | retraite | [`apec-employeur`](retraite/apec-employeur.toml) | 2 | 0 | 2026-01-01 → ouvert | agent:v4-regles, agent:v4-regles-relecture |
 | retraite | [`apec-limite-pass`](retraite/apec-limite-pass.toml) | 2 | 0 | 2026-01-01 → ouvert | agent:v4-regles, agent:v4-regles-relecture |
 | retraite | [`apec-salarie`](retraite/apec-salarie.toml) | 2 | 0 | 2026-01-01 → ouvert | agent:v4-regles, agent:v4-regles-relecture |
@@ -127,8 +127,8 @@ Le commentaire qui précède chaque bloc `[[validation]]` dit ce qui a été lu.
 | securite-sociale | [`maladie-employeur`](securite-sociale/maladie-employeur.toml) | 1 | 1 | 2026-01-01 → ouvert | agent:revue-juridique-r26, agent:v4-regles |
 | securite-sociale | [`maladie-employeur-complement-ctp-635`](securite-sociale/maladie-employeur-complement-ctp-635.toml) | 1 | 0 | 2026-01-01 → ouvert | — |
 | securite-sociale | [`maladie-employeur-part-ctp-100`](securite-sociale/maladie-employeur-part-ctp-100.toml) | 1 | 0 | 2026-01-01 → ouvert | — |
-| securite-sociale | [`pass`](securite-sociale/pass.toml) | 2 | 0 | 2026-01-01 → ouvert | agent:revue-juridique-r26, agent:v4-regles |
-| securite-sociale | [`plafond-horaire-ss`](securite-sociale/plafond-horaire-ss.toml) | 1 | 0 | 2026-01-01 → 2026-12-31 | agent:revue-juridique-r26, agent:v4-regles |
+| securite-sociale | [`pass`](securite-sociale/pass.toml) | 3 | 0 | 2026-01-01 → ouvert | agent:revue-juridique-r26, agent:v4-regles |
+| securite-sociale | [`plafond-horaire-ss`](securite-sociale/plafond-horaire-ss.toml) | 2 | 0 | 2026-01-01 → ouvert | agent:revue-juridique-r26, agent:v4-regles |
 | securite-sociale | [`plafond-journalier-ss`](securite-sociale/plafond-journalier-ss.toml) | 2 | 2 | 2026-01-01 → ouvert | agent:revue-juridique-r26, agent:v4-regles |
 | securite-sociale | [`pmss`](securite-sociale/pmss.toml) | 2 | 2 | 2026-01-01 → ouvert | agent:revue-juridique-r26, agent:v4-regles |
 | securite-sociale | [`versement-mobilite`](securite-sociale/versement-mobilite.toml) | 21 | 0 | 2011-06-01 → ouvert | agent:revue-juridique-r26, agent:v4-regles |
@@ -175,17 +175,17 @@ Le commentaire qui précède chaque bloc `[[validation]]` dit ce qui a été lu.
 
 ## Ce qui est fixé à 2027, ce qui est reporté de 2026
 
-- **Plafonds de la sécurité sociale** : valeurs mensuelle et journalière de 2026 (4 005 € et 220 €) et de 2027 (4 075 € et 224 €) relues dans les arrêtés du 22/12/2025 et du 18/11/2026 (base JORF). Le plafond annuel (48 060 €, 48 900 €) n'est écrit dans aucun des deux arrêtés : c'est le produit 12 × valeur mensuelle, valeur déduite, non relue.
+- **Plafonds de la sécurité sociale** : valeurs mensuelle et journalière de 2026 (4 005 € et 220 €) et de 2027 (4 075 € et 224 €) relues dans les arrêtés du 22/12/2025 et du 18/11/2026 (base JORF). Le plafond annuel (48 060 €, 48 900 €) n'est écrit dans aucun des deux arrêtés : c'est le produit 12 × valeur mensuelle ; comme le plafond horaire de 2027 (30 €), il est déduit de CSS D. 242-19, et ces valeurs déduites restent `non_validee`.
 - **Taux de cotisations** (maladie, vieillesse, allocations familiales, CSA, FNAL, chômage, dialogue social, CSG, CRDS) : saisis avec une date d'effet au 01/01/2026 et sans fin. Relus le 20/12/2026 dans les articles en vigueur (bases LEGI et JORF à jour au 19/12/2026), qui n'ont pas de date de fin : c'est ce que l'on sait à cette date. Un texte de fin d'année (loi de financement, décret) arrivera par une nouvelle entrée. Le taux de l'AGS n'a pas été relu sur l'acte qui le fixe.
-- **Agirc-Arrco** : 2026 et 2027 relus dans les circulaires 2025-16-SG-DRJ du 30/10/2025 et 2026-4-SG-DRJ du 19/11/2026, et dans l'ANI du 17/11/2017 (base KALI). **Apec** : valeurs de 2026 (saisies le 20/12/2026) et de 2027 lues dans ces circulaires seulement, `non_validee` (question « Apec : texte qui fixe le taux, la répartition et l'assiette de la cotisation »).
+- **Agirc-Arrco** : 2026 et 2027 relus dans les circulaires 2025-16-SG-DRJ du 30/10/2025 et 2026-4-SG-DRJ du 19/11/2026, et dans l'ANI du 17/11/2017 (base KALI). **Apec** : valeurs de 2026 (saisies le 20/12/2026) et de 2027 lues dans ces circulaires seulement, `non_validee` (question « Apec : texte qui fixe le taux, la répartition et l'assiette de la cotisation »). Les taux de calcul des points, le pourcentage d'appel et la répartition de 2027 sont saisis d'après la circulaire 2026-4-SG-DRJ, `non_validee`.
 - **SMIC** : 12,02 € au 01/01/2026, 12,31 € au 01/06/2026, 12,51 € au 01/12/2026, Mayotte 10,03 € au 01/01/2027, relus dans les décrets et l'arrêté (base JORF). Pas de relèvement métropolitain de janvier 2027 publié au 20/12/2026.
-- **Valeurs annuelles non publiées pour 2027** (échec fermé, volontairement sans entrée 2027) : SMIC de référence de la RGDU, titre-restaurant, forfait d'avantage en nature repas, barème d'avantage en nature logement, grille du PAS 2027 (la grille du 01/05/2026 reste en vigueur).
+- **Valeurs 2027 sans entrée** (échec fermé, volontairement sans entrée 2027) : SMIC de référence de la RGDU (**ambigu** : la rédaction de D. 241-7 applicable en 2027, décret n° 2026-1037, art. 1er, II, 1° et art. 3, II, vise le SMIC du 01/01/2026, quand le décret n° 2026-509, art. 2, limite ces mots à 2026 ; décision du mainteneur attendue), et valeurs non publiées : titre-restaurant, forfait d'avantage en nature repas, barème d'avantage en nature logement. La liste est figée par le test `parametres_absents_au_1er_janvier_2027` (`crates/paie-referentiel/tests/parametres_2027.rs`) et suivie par l'issue « Paramètres 2027 à saisir à parution ». La grille du PAS du 01/05/2026 reste en vigueur tant que la loi de finances pour 2027 n'est pas publiée.
 
 ## Manques connus
 
 - **Relecture humaine** : aucune. Les valeurs relues seulement sur le BOSS, urssaf.fr ou service-public.gouv.fr restent à relire sur le texte (issue « Relecture humaine des valeurs du référentiel »). Légifrance refuse les robots ; les données ouvertes de la DILA (JORF, LEGI, KALI) donnent les mêmes textes.
 - **LFSS 2027 et loi de finances 2027** : non promulguées selon les sources lues. Tout taux ou seuil modifié par ces textes sera ajouté par une nouvelle entrée (`saisi_le` plus récent).
-- **RGDU 2027** : aucun SMIC de référence pour 2027 (échec fermé) ; Tmin, Tdelta et P sont saisis sans fin d'effet alors que leur reconduction n'est pas établie ; décret n° 2026-1037 (minimum de branche à la place du SMIC pour les branches listées par un arrêté attendu au plus tard le 31/01/2027) : l'effet sur Syntec n'est pas établi. Question « RGDU 2027 : SMIC de référence et dérogation de branche ».
+- **RGDU 2027** : Tmin, Tdelta et P lus dans D. 241-7 (sans date de fin) et tenus pour valables en 2027, alors que le SMIC de référence du même article ne l'est pas (lecture ambiguë, voir plus haut) : incohérence assumée jusqu'à la décision ; décret n° 2026-1037 (minimum de branche à la place du SMIC pour les branches listées par arrêté attendu en janvier 2027) : la liste des branches n'est pas connue, l'impact sur Syntec n'est pas établi.
 - **Forfait social 2026**, **maladie Alsace-Moselle (1,30 %)**, **taux de formation et taxe d'apprentissage**, **plafond trimestriel/hebdomadaire de la sécurité sociale**, **PMSS Mayotte 2027** : non saisis (hors périmètre ou sans source lue).
 - **Versement mobilité** : seuls Paris (751xx) et Montpellier (34172) sont saisis, à titre d'exemple. Le versement mobilité régional et rural (0,15 % à Montpellier depuis le 01/11/2025) relève d'une table Urssaf distincte, non reprise. L'import de la table complète est à faire.
 - **AT/MP** : paramètre de portée `etablissement`, déclaré sans valeur par défaut (le taux est notifié par la Carsat). Un établissement sans taux fait échouer le calcul.

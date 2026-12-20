@@ -44,6 +44,12 @@ fn fichiers(dir: &Path, base: &Path, out: &mut Vec<(String, Vec<u8>)>) {
 /// `referentiel/` complété par `tests/golden/referentiel-complement/` (voir son README) : un
 /// fichier qui existe déjà reçoit seulement les entrées `[[valeur]]` du complément.
 pub(crate) fn referentiel_golden() -> Referentiel {
+    Referentiel::depuis_fichiers(&fichiers_golden())
+        .unwrap_or_else(|e| panic!("référentiel des tests : {e}"))
+}
+
+/// Les fichiers (chemin relatif, octets) de [`referentiel_golden`], avant chargement.
+pub(crate) fn fichiers_golden() -> Vec<(String, Vec<u8>)> {
     let r = racine();
     let mut base = Vec::new();
     fichiers(&r.join("referentiel"), &r.join("referentiel"), &mut base);
@@ -62,7 +68,7 @@ pub(crate) fn referentiel_golden() -> Referentiel {
             base.push((rel, texte.into_bytes()));
         }
     }
-    Referentiel::depuis_fichiers(&base).unwrap_or_else(|e| panic!("référentiel des tests : {e}"))
+    base
 }
 
 /// Surcharges du dossier fictif : le taux AT/MP notifié de l'établissement et les contrats de

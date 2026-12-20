@@ -33,6 +33,29 @@ reference = "PASS 2027 = 12 × PMSS 4 075 € (arrêté du 18 novembre 2026, JO 
 url = "https://www.legisocial.fr/actualites-sociales/8273-plafond-securite-sociale-2027-4-075-mois-impacts-paie.html"
 consulte_le = 2026-12-18
 
+[[valeur]]
+id = "pass-0003"
+cle = {}
+effet_debut = 2027-01-01
+publie_le = 2026-11-28
+saisi_le = 2026-12-20T08:00:00Z
+saisi_par = "agent:v4-params2027"
+valeur = "48900"
+[valeur.source]
+reference = "Valeur déduite : CSS, art. D. 242-19 (LEGIARTI000033516173), « la valeur annuelle est égale à la valeur mensuelle multipliée par 12 », arrondie à l'euro le plus proche ; valeur mensuelle 4 075 € de l'arrêté du 18/11/2026 portant fixation du plafond de la sécurité sociale pour l'année 2027 (JORFTEXT000055159295, JO du 28/11/2026), art. 1 : 4 075 × 12 = 48 900 € ; publie_le = date du JO de l'arrêté"
+url = "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055159295"
+consulte_le = 2026-12-20
+
+[[valeur]]
+id = "pass-a0001"
+annule = "pass-0002"
+saisi_le = 2026-12-20T08:00:00Z
+saisi_par = "agent:v4-params2027"
+[valeur.source]
+reference = "Valeur 2027 de source secondaire (LégiSocial), remplacée par pass-0003, déduite de la source primaire : CSS D. 242-19 (LEGIARTI000033516173) et arrêté du 18/11/2026 (JORFTEXT000055159295, JO du 28/11/2026), art. 1 ; même valeur, 48 900 €"
+url = "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055159295"
+consulte_le = 2026-12-20
+
 # Source : https://www.boss.gouv.fr/portail/files/Table%20des%20param%c3%a8tres/2026-11-30%20Table%20des%20param%c3%a8tres%20fichier%20CSV.csv — codes PSS_M/PSS_A/PSS_H_METROP
 [[validation]]
 valeur_id = "pass-0001"
