@@ -24,6 +24,7 @@ pub(crate) fn vue(ctx: &Contexte, d: &Dossier, s: &Salarie, bilan: &Bilan) -> Ma
         sous_titre: Some(sous_titre_dossier(d)),
         actions: Some(html! {
             a class="bouton bouton--second" href=(url_variables(d)) { "Variables du mois" }
+            a class="bouton bouton--second" href=(super::conges::url_conges_salarie(d, &s.code)) { "Congés" }
             a class="bouton" href=(url_bulletin(d, &s.code)) { "Bulletin du mois" }
         }),
         cycle: Some(cycle(d, bilan, "salarie")),

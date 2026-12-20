@@ -19,6 +19,7 @@ use axum::http::{Method, Request, StatusCode, header};
 use paie_types::CabinetId;
 use tower::ServiceExt;
 
+mod conges_dsn;
 mod oidc;
 
 use super::auth::annuaire::{AnnuaireMemoire, Utilisateur};
@@ -26,10 +27,13 @@ use super::auth::audit::JournalMemoire;
 use super::auth::autorisation::{Habilitation, UtilisateurId};
 use super::auth::{Authentification, Mode, sessions::Magasin};
 use super::calcul::Calculateur;
+use super::dsn::OutilsDsn;
 use super::garde::{Garde, verifier_exposition};
-use super::memoire::DepotMemoire;
+use super::memoire::{DepotMemoire, DonneesCabinet};
 use super::statique::FICHIERS;
-use super::{Etat, UTILISATEUR_DEMO, demo, routeur};
+use super::{Etat, Horloge, UTILISATEUR_DEMO, demo, routeur};
+use paie_referentiel::instant_exact;
+use paie_referentiel::time::OffsetDateTime;
 
 pub(super) fn racine() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -41,6 +45,68 @@ pub(super) fn calculateur() -> Calculateur {
         Calculateur::nouveau(demo::referentiel_demo(&racine().join("referentiel")).unwrap())
     })
     .clone()
+}
+
+/// Le cabinet de démonstration (chargé une fois : les acquisitions de congés appellent Catala).
+pub(super) fn cabinet() -> DonneesCabinet {
+    static C: OnceLock<DonneesCabinet> = OnceLock::new();
+    C.get_or_init(|| demo::cabinet_demo(calculateur().referentiel()).unwrap())
+        .clone()
+}
+
+/// Identifiant de l'autre cabinet des tests d'isolation.
+pub(super) const AUTRE_CABINET: CabinetId = CabinetId::depuis_octets([0x0e; 16]);
+
+/// Un autre cabinet : le dossier `delta` de la démonstration, renommé `omega`, avec ses données
+/// DSN, son paramétrage et ses comptes de congés.
+pub(super) fn autre_cabinet() -> DonneesCabinet {
+    let mut autre = cabinet();
+    autre.cabinet.id = AUTRE_CABINET;
+    autre.cabinet.nom = "Autre cabinet (fictif)".to_owned();
+    autre.dossiers.retain(|(d, _)| d.code == "delta");
+    for (d, _) in &mut autre.dossiers {
+        d.code = "omega".to_owned();
+    }
+    autre.dsn = autre
+        .dsn
+        .into_iter()
+        .filter(|(k, _)| k == "delta")
+        .map(|(_, v)| ("omega".to_owned(), v))
+        .collect();
+    autre.conges = autre
+        .conges
+        .into_iter()
+        .filter(|(k, _)| k == "delta")
+        .map(|(_, v)| ("omega".to_owned(), v))
+        .collect();
+    autre.comptes = autre
+        .comptes
+        .into_iter()
+        .filter(|((d, _), _)| d == "delta")
+        .map(|((_, s), v)| (("omega".to_owned(), s), v))
+        .collect();
+    autre
+}
+
+/// Catalogue DSN et table de correspondance, chargés une fois.
+pub(super) fn outils_dsn() -> Arc<OutilsDsn> {
+    static O: OnceLock<Arc<OutilsDsn>> = OnceLock::new();
+    Arc::clone(O.get_or_init(|| Arc::new(OutilsDsn::p27v01().unwrap())))
+}
+
+/// Instant fixe des tests : le 20 décembre 2026 à 10 h UTC.
+pub(super) fn maintenant_test() -> OffsetDateTime {
+    instant_exact("2026-12-20T10:00:00Z").unwrap()
+}
+
+/// État du serveur sur ce dépôt, horloge fixe.
+pub(super) fn etat(depot: DepotMemoire) -> Etat<DepotMemoire> {
+    Etat {
+        depot,
+        calculateur: calculateur(),
+        dsn: outils_dsn(),
+        horloge: Horloge(Arc::new(maintenant_test)),
+    }
 }
 
 /// Hôte servi par les routeurs de test (en-tête `Host` de chaque requête).
@@ -55,6 +121,11 @@ fn garde_locale() -> Garde {
 
 /// Démonstration locale : le gestionnaire fictif, habilité sur `cabinet`.
 fn auth_locale(cabinet: CabinetId) -> Arc<Authentification> {
+    auth_habilitations(vec![Habilitation::Gestionnaire { cabinet }])
+}
+
+/// Démonstration locale : l'utilisateur fictif, avec ces habilitations.
+fn auth_habilitations(habilitations: Vec<Habilitation>) -> Arc<Authentification> {
     let annuaire = AnnuaireMemoire::vide();
     let id = UtilisateurId::nouveau(UTILISATEUR_DEMO).unwrap();
     annuaire.inscrire(
@@ -64,7 +135,7 @@ fn auth_locale(cabinet: CabinetId) -> Arc<Authentification> {
             id: id.clone(),
             nom: "test".to_owned(),
             actif: true,
-            habilitations: vec![Habilitation::Gestionnaire { cabinet }],
+            habilitations,
         },
     );
     Arc::new(Authentification {
@@ -82,15 +153,8 @@ fn auth_locale(cabinet: CabinetId) -> Arc<Authentification> {
 
 /// Routeur neuf (dépôt de démonstration neuf), calculs partagés entre les tests.
 fn routeur_neuf() -> Router {
-    let depot = DepotMemoire::avec(vec![demo::cabinet_demo().unwrap()]);
-    routeur(
-        Etat {
-            depot,
-            calculateur: calculateur(),
-        },
-        auth_locale(demo::CABINET_DEMO),
-        garde_locale(),
-    )
+    let depot = DepotMemoire::avec(vec![cabinet()]);
+    routeur(etat(depot), auth_locale(demo::CABINET_DEMO), garde_locale())
 }
 
 /// Requête avec des en-têtes choisis (sans `Host` ni `Origin` implicites).
@@ -192,6 +256,34 @@ const ECRANS: &[(&str, &[&str])] = &[
             "conservez ce bulletin",
         ],
     ),
+    (
+        "/dossiers/alpha/dsn",
+        &[
+            "DSN mensuelle d'essai",
+            "Essai uniquement : rien n'est transmis",
+            "SORTANT Inès",
+            "S21.G00.62",
+            "DÉMO Daniel",
+        ],
+    ),
+    (
+        "/dossiers/gamma/conges",
+        &[
+            "Congés du dossier",
+            "jours ouvrés",
+            "PARTIEL Camille",
+            "Incomplet",
+        ],
+    ),
+    (
+        "/dossiers/gamma/salaries/g-0002/conges",
+        &[
+            "Congés de PARTIEL Camille",
+            "Acquisition de juin 2026",
+            "Prise, demande n° 1",
+            "Nouvelle demande",
+        ],
+    ),
 ];
 
 #[tokio::test]
@@ -238,7 +330,7 @@ async fn pdf_du_bulletin() {
 #[tokio::test]
 async fn regle_golden_montants_affiches_par_le_controle() {
     let r = routeur_neuf();
-    let cabinet = demo::cabinet_demo().unwrap();
+    let cabinet = cabinet();
     let mut verifies = 0;
     for (d, salaries) in &cabinet.dossiers {
         if d.cycle != super::depot::Cycle::Calcule {
@@ -322,22 +414,8 @@ async fn calcul_refuse_tant_que_la_saisie_n_est_pas_confirmee() {
 // ---------- Isolation des tenants ----------
 
 fn routeur_avec_session(cabinet: CabinetId) -> Router {
-    let mut autre = demo::cabinet_demo().unwrap();
-    autre.cabinet.id = CabinetId::depuis_octets([0x0e; 16]);
-    autre.cabinet.nom = "Autre cabinet (fictif)".to_owned();
-    autre.dossiers.retain(|(d, _)| d.code == "delta");
-    for (d, _) in &mut autre.dossiers {
-        d.code = "omega".to_owned();
-    }
-    let depot = DepotMemoire::avec(vec![demo::cabinet_demo().unwrap(), autre]);
-    routeur(
-        Etat {
-            depot,
-            calculateur: calculateur(),
-        },
-        auth_locale(cabinet),
-        garde_locale(),
-    )
+    let depot = DepotMemoire::avec(vec![self::cabinet(), autre_cabinet()]);
+    routeur(etat(depot), auth_locale(cabinet), garde_locale())
 }
 
 #[tokio::test]
@@ -651,7 +729,7 @@ fn nom_du_test_golden() {
     );
     let harnais =
         std::fs::read_to_string(racine().join("crates/paie-moteur/tests/golden.rs")).unwrap();
-    for (d, salaries) in demo::cabinet_demo().unwrap().dossiers {
+    for (d, salaries) in cabinet().dossiers {
         for s in salaries {
             let nom = super::vues::controle::test_golden(s.cas_reference.as_ref().unwrap());
             assert!(

@@ -2,7 +2,7 @@
 //! le résultat avec `paie-bulletin`. L'interface n'additionne, ne multiplie ni n'arrondit aucun
 //! montant : elle affiche ce que ces deux crates produisent.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
 
 use paie_bulletin::{
@@ -288,7 +288,15 @@ impl Calculateur {
     }
 
     /// Bilan d'un dossier : rien n'est calculé tant que la saisie n'est pas close.
-    pub(crate) fn bilan(&self, d: &Dossier, salaries: Vec<Salarie>) -> Bilan {
+    ///
+    /// `bloques` donne, par code de salarié, un motif qui interdit son calcul (congé validé que
+    /// le bulletin ne sait pas reprendre) : son issue est un refus à l'étape « congés ».
+    pub(crate) fn bilan(
+        &self,
+        d: &Dossier,
+        salaries: Vec<Salarie>,
+        bloques: &BTreeMap<String, String>,
+    ) -> Bilan {
         if d.cycle == Cycle::Saisie {
             return Bilan {
                 etat: EtatPaie::APreparer,
@@ -299,7 +307,13 @@ impl Calculateur {
         let issues: Vec<(Salarie, Arc<Issue>)> = salaries
             .into_iter()
             .map(|s| {
-                let i = self.issue(d, &s);
+                let i = match bloques.get(&s.code) {
+                    Some(motif) => Arc::new(Issue::Refuse {
+                        etape: "congés",
+                        motif: motif.clone(),
+                    }),
+                    None => self.issue(d, &s),
+                };
                 (s, i)
             })
             .collect();
