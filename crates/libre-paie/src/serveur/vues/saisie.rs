@@ -496,7 +496,7 @@ pub(crate) fn salarie(
                 (f.texte("salaire_base", "Salaire de base mensuel brut, en euros", num("Pour un mois complet ; par exemple 2 500,00.")))
                 (f.liste("modalite", "Modalité Syntec du temps de travail", &[("1", "1 (standard)"), ("2", "2 (réalisation de missions)"), ("3", "3 (forfait en jours)")], None))
                 (f.radios("temps", "Décompte du temps de travail", &[("heures", "En heures par mois"), ("forfait_jours", "Forfait annuel en jours")], None))
-                (f.texte("heures_mensuelles", "Heures mensuelles du contrat", facultatif("Décompte en heures seulement ; par exemple 151,67.")))
+                (f.texte("heures_mensuelles", "Heures mensuelles du contrat", facultatif("Décompte en heures seulement ; par exemple 130,5.")))
                 (f.oui_non("temps_partiel", "Temps partiel ? (décompte en heures)", None))
                 (f.oui_non("proratiser_plafond", "Proratiser le plafond de sécurité sociale ? (temps partiel)", Some("Option de l'employeur (article R. 242-2 du Code de la sécurité sociale). « Non » hors temps partiel.")))
                 (f.texte("jours_annuels", "Jours du forfait annuel", facultatif("Forfait en jours seulement ; par exemple 218.")))

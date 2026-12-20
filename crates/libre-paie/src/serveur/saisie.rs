@@ -34,6 +34,13 @@ use super::depot::{
 pub(crate) const CONVENTION_SYNTEC: &str = "Bureaux d'études techniques (Syntec)";
 /// IDCC de la convention Syntec.
 pub(crate) const IDCC_SYNTEC: &str = "1486";
+/// Bornes techniques de la saisie (longueurs, coefficient), alignées sur les contraintes du
+/// schéma PostgreSQL (migration 0004) ; rien de réglementaire.
+const LONGUEUR_NOM: usize = 100;
+const LONGUEUR_LIBELLE: usize = 200;
+const LONGUEUR_REFERENCE: usize = 300;
+const COEFFICIENT_MAX: u64 = 9999;
+
 /// Paramètre du référentiel dont les clés donnent les territoires du prélèvement à la source.
 const PARAMETRE_TERRITOIRES: &str = "pas-taux-non-personnalise";
 
@@ -166,7 +173,7 @@ impl<'a> Lecteur<'a> {
         let normal = v.replace(',', ".");
         match rationnel(&normal) {
             Some(r) => Some(r),
-            None => self.erreur(champ, "nombre attendu (par exemple 151,67)"),
+            None => self.erreur(champ, "nombre attendu (par exemple 130,5)"),
         }
     }
 
@@ -474,7 +481,7 @@ fn periode(texte: &str) -> Option<Periode> {
 /// Valide le formulaire d'un dossier employeur.
 pub(crate) fn valider_dossier(c: &Champs) -> Result<SaisieDossier, Erreurs> {
     let mut l = Lecteur::new(c);
-    let raison_sociale = l.texte("raison_sociale", 200);
+    let raison_sociale = l.texte("raison_sociale", LONGUEUR_LIBELLE);
     let siren = {
         let v: String = c
             .valeur("siren")
@@ -502,12 +509,9 @@ pub(crate) fn valider_dossier(c: &Champs) -> Result<SaisieDossier, Erreurs> {
         l.erreur("adresse", "quatre lignes au plus")
     } else if lignes
         .iter()
-        .any(|x| x.chars().count() > 200 || x.chars().any(char::is_control))
+        .any(|x| x.chars().count() > LONGUEUR_LIBELLE || x.chars().any(char::is_control))
     {
-        l.erreur(
-            "adresse",
-            "200 caractères par ligne au plus, sans caractère de contrôle",
-        )
+        l.erreur("adresse", "lignes trop longues ou caractère de contrôle")
     } else {
         Some(lignes)
     };
@@ -642,7 +646,7 @@ pub(crate) fn valider_etablissement(
     } else {
         Some(siret)
     };
-    let nom = l.texte("nom", 200);
+    let nom = l.texte("nom", LONGUEUR_LIBELLE);
     let naf = {
         let v = c.valeur("naf").replace('.', "").to_uppercase();
         if v.is_empty() {
@@ -653,7 +657,7 @@ pub(crate) fn valider_etablissement(
             l.erreur("naf", "code NAF attendu (par exemple 6202A)")
         }
     };
-    let commune = l.texte("commune", 200);
+    let commune = l.texte("commune", LONGUEUR_LIBELLE);
     let insee = {
         let v = c.valeur("commune_insee").to_uppercase();
         if v.is_empty() {
@@ -696,7 +700,7 @@ pub(crate) fn valider_etablissement(
             l.pourcentage("at_mp", false)
                 .and_then(|r| decimal(&r).or_else(|| l.erreur("at_mp", "taux trop précis")))
                 .map(Some),
-            l.texte("at_mp_source", 300).map(Some),
+            l.texte("at_mp_source", LONGUEUR_REFERENCE).map(Some),
         ),
     };
     let r = (|| {
@@ -836,8 +840,8 @@ pub(crate) fn champs_creation_salarie() -> Vec<&'static str> {
 /// Valide l'identité d'un nouveau salarié.
 pub(crate) fn valider_identite(c: &Champs) -> Result<IdentiteSaisie, Erreurs> {
     let mut l = Lecteur::new(c);
-    let nom = l.texte("nom", 100);
-    let prenoms = l.texte("prenoms", 100);
+    let nom = l.texte("nom", LONGUEUR_NOM);
+    let prenoms = l.texte("prenoms", LONGUEUR_NOM);
     let nir = match c.valeur("nir") {
         "" => l.erreur("nir", OBLIGATOIRE),
         v if nir_valide(v) => Some(nir_normalise(v)),
@@ -912,7 +916,7 @@ pub(crate) fn valider_fiche(
             "1 à 64 caractères : lettres, chiffres, tiret, tiret bas",
         ),
     };
-    let emploi = l.texte("emploi", 200);
+    let emploi = l.texte("emploi", LONGUEUR_LIBELLE);
     let etablissement = match c.valeur("etablissement") {
         "" => l.erreur("etablissement", "choix obligatoire"),
         v if d
@@ -936,7 +940,7 @@ pub(crate) fn valider_fiche(
         v if position_valide(v) => Some(v.to_owned()),
         _ => l.erreur("position", "position attendue (par exemple 2.1)"),
     };
-    let coefficient: Option<u16> = l.entier("coefficient", 1, 9999);
+    let coefficient: Option<u16> = l.entier("coefficient", 1, COEFFICIENT_MAX);
     let modalite = l.choix("modalite", &[("1", 1_u8), ("2", 2), ("3", 3)]);
     let debut = l.date("date_debut");
     let fin = l.date_facultative("date_fin");
@@ -1011,7 +1015,7 @@ pub(crate) fn valider_fiche(
         ("", _) => l.erreur("prime_libelle", "libellé exigé avec le montant"),
         (_, "") => l.erreur("prime_montant", "montant exigé avec le libellé"),
         _ => {
-            let libelle = l.texte("prime_libelle", 100);
+            let libelle = l.texte("prime_libelle", LONGUEUR_NOM);
             let montant = l.montant("prime_montant");
             (|| {
                 Some(vec![Prime {
