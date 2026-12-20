@@ -45,7 +45,8 @@ Rien n'est conforme : les règles `AcquisitionConges`, `ReportMaladie`, `Indemni
 ## Périmètre visé
 Convention collective Syntec (IDCC 1486) d'abord ; paie, bulletin, DSN, DPAE, congés. Sont livrés, sur le périmètre ci-dessus : le
 calcul du bulletin (moteur), le bulletin clarifié (HTML et PDF) et le serveur avec authentification
-OIDC. Le calcul des congés (`paie-conges`) est implémenté, non branché : aucune crate ne l'appelle.
+OIDC, branché sur le stockage PostgreSQL, avec la saisie des dossiers, établissements, salariés et
+contrats Syntec (ADR-0017). Le calcul des congés (`paie-conges`) est implémenté, non branché : aucune crate ne l'appelle.
 Pas de DPAE. La DSN mensuelle P27V01 est générée en **essai** seulement : format et contrôles
 déterministes du cahier vérifiés, correspondance des cotisations non validée.
 
@@ -139,8 +140,8 @@ déterministes du cahier vérifiés, correspondance des cotisations non validée
   réplica), annuaire en fichier, journal d'audit sur la sortie d'erreur, pas de limitation de débit
   des requêtes, écrans non adaptés aux rôles employeur et salarié. Constats mineurs ouverts : issue
   « Authentification : constats mineurs de la contre-revue de sécurité ».
-- Stockage PostgreSQL : **jamais exécuté contre une base gérée**, et `paie-stockage` n'est branché sur
-  aucune autre crate (le serveur lit un dépôt en mémoire). Le contexte de dossier posé en base n'est
+- Stockage PostgreSQL : **jamais exécuté contre une base gérée** (conteneurs jetables seulement) ; le
+  serveur s'y branche par `LIBRE_PAIE_DEPOT=postgresql` (ADR-0017). Le contexte de dossier posé en base n'est
   pas prouvé : une session compromise du rôle d'exécution peut lire un autre dossier (issue
   « Stockage : contexte de dossier signé, vérifié en base »). Autres constats ouverts : issues
   « Stockage : constats de la dernière revue (gabarits, grands objets, isolation des tests) »,
@@ -148,6 +149,13 @@ déterministes du cahier vérifiés, correspondance des cotisations non validée
   les expressions des politiques RLS ». Préparation de la base gérée : issue « Préparer la base
   PostgreSQL gérée pour la liste blanche du rôle d'exécution » (action d'un mainteneur). Les tests
   `tenant_*` et `sec_*` de PostgreSQL sont sautés par `just ci` sans moteur de conteneurs.
+- Saisie (ADR-0017) : ni heures supplémentaires, ni congés pris, ni arrêt, ni indemnité
+  compensatrice, une seule prime ; pas de clôture du mois (les cumuls de l'année se saisissent à la
+  main) ni d'historique daté du contrat ; la position et le coefficient Syntec ne sont pas contrôlés
+  contre la grille de classification, ni le salaire contre les minima conventionnels (non calculés,
+  voir plus haut). Les entrées de paie (salaire, contrat, variables, cumuls) sont en clair en base,
+  sous RLS ; le SIREN est unique dans toute la base, si bien qu'un cabinet apprend qu'un SIREN est déjà
+  enregistré par un autre.
 - Hook `pre-push` de confidentialité : le contenu des commits intermédiaires et le message et le
   tagueur d'un tag annoté ne sont pas contrôlés (issues « Hook pre-push : le contenu des commits
   intermédiaires n'est pas contrôlé » et « Hook pre-push : le message et le tagueur d'un tag annoté
