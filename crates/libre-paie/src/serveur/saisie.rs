@@ -96,7 +96,7 @@ fn borne(s: &str) -> String {
 pub(crate) struct Erreurs(pub(crate) BTreeMap<String, String>);
 
 impl Erreurs {
-    fn ajouter(&mut self, champ: &str, message: impl Into<String>) {
+    pub(super) fn ajouter(&mut self, champ: &str, message: impl Into<String>) {
         self.0
             .entry(champ.to_owned())
             .or_insert_with(|| message.into());
@@ -123,28 +123,28 @@ impl Erreurs {
 // ---------- Lecture de valeurs élémentaires ----------
 
 /// Lecteur : accumule les erreurs, renvoie `None` pour un champ invalide.
-struct Lecteur<'a> {
-    c: &'a Champs,
-    e: Erreurs,
+pub(super) struct Lecteur<'a> {
+    pub(super) c: &'a Champs,
+    pub(super) e: Erreurs,
 }
 
-const OBLIGATOIRE: &str = "obligatoire";
+pub(super) const OBLIGATOIRE: &str = "obligatoire";
 
 impl<'a> Lecteur<'a> {
-    fn new(c: &'a Champs) -> Self {
+    pub(super) fn new(c: &'a Champs) -> Self {
         Self {
             c,
             e: Erreurs::default(),
         }
     }
 
-    fn erreur<T>(&mut self, champ: &str, message: impl Into<String>) -> Option<T> {
+    pub(super) fn erreur<T>(&mut self, champ: &str, message: impl Into<String>) -> Option<T> {
         self.e.ajouter(champ, message);
         None
     }
 
     /// Texte obligatoire, 1 à `max` caractères, sans caractère de contrôle.
-    fn texte(&mut self, champ: &str, max: usize) -> Option<String> {
+    pub(super) fn texte(&mut self, champ: &str, max: usize) -> Option<String> {
         let v = self.c.valeur(champ);
         if v.is_empty() {
             return self.erreur(champ, OBLIGATOIRE);
@@ -152,7 +152,7 @@ impl<'a> Lecteur<'a> {
         self.texte_valide(champ, v, max)
     }
 
-    fn texte_valide(&mut self, champ: &str, v: &str, max: usize) -> Option<String> {
+    pub(super) fn texte_valide(&mut self, champ: &str, v: &str, max: usize) -> Option<String> {
         if v.chars().count() > max {
             return self.erreur(champ, format!("{max} caractères au plus"));
         }
@@ -163,7 +163,7 @@ impl<'a> Lecteur<'a> {
     }
 
     /// Choix parmi `options` (valeur du formulaire, valeur rendue) ; vide = erreur.
-    fn choix<T: Copy>(&mut self, champ: &str, options: &[(&str, T)]) -> Option<T> {
+    pub(super) fn choix<T: Copy>(&mut self, champ: &str, options: &[(&str, T)]) -> Option<T> {
         let v = self.c.valeur(champ);
         if v.is_empty() {
             return self.erreur(champ, "choix obligatoire");
@@ -174,12 +174,12 @@ impl<'a> Lecteur<'a> {
         }
     }
 
-    fn oui_non(&mut self, champ: &str) -> Option<bool> {
+    pub(super) fn oui_non(&mut self, champ: &str) -> Option<bool> {
         self.choix(champ, &[("oui", true), ("non", false)])
     }
 
     /// Nombre exact (virgule ou point décimal, ou fraction `p/q`).
-    fn nombre_brut(&mut self, champ: &str, v: &str) -> Option<BigRational> {
+    pub(super) fn nombre_brut(&mut self, champ: &str, v: &str) -> Option<BigRational> {
         let normal = v.replace(',', ".");
         match rationnel(&normal) {
             Some(r) => Some(r),
@@ -188,7 +188,7 @@ impl<'a> Lecteur<'a> {
     }
 
     /// Nombre strictement positif obligatoire.
-    fn nombre_positif(&mut self, champ: &str) -> Option<BigRational> {
+    pub(super) fn nombre_positif(&mut self, champ: &str) -> Option<BigRational> {
         let v = self.c.valeur(champ).to_owned();
         if v.is_empty() {
             return self.erreur(champ, OBLIGATOIRE);
@@ -202,7 +202,7 @@ impl<'a> Lecteur<'a> {
     }
 
     /// Nombre positif ou nul facultatif (vide : absent).
-    fn nombre_facultatif(&mut self, champ: &str) -> Option<Option<BigRational>> {
+    pub(super) fn nombre_facultatif(&mut self, champ: &str) -> Option<Option<BigRational>> {
         let v = self.c.valeur(champ).to_owned();
         if v.is_empty() {
             return Some(None);
@@ -215,7 +215,7 @@ impl<'a> Lecteur<'a> {
     }
 
     /// Pourcentage strictement compris entre 0 et 100, rendu en fraction (division exacte).
-    fn pourcentage(&mut self, champ: &str, zero_admis: bool) -> Option<BigRational> {
+    pub(super) fn pourcentage(&mut self, champ: &str, zero_admis: bool) -> Option<BigRational> {
         let v = self.c.valeur(champ).to_owned();
         if v.is_empty() {
             return self.erreur(champ, OBLIGATOIRE);
@@ -229,7 +229,7 @@ impl<'a> Lecteur<'a> {
     }
 
     /// Montant en euros (au centime), obligatoire.
-    fn montant(&mut self, champ: &str) -> Option<Montant> {
+    pub(super) fn montant(&mut self, champ: &str) -> Option<Montant> {
         let v = self.c.valeur(champ).to_owned();
         if v.is_empty() {
             return self.erreur(champ, OBLIGATOIRE);
@@ -237,7 +237,7 @@ impl<'a> Lecteur<'a> {
         self.montant_brut(champ, &v)
     }
 
-    fn montant_brut(&mut self, champ: &str, v: &str) -> Option<Montant> {
+    pub(super) fn montant_brut(&mut self, champ: &str, v: &str) -> Option<Montant> {
         let sans_espaces: String = v.chars().filter(|c| !c.is_whitespace()).collect();
         match sans_espaces.parse::<Montant>() {
             Ok(m) if m.centimes() < 0 => self.erreur(champ, "ne peut pas être négatif"),
@@ -247,7 +247,7 @@ impl<'a> Lecteur<'a> {
     }
 
     /// Montant facultatif : vide signifie « aucun » (l'étiquette le dit).
-    fn montant_facultatif(&mut self, champ: &str) -> Option<Option<Montant>> {
+    pub(super) fn montant_facultatif(&mut self, champ: &str) -> Option<Option<Montant>> {
         let v = self.c.valeur(champ).to_owned();
         if v.is_empty() {
             return Some(None);
@@ -255,7 +255,7 @@ impl<'a> Lecteur<'a> {
         self.montant_brut(champ, &v).map(Some)
     }
 
-    fn date(&mut self, champ: &str) -> Option<paie_referentiel::time::Date> {
+    pub(super) fn date(&mut self, champ: &str) -> Option<paie_referentiel::time::Date> {
         let v = self.c.valeur(champ).to_owned();
         if v.is_empty() {
             return self.erreur(champ, OBLIGATOIRE);
@@ -266,14 +266,17 @@ impl<'a> Lecteur<'a> {
         }
     }
 
-    fn date_facultative(&mut self, champ: &str) -> Option<Option<paie_referentiel::time::Date>> {
+    pub(super) fn date_facultative(
+        &mut self,
+        champ: &str,
+    ) -> Option<Option<paie_referentiel::time::Date>> {
         if self.c.valeur(champ).is_empty() {
             return Some(None);
         }
         self.date(champ).map(Some)
     }
 
-    fn entier<T: TryFrom<u64>>(&mut self, champ: &str, min: u64, max: u64) -> Option<T> {
+    pub(super) fn entier<T: TryFrom<u64>>(&mut self, champ: &str, min: u64, max: u64) -> Option<T> {
         let v = self.c.valeur(champ).to_owned();
         if v.is_empty() {
             return self.erreur(champ, OBLIGATOIRE);
@@ -292,7 +295,7 @@ impl<'a> Lecteur<'a> {
         }
     }
 
-    fn fin<T>(self, valeur: Option<T>) -> Result<T, Erreurs> {
+    pub(super) fn fin<T>(self, valeur: Option<T>) -> Result<T, Erreurs> {
         match valeur {
             Some(v) if self.e.vide() => Ok(v),
             _ => {

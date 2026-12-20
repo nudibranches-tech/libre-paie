@@ -14,7 +14,7 @@ use crate::serveur::memoire::{DepotMemoire, DonneesCabinet};
 use crate::serveur::{demo, routeur};
 
 /// Cabinet vide (`id`), plus le cabinet de démonstration.
-fn routeur_saisie(session: CabinetId, cabinets: &[CabinetId]) -> Router {
+pub(super) fn routeur_saisie(session: CabinetId, cabinets: &[CabinetId]) -> Router {
     let mut donnees = vec![super::cabinet()];
     for c in cabinets {
         donnees.push(DonneesCabinet {
@@ -27,6 +27,8 @@ fn routeur_saisie(session: CabinetId, cabinets: &[CabinetId]) -> Router {
             conges: std::collections::BTreeMap::new(),
             comptes: std::collections::BTreeMap::new(),
             clotures: std::collections::BTreeMap::new(),
+            identites: std::collections::BTreeMap::new(),
+            declaratifs: std::collections::BTreeMap::new(),
         });
     }
     routeur(
@@ -36,8 +38,8 @@ fn routeur_saisie(session: CabinetId, cabinets: &[CabinetId]) -> Router {
     )
 }
 
-const A: CabinetId = CabinetId::depuis_octets([0x0a; 16]);
-const B: CabinetId = CabinetId::depuis_octets([0x0b; 16]);
+pub(super) const A: CabinetId = CabinetId::depuis_octets([0x0a; 16]);
+pub(super) const B: CabinetId = CabinetId::depuis_octets([0x0b; 16]);
 
 fn encoder(champs: &[(&str, &str)]) -> String {
     let mut s = url::form_urlencoded::Serializer::new(String::new());
@@ -48,7 +50,7 @@ fn encoder(champs: &[(&str, &str)]) -> String {
 }
 
 /// `POST` d'un formulaire comme le navigateur (origine, jeton CSRF dans le champ `_csrf`).
-async fn poster(
+pub(super) async fn poster(
     r: &Router,
     uri: &str,
     champs: &[(&str, &str)],
@@ -87,7 +89,7 @@ pub(super) async fn envoyer(
 
 use crate::serveur::saisie::tests::{DOSSIER_OK, ETAB_OK, FICHE_OK, PSC_OK};
 
-fn identite() -> Vec<(&'static str, String)> {
+pub(super) fn identite() -> Vec<(&'static str, String)> {
     // Identité fictive ; NIR de format valide, département 99 (né à l'étranger), pays 999.
     vec![
         ("nom", "Fictif".to_owned()),
@@ -400,6 +402,8 @@ async fn tenant_saisie_d_un_autre_cabinet_refusee() {
             conges: std::collections::BTreeMap::new(),
             comptes: std::collections::BTreeMap::new(),
             clotures: std::collections::BTreeMap::new(),
+            identites: std::collections::BTreeMap::new(),
+            declaratifs: std::collections::BTreeMap::new(),
         },
         DonneesCabinet {
             cabinet: Cabinet {
@@ -411,6 +415,8 @@ async fn tenant_saisie_d_un_autre_cabinet_refusee() {
             conges: std::collections::BTreeMap::new(),
             comptes: std::collections::BTreeMap::new(),
             clotures: std::collections::BTreeMap::new(),
+            identites: std::collections::BTreeMap::new(),
+            declaratifs: std::collections::BTreeMap::new(),
         },
     ]);
     let etat = std::sync::Arc::new(depot);
@@ -643,6 +649,8 @@ async fn roles_sur_chaque_route_de_saisie() {
         conges: std::collections::BTreeMap::new(),
         comptes: std::collections::BTreeMap::new(),
         clotures: std::collections::BTreeMap::new(),
+        identites: std::collections::BTreeMap::new(),
+        declaratifs: std::collections::BTreeMap::new(),
     }]));
     let gestionnaire = routeur_partage(&depot, A);
     let (d, s) = saisir_tout(&gestionnaire).await;

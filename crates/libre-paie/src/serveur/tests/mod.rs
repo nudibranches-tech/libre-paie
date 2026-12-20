@@ -20,6 +20,7 @@ use paie_types::CabinetId;
 use tower::ServiceExt;
 
 mod conges_dsn;
+mod declaratif;
 mod oidc;
 #[cfg(feature = "test-pg")]
 mod pg;
@@ -97,6 +98,12 @@ pub(super) fn outils_dsn() -> Arc<OutilsDsn> {
     Arc::clone(O.get_or_init(|| Arc::new(OutilsDsn::p27v01().unwrap())))
 }
 
+/// Catalogue de la DPAE, chargé une fois.
+pub(super) fn outils_dpae() -> Arc<super::dpae::OutilsDpae> {
+    static O: OnceLock<Arc<super::dpae::OutilsDpae>> = OnceLock::new();
+    Arc::clone(O.get_or_init(|| Arc::new(super::dpae::OutilsDpae::p27v01().unwrap())))
+}
+
 /// Instant fixe des tests : le 20 décembre 2026 à 10 h UTC.
 pub(super) fn maintenant_test() -> OffsetDateTime {
     instant_exact("2026-12-20T10:00:00Z").unwrap()
@@ -108,6 +115,7 @@ pub(super) fn etat<D>(depot: D) -> Etat<D> {
         depot,
         calculateur: calculateur(),
         dsn: outils_dsn(),
+        dpae: outils_dpae(),
         horloge: Horloge(Arc::new(maintenant_test)),
     }
 }

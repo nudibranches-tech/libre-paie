@@ -23,6 +23,7 @@ use serde::Deserialize;
 use snafu::Snafu;
 
 use super::auth::autorisation::UtilisateurId;
+use super::declaratif::DonneesDeclaratives;
 
 /// Contexte tenant d'une requête : l'utilisateur authentifié et le cabinet que ses
 /// habilitations désignent pour l'action demandée.
@@ -378,7 +379,7 @@ pub(crate) struct EtablissementDsn {
 
 /// Choix du dossier pour les congés : configuration de `paie-conges` et calendrier des jours
 /// fériés chômés (une donnée du dossier, pas une règle).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ParametrageConges {
     /// Configuration (unité, politique de solde, début de la période de référence…).
     pub(crate) config: ConfigConges,
@@ -687,6 +688,37 @@ pub(crate) trait Depot: Send + Sync + 'static {
         salarie: &str,
         saisie: &SaisieSalarie,
     ) -> impl Future<Output = ResultatDepot<()>> + Send;
+
+    // --- Données déclaratives et paramétrage des congés saisis (ADR-0021) ---
+
+    /// Données déclaratives saisies d'un dossier, avec leur version (0 et vides : rien n'est
+    /// saisi). Un dossier de démonstration n'en a pas : ses données DSN viennent des fichiers.
+    fn donnees_declaratives(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+    ) -> impl Future<Output = ResultatDepot<DonneesDeclaratives>> + Send;
+
+    /// Remplace les données déclaratives d'un dossier saisi si leur version est toujours
+    /// `donnees.version` ; la version stockée devient `donnees.version + 1`. Sinon :
+    /// [`ErreurDepot::Concurrence`], rien n'est écrit. Refus : dossier de démonstration,
+    /// établissement ou salarié qui n'est pas du dossier.
+    fn enregistrer_donnees_declaratives(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        donnees: DonneesDeclaratives,
+    ) -> impl Future<Output = ResultatDepot<()>> + Send;
+
+    /// Enregistre le paramétrage des congés d'un dossier saisi et remet la paie du mois « en
+    /// saisie », dans la même écriture. Refus si un compte de congés existe et que le paramétrage
+    /// change la tenue du compteur (unité, période de référence, jours décomptés).
+    fn enregistrer_parametrage_conges(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        parametrage: &ParametrageConges,
+    ) -> impl Future<Output = ResultatDepot<()>> + Send;
 }
 
 /// Un dépôt partagé (deux sessions de test sur les mêmes données).
@@ -839,6 +871,29 @@ impl<D: Depot> Depot for std::sync::Arc<D> {
         s: &SaisieSalarie,
     ) -> impl Future<Output = ResultatDepot<()>> + Send {
         (**self).modifier_salarie(t, d, x, s)
+    }
+    fn donnees_declaratives(
+        &self,
+        t: &Tenant,
+        d: &str,
+    ) -> impl Future<Output = ResultatDepot<DonneesDeclaratives>> + Send {
+        (**self).donnees_declaratives(t, d)
+    }
+    fn enregistrer_donnees_declaratives(
+        &self,
+        t: &Tenant,
+        d: &str,
+        x: DonneesDeclaratives,
+    ) -> impl Future<Output = ResultatDepot<()>> + Send {
+        (**self).enregistrer_donnees_declaratives(t, d, x)
+    }
+    fn enregistrer_parametrage_conges(
+        &self,
+        t: &Tenant,
+        d: &str,
+        p: &ParametrageConges,
+    ) -> impl Future<Output = ResultatDepot<()>> + Send {
+        (**self).enregistrer_parametrage_conges(t, d, p)
     }
 }
 

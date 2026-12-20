@@ -162,6 +162,14 @@ pub(crate) enum Action<'a> {
         /// Dossier.
         dossier: &'a str,
     },
+    /// DPAE d'essai d'un salarié : écran et téléchargement du fichier (qui contient le NIR :
+    /// action journalisée). Essai seulement, rien n'est transmis.
+    PreparerDpae {
+        /// Dossier.
+        dossier: &'a str,
+        /// Salarié.
+        salarie: &'a str,
+    },
     /// Compteurs et demandes de congés de tout le dossier.
     LireCongesDossier {
         /// Dossier.
@@ -237,6 +245,9 @@ impl Action<'_> {
                 format!("gerer_conges dossier={dossier} salarie={salarie}")
             }
             Self::PreparerDsn { dossier } => format!("preparer_dsn dossier={dossier}"),
+            Self::PreparerDpae { dossier, salarie } => {
+                format!("preparer_dpae dossier={dossier} salarie={salarie}")
+            }
             Self::LireCongesDossier { dossier } => format!("lire_conges dossier={dossier}"),
             Self::LireConges { dossier, salarie } => {
                 format!("lire_conges dossier={dossier} salarie={salarie}")
@@ -265,6 +276,7 @@ impl Action<'_> {
                 | Self::GererCompteConges { .. }
                 | Self::GererCongesEquipe { .. }
                 | Self::PreparerDsn { .. }
+                | Self::PreparerDpae { .. }
                 | Self::DemanderConge { .. }
                 | Self::DeciderCongeGestionnaire { .. }
                 | Self::AnnulerConge { .. }
@@ -281,6 +293,7 @@ impl Action<'_> {
             | Self::PreparerDsn { dossier }
             | Self::LireCongesDossier { dossier }
             | Self::LireSalarie { dossier, .. }
+            | Self::PreparerDpae { dossier, .. }
             | Self::LireBulletin { dossier, .. }
             | Self::ConfirmerVariables { dossier, .. }
             | Self::GererCongesEquipe { dossier, .. }
@@ -295,6 +308,7 @@ impl Action<'_> {
     fn salarie(&self) -> Option<&str> {
         match self {
             Self::LireSalarie { salarie, .. }
+            | Self::PreparerDpae { salarie, .. }
             | Self::LireBulletin { salarie, .. }
             | Self::ConfirmerVariables { salarie, .. }
             | Self::GererCongesEquipe { salarie, .. }
@@ -490,27 +504,35 @@ mod tests {
             CreerDossier,
             SaisirDossier { dossier: "alpha" },
             SaisirDossier { dossier: "beta" },
+            PreparerDpae {
+                dossier: "alpha",
+                salarie: "a-1",
+            },
+            PreparerDpae {
+                dossier: "beta",
+                salarie: "a-1",
+            },
         ];
-        let attendus: [(Habilitation, [Result<CabinetId, Refus>; 20]); 5] = [
+        let attendus: [(Habilitation, [Result<CabinetId, Refus>; 22]); 5] = [
             (
                 Habilitation::Responsable { cabinet: C },
                 [
                     ok, ok, ok, ok, ok, ok, ok, ok, interdit, interdit, ok, ok, ok, ok, ok, ok, ok,
-                    ok, ok, ok,
+                    ok, ok, ok, ok, ok,
                 ],
             ),
             (
                 Habilitation::Gestionnaire { cabinet: C },
                 [
                     ok, ok, ok, ok, ok, ok, ok, ok, interdit, interdit, ok, ok, ok, ok, ok, ok, ok,
-                    ok, ok, ok,
+                    ok, ok, ok, ok, ok,
                 ],
             ),
             (
                 employeur(),
                 [
                     interdit, ok, ok, ok, ok, hors, interdit, interdit, ok, ok, interdit, ok, ok,
-                    ok, interdit, interdit, interdit, interdit, interdit, hors,
+                    ok, interdit, interdit, interdit, interdit, interdit, hors, interdit, hors,
                 ],
             ),
             (
@@ -518,6 +540,7 @@ mod tests {
                 [
                     interdit, interdit, interdit, ok, hors, hors, interdit, interdit, interdit,
                     hors, interdit, interdit, ok, hors, ok, interdit, ok, interdit, interdit, hors,
+                    interdit, hors,
                 ],
             ),
             (
@@ -525,7 +548,7 @@ mod tests {
                 [
                     interdit, interdit, interdit, interdit, interdit, hors, interdit, interdit, ok,
                     hors, interdit, interdit, ok, hors, interdit, interdit, interdit, interdit,
-                    interdit, hors,
+                    interdit, hors, interdit, hors,
                 ],
             ),
         ];

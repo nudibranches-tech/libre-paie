@@ -1,5 +1,5 @@
 //! Serveur HTTP de l'interface (axum, gabarits Maud, htmx vendoré) : écrans 01 à 06, DSN
-//! mensuelle d'essai (07) et congés (08, 09).
+//! mensuelle d'essai (07), congés (08, 09) et DPAE d'essai (10).
 //!
 //! - Données : un [`Depot`] (trait), en mémoire ([`memoire::DepotMemoire`], démonstration) ou
 //!   sur PostgreSQL ([`postgres::DepotPostgres`], `paie-stockage`), choisi par configuration
@@ -7,6 +7,8 @@
 //! - Saisie : formulaires ([`vues::saisie`]) validés côté serveur ([`saisie`]).
 //! - Calculs : [`calcul::Calculateur`], bordure qui appelle `paie-moteur` et `paie-bulletin`.
 //! - DSN : [`dsn`], bordure qui appelle `paie-dsn` en mode **essai** seulement ; rien n'est transmis.
+//! - Données déclaratives (DSN, DPAE) et paramétrage des congés saisis : [`declaratif`].
+//! - DPAE : [`dpae`], bordure qui appelle `paie-dpae`, essai seulement (écran 10).
 //! - Congés : [`conges`], [`reprise_conges`] et [`cloture`], bordure qui appelle `paie-conges` :
 //!   compteurs et demandes, reprise des congés validés dans le bulletin, clôture mensuelle.
 //! - Authentification : [`auth`] (OIDC, sessions côté serveur, autorisations, CSRF, audit). Un
@@ -20,9 +22,11 @@ pub(crate) mod calcul;
 pub(crate) mod cloture;
 pub(crate) mod config;
 pub(crate) mod conges;
+pub(crate) mod declaratif;
 pub(crate) mod demo;
 pub(crate) mod depot;
 pub(crate) mod documents;
+pub(crate) mod dpae;
 pub(crate) mod dsn;
 pub(crate) mod format;
 pub(crate) mod garde;
@@ -92,6 +96,8 @@ pub(crate) struct Etat<D> {
     pub(crate) calculateur: Calculateur,
     /// Catalogue DSN et table de correspondance.
     pub(crate) dsn: Arc<dsn::OutilsDsn>,
+    /// Catalogue de la DPAE (nature 10).
+    pub(crate) dpae: Arc<dpae::OutilsDpae>,
     /// Horloge de la bordure.
     pub(crate) horloge: Horloge,
 }
@@ -310,8 +316,51 @@ async fn ecran_dossier<D: Depot>(
     let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
     let salaries = e.depot.salaries(&t, &code).await.map_err(echec(&ctx))?;
     let bilan = bilan(&e, &t, &ctx, &d, salaries.clone()).await?;
+    let declaratif = if d.paie.is_some() {
+        let x = e
+            .depot
+            .donnees_declaratives(&t, &code)
+            .await
+            .map_err(echec(&ctx))?;
+        let conges = e
+            .depot
+            .parametrage_conges(&t, &code)
+            .await
+            .map_err(echec(&ctx))?
+            .is_some();
+        let saisis: Vec<&depot::Etablissement> = d
+            .etablissements
+            .iter()
+            .filter(|x| x.paie.is_some())
+            .collect();
+        Some(vues::dossier::EtatDeclaratif {
+            declarant: x.declarant.is_some(),
+            etablissements: (
+                saisis
+                    .iter()
+                    .filter(|e| x.etablissements.contains_key(&e.code))
+                    .count(),
+                saisis.len(),
+            ),
+            salaries: (
+                salaries
+                    .iter()
+                    .filter(|s| x.salaries.contains_key(&s.code))
+                    .count(),
+                salaries.len(),
+            ),
+            conges,
+        })
+    } else {
+        None
+    };
     Ok(html(&vues::dossier::vue(
-        &ctx, &d, &salaries, &bilan, &filtre,
+        &ctx,
+        &d,
+        &salaries,
+        &bilan,
+        &filtre,
+        declaratif.as_ref(),
     )))
 }
 
@@ -1422,6 +1471,425 @@ async fn modifier_salarie<D: Depot>(
     )))
 }
 
+// ---------- Données déclaratives, paramétrage des congés et DPAE d'essai (ADR-0021) ----------
+
+/// Règles de la norme qui contrôlent les codes saisis.
+fn regles<D>(e: &Etat<D>) -> declaratif::Regles<'_> {
+    declaratif::Regles::new(e.dsn.norme(), e.dpae.catalogue())
+}
+
+/// Enregistre les données déclaratives (à version attendue). `Ok(Some(motif))` : refus du dépôt
+/// à réafficher dans le formulaire.
+async fn ecrire_declaratifs<D: Depot>(
+    e: &Etat<D>,
+    t: &Tenant,
+    ctx: &Contexte,
+    code: &str,
+    x: declaratif::DonneesDeclaratives,
+) -> Result<Option<String>, Erreur> {
+    match e.depot.enregistrer_donnees_declaratives(t, code, x).await {
+        Ok(()) => Ok(None),
+        Err(ErreurDepot::Refuse { motif }) => Ok(Some(motif)),
+        Err(x) => Err(Erreur::new(Some(ctx.clone()), x.into())),
+    }
+}
+
+/// `GET /dossiers/{dossier}/declarations` : déclarant et envoi.
+async fn formulaire_declarant<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin(code): Chemin<String>,
+) -> Reponse {
+    let (ctx, t) = autoriser(&e, &s, Action::SaisirDossier { dossier: &code }).await?;
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
+    saisissable(&ctx, &d)?;
+    let x = e
+        .depot
+        .donnees_declaratives(&t, &code)
+        .await
+        .map_err(echec(&ctx))?;
+    let c = x
+        .declarant
+        .as_ref()
+        .map(declaratif::champs_declarant)
+        .unwrap_or_default();
+    Ok(html(&vues::declaratif::declarant(
+        &ctx,
+        &d,
+        &regles(&e),
+        &c,
+        &saisie::Erreurs::default(),
+    )))
+}
+
+/// `POST /dossiers/{dossier}/declarations`.
+async fn enregistrer_declarant<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin(code): Chemin<String>,
+    envoi: Envoi,
+) -> Reponse {
+    let (ctx, t) = autoriser(&e, &s, Action::SaisirDossier { dossier: &code }).await?;
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
+    saisissable(&ctx, &d)?;
+    let c = champs(&ctx, envoi, declaratif::CHAMPS_DECLARANT)?;
+    let r = regles(&e);
+    let refus =
+        |err: &saisie::Erreurs| refus_saisie(&vues::declaratif::declarant(&ctx, &d, &r, &c, err));
+    let v = match declaratif::valider_declarant(&c, &r, &d) {
+        Ok(v) => v,
+        Err(err) => return Ok(refus(&err)),
+    };
+    let mut x = e
+        .depot
+        .donnees_declaratives(&t, &code)
+        .await
+        .map_err(echec(&ctx))?;
+    x.declarant = Some(v);
+    if let Some(m) = ecrire_declaratifs(&e, &t, &ctx, &code, x).await? {
+        return Ok(refus(&saisie::Erreurs::generale(m)));
+    }
+    Ok(redirection(&format!("/dossiers/{code}")))
+}
+
+/// Établissement saisi du dossier ; introuvable sinon (code inconnu ou démonstration).
+fn etablissement_saisi(
+    ctx: &Contexte,
+    d: &depot::Dossier,
+    code: &str,
+) -> Result<depot::Etablissement, Erreur> {
+    d.etablissement(code)
+        .filter(|x| x.paie.is_some())
+        .cloned()
+        .ok_or_else(|| {
+            Erreur::new(
+                Some(ctx.clone()),
+                Echec::Depot(ErreurDepot::Introuvable {
+                    quoi: format!("établissement {code}"),
+                }),
+            )
+        })
+}
+
+/// `GET /dossiers/{dossier}/etablissements/{etablissement}/declarations`.
+async fn formulaire_etablissement_dsn<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin((code, etab)): Chemin<(String, String)>,
+) -> Reponse {
+    let (ctx, t) = autoriser(&e, &s, Action::SaisirDossier { dossier: &code }).await?;
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
+    saisissable(&ctx, &d)?;
+    let x = etablissement_saisi(&ctx, &d, &etab)?;
+    let decl = e
+        .depot
+        .donnees_declaratives(&t, &code)
+        .await
+        .map_err(echec(&ctx))?;
+    let c = decl
+        .etablissements
+        .get(&etab)
+        .map(declaratif::champs_etablissement_dsn)
+        .unwrap_or_default();
+    Ok(html(&vues::declaratif::etablissement(
+        &ctx,
+        &d,
+        &x,
+        &regles(&e),
+        &c,
+        &saisie::Erreurs::default(),
+    )))
+}
+
+/// `POST /dossiers/{dossier}/etablissements/{etablissement}/declarations`.
+async fn enregistrer_etablissement_dsn<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin((code, etab)): Chemin<(String, String)>,
+    envoi: Envoi,
+) -> Reponse {
+    let (ctx, t) = autoriser(&e, &s, Action::SaisirDossier { dossier: &code }).await?;
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
+    saisissable(&ctx, &d)?;
+    let x = etablissement_saisi(&ctx, &d, &etab)?;
+    let c = champs(&ctx, envoi, declaratif::CHAMPS_ETABLISSEMENT_DSN)?;
+    let r = regles(&e);
+    let refus = |err: &saisie::Erreurs| {
+        refus_saisie(&vues::declaratif::etablissement(&ctx, &d, &x, &r, &c, err))
+    };
+    let v = match declaratif::valider_etablissement_dsn(&c, &r) {
+        Ok(v) => v,
+        Err(err) => return Ok(refus(&err)),
+    };
+    let mut decl = e
+        .depot
+        .donnees_declaratives(&t, &code)
+        .await
+        .map_err(echec(&ctx))?;
+    decl.etablissements.insert(etab.clone(), v);
+    if let Some(m) = ecrire_declaratifs(&e, &t, &ctx, &code, decl).await? {
+        return Ok(refus(&saisie::Erreurs::generale(m)));
+    }
+    Ok(redirection(&format!("/dossiers/{code}")))
+}
+
+/// Salarié saisi du dossier (fiche de paie) ; refus pour un salarié de démonstration.
+async fn salarie_saisi<D: Depot>(
+    e: &Etat<D>,
+    t: &Tenant,
+    ctx: &Contexte,
+    code: &str,
+    salarie: &str,
+) -> Result<(depot::Dossier, Salarie), Erreur> {
+    let d = e.depot.dossier(t, code).await.map_err(echec(ctx))?;
+    saisissable(ctx, &d)?;
+    let sal = e
+        .depot
+        .salarie(t, code, salarie)
+        .await
+        .map_err(echec(ctx))?;
+    if sal.saisie.is_none() {
+        return Err(Erreur::new(
+            Some(ctx.clone()),
+            Echec::Conflit("Salarié de démonstration en lecture seule.".to_owned()),
+        ));
+    }
+    Ok((d, sal))
+}
+
+/// `GET /dossiers/{dossier}/salaries/{salarie}/declarations`.
+async fn formulaire_salarie_dsn<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin((code, matricule)): Chemin<(String, String)>,
+) -> Reponse {
+    let (ctx, t) = autoriser(&e, &s, Action::SaisirDossier { dossier: &code }).await?;
+    let (d, sal) = salarie_saisi(&e, &t, &ctx, &code, &matricule).await?;
+    let decl = e
+        .depot
+        .donnees_declaratives(&t, &code)
+        .await
+        .map_err(echec(&ctx))?;
+    let c = match decl.salaries.get(&matricule) {
+        Some(x) => declaratif::champs_salarie_dsn_depuis(x),
+        None => {
+            // Première saisie : le lieu de travail (SIRET de l'établissement d'affectation) est
+            // proposé dans une zone de texte, à vérifier ; aucun choix n'est présélectionné.
+            let mut c = saisie::Champs::default();
+            if let Some(x) = d.etablissement(&sal.etablissement) {
+                c.poser("lieu_travail", x.siret.clone());
+            }
+            c
+        }
+    };
+    Ok(html(&vues::declaratif::salarie(
+        &ctx,
+        &d,
+        &sal,
+        &regles(&e),
+        &c,
+        &saisie::Erreurs::default(),
+    )))
+}
+
+/// `POST /dossiers/{dossier}/salaries/{salarie}/declarations`.
+async fn enregistrer_salarie_dsn<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin((code, matricule)): Chemin<(String, String)>,
+    envoi: Envoi,
+) -> Reponse {
+    let (ctx, t) = autoriser(&e, &s, Action::SaisirDossier { dossier: &code }).await?;
+    let (d, sal) = salarie_saisi(&e, &t, &ctx, &code, &matricule).await?;
+    let admis = declaratif::champs_salarie_dsn();
+    let c = champs(&ctx, envoi, &admis)?;
+    let r = regles(&e);
+    let refus = |err: &saisie::Erreurs| {
+        refus_saisie(&vues::declaratif::salarie(&ctx, &d, &sal, &r, &c, err))
+    };
+    let v = match declaratif::valider_salarie_dsn(&c, &r) {
+        Ok(v) => v,
+        Err(err) => return Ok(refus(&err)),
+    };
+    let mut decl = e
+        .depot
+        .donnees_declaratives(&t, &code)
+        .await
+        .map_err(echec(&ctx))?;
+    decl.salaries.insert(matricule.clone(), v);
+    if let Some(m) = ecrire_declaratifs(&e, &t, &ctx, &code, decl).await? {
+        return Ok(refus(&saisie::Erreurs::generale(m)));
+    }
+    Ok(redirection(&format!(
+        "/dossiers/{code}/salaries/{matricule}"
+    )))
+}
+
+/// Un compte de congés existe-t-il dans le dossier ?
+async fn comptes_existent<D: Depot>(
+    e: &Etat<D>,
+    t: &Tenant,
+    ctx: &Contexte,
+    code: &str,
+) -> Result<bool, Erreur> {
+    for s in e.depot.salaries(t, code).await.map_err(echec(ctx))? {
+        if e.depot
+            .compte_conges(t, code, &s.code)
+            .await
+            .map_err(echec(ctx))?
+            .is_some()
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// `GET /dossiers/{dossier}/conges/parametrage`.
+async fn formulaire_conges<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin(code): Chemin<String>,
+) -> Reponse {
+    let (ctx, t) = autoriser(&e, &s, Action::SaisirDossier { dossier: &code }).await?;
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
+    saisissable(&ctx, &d)?;
+    let c = e
+        .depot
+        .parametrage_conges(&t, &code)
+        .await
+        .map_err(echec(&ctx))?
+        .as_ref()
+        .map(declaratif::champs_conges_depuis)
+        .unwrap_or_default();
+    let comptes = comptes_existent(&e, &t, &ctx, &code).await?;
+    Ok(html(&vues::declaratif::conges(
+        &ctx,
+        &d,
+        comptes,
+        &c,
+        &saisie::Erreurs::default(),
+    )))
+}
+
+/// `POST /dossiers/{dossier}/conges/parametrage`.
+async fn enregistrer_conges<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin(code): Chemin<String>,
+    envoi: Envoi,
+) -> Reponse {
+    let (ctx, t) = autoriser(&e, &s, Action::SaisirDossier { dossier: &code }).await?;
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
+    saisissable(&ctx, &d)?;
+    let admis = declaratif::champs_conges();
+    let c = champs(&ctx, envoi, &admis)?;
+    let comptes = comptes_existent(&e, &t, &ctx, &code).await?;
+    let refus =
+        |err: &saisie::Erreurs| refus_saisie(&vues::declaratif::conges(&ctx, &d, comptes, &c, err));
+    let p = match declaratif::valider_parametrage_conges(&c) {
+        Ok(p) => p,
+        Err(err) => return Ok(refus(&err)),
+    };
+    match e.depot.enregistrer_parametrage_conges(&t, &code, &p).await {
+        Ok(()) => {}
+        Err(ErreurDepot::Refuse { motif }) => return Ok(refus(&saisie::Erreurs::generale(motif))),
+        Err(x) => return Err(Erreur::new(Some(ctx.clone()), x.into())),
+    }
+    Ok(redirection(&format!("/dossiers/{code}")))
+}
+
+/// Prépare la DPAE d'essai d'un salarié, déclarée à l'instant de l'horloge de la bordure.
+async fn preparer_dpae<D: Depot>(
+    e: &Etat<D>,
+    t: &Tenant,
+    ctx: &Contexte,
+    code: &str,
+    salarie: &str,
+) -> Result<(depot::Dossier, Salarie, dpae::PreparationDpae), Erreur> {
+    let d = e.depot.dossier(t, code).await.map_err(echec(ctx))?;
+    let sal = e
+        .depot
+        .salarie(t, code, salarie)
+        .await
+        .map_err(echec(ctx))?;
+    let x = e
+        .depot
+        .donnees_declaratives(t, code)
+        .await
+        .map_err(echec(ctx))?;
+    let p = e.depot.parametres_dsn(t, code).await.map_err(echec(ctx))?;
+    let prep = dpae::preparer(
+        &e.dpae,
+        e.calculateur.referentiel(),
+        &d,
+        &sal,
+        p.as_ref(),
+        &x,
+        e.horloge.maintenant(),
+    );
+    Ok((d, sal, prep))
+}
+
+/// `GET /dossiers/{dossier}/salaries/{salarie}/dpae` : écran 10, DPAE d'essai.
+async fn ecran_dpae<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin((code, matricule)): Chemin<(String, String)>,
+) -> Reponse {
+    let (ctx, t) = autoriser(
+        &e,
+        &s,
+        Action::PreparerDpae {
+            dossier: &code,
+            salarie: &matricule,
+        },
+    )
+    .await?;
+    let (d, sal, prep) = preparer_dpae(&e, &t, &ctx, &code, &matricule).await?;
+    Ok(html(&vues::dpae::vue(&ctx, &d, &sal, &prep)))
+}
+
+/// `GET /dossiers/{dossier}/salaries/{salarie}/dpae/fichier` : le fichier d'essai, octet pour
+/// octet celui que `paie-dpae` a produit. Jamais mis en cache (il contient le NIR) ; son nom ne
+/// porte aucune donnée personnelle. Aucun paramètre ne change le mode : la crate n'a pas de
+/// variante réelle.
+async fn fichier_dpae<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin((code, matricule)): Chemin<(String, String)>,
+) -> Reponse {
+    let (ctx, t) = autoriser(
+        &e,
+        &s,
+        Action::PreparerDpae {
+            dossier: &code,
+            salarie: &matricule,
+        },
+    )
+    .await?;
+    let (d, sal, prep) = preparer_dpae(&e, &t, &ctx, &code, &matricule).await?;
+    let dpae::IssueDpae::Generee(g) = &prep.issue else {
+        return Err(Erreur::new(
+            Some(ctx),
+            Echec::Conflit(
+                "Pas de fichier : la DPAE d'essai n'a pas pu être produite (voir l'écran DPAE)."
+                    .to_owned(),
+            ),
+        ));
+    };
+    let nom = format!("attachment; filename=\"{}\"", dpae::nom_fichier(&d, &sal));
+    Ok((
+        [
+            (header::CONTENT_TYPE, "application/octet-stream".to_owned()),
+            (header::CONTENT_DISPOSITION, nom),
+            (header::CACHE_CONTROL, "no-store".to_owned()),
+        ],
+        g.octets().to_vec(),
+    )
+        .into_response())
+}
+
 /// Formulaire de la date d'ancienneté.
 #[derive(Debug, serde::Deserialize)]
 pub(crate) struct FormAnciennete {
@@ -1714,6 +2182,30 @@ pub(crate) fn routeur<D: Depot>(
             "/dossiers/{dossier}/salaries/{salarie}/modifier",
             get(formulaire_salarie::<D>).post(modifier_salarie::<D>),
         )
+        .route(
+            "/dossiers/{dossier}/declarations",
+            get(formulaire_declarant::<D>).post(enregistrer_declarant::<D>),
+        )
+        .route(
+            "/dossiers/{dossier}/etablissements/{etablissement}/declarations",
+            get(formulaire_etablissement_dsn::<D>).post(enregistrer_etablissement_dsn::<D>),
+        )
+        .route(
+            "/dossiers/{dossier}/salaries/{salarie}/declarations",
+            get(formulaire_salarie_dsn::<D>).post(enregistrer_salarie_dsn::<D>),
+        )
+        .route(
+            "/dossiers/{dossier}/conges/parametrage",
+            get(formulaire_conges::<D>).post(enregistrer_conges::<D>),
+        )
+        .route(
+            "/dossiers/{dossier}/salaries/{salarie}/dpae",
+            get(ecran_dpae::<D>),
+        )
+        .route(
+            "/dossiers/{dossier}/salaries/{salarie}/dpae/fichier",
+            get(fichier_dpae::<D>),
+        )
         .route("/dossiers/{dossier}/variables", get(ecran_variables::<D>))
         .route(
             "/dossiers/{dossier}/variables/{salarie}/confirmer",
@@ -1930,11 +2422,13 @@ async fn servir<D: Depot>(
     garde: garde::Garde,
     adresse: SocketAddr,
 ) -> Result<(), String> {
+    let dpae = Arc::new(dpae::OutilsDpae::p27v01()?);
     let routeur = routeur(
         Etat {
             depot,
             calculateur,
             dsn,
+            dpae,
             horloge: Horloge::systeme(),
         },
         auth,

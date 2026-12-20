@@ -27,12 +27,14 @@ use paie_stockage::{
 };
 use paie_types::{DossierId, EtablissementId, Periode};
 
+use super::declaratif::{DonneesDeclaratives, assembler_dsn, change_la_tenue};
 use super::depot::{
     Cabinet, Cloture, CompteConges, Cycle, Depot, Dossier, ErreurDepot, Etablissement,
     IdentiteSaisie, ParametrageConges, ParametresDsn, ResultatDepot, SaisieDossier,
     SaisieEtablissement, SaisieSalarie, Salarie, Tenant,
 };
 use super::documents::{ClotureStockees, CompteStocke, Fiche, Illisible, ParametrageStocke};
+use super::memoire::TENUE;
 
 /// Dépôt PostgreSQL.
 #[derive(Debug, Clone)]
@@ -840,18 +842,114 @@ impl Depot for DepotPostgres {
     ) -> ResultatDepot<Option<ParametresDsn>> {
         let (mut tx, d) = self.ouvrir_lire(t, dossier).await?;
         let r = async {
-            let objet = objet_dossier(&d)?;
-            match tx
-                .lire_document(NatureDocument::ParametresDsn, objet)
-                .await
-                .map_err(depuis)?
-            {
-                Some(doc) => json(&doc).map(Some),
-                None => Ok(None),
+            let x = lire_declaratifs(&mut tx, &d).await?;
+            let mut identites = BTreeMap::new();
+            for s in tx.salaries().await.map_err(depuis)? {
+                identites.insert(
+                    s.id.to_string(),
+                    IdentiteSaisie {
+                        nom: s.nom.exposer().to_owned(),
+                        prenoms: s.prenoms.exposer().to_owned(),
+                        nir: s.nir.exposer().to_owned(),
+                    },
+                );
             }
+            Ok(assembler_dsn(&d, &x, &identites))
         }
         .await;
         fin_lecture_r(tx, r).await
+    }
+
+    async fn donnees_declaratives(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+    ) -> ResultatDepot<DonneesDeclaratives> {
+        let (mut tx, d) = self.ouvrir_lire(t, dossier).await?;
+        let r = lire_declaratifs(&mut tx, &d).await;
+        fin_lecture_r(tx, r).await
+    }
+
+    async fn enregistrer_donnees_declaratives(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        donnees: DonneesDeclaratives,
+    ) -> ResultatDepot<()> {
+        let (mut tx, d) = self.ouvrir_lire(t, dossier).await?;
+        let r = async {
+            if donnees
+                .etablissements
+                .keys()
+                .any(|e| d.etablissement(e).is_none())
+            {
+                return Err(introuvable("établissement"));
+            }
+            let existants: Vec<String> = tx
+                .salaries()
+                .await
+                .map_err(depuis)?
+                .iter()
+                .map(|s| s.id.to_string())
+                .collect();
+            if donnees.salaries.keys().any(|s| !existants.contains(s)) {
+                return Err(introuvable("salarié"));
+            }
+            let version_lue =
+                i64::try_from(donnees.version).map_err(|_| ErreurDepot::Concurrence {
+                    quoi: "version des données déclaratives".to_owned(),
+                })?;
+            let contenu = en_json(&donnees)?;
+            tx.ecrire_document(
+                NatureDocument::ParametresDsn,
+                objet_dossier(&d)?,
+                version_lue,
+                &contenu,
+            )
+            .await
+            .map_err(depuis)?;
+            Ok(())
+        }
+        .await;
+        fin_ecriture(tx, r).await
+    }
+
+    async fn enregistrer_parametrage_conges(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        parametrage: &ParametrageConges,
+    ) -> ResultatDepot<()> {
+        let (mut tx, d) = self.ouvrir_lire(t, dossier).await?;
+        let r = async {
+            let objet = objet_dossier(&d)?;
+            let lu = tx
+                .lire_document(NatureDocument::ParametrageConges, objet)
+                .await
+                .map_err(depuis)?;
+            let version = match &lu {
+                Some(doc) => {
+                    let avant = json::<ParametrageStocke>(doc)?.vers().map_err(illisible)?;
+                    let comptes = !tx
+                        .lire_documents(NatureDocument::CompteConges)
+                        .await
+                        .map_err(depuis)?
+                        .is_empty();
+                    if comptes && change_la_tenue(&avant, parametrage) {
+                        return Err(refuse(TENUE));
+                    }
+                    doc.version
+                }
+                None => 0,
+            };
+            let contenu = en_json(&ParametrageStocke::depuis(parametrage))?;
+            tx.ecrire_document(NatureDocument::ParametrageConges, objet, version, &contenu)
+                .await
+                .map_err(depuis)?;
+            rouvrir(&mut tx).await
+        }
+        .await;
+        fin_ecriture(tx, r).await
     }
 
     async fn parametrage_conges(
@@ -999,6 +1097,25 @@ impl Depot for DepotPostgres {
         }
         .await;
         fin_ecriture(tx, r).await
+    }
+}
+
+/// Données déclaratives saisies du dossier et leur version (0 et vides : aucun document).
+async fn lire_declaratifs(
+    tx: &mut TransactionDossier,
+    d: &Dossier,
+) -> ResultatDepot<DonneesDeclaratives> {
+    match tx
+        .lire_document(NatureDocument::ParametresDsn, objet_dossier(d)?)
+        .await
+        .map_err(depuis)?
+    {
+        Some(doc) => {
+            let version = u64::try_from(doc.version).map_err(|_| indisponible(INCOHERENT))?;
+            let x: DonneesDeclaratives = json(&doc)?;
+            Ok(DonneesDeclaratives { version, ..x })
+        }
+        None => Ok(DonneesDeclaratives::default()),
     }
 }
 
