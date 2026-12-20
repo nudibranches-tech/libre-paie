@@ -541,4 +541,19 @@ mod tests {
             assert!(UtilisateurId::nouveau(mauvais).is_none(), "{mauvais}");
         }
     }
+
+    /// La clôture d'une période modifie la paie : action sensible, journalisée avant exécution,
+    /// réservée au cabinet (gestionnaire, responsable).
+    #[test]
+    fn cloture_sensible_et_reservee_au_cabinet() {
+        let a = Action::CloturerPeriode { dossier: "alpha" };
+        assert!(a.sensible());
+        assert_eq!(a.decrire(), "cloturer_periode dossier=alpha");
+        assert_eq!(
+            autoriser(&[Habilitation::Gestionnaire { cabinet: C }], &a),
+            Ok(C)
+        );
+        assert_eq!(autoriser(&[employeur()], &a), Err(Refus::ActionInterdite));
+        assert_eq!(autoriser(&[salarie()], &a), Err(Refus::ActionInterdite));
+    }
 }
