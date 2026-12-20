@@ -3859,6 +3859,36 @@ async fn sec_document_chiffre_lie_et_illisible_en_base() {
         lire(m.u_a, m.a, m.salarie_a.octets()).await,
         Err(ErreurStockage::Dechiffrement)
     ));
+    // Chiffré déplacé vers un autre salarié du même dossier, même nature, même version : seul
+    // l'objet diffère, et il suffit au refus.
+    let mut tx = m
+        .stockage
+        .ouvrir(ContexteDossier {
+            utilisateur: m.u_a,
+            dossier: m.a,
+        })
+        .await
+        .unwrap();
+    let autre = tx
+        .ajouter_salarie(&salarie(m.etab_a, "M002"))
+        .await
+        .unwrap();
+    tx.valider().await.unwrap();
+    sqlx::query(
+        "INSERT INTO document_chiffre (dossier_id, nature, objet, version, contenu_chiffre)
+         SELECT dossier_id, nature, $2, 1, contenu_chiffre FROM document_chiffre
+         WHERE dossier_id = $1 AND objet = $3 AND version = 1",
+    )
+    .bind(u(m.a))
+    .bind(u(autre))
+    .bind(u(m.salarie_a))
+    .par_proprio(&m.base)
+    .await
+    .unwrap();
+    assert!(matches!(
+        lire(m.u_a, m.a, autre.octets()).await,
+        Err(ErreurStockage::Dechiffrement)
+    ));
     // Chiffré de A déplacé sur le salarié de B, dans le dossier B.
     sqlx::query(
         "INSERT INTO document_chiffre (dossier_id, nature, objet, version, contenu_chiffre)
