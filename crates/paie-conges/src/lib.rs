@@ -36,10 +36,12 @@ pub use journal::{
     CumulMois, Journal, Lot, Mouvement, Nature, NouveauMouvement, PartReprise, RepriseExercice,
     Source,
 };
-pub use parametres::{ParametresConges, besoins_conges, ids};
+pub use parametres::{
+    ParametresConges, ParametresIndemnite, besoins_conges, besoins_indemnite, ids,
+};
 pub use prise::ResultatPrise;
 pub use report::{EntreeReport, ResultatReport};
 pub use sorties::{
     CongesLot, IndemniteMois, RemunerationsReference, VariablesCongesMois, indemnite,
-    maintien_au_prorata, variables_du_mois,
+    maintien_au_prorata, variables_du_mois, variables_du_mois_indemnite,
 };

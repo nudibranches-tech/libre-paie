@@ -90,6 +90,71 @@ pub fn besoins_conges() -> Vec<Besoin> {
     .collect()
 }
 
+/// Paramètres de l'indemnité de congés payés seule (`IndemniteConges`) : les mêmes que lit le
+/// moteur pour le bulletin. À résoudre au même instant de connaissance que le bulletin.
+#[must_use]
+pub fn besoins_indemnite() -> Vec<Besoin> {
+    [ids::FRACTION_INDEMNITE, ids::PRISE_EN_COMPTE_ARRETS]
+        .into_iter()
+        .map(|identifiant| Besoin {
+            identifiant,
+            cle: Cle::default(),
+        })
+        .collect()
+}
+
+/// Paramètres de l'indemnité de congés payés (L. 3141-24 I).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParametresIndemnite {
+    /// Fraction de la rémunération de référence qui donne l'indemnité (le dixième).
+    pub fraction_indemnite: BigRational,
+    /// Prise en compte des arrêts non professionnels dans la rémunération de référence.
+    pub prise_en_compte_arrets: BigRational,
+    /// Identifiants des valeurs lues encore `non_validee`.
+    pub valeurs_non_validees: Vec<String>,
+}
+
+impl ParametresIndemnite {
+    /// Lit les paramètres de [`besoins_indemnite`] dans un instantané.
+    ///
+    /// # Errors
+    /// Paramètre absent ou mal typé.
+    pub fn depuis_instantane(instantane: &Instantane) -> Result<Self, ErreurConges> {
+        let mut non_validees: Vec<String> = besoins_indemnite()
+            .iter()
+            .filter_map(|b| lire(instantane, b.identifiant, &b.cle).ok())
+            .filter(|v| v.statut() == Statut::NonValidee)
+            .map(|v| v.valeur.id.clone())
+            .collect();
+        non_validees.sort();
+        Ok(Self {
+            fraction_indemnite: nombre(instantane, ids::FRACTION_INDEMNITE)?,
+            prise_en_compte_arrets: nombre(instantane, ids::PRISE_EN_COMPTE_ARRETS)?,
+            valeurs_non_validees: non_validees,
+        })
+    }
+}
+
+impl ParametresConges {
+    /// Les paramètres de l'indemnité parmi ceux-ci.
+    #[must_use]
+    pub fn indemnite(&self) -> ParametresIndemnite {
+        ParametresIndemnite {
+            fraction_indemnite: self.fraction_indemnite.clone(),
+            prise_en_compte_arrets: self.prise_en_compte_arrets.clone(),
+            valeurs_non_validees: self
+                .valeurs_non_validees
+                .iter()
+                .filter(|id| {
+                    id.starts_with(ids::FRACTION_INDEMNITE)
+                        || id.starts_with(ids::PRISE_EN_COMPTE_ARRETS)
+                })
+                .cloned()
+                .collect(),
+        }
+    }
+}
+
 /// Clé de la convention Syntec dans le référentiel.
 fn cle_syntec() -> Cle {
     Cle::nouvelle([("idcc", IDCC_SYNTEC)])

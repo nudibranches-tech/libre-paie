@@ -478,7 +478,7 @@ fn regle_indemnite_dixieme_ou_maintien_l3141_24() {
         maintien: m(maintien),
     };
     let a = indemnite(
-        &p,
+        &p.indemnite(),
         &cinq,
         &droit,
         &n(0, 1),
@@ -490,7 +490,7 @@ fn regle_indemnite_dixieme_ou_maintien_l3141_24() {
         (m("600.00"), m("600.00"), false)
     );
     let b = indemnite(
-        &p,
+        &p.indemnite(),
         &cinq,
         &droit,
         &n(0, 1),
@@ -502,7 +502,7 @@ fn regle_indemnite_dixieme_ou_maintien_l3141_24() {
         (m("600.00"), m("640.00"), true)
     );
     let c = indemnite(
-        &p,
+        &p.indemnite(),
         &cinq,
         &droit,
         &n(0, 1),

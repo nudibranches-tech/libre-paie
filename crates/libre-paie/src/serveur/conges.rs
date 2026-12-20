@@ -11,8 +11,8 @@ use num_rational::BigRational;
 use num_traits::One;
 use paie_conges::demande::{self, Avertissement, Contexte, Demande, Effet, Etat, Role, TypeConge};
 use paie_conges::{
-    ErreurConges, Exercice, Journal, MoisAcquisition, Nature, ParametresConges, PeriodeConge,
-    Source, besoins_conges, decompter,
+    ErreurConges, Exercice, Journal, MoisAcquisition, Nature, ParametresConges, PartReprise,
+    PeriodeConge, Source, besoins_conges, decompter,
 };
 use paie_moteur::{Nombre, resoudre_instantane};
 use paie_referentiel::time::{Date, OffsetDateTime};
@@ -230,6 +230,8 @@ pub(crate) fn compte_vide(p: &ParametrageConges) -> CompteConges {
         journal: Journal::nouveau(p.config.unite),
         demandes: Vec::new(),
         acquisition_refusee: None,
+        date_anciennete: None,
+        remunerations: Vec::new(),
     }
 }
 
@@ -416,25 +418,26 @@ pub(crate) fn decider(
     Ok(suivant)
 }
 
-/// Inscrit au compte l'acquisition d'un mois entier de travail effectif, calculée par la règle
-/// Catala de `paie-conges` avec les paramètres du référentiel en vigueur le dernier jour du mois,
-/// tels que connus à `connu_a`. Un refus de `paie-conges` est consigné dans
-/// [`CompteConges::acquisition_refusee`] et arrête les acquisitions suivantes.
+/// Inscrit au compte l'acquisition d'un mois entier de travail effectif ou assimilé (L. 3141-5
+/// 1° : les congés payés pris comptent), calculée par la règle Catala de `paie-conges` avec les
+/// paramètres du référentiel en vigueur le dernier jour du mois, tels que connus à `connu_a`. Le
+/// mois d'ouverture de la période de prise, `paie-conges` attribue aussi les congés d'ancienneté
+/// Syntec, à partir de [`CompteConges::date_anciennete`]. Un refus de `paie-conges` est consigné
+/// dans [`CompteConges::acquisition_refusee`] et arrête les acquisitions suivantes.
 ///
-/// # Errors
-/// Paramètres du référentiel irrésolubles (rendus dans `acquisition_refusee`, jamais ignorés).
+/// Renvoie le compte rendu en français (jours acquis, congés d'ancienneté, ou refus).
 pub(crate) fn acquerir_mois_entier(
     compte: &mut CompteConges,
     p: &ParametrageConges,
     referentiel: &Referentiel,
     connu_a: OffsetDateTime,
     mois: Periode,
-    annees_anciennete: u32,
-) {
-    if compte.acquisition_refusee.is_some() {
-        return;
+) -> String {
+    if let Some(motif) = &compte.acquisition_refusee {
+        return format!("compteur incomplet, aucune acquisition ({motif})");
     }
-    let resultat = (|| -> Result<(), String> {
+    let avant = compte.journal.mouvements().len();
+    let resultat = (|| -> Result<BigRational, String> {
         let fin = paie_referentiel::time::Date::from_calendar_date(
             i32::from(mois.annee()),
             paie_referentiel::time::Month::try_from(mois.mois()).map_err(|e| e.to_string())?,
@@ -460,15 +463,46 @@ pub(crate) fn acquerir_mois_entier(
                     travail_effectif: Nombre(BigRational::one()),
                     arret_non_professionnel: Nombre::zero(),
                     arret_avec_maintien: Nombre::zero(),
-                    annees_anciennete,
+                    date_anciennete: compte.date_anciennete,
                 },
             )
-            .map(|_| ())
+            .map(|(_, jours)| jours)
             .map_err(|e| e.to_string())
     })();
-    if let Err(motif) = resultat {
-        compte.acquisition_refusee = Some(format!("acquisition de {mois} refusée : {motif}"));
+    match resultat {
+        Ok(jours) => {
+            let mut texte = format!(
+                "{} jour(s) acquis pour {}",
+                jours_fr(&jours),
+                format::periode(mois)
+            );
+            for m in compte.journal.mouvements().iter().skip(avant) {
+                if let Source::AncienneteSyntec {
+                    annees,
+                    appreciee_le,
+                } = &m.source
+                {
+                    texte.push_str(&format!(
+                        " ; {} jour(s) de congés d'ancienneté Syntec ({annees} an(s) au {}) pour la période de référence {}–{}",
+                        jours_fr(m.jours.valeur()),
+                        format::date(*appreciee_le),
+                        m.exercice.0,
+                        m.exercice.0.saturating_add(1)
+                    ));
+                }
+            }
+            texte
+        }
+        Err(motif) => {
+            let texte = format!("acquisition de {mois} refusée : {motif}");
+            compte.acquisition_refusee = Some(texte.clone());
+            texte
+        }
     }
+}
+
+fn jours_fr(r: &BigRational) -> String {
+    jours(r)
 }
 
 /// Une ligne des compteurs : une période de référence.
@@ -538,6 +572,18 @@ pub(crate) fn libelle_mouvement(nature: Nature, source: &Source) -> String {
         Source::RestitutionPerte { .. } => "Restitution d'une perte".to_owned(),
         Source::Echeance { .. } => "Perte à l'échéance".to_owned(),
         Source::ReportMaladie { .. } => "Report pour maladie".to_owned(),
+        Source::AncienneteSyntec {
+            annees,
+            appreciee_le,
+        } => format!(
+            "Congés d'ancienneté Syntec, {annees} an(s) au {} (CCN 5.1, 2.)",
+            format::date(*appreciee_le)
+        ),
+        Source::Reprise { part, motif, .. } => match part {
+            PartReprise::Droit => format!("Reprise, jours de droit : {motif}"),
+            PartReprise::Supplementaires => format!("Reprise, jours supplémentaires : {motif}"),
+            PartReprise::Pris => format!("Reprise, jours déjà pris : {motif}"),
+        },
         Source::Saisie { motif, .. } => match nature {
             Nature::Regularisation => format!("Régularisation : {motif}"),
             _ => motif.clone(),
@@ -557,16 +603,4 @@ pub(crate) fn validees_dans(compte: &CompteConges, periode: Periode) -> Vec<&Dem
             rang(d.demande.periode.debut) <= (a, m) && (a, m) <= rang(d.demande.periode.fin)
         })
         .collect()
-}
-
-/// Motif du refus de calcul d'un salarié qui a un congé validé dans la période de paie.
-pub(crate) fn motif_conge_non_repris(d: &DemandeConge) -> String {
-    format!(
-        "congé validé ({}) du {} au {} dans la période de paie : le serveur ne sait pas encore le reprendre \
-         dans le bulletin (les rémunérations de la période de référence, nécessaires à l'indemnité, \
-         ne sont pas tenues). Calcul refusé plutôt qu'un bulletin qui l'ignore.",
-        type_fr(d.demande.type_conge).to_lowercase(),
-        format::date(d.demande.periode.debut),
-        format::date(d.demande.periode.fin)
-    )
 }

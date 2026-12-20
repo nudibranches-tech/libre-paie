@@ -187,6 +187,12 @@ pub(crate) enum Action<'a> {
         /// Salarié.
         salarie: &'a str,
     },
+    /// Clôturer la période de paie en cours d'un dossier : fige le mois, acquiert les congés et
+    /// cumule les rémunérations de référence (gestionnaire ou responsable du cabinet).
+    CloturerPeriode {
+        /// Dossier.
+        dossier: &'a str,
+    },
 }
 
 impl Action<'_> {
@@ -205,6 +211,7 @@ impl Action<'_> {
                 format!("confirmer_variables dossier={dossier} salarie={salarie}")
             }
             Self::LancerCalcul { dossier } => format!("lancer_calcul dossier={dossier}"),
+            Self::CloturerPeriode { dossier } => format!("cloturer_periode dossier={dossier}"),
             Self::GererCongesEquipe { dossier, salarie } => {
                 format!("gerer_conges dossier={dossier} salarie={salarie}")
             }
@@ -231,6 +238,7 @@ impl Action<'_> {
             self,
             Self::ConfirmerVariables { .. }
                 | Self::LancerCalcul { .. }
+                | Self::CloturerPeriode { .. }
                 | Self::GererCongesEquipe { .. }
                 | Self::PreparerDsn { .. }
                 | Self::DemanderConge { .. }
@@ -244,6 +252,7 @@ impl Action<'_> {
             Self::ListerDossiers => None,
             Self::LireDossier { dossier }
             | Self::LancerCalcul { dossier }
+            | Self::CloturerPeriode { dossier }
             | Self::PreparerDsn { dossier }
             | Self::LireCongesDossier { dossier }
             | Self::LireSalarie { dossier, .. }

@@ -13,7 +13,7 @@ use crate::catala::{appeler, depuis_catala, vers_catala};
 use crate::config::Exercice;
 use crate::erreur::{CalculSnafu, EntreeInvalideSnafu, NonPrisEnChargeSnafu, Resultat};
 use crate::journal::{Journal, Nature, Source};
-use crate::parametres::ParametresConges;
+use crate::parametres::{ParametresConges, ParametresIndemnite};
 
 /// Rémunérations d'un exercice nécessaires à l'indemnité (L. 3141-24), fournies par la paie : le
 /// cumul de la période de référence n'est pas connu du compteur de jours.
@@ -139,7 +139,7 @@ pub fn maintien_au_prorata(
 /// # Errors
 /// Jours de droit (hors fractionnement) non strictement positifs, règle en échec.
 pub fn indemnite(
-    params: &ParametresConges,
+    params: &ParametresIndemnite,
     jours: &BigRational,
     jours_droit: &BigRational,
     jours_fractionnement: &BigRational,
@@ -205,6 +205,24 @@ impl Journal {
     }
 }
 
+/// Variables de congés du mois pour `paie-moteur`, avec tous les paramètres de congés (voir
+/// [`variables_du_mois_indemnite`]).
+///
+/// # Errors
+/// Voir [`variables_du_mois_indemnite`].
+pub fn variables_du_mois(
+    journal: &Journal,
+    params: &ParametresConges,
+    mois: Periode,
+    remunerations: &BTreeMap<Exercice, RemunerationsReference>,
+) -> Resultat<VariablesCongesMois> {
+    let mut v = variables_du_mois_indemnite(journal, &params.indemnite(), mois, remunerations)?;
+    // Tous les paramètres lus par le module (fractionnement compris, qui fixe les jours de droit
+    // hors supplément) : la liste reste celle de l'instantané complet.
+    v.valeurs_non_validees = params.valeurs_non_validees.clone();
+    Ok(v)
+}
+
 /// Variables de congés du mois pour `paie-moteur`.
 ///
 /// `remunerations` donne, par exercice, les rémunérations de référence et de maintien ; il en faut
@@ -212,9 +230,9 @@ impl Journal {
 ///
 /// # Errors
 /// Rémunérations absentes pour un exercice, jours de droit nuls, règle Catala en échec.
-pub fn variables_du_mois(
+pub fn variables_du_mois_indemnite(
     journal: &Journal,
-    params: &ParametresConges,
+    params: &ParametresIndemnite,
     mois: Periode,
     remunerations: &BTreeMap<Exercice, RemunerationsReference>,
 ) -> Resultat<VariablesCongesMois> {

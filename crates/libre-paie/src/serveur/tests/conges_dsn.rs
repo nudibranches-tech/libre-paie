@@ -368,10 +368,32 @@ async fn conges_compteurs_du_salarie() {
         t.contains("du 01/06/2026 au 31/05/2027 ≈ 8,3333 0 ≈ 8,3333 31/05/2028"),
         "{t}"
     );
+    // Alpha, EXEMPLE Alice : 2025-2026 repris jusqu'en avril (22,5 jours de droit, 17 pris),
+    // mai 2026 acquis (3 jours ouvrables × 5/6 = 2,5) et 1 jour d'ancienneté Syntec (entrée le
+    // 01/03/2021, 5 ans révolus au 01/05/2026, CCN 5.1, 2.) : 22,5 + 2,5 + 1 = 26 acquis,
+    // 17 pris, solde 9.
     let (_, page) = get(&r, "/dossiers/alpha/salaries/a-0007/conges").await;
     let t = texte(&page);
-    assert!(t.contains("Compteur incomplet : congés payés bloqués"));
-    assert!(t.contains("congés d'ancienneté Syntec"));
+    assert!(!t.contains("Compteur incomplet"), "{t}");
+    assert!(
+        t.contains("Congés d'ancienneté Syntec, 5 an(s) au 01/05/2026 (CCN 5.1, 2.)"),
+        "{t}"
+    );
+    assert!(
+        t.contains("du 01/06/2025 au 31/05/2026 26 17 9 31/05/2027"),
+        "{t}"
+    );
+    // Epsilon, PLAFOND Marc : date d'ancienneté non déclarée, mai 2026 refusé (échec fermé).
+    let (_, page) = get(&r, "/dossiers/epsilon/salaries/e-0002/conges").await;
+    let t = texte(&page);
+    assert!(
+        t.contains("Compteur incomplet : congés payés bloqués"),
+        "{t}"
+    );
+    assert!(
+        t.contains("date d'ancienneté du salarié non déclarée"),
+        "{t}"
+    );
 }
 
 /// Workflow complet : saisie, mauvais ordre refusé, employeur, gestionnaire (prise au journal),
@@ -549,7 +571,7 @@ async fn conges_saisies_refusees() {
             "précède",
         ),
         (
-            "alpha/salaries/a-0007",
+            "epsilon/salaries/e-0002",
             "conges_payes",
             "2027-02-15",
             "2027-02-16",
@@ -563,7 +585,7 @@ async fn conges_saisies_refusees() {
         assert!(texte(&page).contains(motif), "{s} {t} {du} {au} : {motif}");
     }
     let (st, _, _) = demande(
-        "alpha/salaries/a-0007",
+        "epsilon/salaries/e-0002",
         "conge_sans_solde",
         "2027-02-15",
         "2027-02-16",

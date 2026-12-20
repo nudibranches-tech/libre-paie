@@ -29,7 +29,7 @@ use paie_dsn::generateur::{
 use super::conges::{self, Acte, Decision};
 use super::depot::{
     Cabinet, CompteConges, Cycle, Dossier, Etablissement, EtablissementDsn, NatureDeclaration,
-    ParametrageConges, ParametresDsn, Salarie,
+    OrigineRemuneration, ParametrageConges, ParametresDsn, RemunerationReference, Salarie,
 };
 use super::memoire::DonneesCabinet;
 
@@ -178,6 +178,10 @@ struct FichierSalarie {
     conge: Option<[String; 2]>,
     #[serde(default = "vrai")]
     variables_confirmees: bool,
+    /// Les congés payés du mois viennent du journal de congés (`conges.toml`) et non des entrées
+    /// du cas : `conges_pris` du cas est retiré, le serveur le reprend du congé validé.
+    #[serde(default)]
+    conges_du_journal: bool,
 }
 
 fn vrai() -> bool {
@@ -262,7 +266,16 @@ pub(crate) fn cabinet_demo(referentiel: &Referentiel) -> Result<DonneesCabinet, 
                     s.code, s.etablissement
                 )));
             }
-            let (entrees, connu_a) = lire_cas(&s.cas)?;
+            let (mut entrees, connu_a) = lire_cas(&s.cas)?;
+            if s.conges_du_journal {
+                if s.conge.is_some() || entrees.variables.conges_pris.is_none() {
+                    return Err(erreur(format!(
+                        "{} : conges_du_journal exige un cas avec congés payés et aucune mention `conge`",
+                        s.code
+                    )));
+                }
+                entrees.variables.conges_pris = None;
+            }
             if entrees.periode != periode_dossier {
                 return Err(erreur(format!(
                     "{} : le cas {} n'est pas de la période du dossier {}",
@@ -316,6 +329,7 @@ pub(crate) fn cabinet_demo(referentiel: &Referentiel) -> Result<DonneesCabinet, 
         dsn,
         conges,
         comptes,
+        clotures: BTreeMap::new(),
     })
 }
 
@@ -414,10 +428,25 @@ struct FichierCongesDossier {
 struct FichierCongesSalarie {
     code: String,
     reprise: Option<String>,
+    reprise_exercice: Option<FichierRepriseExercice>,
+    date_anciennete: Option<String>,
     acquis_du: Option<String>,
     acquis_au: Option<String>,
     #[serde(default)]
     demande: Vec<FichierDemande>,
+}
+
+/// Reprise complète d'un exercice d'un ancien logiciel : jours et rémunérations de référence.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FichierRepriseExercice {
+    exercice: i32,
+    droit: String,
+    supplementaires: String,
+    pris: String,
+    jusqu_a: String,
+    remuneration: String,
+    arrets_non_professionnels: String,
 }
 
 #[derive(Deserialize)]
@@ -520,6 +549,48 @@ fn compte_demo(
     connu_a: paie_referentiel::time::OffsetDateTime,
 ) -> Result<CompteConges, ErreurDemo> {
     let mut compte = conges::compte_vide(p);
+    compte.date_anciennete = s.date_anciennete.as_deref().map(date).transpose()?;
+    if let Some(r) = &s.reprise_exercice {
+        if s.reprise.is_some() {
+            return Err(erreur(format!("{} : reprise et reprise_exercice", s.code)));
+        }
+        let exercice = Exercice(r.exercice);
+        let le = p
+            .config
+            .debut_exercice(exercice)
+            .map_err(|e| erreur(e.to_string()))?;
+        let nombre = |x: &str| {
+            paie_referentiel::rationnel(x).ok_or_else(|| erreur(format!("{} : nombre {x}", s.code)))
+        };
+        let montant = |x: &str| {
+            x.parse::<paie_types::Montant>()
+                .map_err(|e| erreur(format!("{} : montant {x} : {e}", s.code)))
+        };
+        let motif = "reprise de l'ancien logiciel (démonstration)";
+        compte
+            .journal
+            .reprendre_exercice(&paie_conges::RepriseExercice {
+                date: le,
+                exercice,
+                droit: nombre(&r.droit)?,
+                supplementaires: nombre(&r.supplementaires)?,
+                pris: nombre(&r.pris)?,
+                motif: motif.to_owned(),
+                auteur: AUTEUR_GESTIONNAIRE.to_owned(),
+            })
+            .map_err(|e| erreur(format!("{} : reprise : {e}", s.code)))?;
+        compte.remunerations.push(RemunerationReference {
+            exercice,
+            brut: montant(&r.remuneration)?,
+            arrets_non_professionnels: montant(&r.arrets_non_professionnels)?,
+            origine: OrigineRemuneration::Reprise {
+                jusqu_a: periode(&r.jusqu_a)?,
+                le,
+                par: AUTEUR_GESTIONNAIRE.to_owned(),
+                motif: motif.to_owned(),
+            },
+        });
+    }
     let premier = |x: &Option<String>| x.as_deref().map(periode).transpose();
     let (du, au) = (premier(&s.acquis_du)?, premier(&s.acquis_au)?);
     if let Some(r) = &s.reprise {
@@ -542,14 +613,7 @@ fn compte_demo(
     }
     if let (Some(du), Some(au)) = (du, au) {
         for mois in mois_entre(du, au)? {
-            conges::acquerir_mois_entier(
-                &mut compte,
-                p,
-                referentiel,
-                connu_a,
-                mois,
-                sal.entrees.salarie.anciennete_annees,
-            );
+            conges::acquerir_mois_entier(&mut compte, p, referentiel, connu_a, mois);
         }
     }
     for dem in &s.demande {
