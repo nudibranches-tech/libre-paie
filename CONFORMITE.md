@@ -1,6 +1,6 @@
 # Conformité
 
-*Mis à jour le 2026-12-19.*
+*Mis à jour le 2026-12-20.*
 
 **Aucun bulletin n'est émissible à ce jour** : chaque calcul utilise des règles marquées NV dans
 `regles/README.md` (au moins `Arrondis`, Agirc-Arrco, montant net social, PAS, `TauxRgdu`), le
@@ -31,24 +31,27 @@ lecture » : règle lue sans recalcul de cas.
 | RGDU : SMIC de référence, taux, coefficient, montant, ventilation | `SmicReferenceMois`, `TauxRgdu`, `CoefficientRgdu`, `RgduMois`, `VentilationRgdu` | NV (`SmicReferenceMois`, `TauxRgdu`) | `regle_golden_etam_35h_au_smic`, `regle_golden_sortie_solde_conges` | cas 03, 05, 07 (revue juridique 1) ; cas 09 (revue juridique 2) ; cas 02 (revue de code) | revue juridique 2 |
 | Réduction salariale des heures supplémentaires | `ReductionSalariale` | É T R (revue juridique en attente) | `regle_golden_heures_supplementaires` | aucun (cas 06 : aucun avis juridique) | revue juridique 2 (BOSS HS § 350 à 480) |
 | Maintien de salaire Syntec et légal | `MaintienSalaire` | NV | `regle_golden_arret_maladie_maintien_syntec` | cas 05 (revue juridique 1) | revue juridique 2 |
-| Indemnité de congés payés, dixième ou maintien | `IndemniteConges` | NV | `regle_golden_conges_dixieme`, `regle_golden_conges_maintien`, `regle_golden_sortie_solde_conges` | cas 07 (revue juridique 1) ; cas 09 (revue juridique 2) ; cas 08 : aucun avis juridique | — |
+| Indemnité de congés payés, dixième ou maintien | `IndemniteConges` | NV | `regle_golden_conges_dixieme`, `regle_golden_conges_maintien`, `regle_golden_sortie_solde_conges`, `regle_reprise_conges_reproduit_les_bulletins_de_reference_07_et_08`, `regle_indemnite_non_diluee_par_l_anciennete` | cas 07 (revue juridique 1) ; cas 09 (revue juridique 2) ; cas 08 : aucun avis juridique | — |
+| Congés d'ancienneté Syntec | `CongesAnciennete` (CCN 5.1, 2.) | NV | `regle_anciennete_syntec_paliers_a_la_date_d_ouverture`, `regle_cloture_de_mai_attribue_l_anciennete` | aucun (attendus de l'auteur) | — |
 
 ## Congés payés (`paie-conges`) : écarts connus
 Rien n'est conforme : les règles `AcquisitionConges`, `ReportMaladie`, `IndemniteConges`, `PeriodePrise`, `Fractionnement`, `EquivalenceOuvres` sont NV (`regles/README.md`) et toutes les valeurs de `referentiel/conges/` et des paramètres Syntec de congés sont `non_validee`. Écarts :
-- **Congés d'ancienneté Syntec (5.1, 2.)** non attribués : un dossier Syntec dont le salarié y a droit (5 ans d'ancienneté et plus) est **refusé à l'exécution** (`NonPrisEnCharge`).
+- **Congés d'ancienneté Syntec (5.1, 2.)** : attribués par l'acquisition du mois d'ouverture de la période de prise (1er mai), selon l'ancienneté à cette date, à la période de référence qui la contient ; lecture à confirmer (question « Congés d'ancienneté Syntec (CCN 5.1, 2.) : ancienneté dans l'entreprise, rattachement et unité »). Échec fermé : date d'ancienneté non déclarée (aucune valeur par défaut), dossier en jours ouvrables ou autre période de référence quand des jours sont dus, jours supplémentaires déjà repris.
+- Indemnité : les jours supplémentaires (fractionnement, ancienneté) ne diluent pas le dixième (L. 3141-24 I, dernier alinéa), même lecture pour les deux.
 - Fractionnement : accord d'entreprise ou de convention qui l'adapte (L. 3141-22, Syntec 5.1, 3.) refusé ; fraction continue de douze jours et limite « au delà du douzième jour » non traitées ; lecture des jours principaux au-delà de 24 (20 ouvrés pour Syntec) NV (question juridique ouverte : fractionnement).
 - Équivalence jours ouvrés / ouvrables : Syntec 5/6 (CCN 5.1, 1.) ; hors Syntec, choix du dossier sous un plancher NV (question juridique ouverte : rapport ouvrés / ouvrables).
 - Échéance ordinaire d'un exercice (fin de l'exercice suivant), perte et restitution à la reprise : lectures non sourcées (question juridique ouverte : échéance et report).
 - Obligation d'information au retour d'arrêt (L. 3141-19-3) : le délai est calculé, aucun contenu n'est produit pour le bulletin.
 - Les variables de congés pour le moteur portent leurs valeurs `non_validee` (`VariablesCongesMois::emissible`) ; le moteur ne lit qu'un lot par mois (`docs/dev/demandes-de-contrat/paie-conges.md`).
-- Serveur (ADR-0017) : un congé validé dans l'interface n'est **pas** repris par le bulletin ; s'il touche la période de paie, le calcul du salarié est refusé (échec fermé), faute des rémunérations de la période de référence (L. 3141-24) et d'un moteur à plusieurs lots. Les compteurs affichés sont ceux de `paie-conges`, donc non validés eux aussi.
+- Serveur (ADR-0020) : un congé payé validé est repris par le bulletin dans un **cas couvert fermé** ; tout autre cas refuse le calcul du salarié (congé sans solde, événement familial, prise sur la période de référence en cours, deux périodes de référence dans un mois, rémunérations de référence incomplètes, temps partiel, autre absence ou arrêt dans le mois). Points à confirmer (question « Congés payés : assiette de la rémunération de référence, maintien pendant le congé et mois incomplets (L. 3141-24) ») : rémunération de référence limitée au salaire, à l'absence et à l'indemnité de congés payés (tout autre élément rend la période non indemnisable) ; maintien = salaire de base du mois × jours ouvrés de congé ÷ jours ouvrés du mois, arrondi au centime (méthode des unités réelles du moteur, arrondi non sourcé). Les compteurs affichés sont ceux de `paie-conges`, donc non validés eux aussi.
+- Clôture mensuelle : acquisition limitée aux mois entiers de travail effectif ou assimilé (congés payés compris) ; un mois incomplet rend le compteur incomplet (équivalence de L. 3141-4 non formalisée) ; aucune réversion.
 - Calendrier des jours fériés chômés : donnée du dossier, non vérifiée par libre-paie (L. 3133-1 liste les fêtes légales ; leur chômage relève de l'accord ou de l'employeur, sauf le 1er mai).
 
 ## Périmètre visé
 Convention collective Syntec (IDCC 1486) d'abord ; paie, bulletin, DSN, DPAE, congés. Sont livrés, sur le périmètre ci-dessus : le
 calcul du bulletin (moteur), le bulletin clarifié (HTML et PDF) et le serveur avec authentification
 OIDC. Le calcul des congés (`paie-conges`) est branché sur le serveur (compteurs, demandes,
-décisions), **pas sur le bulletin**. Pas de DPAE. La DSN mensuelle P27V01 est générée en **essai**
+décisions, clôture mensuelle) et sur le bulletin pour les congés payés du cas couvert (ADR-0020). Pas de DPAE. La DSN mensuelle P27V01 est générée en **essai**
 seulement, y compris depuis l'interface : format et contrôles déterministes du cahier vérifiés,
 correspondance des cotisations non validée.
 
@@ -58,7 +61,7 @@ correspondance des cotisations non validée.
   heures, maintien, congés (questions juridiques ouvertes).
 - Non calculé : protection sociale complémentaire obligatoire (santé, prévoyance ; issue « Moteur : protection sociale complémentaire (santé, prévoyance) non calculée »), forfait social,
   formation professionnelle, taxe d'apprentissage, minima Syntec, prime de vacances, acquisition
-  des congés, rappels, segmentation, Alsace-Moselle, *de minimis* de la déduction forfaitaire.
+  des congés d'un mois incomplet, rappels, segmentation, Alsace-Moselle, *de minimis* de la déduction forfaitaire.
 - Refusé par le moteur : apprentis, subrogation, maintien de salaire hors Syntec, absence maladie
   sans données d'arrêt, arrêt sans absence, congé sans solde (absence non rémunérée), complément
   contractuel, mois sans rémunération.

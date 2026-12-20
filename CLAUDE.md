@@ -98,3 +98,4 @@ libre-paie est un logiciel de paie français à **source disponible**, **multi-t
 - Un test qui crée une ressource externe (conteneur) la détruit depuis son propre processus, même tué, et un script vérifie ensuite qu'il n'en reste rien.
 - Dans `paie-dsn`, le générateur décide « essai ou réel », jamais l'entrée : l'échec fermé devient infalsifiable.
 - Dans le validateur de `paie-dsn`, indexe les blocs une seule fois avant de valider un gros fichier (400 s ramenées à 1,2 s pour 1 000 salariés).
+- Une reprise d'historique sépare ce qui fonde un calcul (droit, assiette) de ce qui l'ajuste (jours supplémentaires, jours pris) : un solde seul fausse le dixième.
