@@ -102,6 +102,10 @@ pub enum ErreurStockage {
     #[snafu(display("accès au dossier refusé pour ce contexte"))]
     ContexteRefuse,
 
+    /// Un dossier de ce SIREN existe déjà dans la base (quel que soit son cabinet).
+    #[snafu(display("un dossier de ce SIREN est déjà enregistré"))]
+    SirenDejaEnregistre,
+
     /// Identifiant réglementaire mal formé.
     #[snafu(display("{quoi} mal formé"))]
     IdentifiantInvalide {
@@ -185,6 +189,10 @@ mod tests {
             (
                 ErreurStockage::IdentifiantInvalide { quoi: "SIRET" },
                 "SIRET mal formé",
+            ),
+            (
+                ErreurStockage::SirenDejaEnregistre,
+                "un dossier de ce SIREN est déjà enregistré",
             ),
         ];
         for (e, attendu) in cas {

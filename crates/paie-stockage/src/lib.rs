@@ -16,6 +16,7 @@ mod erreur;
 mod migrations;
 mod registre;
 mod roles;
+mod saisie;
 mod schema;
 mod sensible;
 mod stockage;
@@ -32,6 +33,7 @@ pub use roles::{
     TABLES_METIER, analyser, collecter, verifier_role, verifier_role_administration,
     verifier_role_execution,
 };
+pub use saisie::{PaieSalarie, ParametresDossier, ParametresEtablissement};
 pub use schema::NomSchema;
 pub use sensible::DonneeSensible;
 pub use stockage::{

@@ -51,6 +51,11 @@ pub const MIGRATIONS: &[Migration] = &[
         nom: "integrite",
         sql: include_str!("../migrations/0003_integrite.sql"),
     },
+    Migration {
+        version: 4,
+        nom: "saisie",
+        sql: include_str!("../migrations/0004_saisie.sql"),
+    },
 ];
 
 /// Seul propriétaire admis des schémas cible et journal.

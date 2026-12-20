@@ -33,7 +33,7 @@ macro_rules! identifiant_local {
     ($(#[$meta:meta])* $nom:ident) => {
         $(#[$meta])*
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-        pub struct $nom(Uuid);
+        pub struct $nom(pub(crate) Uuid);
 
         impl $nom {
             /// Construit l'identifiant à partir de ses 16 octets.
@@ -46,6 +46,16 @@ macro_rules! identifiant_local {
             #[must_use]
             pub const fn octets(&self) -> [u8; 16] {
                 *self.0.as_bytes()
+            }
+        }
+
+        impl $nom {
+            /// Relit l'identifiant écrit par `Display` (UUID en minuscules, avec tirets) ;
+            /// toute autre forme est refusée.
+            #[must_use]
+            pub fn depuis_texte(texte: &str) -> Option<Self> {
+                let u = Uuid::try_parse(texte).ok()?;
+                (u.hyphenated().to_string() == texte).then_some(Self(u))
             }
         }
 
@@ -66,11 +76,11 @@ identifiant_local!(
     SalarieId
 );
 
-fn uuid_dossier(d: DossierId) -> Uuid {
+pub(crate) fn uuid_dossier(d: DossierId) -> Uuid {
     Uuid::from_bytes(d.octets())
 }
 
-fn uuid_etablissement(e: EtablissementId) -> Uuid {
+pub(crate) fn uuid_etablissement(e: EtablissementId) -> Uuid {
     Uuid::from_bytes(e.octets())
 }
 
@@ -87,8 +97,8 @@ pub struct ContexteDossier {
 /// Point d'accès au stockage : un pool connecté en `lp_execution` et la KEK.
 #[derive(Debug, Clone)]
 pub struct Stockage {
-    pool: PgPool,
-    kek: Arc<Kek>,
+    pub(crate) pool: PgPool,
+    pub(crate) kek: Arc<Kek>,
 }
 
 /// Fixe le chemin de recherche des connexions sur `schema` (`"<schéma>", pg_catalog, pg_temp`).
@@ -290,10 +300,10 @@ pub struct EntreeInscrite {
 /// Transaction ouverte dans le contexte d'un dossier. Sans [`Self::valider`], tout est
 /// annulé à la libération.
 pub struct TransactionDossier {
-    tx: Transaction<'static, Postgres>,
-    dossier: DossierId,
-    kek: Arc<Kek>,
-    dek: Option<Dek>,
+    pub(crate) tx: Transaction<'static, Postgres>,
+    pub(crate) dossier: DossierId,
+    pub(crate) kek: Arc<Kek>,
+    pub(crate) dek: Option<Dek>,
 }
 
 impl fmt::Debug for TransactionDossier {
