@@ -60,12 +60,13 @@ calcul du bulletin (moteur), le bulletin clarifié (HTML et PDF) et le serveur a
 OIDC, branché sur le stockage PostgreSQL, avec la saisie des dossiers, établissements, salariés et
 contrats Syntec (ADR-0018). Le calcul des congés (`paie-conges`) est branché sur le serveur (compteurs, demandes,
 décisions, clôture mensuelle) et sur le bulletin pour les congés payés du cas couvert (ADR-0020). La DPAE (`paie-dpae`) est produite en **essai** seulement, sous la
-forme du signalement DSN de nature 10, non branchée : format, contrôles du cahier et délai légal
+forme du signalement DSN de nature 10, depuis la fiche d'un salarié (ADR-0021) : format, contrôles du cahier et délai légal
 vérifiés, aucune règle prouvée. La DSN mensuelle P27V01 est générée en **essai**
 seulement, y compris depuis l'interface : format et contrôles déterministes du cahier vérifiés,
 correspondance des cotisations non validée.
 
 ## Écarts connus
+- Saisie déclarative et DPAE dans le serveur (ADR-0021) : aucune règle de droit nouvelle. Le contrôle des saisies se limite au format de la norme (longueur, énumération, format) ; la cohérence est laissée au validateur natif, qui relit chaque fichier. Non couverts, refusés ou non saisissables : médecine du travail interne (second contact, objet 17), établissement hors métropole (heure légale), prélèvement des organismes (BIC, IBAN), adresse du salarié à l'étranger. La date de versement est une seule date par dossier, à mettre à jour chaque mois. Le code « aucun dispositif » (`99`) est omis dans la DPAE (`S21.G00.40.008/CCH-17`). La DPAE omet les mentions du R. 1221-1, 1° absentes du format (question juridique « DPAE en DSN : mentions du R. 1221-1, 1° (code APE, dénomination, adresse de l'employeur) absentes du signalement de nature 10 »), écart affiché à l'écran ; délai `non_validee`.
 - Règles NV utilisées par tout bulletin : `Arrondis`, Agirc-Arrco (taux non relus),
   montant net social, PAS, `TauxRgdu` (statut à confirmer), exonération d'impôt des
   heures, maintien, congés (questions juridiques ouvertes).

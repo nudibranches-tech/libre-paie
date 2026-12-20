@@ -41,9 +41,10 @@ let rapport = valider(&catalogue, &octets, Some(&parametres)); // fichier quelco
 | `ParametresDpae`, `delai`, `Delai` | Délai d'anticipation lu dans `referentiel/divers/` ; classement d'une déclaration (dans le délai, même jour, tardive, prématurée). |
 | `Catalogue` | `fixtures/dpae/P27V01/*.toml` + `donnees/*.toml`, vérifiés : références croisées, expressions, traitement de chaque contrôle, liste `evalue` = code. |
 
-Branchement prévu (tâche suivante) : le serveur construit `Embauche` depuis le dossier, lit la date
-et l'heure, résout `ParametresDpae`, appelle `generer` et enregistre `empreinte_hex()` dans le
-registre ; il ne journalise jamais les octets.
+Branchement (ADR-0021) : le serveur (`crates/libre-paie/src/serveur/dpae.rs`, écran 10) construit
+`Embauche` depuis les données saisies, lit la date et l'heure (heure légale de métropole), résout
+`ParametresDpae`, appelle `generer` et affiche `empreinte_hex()` ; il ne journalise jamais les
+octets. L'empreinte n'est pas encore inscrite au registre.
 
 ## Validateur natif
 
@@ -80,7 +81,7 @@ registre ; il ne journalise jamais les octets.
 ## Pas fait
 - **Aucun envoi réel**, ni client de dépôt, ni lecture des retours (CRM Bilan DPAE, CRM
   informatif, CRM identité).
-- Branchement sur le serveur et la ligne de commande.
+- Branchement sur la ligne de commande ; inscription de l'empreinte au registre.
 - Délai vérifié à la date de constitution du fichier, pas à la date d'envoi. Une DPAE tardive est
   refusée : elle reste due et se fait à la main.
 - Mentions du R. 1221-1, 1° absentes du format (code APE, dénomination, voie de l'adresse de
