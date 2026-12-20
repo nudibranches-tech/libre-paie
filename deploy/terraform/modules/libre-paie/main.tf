@@ -19,6 +19,7 @@ locals {
   plain_env = merge(
     {
       LIBRE_PAIE_STAGE               = var.stage
+      LIBRE_PAIE_DEPOT               = "postgresql"
       LIBRE_PAIE_HTTP_PORT           = "8080"
       LIBRE_PAIE_METRICS_PORT        = "9090"
       LIBRE_PAIE_KEK_FILE            = local.kek_path

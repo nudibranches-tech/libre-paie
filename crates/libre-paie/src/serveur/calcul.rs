@@ -150,6 +150,56 @@ impl Surcharges for SurchargeAtMp<'_> {
     }
 }
 
+/// Clé de la mémoire des issues : tout ce dont l'issue dépend, écrit champ par champ (jamais par
+/// `Debug`, masqué pour les données personnelles). Entrées du moteur (empreinte), instant de
+/// connaissance, mentions du dossier, de l'établissement et du salarié, contrats de protection
+/// sociale du dossier.
+fn cle_de_calcul(empreinte: &str, d: &Dossier, s: &Salarie) -> String {
+    let etab = d.etablissement(&s.etablissement);
+    let mut morceaux: Vec<String> = vec![
+        empreinte.to_owned(),
+        s.connu_a.to_string(),
+        d.code.clone(),
+        d.raison_sociale.clone(),
+        d.adresse.join("\n"),
+        d.convention.clone(),
+        format!("{}-{}", d.periode.annee(), d.periode.mois()),
+        s.code.clone(),
+        s.nom.clone(),
+        s.matricule.clone(),
+        s.emploi.clone(),
+        s.classification.clone().unwrap_or_default(),
+        s.etablissement.clone(),
+        s.conge
+            .map(|(du, au)| format!("{du}/{au}"))
+            .unwrap_or_default(),
+    ];
+    // Contrats de protection sociale du dossier : surcharges lues par le calcul.
+    morceaux.push(
+        d.contrats_psc
+            .as_ref()
+            .map(|c| serde_json::to_string(c).unwrap_or_else(|_| "illisible".to_owned()))
+            .unwrap_or_default(),
+    );
+    if let Some(e) = etab {
+        morceaux.extend([
+            e.code.clone(),
+            e.nom.clone(),
+            e.siret.clone(),
+            e.naf.clone(),
+            e.commune.clone(),
+            e.at_mp.clone().unwrap_or_default(),
+            e.at_mp_source.clone().unwrap_or_default(),
+        ]);
+    }
+    // Longueurs préfixées : aucune ambiguïté entre deux découpages.
+    morceaux
+        .iter()
+        .map(|m| format!("{}:{m}", m.len()))
+        .collect::<Vec<_>>()
+        .join("|")
+}
+
 /// Début d'effet de la notification fictive (démonstration).
 const DEBUT_EFFET: &str = "2020-01-01";
 /// Instant de saisie de la notification fictive, antérieur à tout instant de connaissance.
@@ -234,7 +284,7 @@ impl Calculateur {
         let Ok(empreinte) = empreinte_entrees(&s.entrees) else {
             return Arc::new(self.calculer(d, s));
         };
-        let cle = format!("{empreinte}|{}|{d:?}|{s:?}", s.connu_a);
+        let cle = cle_de_calcul(&empreinte.to_string(), d, s);
         if let Ok(m) = self.memoire.lock()
             && let Some(i) = m.get(&cle)
         {

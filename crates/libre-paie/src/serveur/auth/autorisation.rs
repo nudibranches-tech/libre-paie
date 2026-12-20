@@ -5,7 +5,7 @@
 //!
 //! | Rôle | Accordé |
 //! |---|---|
-//! | Responsable, Gestionnaire (cabinet) | tous les écrans des dossiers du cabinet (le mandat est vérifié par le dépôt, puis par la RLS), confirmation de la saisie, lancement du calcul, DSN d'essai, congés : lecture, saisie pour le compte du salarié, décision du gestionnaire, annulation |
+//! | Responsable, Gestionnaire (cabinet) | tous les écrans des dossiers du cabinet (le mandat est vérifié par le dépôt, puis par la RLS), création et saisie des dossiers, établissements et salariés, confirmation de la saisie, lancement du calcul, DSN d'essai, congés : lecture, saisie pour le compte du salarié, décision du gestionnaire, annulation |
 //! | Employeur (dossier) | lecture de son dossier : dossier, variables, contrôle, fiches, bulletins, congés ; décision de l'employeur sur une demande de congé |
 //! | Salarié | lecture de **ses** bulletins et de **ses** congés, demande et annulation de **ses** congés |
 //! | Manager (dossier, équipe) | congés de son équipe : lecture et décision du manager |
@@ -140,6 +140,14 @@ pub(crate) enum Action<'a> {
         /// Dossier.
         dossier: &'a str,
     },
+    /// Créer un dossier employeur dans le cabinet.
+    CreerDossier,
+    /// Saisir (créer ou modifier) les données d'un dossier : dossier, établissements, salariés,
+    /// contrats et variables du mois.
+    SaisirDossier {
+        /// Dossier.
+        dossier: &'a str,
+    },
     /// Décision de l'employeur (ou du manager de l'équipe) sur une demande de congé : premier
     /// niveau du workflow de `paie_conges::demande` (rôle `Manager`).
     GererCongesEquipe {
@@ -219,6 +227,8 @@ impl Action<'_> {
                 format!("confirmer_variables dossier={dossier} salarie={salarie}")
             }
             Self::LancerCalcul { dossier } => format!("lancer_calcul dossier={dossier}"),
+            Self::CreerDossier => "creer_dossier".to_owned(),
+            Self::SaisirDossier { dossier } => format!("saisir_dossier dossier={dossier}"),
             Self::CloturerPeriode { dossier } => format!("cloturer_periode dossier={dossier}"),
             Self::GererCompteConges { dossier, salarie } => {
                 format!("gerer_compte_conges dossier={dossier} salarie={salarie}")
@@ -249,6 +259,8 @@ impl Action<'_> {
             self,
             Self::ConfirmerVariables { .. }
                 | Self::LancerCalcul { .. }
+                | Self::CreerDossier
+                | Self::SaisirDossier { .. }
                 | Self::CloturerPeriode { .. }
                 | Self::GererCompteConges { .. }
                 | Self::GererCongesEquipe { .. }
@@ -261,9 +273,10 @@ impl Action<'_> {
 
     fn dossier(&self) -> Option<&str> {
         match self {
-            Self::ListerDossiers => None,
+            Self::ListerDossiers | Self::CreerDossier => None,
             Self::LireDossier { dossier }
             | Self::LancerCalcul { dossier }
+            | Self::SaisirDossier { dossier }
             | Self::CloturerPeriode { dossier }
             | Self::PreparerDsn { dossier }
             | Self::LireCongesDossier { dossier }
@@ -323,7 +336,7 @@ fn une(h: &Habilitation, a: &Action<'_>) -> Result<CabinetId, Refus> {
             _ => Ok(*cabinet),
         },
         Habilitation::Employeur { cabinet, dossier } => match a {
-            Action::ListerDossiers => Err(Refus::ActionInterdite),
+            Action::ListerDossiers | Action::CreerDossier => Err(Refus::ActionInterdite),
             _ if !dans(dossier) => Err(Refus::HorsPerimetre),
             Action::LireDossier { .. }
             | Action::LireSalarie { .. }
@@ -338,7 +351,7 @@ fn une(h: &Habilitation, a: &Action<'_>) -> Result<CabinetId, Refus> {
             dossier,
             salarie,
         } => match a {
-            Action::ListerDossiers => Err(Refus::ActionInterdite),
+            Action::ListerDossiers | Action::CreerDossier => Err(Refus::ActionInterdite),
             _ if !dans(dossier) => Err(Refus::HorsPerimetre),
             _ if a.salarie().is_some_and(|s| s != salarie) => Err(Refus::HorsPerimetre),
             Action::LireBulletin { .. }
@@ -352,7 +365,7 @@ fn une(h: &Habilitation, a: &Action<'_>) -> Result<CabinetId, Refus> {
             dossier,
             equipe,
         } => match a {
-            Action::ListerDossiers => Err(Refus::ActionInterdite),
+            Action::ListerDossiers | Action::CreerDossier => Err(Refus::ActionInterdite),
             _ if !dans(dossier) => Err(Refus::HorsPerimetre),
             Action::GererCongesEquipe { salarie, .. } | Action::LireConges { salarie, .. }
                 if equipe.iter().any(|s| s == salarie) =>
@@ -474,39 +487,45 @@ mod tests {
                 dossier: "alpha",
                 salarie: "a-1",
             },
+            CreerDossier,
+            SaisirDossier { dossier: "alpha" },
+            SaisirDossier { dossier: "beta" },
         ];
-        let attendus: [(Habilitation, [Result<CabinetId, Refus>; 17]); 5] = [
+        let attendus: [(Habilitation, [Result<CabinetId, Refus>; 20]); 5] = [
             (
                 Habilitation::Responsable { cabinet: C },
                 [
                     ok, ok, ok, ok, ok, ok, ok, ok, interdit, interdit, ok, ok, ok, ok, ok, ok, ok,
+                    ok, ok, ok,
                 ],
             ),
             (
                 Habilitation::Gestionnaire { cabinet: C },
                 [
                     ok, ok, ok, ok, ok, ok, ok, ok, interdit, interdit, ok, ok, ok, ok, ok, ok, ok,
+                    ok, ok, ok,
                 ],
             ),
             (
                 employeur(),
                 [
                     interdit, ok, ok, ok, ok, hors, interdit, interdit, ok, ok, interdit, ok, ok,
-                    ok, interdit, interdit, interdit,
+                    ok, interdit, interdit, interdit, interdit, interdit, hors,
                 ],
             ),
             (
                 salarie(),
                 [
                     interdit, interdit, interdit, ok, hors, hors, interdit, interdit, interdit,
-                    hors, interdit, interdit, ok, hors, ok, interdit, ok,
+                    hors, interdit, interdit, ok, hors, ok, interdit, ok, interdit, interdit, hors,
                 ],
             ),
             (
                 manager(),
                 [
                     interdit, interdit, interdit, interdit, interdit, hors, interdit, interdit, ok,
-                    hors, interdit, interdit, ok, hors, interdit, interdit, interdit,
+                    hors, interdit, interdit, ok, hors, interdit, interdit, interdit, interdit,
+                    interdit, hors,
                 ],
             ),
         ];

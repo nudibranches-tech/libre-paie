@@ -989,17 +989,21 @@ dependencies = [
  "paie-dsn",
  "paie-moteur",
  "paie-referentiel",
+ "paie-stockage",
  "paie-types",
  "ring",
  "rustls",
  "serde",
  "serde_json",
  "snafu 0.9.2",
+ "sqlx",
  "tempfile",
  "tokio",
  "toml",
  "tower",
  "url",
+ "uuid",
+ "zeroize",
 ]
 
 [[package]]

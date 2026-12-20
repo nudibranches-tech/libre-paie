@@ -7,8 +7,54 @@ Binaire unique du projet : serveur axum, ligne de commande et worker de calcul.
 - [ADR-0017](../../docs/adr/ADR-0017-dsn-essai-et-conges-dans-le-serveur.md) : DSN d'essai et congés dans le serveur.
 - [ADR-0020](../../docs/adr/ADR-0020-conges-bulletin-cloture.md) : congés dans le bulletin, clôture mensuelle, congés d'ancienneté Syntec.
 
+## Démarrer en deux minutes
+
+```sh
+just demo      # démonstration en mémoire : six dossiers fictifs, http://127.0.0.1:8080/
+just demo-pg   # PostgreSQL jetable (docker ou podman) : mêmes dossiers fictifs, chiffrés en base
+```
+
+- **`just demo`** lance le serveur en boucle locale, sans connexion, sur le dépôt en mémoire et
+  les données de démonstration (`demo/`). Les dossiers de démonstration sont en lecture seule ;
+  « Nouveau dossier » crée un dossier saisissable (perdu à l'arrêt).
+- **`just demo-pg`** (`scripts/demo-pg.sh`) démarre un PostgreSQL **jetable** (image figée,
+  publié sur 127.0.0.1 seulement), crée les trois rôles comme un déploiement conforme, applique
+  les migrations (`libre-paie stockage migrer`), amorce le cabinet de démonstration et son
+  gestionnaire fictif (seule étape en superutilisateur : l'application ne crée ni cabinet ni
+  utilisateur), tire une KEK au hasard, **recrée les dossiers fictifs de la démonstration par le
+  dépôt PostgreSQL** (`libre-paie stockage amorcer-demo` : dossiers, contrats de protection
+  sociale, établissements, salariés et fiches chiffrées, paramétrage et comptes de congés ; pas les
+  données DSN, qui ne se saisissent pas encore sur PostgreSQL), puis lance le serveur en
+  `LIBRE_PAIE_DEPOT=postgresql`.
+  Au démarrage, le serveur vérifie le rôle `lp_execution` par sa liste blanche fermée. **Ctrl-C
+  arrête le serveur et supprime le conteneur, l'URL et la KEK** : les données sont perdues. Si le
+  script est tué brutalement, `docker ps --filter label=libre-paie.demo-pg` montre le conteneur
+  restant (`docker rm -f` pour le supprimer).
+
+Parcours de test (dans les deux modes) : « Nouveau dossier » → « Ajouter un établissement »
+(taux AT/MP en pourcentage, par exemple 0,9) → « Prévoyance et santé » (contrats du dossier :
+sans eux, le calcul est refusé) → « Ajouter un salarié » (contrat Syntec, variables
+du mois, cumuls) → « Variables du mois » : confirmer → « Lancer le calcul » → contrôle et
+bulletin (non émissible : le référentiel n'est pas validé). Exemple fictif qui reproduit le
+bulletin de référence 02 : SIREN 999999915, SIRET 99999991500013 (libres dans les deux
+démonstrations, dont les dossiers fictifs occupent les autres SIREN), commune 75108, territoire
+`metropole`, période 2026-12, forfait social « oui », ETAM non-cadre, entrée le 2026-12-01,
+1 897,39 €, 151,67 h, 154 unités théoriques, grille du taux non personnalisé, cumuls nuls ;
+contrats de `tests/golden/contrats-psc.toml` (non-cadres : prévoyance 0,4 % et 0,45 % en tranche
+1, 0,55 % et 0,55 % en tranche 2, santé 32,20 € et 48,30 €). NIR fictif : 180019999999940.
+
 ## Ligne de commande
 - `libre-paie` : affiche sa version.
+- `libre-paie stockage migrer` : applique les migrations de `paie-stockage`, connecté en
+  `lp_migrations` (`LIBRE_PAIE_MIGRATIONS_DATABASE_URL` ou `…_FILE`, schéma `LIBRE_PAIE_SCHEMA`,
+  `paie` par défaut).
+- `libre-paie stockage amorcer-demo --je-confirme-base-jetable [--referentiel chemin]` : recrée la
+  démonstration fictive dans la base jetable de `just demo-pg`. Refus **avant toute connexion et
+  toute lecture de la KEK** sans le drapeau, ou sans `LIBRE_PAIE_DB_TLS=desactive_boucle_locale`
+  (qui impose un hôte effectif de la boucle locale) ; refus si le cabinet de démonstration a déjà
+  des dossiers (le rôle d'exécution, sous RLS, ne voit pas les dossiers des autres cabinets).
+- `libre-paie stockage verifier-role` : vérifie le rôle d'exécution par sa liste blanche fermée
+  (ADR-0016), avec l'URL du serveur ; à lancer après chaque migration sur un environnement réel.
 - `libre-paie serveur [--adresse hôte:port] [--referentiel chemin] [--hote hôte:port]... [--annuaire fichier.toml]` :
   sert l'interface (écrans 01 à 09) sur `127.0.0.1:8080` par défaut, jusqu'à Ctrl-C.
   - Sans configuration OIDC : démonstration **locale** (gestionnaire fictif, sans connexion), et
@@ -30,15 +76,30 @@ Binaire unique du projet : serveur axum, ligne de commande et worker de calcul.
 | 04 Variables | `GET /dossiers/{d}/variables` | éléments du mois, confirmation par salarié (`POST …/confirmer`), lancement du calcul (`POST /dossiers/{d}/calcul`) |
 | 05 Contrôle | `GET /dossiers/{d}/controle[?salarie=&deplier=]` | bulletins, refus, non-émission, **chaîne de preuve** de chaque montant |
 | 06 Bulletin | `GET /dossiers/{d}/salaries/{s}/bulletin` et `…/bulletin.pdf` | bulletin clarifié de `paie-bulletin`, filigrane, PDF déterministe |
+| Saisie : dossier | `GET /dossiers/nouveau`, `POST /dossiers` ; `GET`/`POST /dossiers/{d}/modifier` | raison sociale, SIREN, adresse, période, effectifs, régularisation RGDU (Syntec) |
+| Saisie : établissement | `GET …/etablissements/nouveau`, `POST /dossiers/{d}/etablissements` ; `GET`/`POST …/etablissements/{e}/modifier` | SIRET, NAF, commune et code INSEE, territoire, versement mobilité, horaire collectif, taux AT/MP notifié |
+| Saisie : salarié | `GET …/salaries/nouveau`, `POST /dossiers/{d}/salaries` ; `GET`/`POST …/salaries/{s}/modifier` | identité et NIR (création seulement), emploi, statut, position, coefficient, contrat, prélèvement à la source, variables du mois, cumuls |
 | 07 DSN d'essai | `GET /dossiers/{d}/dsn` et `GET /dossiers/{d}/dsn/{établissement}/fichier` | DSN mensuelle **d'essai** par établissement (`paie-dsn`), rapport du validateur natif, non-émissibilité expliquée, téléchargement (octets exacts, `no-store`) ; aucun mode réel, rien n'est transmis |
 | 08 Congés du dossier | `GET /dossiers/{d}/conges` | paramétrage (unité, période de référence, fériés chômés), compteurs de chaque salarié, demandes en attente |
 | 09 Congés d'un salarié | `GET /dossiers/{d}/salaries/{s}/conges` | compteurs par période de référence (acquis, pris, solde, échéance), journal, demandes et historique ; saisie (`POST …/conges/demandes`), décisions (`POST …/conges/demandes/{n}/{valider-employeur,refuser-employeur,valider-gestionnaire,refuser-gestionnaire,annuler}`) |
 
-- **Données** : trait `Depot` (`depot.rs`), méthodes `async` natives ; toute lecture reçoit le
-  `Tenant` de la session. Implémentation en mémoire (`memoire.rs`), rangée par cabinet. Le
-  stockage PostgreSQL (`paie-stockage`, à venir) implémentera le même trait, y compris les
-  données déclaratives DSN (`parametres_dsn`), le paramétrage des congés et les comptes de congés
-  (`compte_conges`, `enregistrer_compte_conges` par comparaison de version).
+- **Données** (ADR-0018) : trait `Depot` (`depot.rs`), méthodes `async` natives ; toute lecture
+  et toute écriture reçoivent le `Tenant` de la session. Deux implémentations :
+  - en mémoire (`memoire.rs`), rangée par cabinet : démonstration et tests ;
+  - PostgreSQL (`postgres.rs`) sur `paie-stockage` : une transaction de dossier par opération,
+    contexte posé en base et RLS forcée ; le dépôt vérifie d'abord que le dossier fait partie
+    des mandats actifs du cabinet du tenant. Codes d'URL = UUID. L'identifiant de l'annuaire doit
+    être l'UUID de `paie.utilisateur` (sinon refus). Toute donnée personnelle est chiffrée par la
+    clé du dossier : nom, prénoms et NIR, et, en documents versionnés en ajout seul
+    (`documents.rs`), la fiche de paie, les données DSN, le paramétrage et les comptes de congés
+    (ADR-0018). Chaque écriture de saisie remet la paie du mois en saisie dans la même
+    transaction. TLS exigé vers PostgreSQL, serveur authentifié (`sslmode=verify-full` ou `verify-ca`).
+- **Saisie** (`saisie.rs`, `vues/saisie.rs`) : formulaires validés côté serveur par des fonctions
+  pures, sans valeur par défaut (choix jamais présélectionnés, champ inconnu ou en double
+  refusé), clés de SIREN, SIRET et NIR vérifiées, nombres exacts. Un refus réaffiche le
+  formulaire (422) avec les erreurs sous chaque champ et un récapitulatif. Toute écriture rouvre
+  la saisie du mois (calcul annulé) ; une fiche modifiée redevient « à confirmer ». Les dossiers
+  de démonstration sont en lecture seule.
 - **DSN** (`dsn.rs`) : assemble l'entrée de `paie_dsn::generer` (données déclaratives + bulletins
   scellés), **force l'essai** et refuse un résultat réel. Rien n'est transmis.
 - **Congés** (`conges.rs`, `reprise_conges.rs`, `cloture.rs`) : seuls modules qui appellent
@@ -136,7 +197,22 @@ sequenceDiagram
   (`end_session_endpoint`, s'il en annonce un) par un lien qui ne porte que `client_id` : aucun
   jeton ne passe par le navigateur, et le fournisseur demande confirmation.
 
-### Configuration
+### Configuration du dépôt (`serveur/config.rs`)
+
+| Variable | Rôle |
+|---|---|
+| `LIBRE_PAIE_DEPOT` | `memoire` (défaut si aucune variable du stockage n'est posée) ou `postgresql` |
+| `LIBRE_PAIE_DATABASE_URL` ou `LIBRE_PAIE_DATABASE_URL_FILE` | URL du rôle `lp_execution` (secret), l'une ou l'autre |
+| `LIBRE_PAIE_KEK_FILE` | KEK (64 chiffres hexadécimaux, fichier 0400 ou 0600) |
+| `LIBRE_PAIE_SCHEMA` | schéma, `paie` par défaut |
+| `LIBRE_PAIE_DB_CONNEXIONS` | taille du pool, 8 par défaut |
+| `LIBRE_PAIE_DB_TLS` | `desactive_boucle_locale` seulement : connexion sans TLS admise vers la boucle locale effective (conteneur de `just demo-pg`) ; sans elle, l'URL doit porter `sslmode=verify-full` (recommandé) ou `verify-ca` ; `require` est refusé (pas d'authentification du serveur), comme `hostaddr` et les sockets |
+
+Échec fermé : une variable du stockage sans `LIBRE_PAIE_DEPOT=postgresql`, deux sources d'URL,
+une KEK absente ou trop ouverte, un rôle hors de sa liste blanche arrêtent le démarrage ; le mode
+mémoire est refusé avec l'OIDC. L'URL n'est jamais écrite.
+
+### Configuration OIDC
 
 | Variable | Rôle |
 |---|---|
@@ -170,17 +246,16 @@ UUID, `dossier`, `salarie`, `equipe` selon le rôle) ; tout champ inconnu est re
 - rustls marque `crypto::ring::default_provider` comme déprécié (pas d'échange de clés
   post-quantique) : l'usage est assumé et commenté, faute d'autre fournisseur admis.
 
-### Branchement sur `paie-stockage` (à venir)
+### Suites du branchement sur `paie-stockage`
+- **Données** : fait (ADR-0018), voir « Données » plus haut.
 - **Annuaire** : une implémentation PostgreSQL du trait `Annuaire` lira `utilisateur`,
   `appartenance` et `mandat`. Correspondance des rôles : `cabinet_admin` → Responsable,
   `cabinet_gestionnaire` → Gestionnaire, `employeur_admin` et `employeur_gestionnaire` →
   Employeur, `salarie` → Salarié. À ajouter au schéma : l'**émetteur** à côté de `sujet_oidc`
   (unicité sur le couple), le rôle **manager** et son équipe, et l'accès d'un salarié à ses
   bulletins (la RLS du stockage ne lui ouvre rien).
-- **Contexte tenant** : le `Tenant` porte l'utilisateur ; le dépôt PostgreSQL posera
-  `lp.utilisateur_id` et `lp.dossier_id` par transaction (`Stockage::ouvrir`). La RLS revérifie
-  alors en base l'appartenance et le mandat : l'autorisation du serveur reste une défense en
-  profondeur, pas la seule.
+- **Contexte tenant** : fait. Le dépôt PostgreSQL pose `lp.utilisateur_id` et `lp.dossier_id`
+  par transaction (`Stockage::ouvrir`) ; la RLS revérifie en base l'appartenance et le mandat.
 - **Journal d'audit** : une table en ajout seul (droits `INSERT` seuls pour `lp_execution`),
   ou le registre chaîné.
 - **Sessions** : une table, pour que plusieurs réplicas partagent les sessions.
@@ -216,6 +291,16 @@ commerciale et la bascule en AGPL (ADR-0013). Sous-ensemble « latin » seulemen
 police de repli.
 
 ## Tests (`src/serveur/tests/`)
+- **Saisie** (`tests/saisie.rs`, dépôt en mémoire) : `saisie_de_bout_en_bout_jusqu_au_bulletin`
+  (les entrées assemblées depuis les formulaires ont l'empreinte de celles du bulletin de
+  référence 02), `saisie_refusee_sans_valeur_par_defaut`, `saisie_exige_le_jeton_csrf`,
+  `saisie_echappee_a_l_affichage`, `demonstration_en_lecture_seule`, `formulaires_accessibles`,
+  `modification_rouvre_la_saisie`, `tenant_saisie_d_un_autre_cabinet_refusee` (avec contrôle
+  positif) ; validation pure dans `saisie.rs` (chaque champ obligatoire retiré est une erreur
+  sur ce champ, aller-retour des formulaires) ; configuration dans `config.rs`.
+- **Sur PostgreSQL** (`tests/pg.rs`, fonction `test-pg`, lancés par `just test-pg`, conteneur
+  jetable du harnais de `paie-stockage`) : les mêmes parcours sur le dépôt PostgreSQL, et les
+  tests `tenant_pg_*` (avec contrôle positif) — voir la liste dans le fichier.
 - `routes_des_six_ecrans`, `routes_introuvables`, `pdf_du_bulletin` : statut et contenu clé.
 - `regle_golden_montants_affiches_par_le_controle` : le net à payer affiché pour chaque salarié
   calculé est le net attendu de son bulletin de référence.
@@ -297,11 +382,11 @@ police de repli.
     serveur refuse ce qui n'est pas permis, mais la navigation affiche des liens refusés ;
   - pas de reconnexion forcée après un délai (`max_age`, `auth_time`), ni d'élévation de niveau
     d'authentification pour une action sensible.
-- Saisie et modification : variables, contrat, taux AT/MP, paramétrage (mutuelle, prévoyance).
-  Les écrans les affichent en lecture seule ; seules la confirmation de la saisie et le lancement
-  du calcul sont des actions.
+- Saisie : heures supplémentaires, congés pris, arrêts, indemnité compensatrice, plusieurs
+  primes ; historique daté du contrat (avenants) ; clôture du mois et passage au mois suivant
+  (les cumuls se saisissent) ; IBAN ; paramétrage (mutuelle, prévoyance).
 - Validation des bulletins : le bouton est désactivé, car aucun bulletin n'est émissible.
-- Écarts avec le mois précédent : pas d'historique sans stockage.
+- Écarts avec le mois précédent : pas d'historique des bulletins.
 - Compteurs de congés payés (crate `paie-conges`), écrans 07 à 09.
 - Accessibilité : contrôles structurels automatiques seulement. Les contrastes des couples texte et
   fond de la feuille ont été calculés avec la formule WCAG 2 (le plus faible : 4,71:1, gris

@@ -140,6 +140,12 @@ pub(crate) fn vue(
         sous_titre: Some(format!("Paie de {}", format::periode(d.periode))),
         actions: Some(html! {
             (pastille_etat(bilan.etat))
+            @if d.paie.is_some() {
+                a class="bouton bouton--second" href=(format!("/dossiers/{}/modifier", d.code)) { "Modifier le dossier" }
+                a class="bouton bouton--second" href=(format!("/dossiers/{}/protection-sociale", d.code)) {
+                    @if d.contrats_psc.is_some() { "Prévoyance et santé" } @else { "Prévoyance et santé (à saisir)" }
+                }
+            }
             a class="bouton bouton--second" href=(url_variables(d)) { "Variables du mois" }
             a class="bouton bouton--second" href=(super::conges::url_conges_dossier(d)) { "Congés" }
             a class="bouton bouton--second" href=(super::dsn::url_dsn(d)) { "DSN d'essai" }
@@ -147,9 +153,15 @@ pub(crate) fn vue(
         }),
         cycle: Some(cycle(d, bilan, "dossier")),
     };
-    let idcc = salaries
-        .first()
-        .and_then(|s| s.entrees.dossier.idcc.clone())
+    let idcc = d
+        .paie
+        .as_ref()
+        .and_then(|p| p.idcc.clone())
+        .or_else(|| {
+            salaries
+                .first()
+                .and_then(|s| s.entrees.dossier.idcc.clone())
+        })
         .unwrap_or_else(|| "aucune".to_owned());
     let choix = [("", "Tous"), ("etam", "ETAM"), ("ic", "IC")];
     let contenu = html! {
@@ -159,7 +171,7 @@ pub(crate) fn vue(
                 div class="panneau__corps" {
                     dl class="fiche" {
                         dt { "Raison sociale" } dd { (d.raison_sociale) }
-                        dt { "SIREN" } dd class="chiffres" { (format::siren_siret(&d.siren)) " (fictif)" }
+                        dt { "SIREN" } dd class="chiffres" { (format::siren_siret(&d.siren)) @if d.paie.is_none() { " (fictif)" } }
                         dt { "Adresse" } dd { @for l in &d.adresse { (l) br; } }
                         dt { "Convention collective" } dd { (d.convention) ", IDCC " (idcc) }
                         dt { "Période en cours" } dd { (format::periode(d.periode)) }
@@ -174,6 +186,12 @@ pub(crate) fn vue(
                         "chaque montant du contrôle cite la valeur utilisée et sa source. "
                         "Seul le taux AT/MP notifié se saisit par établissement ; s'il manque, le calcul est refusé."
                     }
+                    @if d.paie.is_none() {
+                        p class="note" {
+                            "Dossier de démonstration en lecture seule : ses entrées sont celles des bulletins de référence. "
+                            a href="/dossiers/nouveau" { "Créer un dossier" } " pour saisir."
+                        }
+                    }
                     p class="note" {
                         "Pas encore à l'écran : mutuelle, prévoyance, modalité par défaut des IC, jour de paiement "
                         "(le moteur ne calcule pas encore la protection sociale complémentaire)."
@@ -183,6 +201,9 @@ pub(crate) fn vue(
         }
         section class="section" aria-labelledby="titre-etablissements" {
             h2 id="titre-etablissements" { "Établissements" }
+            @if d.paie.is_some() {
+                p { a class="bouton bouton--second" href=(format!("/dossiers/{}/etablissements/nouveau", d.code)) { "Ajouter un établissement" } }
+            }
             div class="tableau-cadre" {
                 table class="grille" {
                     caption class="sr-only" { "Établissements du dossier" }
@@ -194,6 +215,7 @@ pub(crate) fn vue(
                             th scope="col" { "Commune" }
                             th scope="col" class="num" { "Salariés" }
                             th scope="col" { "Taux AT/MP notifié" }
+                            @if d.paie.is_some() { th scope="col" { span class="sr-only" { "Actions" } } }
                         }
                     }
                     tbody {
@@ -213,7 +235,17 @@ pub(crate) fn vue(
                                         }
                                         None => {
                                             span class="pastille etat-bloquee" { span class="pastille__picto" aria-hidden="true" { "✕" } "Manquant" }
-                                            span class="secondaire" { "Calcul refusé pour les salariés de cet établissement. Saisie du taux : pas encore à l'écran." }
+                                            span class="secondaire" {
+                                                "Calcul refusé pour les salariés de cet établissement."
+                                                @if e.paie.is_none() && d.paie.is_none() { " Dossier de démonstration : lecture seule." }
+                                            }
+                                        }
+                                    }
+                                }
+                                @if d.paie.is_some() {
+                                    td {
+                                        @if e.paie.is_some() {
+                                            a href=(format!("/dossiers/{}/etablissements/{}/modifier", d.code, e.code)) { "Modifier" span class="sr-only" { " " (e.nom) } }
                                         }
                                     }
                                 }
@@ -225,6 +257,9 @@ pub(crate) fn vue(
         }
         section class="section" aria-labelledby="titre-salaries" {
             h2 id="titre-salaries" { "Salariés" }
+            @if d.paie.is_some() {
+                p { a class="bouton bouton--second" href=(format!("/dossiers/{}/salaries/nouveau", d.code)) { "Ajouter un salarié" } }
+            }
             form class="filtres" method="get" action=(format!("/dossiers/{}", d.code))
                 hx-get=(format!("/dossiers/{}", d.code)) hx-trigger="change"
                 hx-target="#liste-salaries" hx-select="#liste-salaries" hx-swap="outerHTML" hx-push-url="true" {

@@ -78,3 +78,30 @@ Annuaire des entreprises, API publique `recherche-entreprises.api.gouv.fr`, cons
 (`fixtures/dsn/synthetique/dsn_mensuelle_syntec_minimale.explication.md`). `999999972` existe dans
 l'annuaire (1 résultat) : il n'est pas utilisé. Une absence à une date donnée ne garantit pas
 qu'un identifiant ne sera jamais attribué : ces données ne sont jamais transmises à un organisme.
+
+## Saisie de démonstration et tests de saisie
+
+Les tests de saisie (`src/serveur/saisie.rs`, `src/serveur/tests/`) et l'exemple du README de la
+crate réutilisent le SIREN `999999980` et le SIRET `99999998000017` ci-dessus, déjà prouvés
+absents. Le NIR fictif `180019999999940` a une clé de contrôle correcte et le département `99`
+(« né à l'étranger ») ; **aucun registre public des NIR n'existe**, son absence ne peut donc pas
+être prouvée par une requête. Il ne sert qu'en démonstration et en test, n'est jamais affiché
+(chiffré par la clé du dossier dans le stockage PostgreSQL) et n'est jamais transmis.
+
+Pour saisir un **nouveau** dossier dans `just demo` ou `just demo-pg` (dont les six dossiers
+fictifs occupent les SIREN ci-dessus, et le SIREN est unique par cabinet), le README de la crate
+donne le SIREN `999999915` et les SIRET `99999991500013` et `99999991500021` (clés de Luhn
+correctes). Preuve d'absence : API `recherche-entreprises.api.gouv.fr`, requêtes
+`GET /search?q=<identifiant>` du **2026-12-20** (04:50 et 04:51 UTC) : `total_results: 0` pour
+chacun.
+
+## SIREN public de La Poste dans les tests
+
+Les tests de `src/serveur/saisie.rs` (`cles_de_controle`) utilisent le SIREN **public** de La Poste,
+`356000000`, et des SIRET construits sur lui (`35600000000001`, `35600000000002`) : ses SIRET
+suivent une règle de contrôle propre (somme des chiffres multiple de 5) au lieu de la clé de Luhn,
+et le test vérifie cette exception. Ce sont des identifiants de forme seulement : ils ne servent ni
+aux données de démonstration ni à aucune saisie, et aucune donnée n'est rattachée à cette
+entreprise. Les SIRET utilisés n'ont pas été vérifiés comme existants ou non : seule compte leur
+clé de contrôle.
+

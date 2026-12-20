@@ -11,6 +11,7 @@ pub(crate) mod conges;
 pub(crate) mod controle;
 pub(crate) mod dossier;
 pub(crate) mod dsn;
+pub(crate) mod saisie;
 pub(crate) mod salarie;
 pub(crate) mod variables;
 
@@ -59,6 +60,9 @@ pub(crate) struct Contexte {
     pub(crate) csrf: String,
     /// Session ouverte par OIDC (faux : démonstration locale, sans connexion).
     pub(crate) oidc: bool,
+    /// Données de démonstration (dépôt en mémoire) : le bandeau « démonstration » ne s'affiche
+    /// qu'alors, jamais sur des données saisies dans le stockage.
+    pub(crate) demonstration: bool,
 }
 
 /// Élément du fil d'Ariane : libellé et lien (le dernier n'a pas de lien).
@@ -113,10 +117,16 @@ pub(crate) fn page(titre: &str, ctx: &Contexte, bandeau: &Bandeau, contenu: &Mar
                         }
                     }
                 }
-                div class="demonstration" role="note" {
-                    p {
-                        "Démonstration : données fictives, aucun bulletin n'est émissible."
-                        @if !ctx.oidc { " Session locale sans connexion (boucle locale seulement)." }
+                @if ctx.demonstration {
+                    div class="demonstration" role="note" {
+                        p {
+                            "Démonstration : données fictives, aucun bulletin n'est émissible."
+                            @if !ctx.oidc { " Session locale sans connexion (boucle locale seulement)." }
+                        }
+                    }
+                } @else if !ctx.oidc {
+                    div class="session-locale" role="note" {
+                        p { "Session locale sans connexion (boucle locale seulement)." }
                     }
                 }
                 div class="bandeau" {

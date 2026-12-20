@@ -268,6 +268,23 @@ pub(crate) fn aad_champ(
     Ok(aad)
 }
 
+/// Données associées d'un document chiffré : dossier, nature, objet, version. Un chiffré copié
+/// vers un autre dossier, une autre nature, un autre objet ou une autre version (ancienne version
+/// remise en place) est refusé au déchiffrement.
+pub(crate) fn aad_document(
+    dossier: DossierId,
+    nature: &str,
+    objet: [u8; 16],
+    version: i64,
+) -> Resultat<Vec<u8>> {
+    let mut aad = b"libre-paie/document/v1".to_vec();
+    aad.extend_from_slice(&dossier.octets());
+    longueur_prefixee(&mut aad, nature.as_bytes())?;
+    aad.extend_from_slice(&objet);
+    aad.extend_from_slice(&version.to_be_bytes());
+    Ok(aad)
+}
+
 /// Données associées d'une entrée du registre : dossier, séquence, nature.
 pub(crate) fn aad_registre(dossier: DossierId, sequence: i64, nature: &str) -> Resultat<Vec<u8>> {
     let mut aad = b"libre-paie/registre/v1".to_vec();
@@ -595,6 +612,18 @@ mod tests {
         let champ = aad_champ(d, "a", "b", [0; 16]).unwrap();
         let registre = aad_registre(d, 0, "a").unwrap();
         let dek = aad_dek(d);
+        let document = aad_document(d, "a", [0; 16], 1).unwrap();
+        assert!(document.starts_with(b"libre-paie/document/v1"));
+        assert_ne!(
+            aad_document(d, "a", [0; 16], 1).unwrap(),
+            aad_document(d, "a", [0; 16], 2).unwrap(),
+            "la version est liée"
+        );
+        assert_ne!(
+            aad_document(d, "a", [0; 16], 1).unwrap(),
+            aad_document(d, "a", [1; 16], 1).unwrap(),
+            "l'objet est lié"
+        );
         assert!(champ.starts_with(b"libre-paie/champ/v1"));
         assert!(registre.starts_with(b"libre-paie/registre/v1"));
         assert!(dek.starts_with(b"libre-paie/dek/v1"));
