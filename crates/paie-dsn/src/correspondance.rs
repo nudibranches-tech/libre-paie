@@ -116,6 +116,10 @@ pub enum OrganismeLigne {
     Urssaf,
     /// Retraite complémentaire Agirc-Arrco.
     RetraiteComplementaire,
+    /// Ligne calculée par le moteur que la DSN ne déclare pas encore (blocs ou codes non
+    /// sourcés) : elle n'entre dans aucun bloc, le générateur l'écrit en avertissement avec son
+    /// motif, ce qui interdit l'envoi réel. Jamais une omission silencieuse.
+    NonDeclaree,
 }
 
 /// Condition d'application d'une entrée.
@@ -1155,6 +1159,12 @@ impl Correspondance {
                     }
                 ),
                 OrganismeLigne::Remuneration => {}
+                OrganismeLigne::NonDeclaree => ensure!(
+                    l.motif.is_some(),
+                    TableSnafu {
+                        motif: format!("ligne non déclarée {r} sans motif")
+                    }
+                ),
             }
         }
         Ok(c)

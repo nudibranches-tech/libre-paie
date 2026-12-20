@@ -49,6 +49,10 @@ pub struct Dossier {
     pub categorie_effectif_heures_supplementaires: CategorieEffectifHs,
     /// Régularisation de la RGDU (D. 241-9 CSS) : choix de l'employeur.
     pub regularisation_rgdu: Regularisation,
+    /// Employeur d'au moins onze salariés, redevable du forfait social sur ses contributions de
+    /// prévoyance complémentaire (CSS L. 137-15). L'effectif (L. 130-1 CSS) est calculé hors du
+    /// moteur.
+    pub assujetti_forfait_social: bool,
 }
 
 /// Catégorie d'effectif FNAL et RGDU.
@@ -171,6 +175,9 @@ pub enum TempsTravail {
 pub struct Contrat {
     /// Statut conventionnel.
     pub statut: Statut,
+    /// Catégorie objective de la prévoyance et des frais de santé : cadre ou assimilé (ANI du
+    /// 17/11/2017, art. 2.1 et 2.2), ou non-cadre. Un ingénieur ou cadre Syntec est cadre.
+    pub categorie_prevoyance: crate::protection_sociale::CategoriePrevoyance,
     /// Modalité Syntec du temps de travail (1, 2 ou 3), informative pour le calcul.
     pub modalite: u8,
     /// Premier jour du contrat.

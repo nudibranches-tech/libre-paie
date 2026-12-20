@@ -217,6 +217,5 @@ pub fn motifs_regles_non_validees(utilisees: &[String]) -> Vec<String> {
 
 /// Motif permanent : le périmètre obligatoire n'est pas entièrement calculé.
 pub const PERIMETRE_INCOMPLET: &[&str] = &[
-    "protection sociale complémentaire obligatoire non calculée : frais de santé (CSS L. 911-7) et prévoyance (CCN Syntec, accord du 27/03/1997) ; leur part patronale manque à l'assiette CSG et, pour la santé, au net imposable",
-    "contributions patronales non calculées : formation professionnelle, taxe d'apprentissage, forfait social (total versé par l'employeur, C. trav. R. 3243-1 14°)",
+    "contributions patronales non calculées : formation professionnelle, taxe d'apprentissage (total versé par l'employeur, C. trav. R. 3243-1 14°)",
 ];

@@ -1,0 +1,22 @@
+# effet_debut : début de vigueur de la version lue dans LEGI ; publie_le : date de signature du texte
+# qui a donné cette rédaction (date du Journal officiel non relevée).
+identifiant = "psc-sante-part-employeur-min"
+libelle = "Frais de santé : part minimale du financement de la couverture collective à adhésion obligatoire à la charge de l'employeur (CSS L. 911-7 III)"
+type = "decimal"
+unite = "taux"
+portee = "national"
+surchargeable_par = []
+dimensions = []
+
+[[valeur]]
+id = "psc-sante-part-employeur-min-0001"
+cle = {}
+effet_debut = 2016-01-01
+publie_le = 2014-12-22
+saisi_le = 2026-12-20T01:00:00Z
+saisi_par = "agent:psc"
+valeur = "0.5"
+[valeur.source]
+reference = "CSS, art. L. 911-7, III (LEGIARTI000031686110, en vigueur depuis le 01/01/2016), base LEGI de la DILA, archive Freemium du 08/11/2026 et mises à jour jusqu'au 18/12/2026 : « L'employeur assure au minimum la moitié du financement de la couverture collective à adhésion obligatoire »"
+url = "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031686110"
+consulte_le = 2026-12-20

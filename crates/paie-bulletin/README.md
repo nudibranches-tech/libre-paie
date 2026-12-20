@@ -44,7 +44,7 @@ Un bulletin non émissible porte, dans ses deux rendus, le filigrane « NON ÉMI
 contrôle » (chaque page du PDF ; bandeau `role="alert"` et filigrane en HTML) et la liste des motifs.
 Motifs propres au bulletin, **indépendants du moteur** : une ligne du modèle que la sortie du moteur
 ne produit pas (complémentaire santé, prévoyance, cotisations statutaires, formation
-professionnelle, taxe d'apprentissage, forfait social), la répartition CET T1/T2 (question juridique ouverte), la
+professionnelle, taxe d'apprentissage), la répartition CET T1/T2 (question juridique ouverte), la
 CSG/CRDS sur les revenus non imposables quand les entrées ont des heures supplémentaires, un
 remboursement ou une retenue diverse sans nature (question juridique ouverte : libellés du modèle).
 
@@ -61,8 +61,8 @@ lignes.
 Mutations du code éprouvées (chacune fait échouer au moins un test de `src/tests/mod.rs`) :
 CET comptée en entier en T2, motif CET supprimé, recoupement du net à payer, du cumul du PAS,
 de la base du PAS supprimés, unicité des rubriques supprimée, motifs des lignes non calculées
-supprimés. Le net social remplacé par le net avant impôt **survit** : aucun cas de référence n'a de
-prévoyance ni de cotisation facultative, les deux montants sont égaux.
+supprimés. Le net social remplacé par le net avant impôt est désormais tué : les cas de référence
+portent des contributions patronales de prévoyance et de santé, qui séparent les deux montants.
 
 ## Choix du PDF
 Critères : licence compatible `cargo deny`, pur Rust sans dépendance native, **octets identiques**
@@ -105,7 +105,10 @@ La justification se déplie ligne → règle Catala (fichier:ligne) → article 
 - **Aucun bulletin n'est émissible aujourd'hui** (périmètre du moteur incomplet, règles NV) :
   les 10 bulletins des cas de référence portent le filigrane. Le chemin « émissible » n'est testé
   que sur un bulletin dont le drapeau du moteur est forcé (contrôle positif), pas sur un vrai.
-- Lignes absentes parce que le moteur ne les calcule pas : complémentaire santé, prévoyance,
+- Complémentaire santé et prévoyance : une ligne chacune, sans base ni taux communs (forfait de
+  santé ; tranches de prévoyance de bases différentes, détaillées dans les composants) ; forfait
+  social dans « Autres charges dues par l'employeur ».
+- Lignes absentes parce que le moteur ne les calcule pas :
   retraite supplémentaire, cotisations statutaires ou conventionnelles, remboursements de frais de
   transport, titres-restaurant, chèques vacances (le modèle les prévoit) ; CSG/CRDS sur revenus non
   imposables ; CET par tranche (voir `docs/dev/demandes-de-contrat/paie-bulletin.md`).

@@ -23,7 +23,7 @@ python3 -I -B ../scripts/controle_taux.py           # aucun littéral réglement
 Mettre le dossier de build **hors** de `regles/` : sinon `controle_taux.py`
 parcourt les fichiers binaires `_build/**/*.catala_fr@test` et échoue.
 
-État au 19/12/2026, après la revue juridique des règles : **43 scopes de test, tous verts** (dont deux ajoutés par la revue du moteur : absence non rémunérée, CET et abattement CSG sur les cumuls) avec l'interpréteur et
+État au 20/12/2026 : **50 scopes de test, tous verts** (dont deux ajoutés par la revue du moteur : absence non rémunérée, CET et abattement CSG sur les cumuls ; et quatre de la protection sociale complémentaire) avec l'interpréteur et
 avec le backend OCaml (Catala 1.3.2). Contrôle des taux en dur : OK.
 
 ## Principes appliqués
@@ -67,6 +67,8 @@ juridique en attente, **NV** non validée (point ouvert).
 | `legal/nets` | `Nets` | Net avant impôt, net à payer | C. trav. R. 3243-1 | É T R | — |
 | | | Montant net social | C. trav. R. 3243-1 9° bis ; CSS R. 844-1 II | É T R NV | question ouverte : montant net social |
 | | | Net imposable | CGI 83, 154 quinquies, 81 quater, 81 bis | É T R | — |
+| `legal/protection_sociale` | `ProtectionSocialeComplementaire` | Prévoyance (taux du contrat du dossier, tranches 1 et 2 des cumuls), frais de santé (forfait mensuel du contrat), forfait social ; planchers (part de l'employeur en santé, part salariale Syntec, 1,50 % des cadres) et limites d'exclusion d'assiette et de déduction fiscale contrôlés chaque mois, refus au-delà | CSS L. 911-7, L. 242-1 II 4°, D. 242-1, L. 137-15, L. 137-16, L. 136-1-1 I, L. 136-2 I ; CGI 83 1° quater ; ANI du 17/11/2017 art. 1er et 2 ; Syntec : accord du 27/03/1997 (art. 1er, annexe art. 2), accord du 07/10/2015 (art. 1.1.5), accord du 24/10/2023 (art. 1.1, 1.2) | É T R NV | question ouverte : protection sociale complémentaire (tranche 2, cumuls, contrôles mensuels, forfait santé) |
+| `legal/cotisations` | `Cotisations` | Fonctions de ligne (`ligne`, `ligne_patronale`, `ligne_nulle`) appelées par un autre module : assiette × taux arrondi par ligne | voir `CotisationsLegales` | É T R | — |
 | `legal/rgdu` | `SmicReferenceMois` | SMIC de référence du mois (temps partiel, forfait jours, absence, heures supplémentaires, branches) ; 1 823,03 € confirmé (BOSS AG § 630) | CSS L. 241-13 III et III bis ; D. 241-7 II bis et IV | É T R ; NV pour les branches | question ouverte : SMIC de référence, dérogation de branche (Syntec 2027) |
 | | `CoefficientRgdu` | Coefficient, falaise à 3 SMIC, réduction de Tdelta | CSS D. 241-7 I à III | É T R | question ouverte : seuil de sortie sous dérogation de branche |
 | | `RgduMois` | Montant du mois : anticipé avec régularisation annuelle, ou progressif | CSS D. 241-8, D. 241-9 | É T R | — |
@@ -92,13 +94,15 @@ juridique en attente, **NV** non validée (point ouvert).
 ### Hors périmètre (non formalisé)
 
 Alsace-Moselle ; Mayotte ; tolérance de 151,67 h pour le SMIC de référence
-de la RGDU (BOSS AG § 630) ; forfait social ; formation professionnelle et
-taxe d'apprentissage ; prévoyance et mutuelle (cotisations du contrat de
-l'entreprise) ; apprentis dont le contrat date d'avant le 01/03/2025 ;
+de la RGDU (BOSS AG § 630) ; forfait social hors protection sociale
+complémentaire ; formation professionnelle et
+taxe d'apprentissage ; dispense d'adhésion aux frais de santé, garanties
+facultatives et contrats de santé proratisés ; réintégration des contributions
+de protection sociale au-delà des limites d'exclusion et de déduction (refusée) ; apprentis dont le contrat date d'avant le 01/03/2025 ;
 réduction du plafond pour activité partielle ; calcul net à net du maintien
 de salaire ; rachat de jours de repos des forfaits jours ; exonération d'impôt
 des apprentis (cumul annuel de CGI 81 bis, fourni en entrée) ; garantie de
-rémunération SMIC (assiette D. 3231-6) ; Syntec : prévoyance, congés de
+rémunération SMIC (assiette D. 3231-6) ; Syntec : congés de
 fractionnement, maternité et paternité, indemnités de rupture.
 
 ## Entrées et identifiants du référentiel
@@ -272,6 +276,23 @@ dimension « date de conclusion ». Les dimensions (`categorie_effectif`,
 | `Syntec_prime_vacances.PrimeVacances.prime_vacances_taux_minimum` | `syntec/prime-vacances-taux-minimum` |
 | `Assiettes.PlafondPeriode.duree_legale_mensuelle` | `smic/duree-legale-mensuelle` |
 | `Syntec_minima.MinimumHierarchique.duree_legale_mensuelle` | `smic/duree-legale-mensuelle` |
+| `Protection_sociale.LimitesProtectionSociale.deduction_fraction_plafond` | `prevoyance-sante/psc-deduction-ir-fraction-plafond` |
+| `Protection_sociale.LimitesProtectionSociale.deduction_fraction_remuneration` | `prevoyance-sante/psc-deduction-ir-fraction-remuneration` |
+| `Protection_sociale.LimitesProtectionSociale.deduction_plafond_fraction` | `prevoyance-sante/psc-deduction-ir-plafond-fraction` |
+| `Protection_sociale.LimitesProtectionSociale.deduction_plafond_multiple` | `prevoyance-sante/psc-deduction-ir-plafond-multiple` |
+| `Protection_sociale.LimitesProtectionSociale.exclusion_fraction_plafond` | `prevoyance-sante/psc-exclusion-fraction-plafond` |
+| `Protection_sociale.LimitesProtectionSociale.exclusion_fraction_remuneration` | `prevoyance-sante/psc-exclusion-fraction-remuneration` |
+| `Protection_sociale.LimitesProtectionSociale.exclusion_plafond_fraction` | `prevoyance-sante/psc-exclusion-plafond-fraction` |
+| `Protection_sociale.LimitesProtectionSociale.prevoyance_cadre_taux_employeur_minimal` | `syntec/prevoyance-cadre-garantie-employeur-t1` |
+| `Protection_sociale.LimitesProtectionSociale.sante_part_employeur_minimale` | `prevoyance-sante/psc-sante-part-employeur-min` |
+| `Protection_sociale.ProtectionSocialeComplementaire.forfait_social_taux` | `securite-sociale/forfait-social-prevoyance` |
+| `Protection_sociale.ProtectionSocialeComplementaire.prevoyance_part_salariale_maximale` | `syntec/prevoyance-part-salarie-max` |
+| `Protection_sociale.ProtectionSocialeComplementaire.sante_cotisation_patronale` | `prevoyance-sante/psc-sante-cotisation-patronale` |
+| `Protection_sociale.ProtectionSocialeComplementaire.sante_cotisation_salariale` | `prevoyance-sante/psc-sante-cotisation-salariale` |
+| `Protection_sociale.TauxPrevoyance.patronal_tranche_1` | `prevoyance-sante/psc-prevoyance-taux-patronal` |
+| `Protection_sociale.TauxPrevoyance.patronal_tranche_2` | `prevoyance-sante/psc-prevoyance-taux-patronal` |
+| `Protection_sociale.TauxPrevoyance.salarial_tranche_1` | `prevoyance-sante/psc-prevoyance-taux-salarial` |
+| `Protection_sociale.TauxPrevoyance.salarial_tranche_2` | `prevoyance-sante/psc-prevoyance-taux-salarial` |
 <!-- parametre:fin -->
 
 ### (b) Données du salarié, du contrat ou de l'établissement
@@ -314,6 +335,9 @@ dimension « date de conclusion ». Les dimensions (`categorie_effectif`,
 | `Syntec_modalites.EligibiliteModalites.mandataire_social` | mandataire social | fiche salarié : mandat social |
 | `Syntec_modalites.EligibiliteModalites.position` | position de classification | fiche contrat : position de classification |
 | `Syntec_prime_vacances.PrimeVacances.primes_versees` | primes versées par l'entreprise dans l'année | cumul : primes versées dans l'année, par nature |
+| `Protection_sociale.ProtectionSocialeComplementaire.assujetti_forfait_social` | employeur d'au moins onze salariés (CSS L. 137-15) | fiche entreprise : effectif annuel |
+| `Protection_sociale.ProtectionSocialeComplementaire.categorie` | catégorie objective du salarié pour la prévoyance et la santé | fiche contrat : statut catégoriel |
+| `Protection_sociale.ProtectionSocialeComplementaire.convention_syntec_applicable` | convention collective de l'établissement | fiche établissement : IDCC |
 <!-- dossier:fin -->
 
 ### (c) Variables du mois et cumuls
@@ -336,7 +360,7 @@ dimension « date de conclusion ». Les dimensions (`categorie_effectif`,
 | `Conges_payes.ReportMaladie.suspendu_depuis_un_an_a_la_fin_de_la_reference` | constat sur l'arrêt à la fin de la période de référence | événement : arrêt de travail saisi |
 | `Conges_payes.PeriodePrise.date_prise` | date de la prise | saisie de paie : absences pour congés payés |
 | `Conges_payes.PeriodePrise.date_fin_exercice` | dernier jour de la période de référence de l'exercice | fiche établissement : période de référence des congés |
-| `Cotisations.CotisationsLegales.elements_csg_sans_reduction` | éléments du mois sans réduction pour frais | calcul du moteur : parts patronales de prévoyance et de retraite supplémentaire |
+| `Cotisations.CotisationsLegales.elements_csg_sans_reduction` | éléments du mois sans réduction pour frais | calcul du moteur : contributions patronales de prévoyance et de frais de santé (total_patronal de Protection_sociale) |
 | `Cotisations.CotisationsLegales.remuneration_brute` | rémunération du mois | calcul du moteur : brut soumis du mois (rubriques) |
 | `Cotisations.CumulsAnnuels.apec` | cumul annuel | cumul : apec |
 | `Cotisations.CumulsAnnuels.cet` | cumul annuel | cumul : cet |
@@ -359,7 +383,7 @@ dimension « date de conclusion ». Les dimensions (`categorie_effectif`,
 | `Nets.Nets.autres_retenues` | retenues du mois | saisie de paie : acomptes, avances, saisies |
 | `Nets.Nets.cotisations_salariales_facultatives` | montant du mois | calcul du moteur : cotisations des garanties facultatives |
 | `Nets.Nets.cotisations_salariales_non_deductibles` | montant du mois | calcul du moteur : cotisations hors limites de déduction |
-| `Nets.Nets.part_patronale_frais_de_sante` | montant du mois | calcul du moteur : cotisation patronale du contrat santé |
+| `Nets.Nets.part_patronale_frais_de_sante` | montant du mois | calcul du moteur : cotisation patronale du contrat santé (part_patronale_frais_de_sante de Protection_sociale) |
 | `Nets.Nets.remuneration_brute` | rémunération du mois | calcul du moteur : brut du mois (rubriques) |
 | `Nets.Nets.salaire_apprenti_exonere_impot` | montant du mois | calcul du moteur : cumul annuel du salaire d'apprenti |
 | `Nets.Nets.sommes_brutes_hors_remuneration` | montant du mois | calcul du moteur : parts patronales de protection sociale complémentaire |
@@ -386,6 +410,7 @@ dimension « date de conclusion ». Les dimensions (`categorie_effectif`,
 | `Syntec_minima.MinimumHierarchique.remuneration_mensuelle_retenue` | rémunération du mois | calcul du moteur : rubriques de l'assiette de l'article 7.1 |
 | `Syntec_modalites.EligibiliteModalites.remuneration_annuelle` | cumul annuel | cumul : remuneration annuelle |
 | `Syntec_prime_vacances.PrimeVacances.masse_indemnites_conges_payes` | cumul annuel de l'entreprise | cumul : masse indemnites conges payes |
+| `Protection_sociale.ProtectionSocialeComplementaire.remuneration_brute` | rémunération du mois | calcul du moteur : brut soumis du mois |
 <!-- mois:fin -->
 
 ### Compteurs constatés pour le salarié
@@ -506,6 +531,9 @@ par la revue 5 des paramètres d'entrée ; leur liste est écrite dans le contr�
 | `Rgdu.VentilationRgdu.reduction` | `Rgdu.RgduMois.reduction_mois` |
 | `Rgdu.VentilationRgdu.somme_taux_urssaf` | `Rgdu.TauxRgdu.somme_taux_urssaf` |
 | `Rgdu.VentilationRgdu.valeur_maximale_coefficient` | `Rgdu.TauxRgdu.valeur_maximale_coefficient` |
+| `Protection_sociale.ProtectionSocialeComplementaire.assiette_tranche_1` | `Cotisations.CotisationsLegales.retraite_t1` |
+| `Protection_sociale.ProtectionSocialeComplementaire.assiette_tranche_2` | `Cotisations.CotisationsLegales.retraite_t2` |
+| `Protection_sociale.ProtectionSocialeComplementaire.plafond_periode` | `Assiettes.PlafondPeriode.plafond` |
 <!-- sortie:fin -->
 
 ## Fonctionnalités de Catala utilisées

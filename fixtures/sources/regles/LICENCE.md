@@ -11,6 +11,7 @@ mentionner la paternité de l'information et la date de sa dernière mise à jou
 |---|---|
 | `legi-articles.txt` | **Source : Direction de l'information légale et administrative (DILA), base LEGI, Licence Ouverte 2.0.** Archive `Freemium_legi_global_20261108-140000.tar.gz` et mises à jour quotidiennes `LEGI_20261108-210452` à `LEGI_20261218-213518`, téléchargées le 19/12/2026 sur https://echanges.dila.gouv.fr/OPENDATA/LEGI/. Dernière mise à jour des données : 18/12/2026. |
 | `kali-syntec-articles.txt` | **Source : Direction de l'information légale et administrative (DILA), base KALI, Licence Ouverte 2.0.** Données reprises par le paquet npm `@socialgouv/kali-data` 3.540.0 (licence Apache-2.0, ministère du Travail), publié le 15/12/2026, fichier `data/KALICONT000005635173.json`, téléchargé le 18/12/2026 sur https://unpkg.com/@socialgouv/kali-data. |
+| `kali-psc-articles.txt` | **Source : Direction de l'information légale et administrative (DILA), base KALI, Licence Ouverte 2.0.** Convention Syntec : paquet npm `@socialgouv/kali-data` 3.540.0 (licence Apache-2.0, ministère du Travail), fichier `data/KALICONT000005635173.json`, téléchargé le 20/12/2026. Accord national interprofessionnel du 17/11/2017 : archive `Freemium_kali_global_20261108-140000.tar.gz`, téléchargée le 20/12/2026 sur https://echanges.dila.gouv.fr/OPENDATA/KALI/. |
 
 ## Modifications apportées
 
