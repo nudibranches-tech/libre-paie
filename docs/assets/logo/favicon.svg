@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="t">
+  <title id="t">libre-paie</title>
+  <style>
+    .f { fill: #1d48ad; } .b { fill: #fff; } .c { fill: none; stroke: #fff; }
+    @media (prefers-color-scheme: dark) { .f { fill: #9db7f5; } .b { fill: #0d1b44; } .c { stroke: #0d1b44; } }
+  </style>
+  <rect class="f" width="64" height="64" rx="14"/>
+  <rect class="b" x="20" y="10" width="34" height="9" rx="4.5"/>
+  <rect class="b" x="30" y="24" width="24" height="9" rx="4.5"/>
+  <rect class="b" x="10" y="38" width="44" height="3" rx="1.5"/>
+  <path class="c" d="M11 53l7 7 13-14" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -4)"/>
+  <rect class="b" x="38" y="46" width="16" height="9" rx="4.5"/>
+</svg>

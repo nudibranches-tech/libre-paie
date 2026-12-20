@@ -17,7 +17,32 @@ use maud::{DOCTYPE, Html as Markup, html};
 use super::calcul::{Bilan, EtatPaie, Issue};
 use super::depot::{Cabinet, Cycle, Dossier};
 use super::format;
-use super::statique::{CSS, HTMX};
+use super::statique::{APPLE_TOUCH, CSS, FAVICON_PNG, FAVICON_SVG, HTMX};
+
+/// Marque du logo, en SVG en ligne (couleurs par variables CSS : clair et sombre sans second fichier).
+/// Source : `docs/assets/logo/marque.svg`.
+pub(crate) fn logo() -> Markup {
+    html! {
+        svg class="marque__logo" viewBox="0 0 64 64" aria-hidden="true" focusable="false" {
+            rect class="logo-fond" width="64" height="64" rx="14" {}
+            rect class="logo-trait" x="22" y="12" width="30" height="6" rx="3" {}
+            rect class="logo-trait" x="30" y="23" width="22" height="6" rx="3" {}
+            rect class="logo-trait" x="18" y="34" width="34" height="6" rx="3" {}
+            rect class="logo-regle" x="12" y="45" width="40" height="3" rx="1" {}
+            path class="logo-coche" d="M13 55l4 4 8-9" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" {}
+            rect class="logo-trait" x="34" y="52" width="18" height="6" rx="3" {}
+        }
+    }
+}
+
+/// Icônes de l'onglet et de l'écran d'accueil, servies par ce serveur.
+fn icones() -> Markup {
+    html! {
+        link rel="icon" href=(FAVICON_SVG) type="image/svg+xml";
+        link rel="icon" href=(FAVICON_PNG) type="image/png" sizes="32x32";
+        link rel="apple-touch-icon" href=(APPLE_TOUCH);
+    }
+}
 
 /// Ce que toute page affiche dans son en-tête.
 #[derive(Debug, Clone)]
@@ -62,6 +87,7 @@ pub(crate) fn page(titre: &str, ctx: &Contexte, bandeau: &Bandeau, contenu: &Mar
                 meta name="viewport" content="width=device-width, initial-scale=1";
                 meta name="htmx-config" content=r#"{"includeIndicatorStyles":false,"allowEval":false,"selfRequestsOnly":true}"#;
                 title { (titre) " — libre-paie" }
+                (icones())
                 link rel="stylesheet" href=(CSS);
                 script src=(HTMX) defer {}
             }
@@ -70,7 +96,7 @@ pub(crate) fn page(titre: &str, ctx: &Contexte, bandeau: &Bandeau, contenu: &Mar
                 header class="entete" {
                     div class="entete__ligne" {
                         a class="marque" href="/" aria-label="libre-paie, accueil du cabinet" {
-                            span class="marque__para" aria-hidden="true" { "§" } "libre-paie"
+                            (logo()) "libre-paie"
                         }
                         p class="entete__cabinet" { "Cabinet " strong { (ctx.cabinet.nom) } }
                         nav class="entete__nav" aria-label="Navigation principale" {
@@ -241,13 +267,14 @@ pub(crate) fn page_publique(titre: &str, message: &str, lien: Option<(&str, &str
                 meta charset="utf-8";
                 meta name="viewport" content="width=device-width, initial-scale=1";
                 title { (titre) " — libre-paie" }
+                (icones())
                 link rel="stylesheet" href=(CSS);
             }
             body {
                 a class="evitement" href="#contenu" { "Aller au contenu" }
                 header class="entete" {
                     div class="entete__ligne" {
-                        span class="marque" { span class="marque__para" aria-hidden="true" { "§" } "libre-paie" }
+                        span class="marque" { (logo()) "libre-paie" }
                     }
                 }
                 main id="contenu" tabindex="-1" class="bandeau__ligne" {
