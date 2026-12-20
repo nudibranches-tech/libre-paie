@@ -1,0 +1,151 @@
+# Source : DILA, base KALI (Licence Ouverte 2.0). Convention Syntec (IDCC 1486, KALICONT000005635173) : paquet @socialgouv/kali-data 3.540.0 (Apache-2.0), publié le 15/12/2026, téléchargé le 20/12/2026, extraction par outils/extrait_kali.py. Accord national interprofessionnel du 17/11/2017 relatif à la prévoyance des cadres (KALITEXT000036732007) : archive Freemium_kali_global_20261108-140000, téléchargée le 20/12/2026 depuis https://echanges.dila.gouv.fr/OPENDATA/KALI/, extraction par outils/extrait_kali_xml.py.
+
+#### art. 1er | KALIARTI000005851593 | VIGUEUR_ETEN | Objet de l'accord et champ d'application
+Cet accord a pour objet d'instituer un régime minimum obligatoire de prévoyance au plan national en France métropolitaine et dans les départements d'outre-mer, bénéficiant à tous les personnels employés, techniciens, agents de maîtrise, ingénieurs et cadres salariés des entreprises visées par la convention collective nationale des bureaux d'études techniques, cabinets d'ingénieurs-conseils et sociétés de conseils.
+
+#### art. 2 | KALIARTI000005851594 | VIGUEUR_ETEN | Bénéficiaires du régime
+La notion de salarié s'entend pour tous les titulaires d'un contrat de travail, à l'exclusion des enquêteurs vacataires et des bénéficiaires du régime de prévoyance prévu par l'accord du 16 décembre 1991.
+Sont bénéficiaires du présent accord, sans sélection médicale :
+1. Les salariés inscrits à l'effectif de l'entreprise, y compris, dans les cas de suspension du contrat de travail, notamment pour maladie ou congé parental ;
+2. Les salariés atteints d'une pathologie survenue antérieurement à la date du présent accord ;
+3. Les anciens salariés inscrits comme demandeurs d'emploi ou bénéficiaires des allocations de préretraite FNE, s'ils souscrivent dans les six mois qui suivent la rupture du contrat de travail ;
+4. Le conjoint ou concubin, bénéficiaire du versement du capital décès, s'il adhère, dans les six mois suivant l'événement, au régime de prévoyance, au titre des seules garanties capital décès et rente éducation.
+
+#### art. 2 | KALIARTI000054225671 | VIGUEUR_ETEN | Annexe
+1. Assiette
+Les cotisations de prévoyance sont calculées sur le salaire brut plafonné à la tranche C servant de base au calcul des cotisations de sécurité sociale.
+2. Taux des cotisations prévoyance
+Pour l'ensemble des risques garantis par l'accord « Prévoyance » du 27 mars 1997, les entreprises adhérentes au régime de branche s'acquitteront d'une cotisation calculée comme suit :
+– sur la tranche 1 du salaire brut : 0,85 % ;
+– sur la tranche 2 du salaire brut : 1,10 %.
+3. Répartition
+La répartition des cotisations sera faite dans chaque entreprise en fonction de ses règles propres sans que la part salarié excède 50 % du montant total des cotisations quel que soit l'organisme assureur.
+Il est rappelé que l'article 7 de la convention collective nationale des cadres du 14 mars 1947 prévoit une cotisation de 1,5 % calculée sur la tranche A du salaire des cadres. La cotisation de 0,70 % sur la tranche A prévue à l'article 2 ci-dessus est imputable à cette obligation.
+Aucune cotisation n'est due pour tout participant bénéficiant des prestations incapacité de travail ou invalidité prévues par le présent accord.
+Pour les situations visées à l'article 2, paragraphes 3 et 4, de l'accord du 27 mars 1997, il sera proposé des cotisations individuelles par le biais d'un régime spécifique.
+4. Impact de la réforme des retraites
+Le taux de cotisation défini à l'article 2.2 du présent avenant inclut le financement de la charge pour le régime de prévoyance que représentent les conséquences du report de l'âge d'ouverture des droits à la retraite à 62 ans (loi n° 2010-1330 du 9 novembre 2010), c'est-à-dire l'allongement correspondant de la période de couverture au titre :
+– des garanties incapacité de travail et invalidité ;
+– du maintien des garanties décès (art. 7-1 de la loi n° 89-1009 du 31 décembre 1989, dite loi Evin).
+Conformément aux dispositions de l'article 26 de la loi susvisée, la constitution du provisionnement correspondant à cette charge nouvelle est échelonnée sur une période transitoire expirant au 31 décembre 2015, pour les entreprises dont l'adhésion est antérieure à la date d'entrée en vigueur de ladite loi.
+Dans le cas où le contrat de ces entreprises viendrait à être résilié (dénonciation de l'accord de prévoyance, remise en cause de la désignation des organismes assureurs ou de l'un d'eux, entreprise sortant du champ d'application de l'accord de prévoyance), avant l'expiration de la période transitoire susvisée, une indemnité de résiliation pourra être due. Cette indemnité correspond à la différence entre le montant des provisions techniques permettant de couvrir intégralement les engagements pesant sur l'assureur et le montant des provisions techniques effectivement constituées, au titre des incapacités ou invalidités en cours à la date de résiliation.
+Toutefois, cette indemnité ne sera pas exigible si l'organisme assureur ne poursuit pas le maintien de cette couverture alors qu'un nouveau contrat, une nouvelle convention ou un nouveau bulletin d'adhésion est souscrit en remplacement du précédent et prévoit la reprise intégrale, par le nouvel organisme assureur, des engagements relatifs au maintien de la garantie incapacité de travail-invalidité et de la garantie décès du contrat, de la convention ou du bulletin d'adhésion initial ; dans ce cas, la contre-valeur des provisions effectivement constituées au titre du maintien de cette garantie sera transférée au nouvel organisme assureur.
+A l'inverse, dans le cas d'une entreprise relevant du champ d'application de la convention collective qui déciderait de rejoindre le régime conventionnel avant l'expiration de la période transitoire, celle-ci devra s'assurer auprès de l'assureur dont le contrat aura été résilié que les prestations nées ou à naître sont intégralement provisionnées. A défaut, et en cas de reprise des engagements par les organismes désignés, l'entreprise devra procéder au paiement du solde restant à provisionner.
+Les dispositions de l'article 26 de la loi susvisée relatives au provisionnement sont d'ordre public.
+
+#### art. 2 | KALIARTI000021237447 | VIGUEUR_ETEN | Modification de l'avenant n° 3 du 25 mars 2009
+L'avenant à l'accord de prévoyancen° 3 du 25 mars 2009 prévu à l'article 1er, 5e paragraphe, 4e alinéa, est modifié comme suit :
+Ancien texte :
+« Les salariés dont la suspension du contrat de travail a pour origine un arrêt de travail indemnisé par la sécurité sociale bénéficient de ce maintien de garantie jusqu'à la date de reprise d'activité ou jusqu'à la date de prise d'effet de la retraite sécurité sociale.
+Les garanties sont maintenues en contrepartie du versement des cotisations tant pour la part patronale que salariale. Les cotisations sont dues tant que le salarié perçoit une rémunération ou des indemnités journalières complémentaires financées en tout ou partie par l'employeur. »
+Nouveau texte :
+« Les salariés dont la suspension du contrat de travail a pour origine un arrêt de travail indemnisé par la sécurité sociale bénéficient de ce maintien de garantie jusqu'à la date de reprise d'activité ou jusqu'à la date de prise d'effet de la retraite sécurité sociale. Aucune cotisation n'est due au titre des prestations incapacité de travail ou invalidité prévues par le présent accord de prévoyance. »
+
+#### art. 1.1.2 | KALIARTI000052038181 | VIGUEUR_ETEN | Principes généraux de la couverture minimum de branche de remboursements complémentaires d
+L'adhésion des salariés au régime de complémentaire santé est obligatoire.
+Sauf si un acte juridique de l'entreprise prévoit des dispositions différentes, les salariés ont la faculté de refuser leur adhésion au régime de branche dans les conditions prévues aux articles D. 911-2, D. 911-3 et R. 242-1-6 du code de la sécurité sociale et rappelées ci-dessous :
+1° Lorsque les garanties ont été mises en place par une décision unilatérale et que le dispositif prévoit que les salariés embauchés avant la mise en place des garanties peuvent en être dispensés ;
+2° Lorsque les garanties ont été mises en place dans les conditions fixées à l'article L. 911-1 du code de la sécurité sociale et que l'acte qui met en place ces garanties prévoit, quelle que soit leur date d'embauche, les cas de dispense :
+a) Des salariés et apprentis bénéficiaires d'un contrat à durée déterminée ou d'un contrat de mission d'une durée au moins égale à 12 mois, à condition de justifier par écrit en produisant tous documents d'une couverture individuelle souscrite par ailleurs pour le même type de garanties ;
+b) Des salariés bénéficiaires d'un contrat à durée déterminée ou d'un contrat de mission d'une durée inférieure à 12 mois, même s'ils ne bénéficient pas d'une couverture individuelle souscrite par ailleurs ;
+c) Des salariés à temps partiel et apprentis n'ayant pas de couverture individuelle ou collective dont l'adhésion au système de garanties les conduirait à s'acquitter d'une cotisation au moins égale à 10 % de leur rémunération brute ;
+d) Des salariés bénéficiant d'une couverture complémentaire santé en application de l'article L. 861-3 du code de la sécurité sociale (complémentaire santé solidaire). La dispense d'adhésion est valable uniquement jusqu'à la date à laquelle ces salariés cessent de bénéficier de cette couverture ou de cette aide ;
+e) Des salariés couverts par une assurance individuelle de frais de santé au moment de la mise en place des garanties ou de l'embauche si elle est postérieure. La dispense ne peut alors jouer que jusqu'à échéance du contrat individuel ;
+f) Des salariés qui bénéficient par ailleurs, y compris en tant qu'ayants droit, d'une couverture collective relevant d'un dispositif de prévoyance santé complémentaire conforme à un de ceux fixés par arrêté du ministre, dont notamment : le régime local d'assurance maladie du Haut-Rhin, du Bas-Rhin, de la Moselle, les contrats d'assurance de groupe « Madelin », à condition de le justifier chaque année.
+Cependant, les apprentis qui ne seraient pas pris en charge en qualité d'ayants droit dans un autre régime ne peuvent pas faire l'objet de dispense.
+Dans tous les cas, l'employeur doit être en mesure de produire, chaque année, la demande de dispense accompagnée des justificatifs des salariés concernés. Cette demande comporte la mention selon laquelle le salarié a été préalablement informé par l'employeur des conséquences de son choix.
+La mise en œuvre des cas de dispense prévus par le présent article s'entend sans préjudice de l'application aux salariés concernés qui le souhaitent des dispositions de l'article 11 de la loi n° 89-1009 du 31 décembre 1989 faisant obstacle à ce que les salariés employés par l'entreprise lors de la mise en place par voie de décision unilatérale de l'employeur d'un système de garanties collectif couvrant les risques que ces dispositions mentionnent soient contraints de cotiser contre leur gré à ce système.
+
+#### art. 1.1.3 | KALIARTI000031964517 | VIGUEUR_ETEN | Principes généraux de la couverture minimum de branche de remboursements complémentaires d
+a) Cas de maintien du bénéfice du régime
+Les garanties sont maintenues aux salariés dont le contrat de travail est suspendu dans les conditions légales et réglementaires suivantes :
+– lorsque la suspension intervient pour cause de maternité, de paternité, de maladie ou d'accident du travail, d'accident de trajet ou toute autre cause ouvrant droit soit à maintien (total ou partiel) de salaire par l'entreprise, soit à indemnités journalières de sécurité sociale et/ou complémentaires, le salarié bénéficie du maintien intégral de ses garanties ;
+– lorsque la suspension intervient pour cause d'invalidité d'origine professionnelle ou non, ouvrant droit au versement d'une pension d'invalidité au titre du régime de prévoyance, le salarié bénéficie du maintien de ses garanties pendant la durée de la suspension du contrat ;
+– l'employeur et le salarié continuent de verser la même cotisation qu'avant la suspension du contrat de travail, pendant la durée de ladite suspension.
+b) Autres cas de suspension
+Dans tous les autres cas de suspension du contrat de travail, n'ouvrant pas ou plus droit à maintien de salaire ou indemnisation de la part de l'employeur (y compris versée par l'intermédiaire d'un tiers), l'obligation de cotiser et le versement des prestations sont également suspendus.
+Les salariés pourront, sur simple demande écrite auprès de l'employeur, toutefois, continuer à adhérer au régime pendant la période de suspension de leur contrat de travail, sous réserve de s'acquitter de l'intégralité de la cotisation (part patronale et part salariale).
+La cotisation afférente aux garanties précitées est réglée directement par le salarié auprès de l'organisme assureur.
+
+#### art. 1.1.5 | KALIARTI000031964523 | VIGUEUR_ETEN | Principes généraux de la couverture minimum de branche de remboursements complémentaires d
+Les cotisations au titre de la couverture minimum de branche obligatoire sont réparties entre l'entreprise et le salarié selon des taux d'au moins 50 % à la charge de l'employeur et au plus 50 % la charge du salarié.
+La quote-part salariale de la cotisation de la couverture collective obligatoire est retenue mensuellement par précompte sur la rémunération brute du salarié et figure sur le bulletin de paie.
+
+#### art. 1.1 | KALIARTI000048974822 | VIGUEUR_ETEN | Accord du 24 octobre 2023 relatif aux catégories de bénéficiaires du régime de protection 
+Pour l'application des stipulations de l'article 2.1 de l'accord national interprofessionnel du 17 novembre 2017 relatif à la prévoyance des cadres, qui définissent les salariés cadres pour l'application des régimes de protection sociale complémentaire, sont visés les ingénieurs et cadres relevant des positions 1.1 à 3.3 de la classification ingénieurs et cadres définie par la convention collective des bureaux d'études techniques, des cabinets d'ingénieurs-conseils et des sociétés de conseils.
+
+#### art. 1.2 | KALIARTI000048974824 | VIGUEUR_ETEN | Accord du 24 octobre 2023 relatif aux catégories de bénéficiaires du régime de protection 
+Pour l'application des stipulations de l'article 2.2 de l'accord national interprofessionnel du 17 novembre 2017 relatif à la prévoyance des cadres, qui définissent les salariés assimilés aux cadres pour l'application des régimes de protection sociale complémentaire, sont visés les employés, techniciens et agents de maîtrise relevant des positions 3.2 et 3.3 de la classification ETAM définie par la convention collective des bureaux d'études techniques, des cabinets d'ingénieurs-conseils et des sociétés de conseils.
+Cette possibilité ne saurait étendre à ces salariés les autres stipulations conventionnelles spécifiques aux ingénieurs et cadres.
+
+#### art. 1.3 | KALIARTI000048974826 | VIGUEUR_ETEN | Accord du 24 octobre 2023 relatif aux catégories de bénéficiaires du régime de protection 
+Pour l'application des dispositions de l'article R. 242-1-1, alinéa 2 du code de la sécurité sociale, qui définissent les salariés non-cadres et non-assimilés aux cadres susceptibles de bénéficier d'une extension de régime, sont visés les employés, techniciens et agents de maîtrise relevant des positions 2.2 à 3.1 de la classification ETAM définie par la convention collective des bureaux d'études techniques, des cabinets d'ingénieurs-conseils et des sociétés de conseils.
+Les entreprises peuvent toutefois, sans démarche particulière, ne pas intégrer ces salariés dans le champ des bénéficiaires du régime de protection sociale complémentaire des cadres.
+Cette possibilité ne saurait étendre à ces salariés les autres stipulations conventionnelles spécifiques aux ingénieurs et cadres.
+
+#### art. 3 | KALIARTI000048974831 | VIGUEUR_ETEN | Accord du 24 octobre 2023 relatif aux catégories de bénéficiaires du régime de protection 
+Le présent accord s'applique aux entreprises de la branche des bureaux d'études techniques, des cabinets d'ingénieurs-conseils et des sociétés de conseils (IDCC 1486).
+Le présent accord est conclu pour une durée indéterminée. Il entrera en vigueur à compter du 1er janvier 2025, et ne pourra prendre effet avant le lendemain de la publication de l'arrêté d'extension au Journal officiel.
+En application de l'article R. 242-1-1, alinéa 2 du code de la sécurité sociale, les stipulations de l'article 1.3 ne pourront, en outre, s'appliquer qu'à compter de l'agrément du présent accord par la commission dédiée de l'association pour l'emploi des cadres (Apec).
+Le présent accord est déposé par la partie la plus diligente et fera l'objet d'une demande d'extension auprès du ministre chargé de la sécurité sociale dans le cadre des dispositions légales et réglementaires en vigueur.
+Après avoir lu et paraphé chacune des pages précédentes, les représentants signataires ont approuvé l'accord au nom de leur organisation.
+
+#### art. 5 | KALIARTI000054091945 | VIGUEUR_ETEN | Avenant n° 8 du 16 décembre 2025 à l'accord du 27 mars 1997 relatif à la prévoyance lourde
+Le 2 de l'annexe 1 à l'accord du 27 mars 1997 est rédigé comme suit :
+« Pour l'ensemble des risques garantis par l'accord “Prévoyance” du 27 mars 1997, les entreprises adhérentes au régime de branche s'acquitteront d'une cotisation calculée comme suit :
+– sur la tranche 1 du salaire brut : 0,85 % ;
+– sur la tranche 2 du salaire brut : 1,10 %. »
+
+#### art. 6 | KALIARTI000054091946 | VIGUEUR_ETEN | Avenant n° 8 du 16 décembre 2025 à l'accord du 27 mars 1997 relatif à la prévoyance lourde
+Champ d'application territorial et professionnel
+Le présent avenant s'applique sur l'ensemble du territoire national aux entreprises visées par la convention collective des bureaux d'études techniques, des cabinets d'ingénieurs-conseils et des sociétés de conseils du 15 décembre 1987 (IDCC 1486).
+Date d'effet. Durée de l'avenant
+Le présent avenant est conclu pour une durée indéterminée et entrera en vigueur au 1er juillet 2026, sous réserve de son extension.
+Conditions de révision et de dénonciation de l'accord
+Le présent avenant s'incorpore à l'accord de branche du 27 mars 1997 relatif à la prévoyance lourde, qu'il modifie. Il est donc régi par les mêmes modalités de suivi, révision et dénonciation.  (1)
+Dépôt et extension de l'accord
+Le présent accord fera l'objet d'une demande d'extension par la partie la plus diligente auprès du ministère du travail dans les conditions prévues à l'article L. 2261-24 du code du travail.
+Conditions d'adhésion à l'accord
+Peuvent adhérer au présent accord toute organisation syndicale de salariés représentative dans le champ d'application de la convention collective des bureaux d'études techniques, des cabinets d'ingénieurs-conseils et des sociétés de conseils ainsi que toute organisation syndicale ou association d'employeurs ou des employeurs pris individuellement, conformément aux articles L. 2261-3 et L. 2261-4 du code du travail.
+Stipulations spécifiques aux entreprises de moins de 50 salariés
+En application de l'article L. 2261-23-1 du code du travail, les signataires conviennent que le contenu du présent accord ne justifie pas de prévoir de stipulations spécifiques aux entreprises de moins de 50 salariés visées à l'article L. 2232-10-1 du code du travail, dans la mesure où l'accord a vocation à s'appliquer uniformément à toutes les entreprises de la branche, quelle que soit leur taille.
+(1) L'alinéa 6 de l'article 6 est étendu sous réserve du respect des dispositions de l'article L. 2261-7 du code du travail lesquelles prévoient que l'engagement de la révision est réservé aux signataires ou adhérents de la convention ou de l'accord pendant une période correspondant à un cycle électoral mais à l'issue de ce cycle il est ensuite ouvert à l'ensemble des organisations représentatives dans le champ d'application de la convention ou de l'accord et sous réserve du respect des dispositions combinées des articles L. 2231-1 et L. 2261-7 du code du travail telles qu'interprétées de manière constante par la Cour de cassation (Cass. soc., 17 septembre 2003 n° 01-10706, 31 mai 2006 n° 04-1406, 8 juillet 2009 n° 08-41507), en vertu de laquelle un accord collectif ne peut être conclu ou révisé sans que l'ensemble des organisations syndicales représentatives aient été invitées à sa négociation.  
+(Arrêté du 21 mai 2026 - art. 1)
+
+#### art. 1er | KALIARTI000036732016 | VIGUEUR_ETEN | Accord national interprofessionnel du 17 novembre 2017 relatif à la prévoyance des cadres | 2019-01-01 au 2999-01-01
+Les employeurs s'engagent à verser, pour tout bénéficiaire visé à l'article 2 du présent accord, une cotisation à leur charge exclusive, égale à 1,50 % de la tranche de rémunération inférieure au plafond fixé pour les cotisations de sécurité sociale.
+Cette contribution doit être versée à une institution de prévoyance ou à un organisme d'assurance pour les bénéficiaires visés à l'article articles 2.1 et 2.2 du présent accord.
+Elle est affectée par priorité à la couverture d'avantages en cas de décès.
+Tout bénéficiaire visé au premier alinéa peut, quel que soit son âge, prétendre, en application du présent article, à la constitution d'avantages en cas de décès dont le montant peut varier en fonction de l'âge atteint. Ces avantages sont maintenus en cas de maladie ou d'invalidité, jusqu'à liquidation de la retraite.
+Peuvent cependant être exclus du bénéfice des présentes dispositions les décès résultant d'un fait de guerre ou d'un suicide volontaire et conscient survenant dans la première année de l'admission au régime de prévoyance.
+Les employeurs qui, lors du décès d'un participant, ne justifient pas avoir souscrit un contrat comportant le versement de la cotisation visée au premier paragraphe, sont tenus de verser aux ayants droit du cadre ou du VRP décédé une somme égale à trois fois le plafond annuel de la sécurité sociale en vigueur lors du décès.
+Le versement de cette somme est effectué dans l'ordre suivant : au conjoint survivant non séparé de droit ou de fait, à défaut aux descendants et à défaut à la succession.
+
+#### art. 2.1 | KALIARTI000036732018 | VIGUEUR_ETEN | Accord national interprofessionnel du 17 novembre 2017 relatif à la prévoyance des cadres | 2019-01-01 au 2999-01-01
+Le régime de prévoyance prévu à l'article 1er du présent accord s'applique obligatoirement aux ingénieurs et cadres définis par les arrêtés de mise en ordre des salaires des diverses branches professionnelles ou par des conventions ou accords conclus sur le plan national ou régional en application des dispositions légales en vigueur en matière de convention collective et qui se sont substitués aux arrêtés de salaires.
+Il s'applique également aux voyageurs et représentants travaillant pour un seul employeur et ayant la qualification et les prérogatives d'ingénieurs ou cadres.
+Sont considérés comme ayant la qualification et les prérogatives d'ingénieurs ou cadres, au sens de l'alinéa précédent, les voyageurs et représentants qui répondent à l'un au moins des trois critères suivants :
+a) Avoir une formation technique, administrative ou commerciale équivalente à celle des cadres de l'entreprise (ou à défaut de cadre dans l'entreprise, équivalente à celle des cadres de la profession) et exercer des fonctions requérant la mise en œuvre des connaissances acquises ;
+b) Exercer par délégation de l'employeur un commandement sur d'autres représentants ;
+c) Exercer des fonctions impliquant initiative, responsabilité, et pouvoir être considérés comme ayant délégation de l'autorité du chef d'entreprise.
+En ce qui concerne les branches pour lesquelles des arrêtés ne fournissent pas de précisions suffisantes, il est procédé par assimilation en prenant pour base les arrêtés de mise en ordre des salaires des branches professionnelles les plus comparables, par accord entre les organisations professionnelles intéressées.
+Le régime est, en outre, obligatoirement applicable :
+– aux personnes exerçant des fonctions de direction non visées par les arrêtés de mise en ordre des salaires lorsqu'elles sont considérées comme des salariés pour l'application de la législation de la sécurité sociale ;
+– aux médecins, lorsqu'ils sont considérés comme des salariés pour l'application de la législation de la sécurité sociale ;
+– aux conseillères du travail et surintendantes d'usines diplômées.
+ (1) Les paragraphes 2.1 et 2.2 de cet article n'apportent aucune modification par rapport à la liste des bénéficiaires définie respectivement par les articles 4 et 4 bis de la CCN du 14 mars 1947.
+
+#### art. 2.2 | KALIARTI000036732019 | VIGUEUR_ETEN | Accord national interprofessionnel du 17 novembre 2017 relatif à la prévoyance des cadres | 2019-01-01 au 2999-01-01
+Pour l'application du présent accord, les employés, techniciens et agents de maîtrise sont assimilés aux ingénieurs et cadres visés à l'article précédent, dans les cas où ils occupent des fonctions :
+a) Classées par référence aux arrêtés de mise en ordre des salaires, à une cote hiérarchique brute égale ou supérieure à 300 
+(1)
+ ;
+b) Classées dans une position hiérarchique équivalente à celles qui sont visées au a ci-dessus, dans des classifications d'emploi résultant de conventions ou d'accords conclus au plan national ou régional en application des dispositions légales en vigueur en matière de convention collective.
+(1) Arrêtés de mise en ordre des salaires intervenus avant la loi du 11 février 1950. Délibération D20 de l'AGIRC telle qu'applicable au moment de la signature du présent accord national interprofessionnel.
+ (2) Les paragraphes 2.1 et 2.2 de cet article n'apportent aucune modification par rapport à la liste des bénéficiaires définie respectivement par les articles 4 et 4 bis de la CCN du 14 mars 1947.
+
+#### art. 4 | KALIARTI000036732021 | VIGUEUR_ETEN | Accord national interprofessionnel du 17 novembre 2017 relatif à la prévoyance des cadres | 2019-01-01 au 2999-01-01
+À défaut d'un accord national interprofessionnel à venir sur l'encadrement, le présent accord entre en vigueur en même temps que l'accord national interprofessionnel de révision relatif au régime unifié de retraite complémentaire, soit le 1er janvier 2019.
+Le présent accord a pour champ d'application professionnel et territorial celui défini par la convention collective nationale de retraite et de prévoyance des cadres du 14 mars 1947 et ses avenants à la date de la signature du présent accord.
+Le présent accord ne remet pas en cause l'application, par accord de branche ou d'entreprise, du régime de prévoyance des cadres à des salariés n'appartenant pas aux catégories visées à l'article 2.
+

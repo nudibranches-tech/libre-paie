@@ -1,0 +1,34 @@
+# Contrats de protection sociale complémentaire du dossier FICTIF des bulletins de référence
+# (prévoyance et frais de santé). Ce sont des paramètres du dossier (portée `tenant`, fichiers
+# `referentiel/prevoyance-sante/psc-*.toml`) : les harnais de test les fournissent comme surcharges
+# (`paie_moteur::ContratsPsc`), comme le stockage le fait pour un dossier réel.
+#
+# Valeurs choisies pour respecter les planchers et exercer chaque règle :
+# - cadres : prévoyance 1,50 % de la tranche 1 à la seule charge de l'employeur (minimum de
+#   l'ANI du 17/11/2017, art. 1er), 0,60 % + 0,60 % sur la tranche 2 ; santé 40,25 € + 40,25 €
+#   (part de l'employeur à 50 %, le minimum) ;
+# - non-cadres : prévoyance 0,40 % + 0,45 % sur la tranche 1 (0,85 %, le taux du régime de branche
+#   Syntec au 01/07/2026, part salariale 47 %), 0,55 % + 0,55 % sur la tranche 2 ; santé 32,20 € +
+#   48,30 € (part de l'employeur à 60 %).
+# Forfait social : les dossiers des cas sont assujettis au versement mobilité (onze salariés et
+# plus), donc au forfait social (CSS L. 137-15) : `assujetti_forfait_social = true`.
+# Aucun organisme réel : contrats inventés pour les tests.
+reference = "Contrats fictifs du dossier des bulletins de référence (aucun organisme réel)"
+effet_debut = "2026-01-01"
+saisi_le = "2026-01-01T00:00:00Z"
+
+[cadre]
+prevoyance_salarial_t1 = "0"
+prevoyance_patronal_t1 = "0.015"
+prevoyance_salarial_t2 = "0.006"
+prevoyance_patronal_t2 = "0.006"
+sante_salariale = "40.25"
+sante_patronale = "40.25"
+
+[non_cadre]
+prevoyance_salarial_t1 = "0.004"
+prevoyance_patronal_t1 = "0.0045"
+prevoyance_salarial_t2 = "0.0055"
+prevoyance_patronal_t2 = "0.0055"
+sante_salariale = "32.20"
+sante_patronale = "48.30"

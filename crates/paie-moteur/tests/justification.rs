@@ -58,6 +58,17 @@ fn attendu(rubrique: &str) -> Option<(&'static str, &'static str, String)> {
             "DeductionPatronale",
             "deduction".to_owned(),
         ),
+        "prevoyance_t1" | "prevoyance_t2" | "frais_sante" | "forfait_social" => (
+            "regles/legal/protection_sociale.catala_fr",
+            "ProtectionSocialeComplementaire",
+            match rubrique {
+                "prevoyance_t1" => "prevoyance_tranche_1",
+                "prevoyance_t2" => "prevoyance_tranche_2",
+                "frais_sante" => "total_sante",
+                _ => "forfait_social",
+            }
+            .to_owned(),
+        ),
         "maladie"
         | "vieillesse_plafonnee"
         | "vieillesse_deplafonnee"

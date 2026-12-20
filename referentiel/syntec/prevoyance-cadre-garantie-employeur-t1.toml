@@ -1,5 +1,5 @@
 identifiant = "prevoyance-cadre-garantie-employeur-t1"
-libelle = "Cadres : cotisation de prévoyance de 1,50 % de la tranche 1 à la seule charge de l'employeur (ANI du 17/11/2017, art. 7), la part patronale de la complémentaire santé pouvant s'y imputer"
+libelle = "Cadres : cotisation de prévoyance de 1,50 % de la tranche 1 à la seule charge de l'employeur (ANI du 17/11/2017, art. 1er, cadres et assimilés des art. 2.1 et 2.2 ; texte capturé dans fixtures/sources/regles/kali-psc-articles.txt, KALIARTI000036732016) ; l'imputation de la part patronale de santé n'est pas admise par le moteur (question juridique ouverte)"
 type = "decimal"
 unite = "taux"
 portee = "national"

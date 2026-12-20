@@ -41,12 +41,32 @@ valeur, statut) ; l'arrondi nommé.
 | 8 | **Brut** | moteur | somme des gains 1 à 7. |
 | 9 | Plafond | `PlafondPeriode` | PMSS, dates du contrat, temps partiel ; durée à temps plein = `smic/duree-legale-mensuelle` ; heures complémentaires = heures des lots si temps partiel ; jours d'arrêt sans aucune rémunération (aucun maintien, ou jours non couverts par la source retenue de `MaintienSalaire`) retirés des jours d'emploi (R. 242-2 I ; BOSS Assiette § 840 à 900). |
 | 10 | Cotisations | `CotisationsLegales` | 17 lignes (maladie, vieillesse, AF, AT/MP, CSA, FNAL, chômage, AGS, dialogue social, VM, Agirc-Arrco T1/T2, CEG T1/T2, CET, APEC) et CSG/CRDS ; tranches, CET (ANI art. 32 et 37) et limite de 4 plafonds de l'abattement CSG (BOSS Assiette § 290) par la méthode des cumuls, avec régularisation négative possible. Seules les lignes non nulles sont affichées. |
+| 10 bis | Protection sociale complémentaire | `ProtectionSocialeComplementaire` | voir plus bas ; second passage de `CotisationsLegales` avec les contributions patronales dans l'assiette de la CSG et de la CRDS, sans réduction pour frais professionnels. |
 | 11 | RGDU | `SmicReferenceMois`, `RgduMois`, `VentilationRgdu` | voir plus bas. |
 | 12 | Heures supplémentaires | `ReductionSalariale`, `DeductionPatronale`, `ExonerationImpot` | voir plus bas. |
 | 13 | Net imposable | `Nets` | premier passage, PAS nul (le net imposable ne dépend pas du PAS). |
 | 14 | PAS | `PrelevementSource` | assiette = net imposable ; taux personnalisé ou grille `pas/pas-taux-non-personnalise` du territoire ; `coefficient_periode` = 1. |
 | 15 | Nets | `Nets` | second passage avec le PAS : net avant impôt, net social, net imposable, net à payer. |
 | 16 | Cumuls | moteur | nouveaux cumuls (sommes exactes). |
+
+### Protection sociale complémentaire (étape 10 bis)
+- Contrats du dossier : paramètres de portée `tenant` (`referentiel/prevoyance-sante/psc-*`), par
+  catégorie objective (`Contrat.categorie_prevoyance` : cadre ou assimilé, non-cadre) ; aucune
+  valeur par défaut, pas même le taux de branche Syntec. `ContratsPsc` décrit un contrat et le
+  fournit comme surcharges (bulletins de référence : `tests/golden/contrats-psc.toml`).
+- Prévoyance : taux du contrat sur les assiettes du mois des tranches 1 et 2 (`retraite_t1`,
+  `retraite_t2` du premier passage, méthode des cumuls) ; frais de santé : forfait mensuel du
+  contrat ; forfait social : taux national sur le total patronal, si
+  `Dossier.assujetti_forfait_social` (onze salariés et plus, L. 137-15).
+- Refus (`NonPrisEnCharge`) : santé absente ou part de l'employeur sous le minimum (L. 911-7 ;
+  Syntec 1.1.5) ; Syntec sans prévoyance sur la tranche 1 ou part salariale au-delà de 50 %
+  (accord du 27/03/1997) ; cadre sous 1,50 % patronal sur la tranche 1 (ANI du 17/11/2017, art.
+  1er) ; contributions au-delà des limites d'exclusion d'assiette (D. 242-1) ou de déduction
+  fiscale (CGI 83 1° quater), contrôlées chaque mois sur le plafond de la période (plus strict que
+  la limite annuelle). Un ingénieur ou cadre classé non-cadre : `EntreeInvalide`.
+- Nets : cotisations salariales (déductibles), part patronale de santé ajoutée au net imposable,
+  parts patronales parmi les sommes hors rémunération du montant net social. La CSG proratisée au
+  titre des heures supplémentaires reste celle du salaire (premier passage).
 
 ### RGDU (étape 11)
 - `SmicReferenceMois` : SMIC horaire de référence `allegements/rgdu-smic-reference-horaire`,
@@ -91,7 +111,7 @@ engendré de `paie-regles`), l'empreinte SHA-256 des entrées (JSON canonique) e
 l'instantané (`Instantane::empreinte`), avec sa date d'effet et son instant de connaissance.
 
 ## Fait
-- Pipeline des étapes 0 à 16 ci-dessus, pur (aucune E/S, aucune horloge), sur les 12 modules
+- Pipeline des étapes 0 à 16 ci-dessus, pur (aucune E/S, aucune horloge), sur les 13 modules
   engendrés de `paie-regles` ; arithmétique exacte (rationnels), opérations vérifiées, aucun flottant.
 - `besoins` et `resoudre_instantane` : liste des paramètres, résolution bitemporelle, **tous** les
   paramètres absents rapportés ensemble (`ParametresAbsents`).
@@ -101,7 +121,7 @@ l'instantané (`Instantane::empreinte`), avec sa date d'effet et son instant de 
   utilisée est marquée NV dans `regles/README.md` **ou n'y a pas de ligne**. Les règles utilisées
   (`regles_utilisees`) viennent mécaniquement des appels (nom du type de résultat du code engendré)
   et de leurs dépendances lues dans le code engendré, jamais d'une liste tenue à la main ; que le périmètre obligatoire n'est pas
-  calculé (protection sociale complémentaire, formation, taxe d'apprentissage, forfait social) ou
+  calculé (formation professionnelle, taxe d'apprentissage) ou
   qu'une valeur du référentiel est `non_validee`. Aujourd'hui, aucun bulletin n'est émissible.
 - Rejouabilité : version du moteur (crate + SHA-256 du code engendré), empreinte des entrées et de
   l'instantané, date d'effet et instant de connaissance.
@@ -110,6 +130,9 @@ l'instantané (`Instantane::empreinte`), avec sa date d'effet et son instant de 
   d'arrêt (jours calendaires entiers, au plus les jours d'emploi du mois ; compteurs sur douze
   mois bornés) : `EntreeInvalide` avant Catala.
 - Tests :
+  - `tests/protection_sociale.rs` : 9 tests `regle_psc_*` de bout en bout (planchers refusés avec
+    leur contrôle positif, limite d'exclusion au centime, catégorie des cadres, forfait social
+    selon l'effectif, part patronale de santé au net imposable) ;
   - `tests/golden.rs` : 11 bulletins de référence de `tests/golden/cas/` (un test `regle_golden_*`
     par cas), calculés à la main indépendamment du moteur, calcul et sources en commentaires ; le
     harnais vérifie aussi qu'aucune ligne inattendue n'apparaît et que chaque cas a son test ;
@@ -130,9 +153,10 @@ l'instantané (`Instantane::empreinte`), avec sa date d'effet et son instant de 
   solde : les jours calendaires ne sont pas saisis) ; absence maladie sans données d'arrêt ; arrêt
   avec complément contractuel ; mois sans rémunération (division par zéro dans `CoefficientRgdu`). La réduction du plafond pour les jours d'arrêt sans aucune rémunération est, elle,
   formalisée (`PlafondPeriode.jours_absence_non_remuneree`, R. 242-2 I ; BOSS Assiette § 840 à 900).
-- **Absent du calcul** : prévoyance et frais de santé (cotisations, part patronale au net imposable
-  et au net social, CSG sans abattement), forfait social, formation professionnelle et taxe
-  d'apprentissage, minima conventionnels Syntec (`MinimumHierarchique`, `GarantieMinimale`),
+- **Absent du calcul** : formation professionnelle et taxe
+  d'apprentissage ; pour la protection sociale complémentaire : dispense d'adhésion, garanties
+  facultatives, contrat de santé proratisé ou à structure « isolé/famille », réintégration de
+  l'excédent au-delà des limites (refusée), forfait social sur d'autres sommes, minima conventionnels Syntec (`MinimumHierarchique`, `GarantieMinimale`),
   prime de vacances, acquisition des congés, acomptes et saisies, rappels sur période antérieure,
   segmentation d'un mois à paramètres multiples, Alsace-Moselle, option vieillesse à temps plein
   (L. 241-3-1).

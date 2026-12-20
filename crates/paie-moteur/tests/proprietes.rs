@@ -15,10 +15,10 @@ use commun::{calcule, referentiel_golden};
 use num_rational::BigRational;
 use num_traits::Zero;
 use paie_moteur::{
-    Absence, Bulletin, CategorieEffectif, CategorieEffectifHs, Contrat, Cumuls, Dossier,
-    EntreesBulletin, Etablissement, LotHeuresSupplementaires, Nature, NatureAbsence, Nombre, Prime,
-    Regularisation, Salarie, Statut, TempsTravail, Variables, besoins, calculer,
-    resoudre_instantane,
+    Absence, Bulletin, CategorieEffectif, CategorieEffectifHs, CategoriePrevoyance, Contrat,
+    Cumuls, Dossier, EntreesBulletin, Etablissement, LotHeuresSupplementaires, Nature,
+    NatureAbsence, Nombre, Prime, Regularisation, Salarie, Statut, TempsTravail, Variables,
+    besoins, calculer, resoudre_instantane,
 };
 use paie_referentiel::time::OffsetDateTime;
 use paie_referentiel::{Referentiel, instant_exact, rationnel};
@@ -31,7 +31,7 @@ fn referentiel() -> &'static Referentiel {
 }
 
 fn connu() -> OffsetDateTime {
-    instant_exact("2026-12-19T15:00:00Z").unwrap()
+    instant_exact("2026-12-20T02:00:00Z").unwrap()
 }
 
 /// Taux AT/MP de l'établissement fictif des tests.
@@ -74,6 +74,7 @@ fn entrees(salaire_centimes: i64, statut: Statut) -> EntreesBulletin {
             categorie_effectif: CategorieEffectif::MoinsDe50,
             categorie_effectif_heures_supplementaires: CategorieEffectifHs::MoinsDe20,
             regularisation_rgdu: Regularisation::Progressive,
+            assujetti_forfait_social: true,
         },
         etablissement: Etablissement {
             commune: "75108".to_owned(),
@@ -88,6 +89,10 @@ fn entrees(salaire_centimes: i64, statut: Statut) -> EntreesBulletin {
         },
         contrat: Contrat {
             statut,
+            categorie_prevoyance: match statut {
+                Statut::IngenieurCadre => CategoriePrevoyance::Cadre,
+                Statut::Etam => CategoriePrevoyance::NonCadre,
+            },
             modalite: 1,
             date_debut: paie_moteur::nombre::lire_date("2026-12-01").unwrap(),
             date_fin: None,
@@ -232,7 +237,7 @@ fn rejeu_identique() {
     let c = bulletin(&e);
     assert_eq!(a, c, "résolution à nouveau au même instant : même bulletin");
     assert_eq!(a.rejeu.empreinte_instantane, inst.empreinte().to_string());
-    assert_eq!(a.rejeu.connu_a, "2026-12-19T15:00:00Z");
+    assert_eq!(a.rejeu.connu_a, "2026-12-20T02:00:00Z");
     assert_eq!(a.rejeu.date_effet, "2026-12-31");
     assert!(a.rejeu.version_moteur.starts_with("paie-moteur "));
     let mut e2 = e.clone();
@@ -262,9 +267,43 @@ fn instantane_d_une_autre_date_refuse() {
     ));
 }
 
+/// Surcharges du seul dossier : contrats de protection sociale, sans taux AT/MP d'établissement.
+struct SeulementContratsPsc;
+
+impl paie_referentiel::Surcharges for SeulementContratsPsc {
+    fn entrees(
+        &self,
+        identifiant: &str,
+        portee: paie_referentiel::Portee,
+    ) -> Result<Vec<paie_referentiel::Entree>, paie_referentiel::ErreurSurcharges> {
+        commun::contrats_psc().entrees(identifiant, portee)
+    }
+}
+
 /// Échec fermé : sans taux AT/MP de l'établissement, aucune valeur par défaut.
 #[test]
 fn taux_at_mp_absent_echec_ferme() {
+    let e = entrees(250_000, Statut::Etam);
+    let r = resoudre_instantane(
+        referentiel(),
+        &besoins(&e),
+        e.date_fait_generateur,
+        connu(),
+        &SeulementContratsPsc,
+    );
+    match r {
+        Err(paie_moteur::ErreurCalcul::ParametresAbsents { identifiants, .. }) => {
+            assert_eq!(identifiants, vec!["at-mp-taux".to_owned()]);
+        }
+        autre => panic!("échec fermé attendu, obtenu {autre:?}"),
+    }
+}
+
+/// Échec fermé : sans contrats de protection sociale du dossier (paramètres de portée tenant),
+/// aucune valeur par défaut, ni le taux de branche Syntec ; contrôle positif : avec les contrats,
+/// seul le taux AT/MP manque.
+#[test]
+fn regle_psc_contrats_du_dossier_absents_echec_ferme() {
     let e = entrees(250_000, Statut::Etam);
     let r = resoudre_instantane(
         referentiel(),
@@ -275,7 +314,16 @@ fn taux_at_mp_absent_echec_ferme() {
     );
     match r {
         Err(paie_moteur::ErreurCalcul::ParametresAbsents { identifiants, .. }) => {
-            assert_eq!(identifiants, vec!["at-mp-taux".to_owned()]);
+            assert_eq!(
+                identifiants,
+                vec![
+                    "at-mp-taux".to_owned(),
+                    "psc-prevoyance-taux-patronal".to_owned(),
+                    "psc-prevoyance-taux-salarial".to_owned(),
+                    "psc-sante-cotisation-patronale".to_owned(),
+                    "psc-sante-cotisation-salariale".to_owned(),
+                ]
+            );
         }
         autre => panic!("échec fermé attendu, obtenu {autre:?}"),
     }
@@ -337,11 +385,18 @@ fn absence_du_mois_complet() {
     let mut e = entrees(250_000, Statut::Etam);
     e.variables.absences = vec![Absence {
         nature: NatureAbsence::HorsContrat,
-        unites: n("151.66"),
+        unites: n("140"),
     }];
     let b = bulletin(&e);
     assert!(b.brut.centimes() > 0);
     verifie_bilan(&b);
+    // Une absence presque complète laisse 0,16 € de brut : le forfait de frais de santé du
+    // contrat (32,20 € salarié) rendrait le net négatif, ce que la règle Nets refuse.
+    e.variables.absences[0].unites = n("151.66");
+    assert!(matches!(
+        calcule(referentiel(), &e, connu(), AT_MP),
+        Err(paie_moteur::ErreurCalcul::Regle { scope: "Nets", .. })
+    ));
     e.variables.absences[0].unites = n("151.67");
     assert!(matches!(
         calcule(referentiel(), &e, connu(), AT_MP),
@@ -386,11 +441,14 @@ proptest! {
     #![proptest_config(ProptestConfig { cases: 48, .. ProptestConfig::default() })]
 
     /// I7, I8 et cotisations positives, pour des salaires, primes, absences et heures variés.
+    /// Salaire d'au moins 500 € et absence d'au plus 120 unités : un brut plus faible ne couvre
+    /// pas le forfait de frais de santé du contrat (net négatif, refusé par la règle Nets ; voir
+    /// `absence_du_mois_complet`).
     #[test]
     fn bilan_au_centime(
-        salaire in 0i64..2_500_000,
+        salaire in 50_000i64..2_500_000,
         prime in 0i64..500_000,
-        absence in 0u32..15_166,
+        absence in 0u32..12_000,
         heures in 0u32..20,
         cadre in any::<bool>(),
     ) {
@@ -421,7 +479,8 @@ proptest! {
     /// de la RGDU, qui ne touche que la part patronale ; et le coût employeur ne baisse pas
     /// hors de la falaise.
     #[test]
-    fn monotonie_du_net(salaire in 0i64..2_000_000, hausse in 1i64..100_000) {
+    /// Salaire d'au moins 100 € : en deçà, le forfait de frais de santé rend le net négatif.
+    fn monotonie_du_net(salaire in 10_000i64..2_000_000, hausse in 1i64..100_000) {
         let a = bulletin(&entrees(salaire, Statut::Etam));
         let b = bulletin(&entrees(salaire + hausse, Statut::Etam));
         prop_assert!(b.net_a_payer_avant_impot >= a.net_a_payer_avant_impot);
@@ -576,7 +635,8 @@ fn liste_des_champs_signes_vide_et_justifiee() {
 // ---------------------------------------------------------------------------------------------
 
 /// Mois sans rémunération (non pris en charge) : `NonPrisEnCharge`, que le salarié soit éligible ou non à la
-/// RGDU et même avec des cumuls ; contrôle positif : une rémunération d'un centime calcule.
+/// RGDU et même avec des cumuls ; contrôle positif : une prime de 100 € calcule (une prime d'un
+/// centime ne couvre plus le forfait de frais de santé : le net serait négatif).
 #[test]
 fn mois_sans_remuneration_refuse_avant_catala() {
     for eligible in [true, false] {
@@ -606,7 +666,7 @@ fn mois_sans_remuneration_refuse_avant_catala() {
         ));
         e.variables.primes = vec![Prime {
             libelle: "Prime".to_owned(),
-            montant: euros(1),
+            montant: euros(10_000),
         }];
         assert!(calcule(referentiel(), &e, connu(), AT_MP).is_ok());
     }
@@ -781,10 +841,22 @@ fn emissibilite_regles_non_validees_et_perimetre() {
             .iter()
             .any(|m| m.contains("PrelevementSource"))
     );
+    // La protection sociale complémentaire est calculée par une règle NV ; le périmètre reste
+    // incomplet pour la formation professionnelle et la taxe d'apprentissage.
     assert!(
         b.motifs_non_emissible
             .iter()
-            .any(|m| m.contains("L. 911-7"))
+            .any(|m| m.contains("ProtectionSocialeComplementaire"))
+    );
+    assert!(
+        b.motifs_non_emissible
+            .iter()
+            .any(|m| m.contains("formation professionnelle"))
+    );
+    assert!(
+        !b.motifs_non_emissible
+            .iter()
+            .any(|m| m.contains("protection sociale complémentaire obligatoire non calculée"))
     );
     assert!(
         !b.motifs_non_emissible
@@ -854,13 +926,14 @@ fn champ_refuse(e: &EntreesBulletin) -> Option<String> {
 /// Revue (3) : cumuls incohérents refusés. Cas de la revue sur le bulletin de référence 02 : une
 /// part CSG cumulée de 50 000 € sans revenus cumulés faisait passer le net de 1 501,97 € à
 /// 1 417,09 € ; une CET cumulée de 1 000 € sous le plafond donnait 1 503,37 €. Les deux sont
-/// maintenant refusés ; contrôle positif : le cas intact calcule 1 501,97 €.
+/// maintenant refusés ; contrôle positif : le cas intact calcule 1 456,66 € (net à payer du cas
+/// 02 avec la protection sociale complémentaire, recalculé dans le cas).
 #[test]
 fn cumuls_incoherents_refuses() {
     let base = commun::lire_cas("02-etam-35h-au-smic");
     let referentiel_cas = referentiel();
     let intact = calcule(referentiel_cas, &base.entrees, base.connu_a, &base.at_mp).unwrap();
-    assert_eq!(intact.net_a_payer, euros(150_197));
+    assert_eq!(intact.net_a_payer, euros(145_666));
     let mut e = base.entrees.clone();
     e.cumuls.csg_dans_la_limite = euros(5_000_000);
     assert_eq!(

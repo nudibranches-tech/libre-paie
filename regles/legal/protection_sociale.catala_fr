@@ -1,0 +1,380 @@
+> Module Protection_sociale
+
+> Usage de Arrondis
+
+> Usage de Cotisations
+
+# Protection sociale complémentaire : prévoyance, frais de santé, forfait social
+
+Ce module calcule, pour un mois de paie, les cotisations des contrats de
+protection sociale complémentaire **souscrits par l'employeur** (prévoyance et
+frais de santé), le forfait social dû sur leur part patronale, et vérifie que
+ces contrats respectent les planchers légaux et conventionnels. Il ne contient
+aucun taux : les taux et montants des contrats sont des paramètres du dossier
+(référentiel, portée `tenant`), les planchers et limites sont des paramètres
+nationaux ou conventionnels (ADR-0009).
+
+Le moteur refuse de calculer (échec fermé) un mois dont un contrôle de ce
+module échoue : contrat sous le plancher, ou contributions au-delà des limites
+d'exclusion d'assiette et de déduction fiscale, dont le traitement (part
+réintégrée) n'est pas formalisé ici.
+
+Source des textes : bases LEGI et KALI de la DILA (données ouvertes, Licence
+Ouverte 2.0 ; voir `fixtures/sources/regles/`), non relues sur Légifrance.
+
+**Hypothèses du moteur** (non vérifiables par lui, écrites dans
+`CONFORMITE.md`) : les contrats saisis sont collectifs et obligatoires (CSS
+L. 911-1, L. 242-1 II 4°), le contrat de frais de santé est « responsable »
+(CSS L. 871-1), aucun salarié n'est dispensé d'adhésion, et la cotisation de
+frais de santé est un forfait mensuel dû pour tout mois d'emploi.
+
+## Déclarations
+
+```catala-metadata
+déclaration énumération CategoriePrevoyance:
+  # Cadre ou assimilé au sens des articles 2.1 et 2.2 de l'ANI du 17/11/2017
+  -- Cadre
+  -- NonCadre
+
+## Taux du contrat de prévoyance de l'employeur pour la catégorie du salarié
+## (prevoyance-sante/psc-prevoyance-taux-salarial et
+## prevoyance-sante/psc-prevoyance-taux-patronal, selon la catégorie et la
+## tranche).
+déclaration structure TauxPrevoyance:
+  # prevoyance-sante/psc-prevoyance-taux-salarial (tranche t1)
+  donnée salarial_tranche_1 contenu décimal
+  # prevoyance-sante/psc-prevoyance-taux-patronal (tranche t1)
+  donnée patronal_tranche_1 contenu décimal
+  # prevoyance-sante/psc-prevoyance-taux-salarial (tranche t2)
+  donnée salarial_tranche_2 contenu décimal
+  # prevoyance-sante/psc-prevoyance-taux-patronal (tranche t2)
+  donnée patronal_tranche_2 contenu décimal
+
+## Planchers et limites (paramètres nationaux et conventionnels).
+déclaration structure LimitesProtectionSociale:
+  # prevoyance-sante/psc-sante-part-employeur-min
+  donnée sante_part_employeur_minimale contenu décimal
+  # syntec/prevoyance-cadre-garantie-employeur-t1
+  donnée prevoyance_cadre_taux_employeur_minimal contenu décimal
+  # prevoyance-sante/psc-exclusion-fraction-plafond
+  donnée exclusion_fraction_plafond contenu décimal
+  # prevoyance-sante/psc-exclusion-fraction-remuneration
+  donnée exclusion_fraction_remuneration contenu décimal
+  # prevoyance-sante/psc-exclusion-plafond-fraction
+  donnée exclusion_plafond_fraction contenu décimal
+  # prevoyance-sante/psc-deduction-ir-fraction-plafond
+  donnée deduction_fraction_plafond contenu décimal
+  # prevoyance-sante/psc-deduction-ir-fraction-remuneration
+  donnée deduction_fraction_remuneration contenu décimal
+  # prevoyance-sante/psc-deduction-ir-plafond-fraction
+  donnée deduction_plafond_fraction contenu décimal
+  # prevoyance-sante/psc-deduction-ir-plafond-multiple
+  donnée deduction_plafond_multiple contenu décimal
+
+déclaration champ d'application ProtectionSocialeComplementaire:
+  entrée categorie contenu CategoriePrevoyance
+  entrée convention_syntec_applicable contenu booléen
+  # Employeur d'au moins onze salariés (CSS L. 137-15), effectif calculé hors
+  # du moteur
+  entrée assujetti_forfait_social contenu booléen
+  entrée remuneration_brute contenu argent
+  # Plafond de la période (résultat de Assiettes.PlafondPeriode)
+  entrée plafond_periode contenu argent
+  # Assiettes du mois des tranches 1 et 2 (résultats retraite_t1 et
+  # retraite_t2 de Cotisations.CotisationsLegales)
+  entrée assiette_tranche_1 contenu argent
+  entrée assiette_tranche_2 contenu argent
+  entrée taux_prevoyance contenu TauxPrevoyance
+  # prevoyance-sante/psc-sante-cotisation-salariale, selon la catégorie
+  entrée sante_cotisation_salariale contenu argent
+  # prevoyance-sante/psc-sante-cotisation-patronale, selon la catégorie
+  entrée sante_cotisation_patronale contenu argent
+  # Présent pour la seule convention Syntec
+  # syntec/prevoyance-part-salarie-max
+  entrée prevoyance_part_salariale_maximale contenu optionnel de décimal
+  # securite-sociale/forfait-social-prevoyance
+  entrée forfait_social_taux contenu décimal
+  entrée limites contenu LimitesProtectionSociale
+
+  interne total_prevoyance_salarial contenu argent
+  interne total_prevoyance_patronal contenu argent
+  interne total_sante contenu argent
+
+  résultat prevoyance_tranche_1 contenu Cotisations.LigneCotisation
+  résultat prevoyance_tranche_2 contenu Cotisations.LigneCotisation
+  résultat forfait_social contenu Cotisations.LigneCotisation
+  résultat total_salarial contenu argent
+  résultat total_patronal contenu argent
+  résultat part_patronale_frais_de_sante contenu argent
+
+  résultat sante_couverture_presente contenu booléen
+  résultat sante_part_employeur_respectee contenu booléen
+  résultat prevoyance_regime_branche_present contenu booléen
+  résultat prevoyance_part_salariale_respectee contenu booléen
+  résultat prevoyance_cadre_minimum_respecte contenu booléen
+  résultat dans_limite_exclusion_assiette contenu booléen
+  résultat dans_limite_deduction_impot contenu booléen
+```
+
+## Prévoyance
+
+### Accord Syntec du 27 mars 1997 relatif à la prévoyance, annexe, article 2 | KALIARTI000054225671
+
+1. Assiette
+Les cotisations de prévoyance sont calculées sur le salaire brut plafonné à la
+tranche C servant de base au calcul des cotisations de sécurité sociale.
+2. Taux des cotisations prévoyance
+Pour l'ensemble des risques garantis par l'accord « Prévoyance » du 27 mars
+1997, les entreprises adhérentes au régime de branche s'acquitteront d'une
+cotisation calculée comme suit :
+– sur la tranche 1 du salaire brut : 0,85 % ;
+– sur la tranche 2 du salaire brut : 1,10 %.
+3. Répartition
+La répartition des cotisations sera faite dans chaque entreprise en fonction
+de ses règles propres sans que la part salarié excède 50 % du montant total
+des cotisations quel que soit l'organisme assureur. [...]
+
+Les taux sont ceux du **contrat de l'employeur** (paramètres du dossier) : le
+taux de branche ne lie que les entreprises adhérentes au régime de branche,
+les autres devant garantir des prestations au moins équivalentes, ce que le
+moteur ne peut pas vérifier.
+
+**Non validé** (question juridique ouverte : protection sociale
+complémentaire) : la tranche 2 est lue comme la part du salaire comprise
+entre une et huit fois le plafond (« plafonné à la tranche C ») ; elle est
+calculée, comme la tranche 1, par la méthode des cumuls de la retraite
+complémentaire (assiettes `retraite_t1` et `retraite_t2` du module
+`Cotisations`).
+
+Chaque cotisation est arrondie au centime ligne par ligne, part salariale et
+part patronale séparément, comme les cotisations légales.
+
+```catala
+champ d'application ProtectionSocialeComplementaire:
+  définition prevoyance_tranche_1 égal à
+    Cotisations.ligne de
+      assiette_tranche_1, taux_prevoyance.salarial_tranche_1,
+      assiette_tranche_1, taux_prevoyance.patronal_tranche_1
+
+  définition prevoyance_tranche_2 égal à
+    Cotisations.ligne de
+      assiette_tranche_2, taux_prevoyance.salarial_tranche_2,
+      assiette_tranche_2, taux_prevoyance.patronal_tranche_2
+
+  définition total_prevoyance_salarial égal à
+    prevoyance_tranche_1.montant_salarial + prevoyance_tranche_2.montant_salarial
+
+  définition total_prevoyance_patronal égal à
+    prevoyance_tranche_1.montant_patronal + prevoyance_tranche_2.montant_patronal
+```
+
+### Accord Syntec du 27 mars 1997, article 1er | KALIARTI000005851593
+
+Cet accord a pour objet d'instituer un régime minimum obligatoire de
+prévoyance au plan national [...], bénéficiant à tous les personnels employés,
+techniciens, agents de maîtrise, ingénieurs et cadres salariés des
+entreprises visées par la convention collective nationale [...].
+
+Un dossier Syntec dont le contrat de prévoyance n'a aucune cotisation sur la
+tranche 1 n'a pas de régime : refus.
+
+```catala
+champ d'application ProtectionSocialeComplementaire:
+  définition prevoyance_regime_branche_present égal à
+    si convention_syntec_applicable
+    alors
+      taux_prevoyance.salarial_tranche_1 + taux_prevoyance.patronal_tranche_1
+        > décimal de 0
+    sinon vrai
+
+  définition prevoyance_part_salariale_respectee égal à
+    si convention_syntec_applicable
+    alors
+      selon prevoyance_part_salariale_maximale sous forme
+      -- Présent contenu part_maximale :
+        décimal de total_prevoyance_salarial
+          <= (décimal de (total_prevoyance_salarial + total_prevoyance_patronal))
+             * part_maximale
+      -- Absent : faux
+    sinon vrai
+```
+
+### Prévoyance des cadres
+
+### Accord national interprofessionnel du 17 novembre 2017 relatif à la prévoyance des cadres, article 1er | KALIARTI000036732016
+
+Les employeurs s'engagent à verser, pour tout bénéficiaire visé à l'article 2
+du présent accord, une cotisation à leur charge exclusive, égale à 1,50 % de la
+tranche de rémunération inférieure au plafond fixé pour les cotisations de
+sécurité sociale. [...]
+
+### Accord national interprofessionnel du 17 novembre 2017, articles 2.1 et 2.2 | KALIARTI000036732018, KALIARTI000036732019
+
+Bénéficiaires : les ingénieurs et cadres (2.1) et les employés, techniciens et
+agents de maîtrise assimilés (2.2). Pour Syntec, l'accord du 24/10/2023
+(art. 1.1 et 1.2, KALIARTI000048974822 et KALIARTI000048974824) vise les
+ingénieurs et cadres des positions 1.1 à 3.3 et les ETAM des positions 3.2 et
+3.3 : la catégorie `Cadre` les couvre tous.
+
+Le moteur exige que la cotisation **patronale de prévoyance** sur la tranche 1
+atteigne ce taux ; il n'y impute pas la part patronale de santé (lecture plus
+stricte, question juridique ouverte : protection sociale complémentaire).
+
+```catala
+champ d'application ProtectionSocialeComplementaire:
+  définition prevoyance_cadre_minimum_respecte égal à
+    selon categorie sous forme
+    -- Cadre :
+      taux_prevoyance.patronal_tranche_1
+        >= limites.prevoyance_cadre_taux_employeur_minimal
+    -- NonCadre : vrai
+```
+
+## Frais de santé
+
+### Code de la sécurité sociale, article L911-7 | LEGIARTI000031686110
+
+III. ― L'employeur assure au minimum la moitié du financement de la
+couverture collective à adhésion obligatoire des salariés en matière de
+remboursement complémentaire des frais occasionnés par une maladie, une
+maternité ou un accident. [...]
+
+### Accord Syntec du 7 octobre 2015 relatif à la complémentaire santé, article 1.1.5 | KALIARTI000031964523
+
+Les cotisations au titre de la couverture minimum de branche obligatoire sont
+réparties entre l'entreprise et le salarié selon des taux d'au moins 50 % à
+la charge de l'employeur et au plus 50 % la charge du salarié.
+La quote-part salariale de la cotisation de la couverture collective
+obligatoire est retenue mensuellement par précompte sur la rémunération brute
+du salarié et figure sur le bulletin de paie.
+
+La part de l'employeur est contrôlée sur toute la cotisation obligatoire du
+contrat : L. 911-7 III vise le financement de la couverture collective à
+adhésion obligatoire, sans la limiter à la couverture minimale.
+
+```catala
+champ d'application ProtectionSocialeComplementaire:
+  définition total_sante égal à
+    sante_cotisation_salariale + sante_cotisation_patronale
+
+  définition sante_couverture_presente égal à
+    total_sante > Arrondis.zero_euro
+
+  définition sante_part_employeur_respectee égal à
+    décimal de sante_cotisation_patronale
+      >= (décimal de total_sante) * limites.sante_part_employeur_minimale
+
+  définition part_patronale_frais_de_sante égal à sante_cotisation_patronale
+
+  définition total_salarial égal à
+    total_prevoyance_salarial + sante_cotisation_salariale
+
+  définition total_patronal égal à
+    total_prevoyance_patronal + sante_cotisation_patronale
+
+  assertion sante_cotisation_salariale >= Arrondis.zero_euro
+  assertion sante_cotisation_patronale >= Arrondis.zero_euro
+```
+
+## Exclusion de l'assiette des cotisations
+
+### Code de la sécurité sociale, article L242-1 | LEGIARTI000053282401
+
+II.-Sont exclues de l'assiette des cotisations mentionnées au I : [...]
+4° Les contributions des employeurs destinées au financement des prestations
+de protection sociale complémentaire entrant dans le champ des articles
+L. 911-1 et L. 911-2 [...], lorsque les garanties revêtent un caractère
+obligatoire et bénéficient à titre collectif [...] :
+[...] b) Dans des limites fixées par décret, pour les contributions au
+financement de prestations complémentaires de prévoyance, à condition,
+lorsque ces contributions financent des garanties portant sur la prise en
+charge de frais de santé, que ces garanties soient conformes aux dispositions
+de l'article L. 871-1 du présent code. [...]
+
+### Code de la sécurité sociale, article D242-1 | LEGIARTI000046317928
+
+I.- [...] Les contributions des employeurs au financement de prestations
+complémentaires de prévoyance mentionnées au b du 4° et au 4° bis du II de
+l'article L. 242-1 sont exclues de l'assiette des cotisations de sécurité
+sociale propre à chaque assuré, pour une fraction n'excédant pas un montant
+égal à la somme de 6 % du montant du plafond de la sécurité sociale et de
+1,5 % de la rémunération soumise à cotisations de sécurité sociale [...], sans
+que le total ainsi obtenu puisse excéder 12 % du montant du plafond de la
+sécurité sociale.
+
+La limite est annuelle. Le moteur la contrôle chaque mois sur le plafond et
+la rémunération du mois : la somme des limites mensuelles ne dépasse jamais
+la limite annuelle, donc un mois dans sa limite garantit l'année. Un mois
+au-delà est refusé, même si l'année resterait dans la limite (contrôle plus
+strict que le texte) : la réintégration de l'excédent n'est pas formalisée.
+
+```catala
+champ d'application ProtectionSocialeComplementaire:
+  définition dans_limite_exclusion_assiette égal à
+    décimal de total_patronal
+      <= Décimal.min de
+           ((décimal de plafond_periode) * limites.exclusion_fraction_plafond
+            + (décimal de remuneration_brute)
+              * limites.exclusion_fraction_remuneration),
+           ((décimal de plafond_periode) * limites.exclusion_plafond_fraction)
+```
+
+## Déduction du revenu imposable
+
+### Code général des impôts, article 83 | LEGIARTI000054373766
+
+1° quater [...] Les cotisations ou les primes déductibles en application des
+premier et deuxième alinéas le sont dans la limite d'un montant égal à la
+somme de 5 % du montant annuel du plafond mentionné à l'article L. 241-3 du
+code de la sécurité sociale et de 2 % de la rémunération annuelle brute, sans
+que le total ainsi obtenu puisse excéder 2 % de huit fois le montant annuel
+du plafond précité. En cas d'excédent, celui-ci est ajouté à la rémunération.
+
+Sont comptées dans la limite : les cotisations salariales de prévoyance et
+de santé, et la part patronale de prévoyance (la part patronale de santé est,
+elle, ajoutée à la rémunération imposable, voir le module `Nets`). Contrôle
+mensuel, plus strict que le texte, pour la même raison que l'exclusion
+d'assiette.
+
+```catala
+champ d'application ProtectionSocialeComplementaire:
+  définition dans_limite_deduction_impot égal à
+    décimal de (total_salarial + total_prevoyance_patronal)
+      <= Décimal.min de
+           ((décimal de plafond_periode) * limites.deduction_fraction_plafond
+            + (décimal de remuneration_brute)
+              * limites.deduction_fraction_remuneration),
+           ((décimal de plafond_periode) * limites.deduction_plafond_multiple
+            * limites.deduction_plafond_fraction)
+```
+
+## Forfait social
+
+### Code de la sécurité sociale, article L137-15 | LEGIARTI000047452686
+
+Les revenus d'activité assujettis à la contribution mentionnée à l'article
+L. 136-1 et exclus de l'assiette des cotisations de sécurité sociale [...]
+sont soumis à une contribution à la charge de l'employeur [...].
+Par dérogation au premier alinéa, ne sont pas assujettis à cette contribution
+les employeurs de moins de onze salariés au titre des contributions versées
+au bénéfice des salariés, anciens salariés et de leurs ayants droit pour le
+financement de prestations complémentaires de prévoyance [...].
+
+### Code de la sécurité sociale, article L137-16 | LEGIARTI000044626637
+
+Le taux de la contribution mentionnée à l'article L. 137-15 est fixé à 20 %.
+Toutefois, ce taux est fixé à 8 % pour les contributions des employeurs
+destinées au financement des prestations complémentaires de prévoyance
+versées au bénéfice de leurs salariés [...].
+
+Les contributions de santé sont des « prestations complémentaires de
+prévoyance » au sens de L. 242-1 II 4° b : le forfait social porte sur toute
+la part patronale (prévoyance et santé), arrondi une fois sur le total.
+
+```catala
+champ d'application ProtectionSocialeComplementaire:
+  définition forfait_social égal à
+    si assujetti_forfait_social
+    alors Cotisations.ligne_patronale de total_patronal, forfait_social_taux
+    sinon Cotisations.ligne_nulle
+```

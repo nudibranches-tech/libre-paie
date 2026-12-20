@@ -114,6 +114,16 @@ pub fn valider(e: &EntreesBulletin) -> Resultat<()> {
     if !(1..=3).contains(&e.contrat.modalite) {
         return refus("contrat.modalite", "modalité Syntec 1, 2 ou 3");
     }
+    // ANI du 17/11/2017, art. 2.1 : les ingénieurs et cadres relèvent obligatoirement du régime de
+    // prévoyance des cadres (pour Syntec, accord du 24/10/2023, art. 1.1 : positions 1.1 à 3.3).
+    if e.contrat.statut == crate::entrees::Statut::IngenieurCadre
+        && e.contrat.categorie_prevoyance != crate::protection_sociale::CategoriePrevoyance::Cadre
+    {
+        return refus(
+            "contrat.categorie_prevoyance",
+            "un ingénieur ou cadre relève de la catégorie « cadre » (ANI du 17/11/2017, article 2, paragraphe 1)",
+        );
+    }
     let v = &e.variables;
     positif(
         "variables.unites_theoriques_mois",

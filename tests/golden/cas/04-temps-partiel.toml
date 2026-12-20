@@ -10,7 +10,7 @@
 # regles/legal/{arrondis,assiettes,cotisations,rgdu,heures_supplementaires,nets,pas}.catala_fr,
 # regles/conges/conges_payes.catala_fr, regles/syntec/syntec_maintien_maladie.catala_fr ; paramètres
 # referentiel/ et tests/golden/referentiel-complement/ lus à la date d'effet (dernier jour du mois) et à
-# l'instant 2026-12-19T15:00:00Z. Taux AT/MP 0,9 % : valeur FICTIVE de l'établissement (surcharge).
+# l'instant 2026-12-20T02:00:00Z. Taux AT/MP 0,9 % : valeur FICTIVE de l'établissement (surcharge).
 # Commune 75108 (Paris 8e) : versement mobilité 3,2 % (versement-mobilite-0008).
 # Arrondis : centime le plus proche, demi-centime s'éloignant de zéro (Arrondis.arrondi_centime_plus_proche,
 # Arrondis.montant_au_taux) ; coefficient RGDU au dix-millième (D. 241-7 II), base^1,75 calculée à 10⁻⁷⁰ près.
@@ -56,10 +56,21 @@
 #    ceg_t1 : salarié 1800.00 × 0.0086 [aa-ceg-t1-salarie-0001] = 15.48 → 15.48 ; employeur 1800.00 × 0.0129 [aa-ceg-t1-employeur-0001] = 23.22 → 23.22
 #    CET non due : brut 1800.00 ≤ plafond de la période 2746.23
 #    assiette CSG/CRDS : réduction = arrondi(min(1800.00, 2746.23 × 4 [csg-abattement-limite-pass-0001] = 10984.92) × 0,0175 [csg-abattement-0001]) = arrondi(31.5) = 31.50 ; assiette = 1800.00 − 31.50 = 1768.50
-#    csg_deductible = 1768.50 × 0,068 [csg-deductible-0001] = 120.258 → 120.26
-#    csg_non_deductible = 1768.50 × 0,024 [csg-non-deductible-0001] = 42.444 → 42.44
-#    crds = 1768.50 × 0,005 [crds-0001] = 8.8425 → 8.84
+#    assiette CSG/CRDS avec la protection sociale complémentaire = 1768.50 + contributions patronales de prévoyance et de santé 56.40 (sans réduction pour frais professionnels : CSS L. 136-1-1 I, L. 136-2 I 1° ; étape 10 bis) = 1824.90
+#    csg_deductible = 1824.90 × 0,068 [csg-deductible-0001] = 124.0932 → 124.09
+#    csg_non_deductible = 1824.90 × 0,024 [csg-non-deductible-0001] = 43.7976 → 43.80
+#    crds = 1824.90 × 0,005 [crds-0001] = 9.1245 → 9.12
 #    total cotisations salariales (hors CSG/CRDS) = 203.58 ; total cotisations patronales = 786.35
+#
+# == Étape 10 bis : ProtectionSocialeComplementaire (regles/legal/protection_sociale.catala_fr) ==
+#    contrat non-cadres du dossier fictif (tests/golden/contrats-psc.toml, surcharges de portée tenant)
+#    prévoyance tranche 1 : assiette 1800.00 (retraite_t1 : cumul tranche 1 du mois) ; salarié 1800.00 × 0.004 = 7.20 ; employeur 1800.00 × 0.0045 = 8.10
+#    prévoyance tranche 2 : assiette 0.00 (rémunération sous le plafond), aucune ligne
+#    frais de santé : forfait du contrat, salarié 32.20, employeur 48.30
+#    total salarial = 39.40 ; total patronal (prévoyance + santé) = 56.40 ; part patronale de santé = 48.30
+#    forfait social (employeur d'au moins onze salariés) = arrondi(56.40 × 0,08 [forfait-social-prevoyance-0002]) = 4.51
+#    contrôles : santé employeur 48.30 ≥ 50 % de 80.50 ; limite d'exclusion 56.40 ≤ min(6 % × 2746.23 + 1,5 % × 1800.00, 12 % × 2746.23) = 191.77 ;
+#    limite de déduction 47.50 ≤ min(5 % × 2746.23 + 2 % × 1800.00, 2 % × 8 × 2746.23) = 173.31
 #
 # == Étape 11 : RGDU (regles/legal/rgdu.catala_fr : SmicReferenceMois, CoefficientRgdu, RgduMois, VentilationRgdu) ==
 #    rapport_duree = min(1, 104 / (1820 [rgdu-heures-annuelles-reference-0001] / 12 = 151.6666666667…)) = 0.6857142857…
@@ -74,17 +85,19 @@
 #    VentilationRgdu : somme_taux_urssaf = 0.3981 − 0.0601 = 0.338 ; part Urssaf = arrondi(268.74 × 0.338 / 0.3981) = arrondi(228.1691032404…) = 228.17 ; part retraite complémentaire = 268.74 − (228.17) = 40.57
 #
 # == Étapes 13 à 15 : Nets (regles/legal/nets.catala_fr) et PrelevementSource (regles/legal/pas.catala_fr) ==
-#    cotisations salariales dues = 203.58 − réduction HS 0.00 = 203.58 ; total retenues = 203.58 + 120.26 + 42.44 + 8.84 = 375.12
-#    net à payer avant impôt = 1800.00 − 375.12 = 1424.88 ; montant net social = 1424.88 (aucune cotisation facultative ni somme hors brut)
-#    net imposable = 1800.00 − 203.58 − CSG déductible 120.26 − HS exonérées 0.00 = 1476.16
+#    cotisations salariales dues = 203.58 (cotisations légales, réduction HS déduite) + protection sociale complémentaire 39.40 = 242.98
+#    total retenues = 242.98 + 124.09 + 43.80 + 9.12 = 419.99
+#    net à payer avant impôt = 1800.00 − 419.99 = 1380.01
+#    montant net social = (1800.00 + parts patronales de prévoyance et de santé 56.40) − 242.98 − 124.09 − 43.80 − 9.12 = 1436.41 (CSS R. 844-1 II ; non validé)
+#    net imposable = 1800.00 − 242.98 − CSG déductible 124.09 + part patronale de santé 48.30 (CGI 83 1° quater) − HS exonérées 0.00 = 1481.23
 #    PAS : taux personnalisé 0.02
-#    PAS = arrondi(1476.16 × 0.02) = arrondi(29.5232) = 29.52
-#    net à payer = 1424.88 − 29.52 + 0.00 − 0.00 = 1395.36
-#    total part patronale = cotisations 786.35 − RGDU 268.74 − déduction HS 0.00 = 517.61 ; coût employeur = 1800.00 + 517.61 = 2317.61
+#    PAS = arrondi(1481.23 × 0.02) = arrondi(29.6246) = 29.62
+#    net à payer = 1380.01 − 29.62 + 0.00 (versements non soumis − autres retenues) = 1350.39
+#    total part patronale = (cotisations et allègements, inchangés) 517.61 + prévoyance et santé 56.40 + forfait social 4.51 = 578.52 ; coût employeur = 1800.00 + 578.52 = 2378.52
 
 [cas]
 description = "ETAM à temps partiel 104 h/mois, plafond proratisé, octobre 2026"
-connu_a = "2026-12-19T15:00:00Z"
+connu_a = "2026-12-20T02:00:00Z"
 at_mp_taux = "0.009"
 
 [entree]
@@ -95,6 +108,7 @@ idcc = "1486"
 categorie_effectif = "moins_de_50"
 categorie_effectif_heures_supplementaires = "20_et_plus"
 regularisation_rgdu = "progressive"
+assujetti_forfait_social = true
 [entree.etablissement]
 commune = "75108"
 territoire = "metropole"
@@ -105,6 +119,7 @@ taux_pas = "0.02"
 option_taux_non_personnalise = false
 [entree.contrat]
 statut = "etam"
+categorie_prevoyance = "non_cadre"
 modalite = 1
 date_debut = "2023-09-01"
 salaire_base_mensuel = "1800.00"
@@ -140,14 +155,14 @@ prelevement_source = "265.68"
 [attendu]
 emissible = false
 brut = "1800.00"
-total_retenues_salariales = "375.12"
-total_part_patronale = "517.61"
-cout_employeur = "2317.61"
-net_a_payer_avant_impot = "1424.88"
-montant_net_social = "1424.88"
-net_imposable = "1476.16"
-pas = "29.52"
-net_a_payer = "1395.36"
+total_retenues_salariales = "419.99"
+total_part_patronale = "578.52"
+cout_employeur = "2378.52"
+net_a_payer_avant_impot = "1380.01"
+montant_net_social = "1436.41"
+net_imposable = "1481.23"
+pas = "29.62"
+net_a_payer = "1350.39"
 coefficient_rgdu = "0.1493"
 plafond_periode = "2746.23"
 [attendu.lignes]
@@ -165,9 +180,12 @@ dialogue_social = { part_patronale = "0.29" }
 versement_mobilite = { part_patronale = "57.60" }
 retraite_t1 = { retenue_salariale = "56.70", part_patronale = "84.96" }
 ceg_t1 = { retenue_salariale = "15.48", part_patronale = "23.22" }
-csg_deductible = { retenue_salariale = "120.26" }
-csg_non_deductible = { retenue_salariale = "42.44" }
-crds = { retenue_salariale = "8.84" }
+csg_deductible = { retenue_salariale = "124.09" }
+csg_non_deductible = { retenue_salariale = "43.80" }
+crds = { retenue_salariale = "9.12" }
+prevoyance_t1 = { retenue_salariale = "7.20", part_patronale = "8.10" }
+frais_sante = { retenue_salariale = "32.20", part_patronale = "48.30" }
+forfait_social = { part_patronale = "4.51" }
 rgdu_urssaf = { part_patronale = "-228.17" }
 rgdu_retraite_complementaire = { part_patronale = "-40.57" }
 [attendu.cumuls]
@@ -180,5 +198,5 @@ apec = "18000.00"
 smic_rgdu = "12500.80"
 reduction_rgdu = "2687.40"
 heures_supplementaires_exonerees = "0.00"
-net_imposable = "14761.60"
-prelevement_source = "295.20"
+net_imposable = "14766.67"
+prelevement_source = "295.30"

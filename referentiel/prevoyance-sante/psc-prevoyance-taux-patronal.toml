@@ -1,0 +1,10 @@
+# Principe : taux du contrat de prévoyance souscrit par l'employeur (paramètre du dossier). Le taux
+# du régime de branche Syntec (syntec/prevoyance-branche-taux) ne lie que les entreprises adhérentes
+# au régime de branche : chaque dossier saisit son propre contrat.
+identifiant = "psc-prevoyance-taux-patronal"
+libelle = "Prévoyance complémentaire collective et obligatoire (incapacité, invalidité, décès) : taux de la cotisation patronale du contrat de l'employeur, par catégorie objective (cadre ou assimilé au sens de l'ANI du 17/11/2017, art. 2.1 et 2.2 ; non-cadre) et par tranche (t1 : jusqu'au plafond ; t2 : de une à huit fois le plafond). Aucune valeur par défaut : la valeur vit en base, dans le dossier, et son absence fait échouer le calcul"
+type = "decimal"
+unite = "taux"
+portee = "tenant"
+surchargeable_par = ["tenant"]
+dimensions = ["categorie", "tranche"]

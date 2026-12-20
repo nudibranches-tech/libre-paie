@@ -170,8 +170,8 @@ fn regle_r3243_1_9_pas_assiette_taux_montant_et_somme_sans_retenue() {
         &[
             "IMPÔT SUR LE REVENU PRÉLEVÉ À LA SOURCE",
             "Prélèvement à la source : taux personnalisé.",
-            "56,59",
-            "Somme qui aurait été versée en l'absence de retenue à la source : 2 040,11 €",
+            "56,64",
+            "Somme qui aurait été versée en l'absence de retenue à la source : 1 991,94 €",
         ],
     );
 }
@@ -182,10 +182,11 @@ fn regle_r3243_1_9_bis_et_10_net_social_et_net_a_payer() {
         "06-heures-supplementaires",
         &[
             "MONTANT NET SOCIAL",
-            "2 040,11",
+            "2 051,68",
             "MONTANT NET A PAYER AVANT IMPOT SUR LE REVENU",
+            "1 991,94",
             "MONTANT NET A PAYER (en Euros)",
-            "1 983,52",
+            "1 935,30",
         ],
     );
 }
@@ -214,7 +215,7 @@ fn regle_r3243_1_13_et_14_exonerations_et_total_verse() {
         "06-heures-supplementaires",
         &[
             "EXONÉRATIONS ET ALLÈGEMENTS DE COTISATIONS",
-            "TOTAL VERSÉ PAR L'EMPLOYEUR : 3 119,17 €",
+            "TOTAL VERSÉ PAR L'EMPLOYEUR : 3 183,69 €",
         ],
     );
     let (_, _, b) = bulletin_du_cas("06-heures-supplementaires");
@@ -252,6 +253,8 @@ fn regle_arrete_art_1_regroupements_du_modele() {
         libelles,
         [
             "Sécurité Sociale Maladie Maternité Invalidité Décès",
+            "Complémentaire garanties frais de santé obligatoire",
+            "Prévoyance, Incapacité, Invalidité, Décès, Autres",
             "Accidents du travail & maladies professionnelles",
             "Sécurité Sociale Vieillesse plafonnée",
             "Sécurité Sociale Vieillesse déplafonnée",
@@ -277,7 +280,8 @@ fn regle_arrete_art_1_regroupements_du_modele() {
 
 #[test]
 fn regle_arrete_art_3_autres_charges_une_seule_rubrique_sans_taux() {
-    // CSA 7,63 + FNAL 2,54 + dialogue social 0,41 + versement mobilité 81,36 = 91,94 (cas 06).
+    // CSA 7,63 + FNAL 2,54 + dialogue social 0,41 + versement mobilité 81,36 + forfait social
+    // 4,78 (8 % de 11,44 + 48,30 de prévoyance et de santé patronales) = 96,72 (cas 06).
     let (_, _, b) = bulletin_du_cas("06-heures-supplementaires");
     let l = b
         .cotisations()
@@ -285,14 +289,15 @@ fn regle_arrete_art_3_autres_charges_une_seule_rubrique_sans_taux() {
         .flat_map(|g| &g.lignes)
         .find(|l| l.libelle == "Autres charges dues par l'employeur")
         .unwrap();
-    assert_eq!(l.montant_employeur.unwrap().to_string(), "91,94");
+    assert_eq!(l.montant_employeur.unwrap().to_string(), "96,72");
     assert!(l.taux_employeur.is_none() && l.base.is_none() && l.montant_salarie.is_none());
-    assert_eq!(l.composants.len(), 4);
+    assert_eq!(l.composants.len(), 5);
 }
 
 #[test]
 fn regle_r3243_2_csg_et_crds_non_deductibles_agregees() {
-    // CSG non déductible 59,95 + CRDS 12,49 = 72,44 (cas 06) : une seule ligne.
+    // CSG non déductible 61,39 + CRDS 12,79 = 74,18 (cas 06, assiette avec la prévoyance et la
+    // santé patronales) : une seule ligne.
     let (_, _, b) = bulletin_du_cas("06-heures-supplementaires");
     let l = b
         .cotisations()
@@ -300,7 +305,7 @@ fn regle_r3243_2_csg_et_crds_non_deductibles_agregees() {
         .flat_map(|g| &g.lignes)
         .find(|l| l.libelle == "CSG/ CRDS non déductible de l'impôt sur le revenu")
         .unwrap();
-    assert_eq!(l.montant_salarie.unwrap().to_string(), "72,44");
+    assert_eq!(l.montant_salarie.unwrap().to_string(), "74,18");
 }
 
 #[test]
@@ -309,7 +314,7 @@ fn regle_arrete_art_1_iv_heures_exonerees_mois_et_cumul() {
     let (_, _, b) = bulletin_du_cas("06-heures-supplementaires");
     assert_eq!(b.heures_exonerees().mois.to_string(), "226,35");
     assert_eq!(b.heures_exonerees().cumul.to_string(), "226,35");
-    assert_eq!(b.net_imposable().cumul.to_string(), "16975,88");
+    assert_eq!(b.net_imposable().cumul.to_string(), "16977,75");
 }
 
 #[test]
@@ -436,7 +441,8 @@ fn regle_arrete_art_1_remboursements_et_deductions_diverses() {
     .unwrap();
     let b = produire(&scelle, &mentions_pour(&cas.entrees)).unwrap();
     assert_eq!(b.divers().len(), 2);
-    assert_eq!(b.net_avant_impot().to_string(), "2047,61");
+    // 1 991,94 (net avant impôt du cas 06) + 12,50 − 5,00.
+    assert_eq!(b.net_avant_impot().to_string(), "1999,44");
     assert!(
         b.motifs()
             .iter()

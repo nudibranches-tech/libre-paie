@@ -33,6 +33,10 @@ const SOURCES: &[(&str, &str)] = &[
         include_str!("../../../regles/legal/nets.catala_fr"),
     ),
     (
+        "regles/legal/protection_sociale.catala_fr",
+        include_str!("../../../regles/legal/protection_sociale.catala_fr"),
+    ),
+    (
         "regles/legal/pas.catala_fr",
         include_str!("../../../regles/legal/pas.catala_fr"),
     ),

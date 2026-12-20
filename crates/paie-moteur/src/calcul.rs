@@ -7,8 +7,8 @@ use paie_referentiel::Instantane;
 use paie_referentiel::time::{Date, Month};
 use paie_regles::runtime::{self as rt, Money};
 use paie_regles::{
-    assiettes, conges_payes, cotisations, heures_supplementaires, nets, pas, rgdu,
-    syntec_maintien_maladie as maintien, syntec_modalites,
+    assiettes, conges_payes, cotisations, heures_supplementaires, nets, pas,
+    protection_sociale as psc_regles, rgdu, syntec_maintien_maladie as maintien, syntec_modalites,
 };
 use paie_types::{ModeArrondi, Montant};
 use sha2::{Digest, Sha256};
@@ -27,7 +27,8 @@ use crate::justification::{
     ARRONDI_CATALA, ARRONDI_MOTEUR, EtapeMoteur, Justification, Origine, regle,
 };
 use crate::nombre::{Nombre, ecrire_date};
-use crate::parametres::{Lecteur, Lu, ParametreUtilise, b0, b1, ids};
+use crate::parametres::{Lecteur, Lu, PSC_NATIONAUX, ParametreUtilise, b0, b1, bn, ids};
+use crate::protection_sociale::CategoriePrevoyance;
 
 const F_COTISATIONS: &str = "regles/legal/cotisations.catala_fr";
 const F_RGDU: &str = "regles/legal/rgdu.catala_fr";
@@ -36,6 +37,7 @@ const F_NETS: &str = "regles/legal/nets.catala_fr";
 const F_PAS: &str = "regles/legal/pas.catala_fr";
 const F_MAINTIEN: &str = "regles/syntec/syntec_maintien_maladie.catala_fr";
 const F_CONGES: &str = "regles/conges/conges_payes.catala_fr";
+const F_PSC: &str = "regles/legal/protection_sociale.catala_fr";
 
 /// IDCC de la convention Syntec : seule convention dont le maintien de salaire est formalisé.
 const IDCC_SYNTEC: &str = "1486";
@@ -723,39 +725,56 @@ pub fn calculer(e: &EntreesBulletin, instantane: &Instantane) -> Resultat<Bullet
         aa_t2_limite_pass: lim_t2.valeur.clone(),
     };
     let c = &e.cumuls;
+    let entree_cotisations = cotisations::CotisationsLegalesIn {
+        remuneration_brute_in: vers_catala(brut),
+        plafond_periode_in: vers_catala(plafond),
+        cumuls_anterieurs_in: cotisations::CumulsAnnuels {
+            remuneration: vers_catala(c.remuneration),
+            plafond: vers_catala(c.plafond),
+            tranche_1: vers_catala(c.tranche_1),
+            tranche_2: vers_catala(c.tranche_2),
+            chomage: vers_catala(c.chomage),
+            apec: vers_catala(c.apec),
+            cet: vers_catala(c.cet),
+            revenus_csg: vers_catala(c.revenus_csg),
+            csg_dans_la_limite: vers_catala(c.csg_dans_la_limite),
+        },
+        taux_in: taux,
+        categorie_effectif_in: match e.dossier.categorie_effectif {
+            CategorieEffectif::MoinsDe50 => cotisations::CategorieEffectif::MoinsDe50(()),
+            CategorieEffectif::CinquanteEtPlus => {
+                cotisations::CategorieEffectif::CinquanteEtPlus(())
+            }
+        },
+        cadre_in: e.contrat.statut == Statut::IngenieurCadre,
+        assujetti_assurance_chomage_in: e.contrat.assujetti_assurance_chomage,
+        assujetti_versement_mobilite_in: e.etablissement.assujetti_versement_mobilite,
+        // Apprentis refusés (étape 0) : l'exception apprenti ne s'applique pas, ce montant n'est
+        // pas lu par la règle.
+        apprenti_in: false,
+        plafond_exoneration_apprenti_in: vers_catala(zero),
+        // Premier passage : sans les contributions patronales de protection sociale
+        // complémentaire, qui dépendent des tranches calculées ici.
+        elements_csg_sans_reduction_in: vers_catala(zero),
+    };
+    let cot_salaire = appeler(
+        appels,
+        cotisations::cotisations_legales,
+        entree_cotisations.clone(),
+    )?;
+
+    // 10 bis. Protection sociale complémentaire : contrats du dossier, planchers et limites.
+    let psc = protection_sociale(appels, &l, e, brut, plafond, &cot_salaire)?;
+    // Second passage : les contributions patronales de prévoyance et de santé entrent dans
+    // l'assiette de la CSG et de la CRDS sans la réduction pour frais professionnels (CSS
+    // L. 136-1-1 I, L. 136-2 I 1°, L. 242-1 II 4°). Les tranches et les cotisations ne changent
+    // pas : seule l'assiette de la CSG en dépend.
     let cot = appeler(
         appels,
         cotisations::cotisations_legales,
         cotisations::CotisationsLegalesIn {
-            remuneration_brute_in: vers_catala(brut),
-            plafond_periode_in: vers_catala(plafond),
-            cumuls_anterieurs_in: cotisations::CumulsAnnuels {
-                remuneration: vers_catala(c.remuneration),
-                plafond: vers_catala(c.plafond),
-                tranche_1: vers_catala(c.tranche_1),
-                tranche_2: vers_catala(c.tranche_2),
-                chomage: vers_catala(c.chomage),
-                apec: vers_catala(c.apec),
-                cet: vers_catala(c.cet),
-                revenus_csg: vers_catala(c.revenus_csg),
-                csg_dans_la_limite: vers_catala(c.csg_dans_la_limite),
-            },
-            taux_in: taux,
-            categorie_effectif_in: match e.dossier.categorie_effectif {
-                CategorieEffectif::MoinsDe50 => cotisations::CategorieEffectif::MoinsDe50(()),
-                CategorieEffectif::CinquanteEtPlus => {
-                    cotisations::CategorieEffectif::CinquanteEtPlus(())
-                }
-            },
-            cadre_in: e.contrat.statut == Statut::IngenieurCadre,
-            assujetti_assurance_chomage_in: e.contrat.assujetti_assurance_chomage,
-            assujetti_versement_mobilite_in: e.etablissement.assujetti_versement_mobilite,
-            // Apprentis refusés (étape 0) : l'exception apprenti ne s'applique pas, ce montant n'est
-            // pas lu par la règle.
-            apprenti_in: false,
-            plafond_exoneration_apprenti_in: vers_catala(zero),
-            // Aucun élément hors réduction pour frais professionnels (PSC non prise en charge).
-            elements_csg_sans_reduction_in: vers_catala(zero),
+            elements_csg_sans_reduction_in: vers_catala(psc.total_patronal),
+            ..entree_cotisations
         },
     )?;
     let pmss_c = pmss.cite.clone();
@@ -960,7 +979,12 @@ pub fn calculer(e: &EntreesBulletin, instantane: &Instantane) -> Resultat<Bullet
             )?,
         });
     }
+    lignes.extend(psc.lignes.iter().cloned());
     let csg_ded = depuis_catala(&cot.csg_deductible, "CSG déductible")?;
+    // CSG déductible sur le seul salaire (premier passage) : celle qu'on proratise au titre des
+    // heures supplémentaires ; la CSG sur les contributions patronales de protection sociale
+    // complémentaire ne porte pas sur les heures.
+    let csg_ded_salaire = depuis_catala(&cot_salaire.csg_deductible, "CSG déductible")?;
     let csg_non_ded = depuis_catala(&cot.csg_non_deductible, "CSG non déductible")?;
     let crds_m = depuis_catala(&cot.crds, "CRDS")?;
     let total_cot_sal = depuis_catala(&cot.total_cotisations_salariales, "cotisations salariales")?;
@@ -1248,7 +1272,7 @@ pub fn calculer(e: &EntreesBulletin, instantane: &Instantane) -> Resultat<Bullet
                 // celles que la réduction compense.
                 cotisations_salariales_deductibles_au_titre_des_heures_in: red.reduction.clone(),
                 reduction_salariale_in: red.reduction.clone(),
-                csg_deductible_au_titre_des_heures_in: vers_catala(prorata(csg_ded)?),
+                csg_deductible_au_titre_des_heures_in: vers_catala(prorata(csg_ded_salaire)?),
                 hs_exoneration_ir_plafond_in: euros_exacts(
                     &hs_plafond_ir.valeur,
                     "plafond d'exonération HS",
@@ -1309,22 +1333,25 @@ pub fn calculer(e: &EntreesBulletin, instantane: &Instantane) -> Resultat<Bullet
         }
     }
 
-    // 13 à 15. Nets et PAS.
+    // 13 à 15. Nets et PAS. Les cotisations salariales de prévoyance et de santé sont dues au
+    // titre de garanties collectives obligatoires (L. 911-1 CSS) et déductibles du revenu
+    // imposable (CGI 83 1° quater, dans la limite contrôlée par `ProtectionSocialeComplementaire`).
+    let cotisations_salariales = plus(total_cot_sal, psc.total_salarial, "cotisations salariales")?;
     let nets_avec = |prelevement: Montant| {
         appeler(
             appels,
             nets::nets,
             nets::NetsIn {
                 remuneration_brute_in: vers_catala(brut),
-                cotisations_salariales_in: vers_catala(total_cot_sal),
+                cotisations_salariales_in: vers_catala(cotisations_salariales),
                 cotisations_salariales_facultatives_in: vers_catala(zero),
                 cotisations_salariales_non_deductibles_in: vers_catala(zero),
                 reduction_salariale_heures_supplementaires_in: vers_catala(reduction_hs),
                 csg_deductible_in: vers_catala(csg_ded),
                 csg_non_deductible_in: vers_catala(csg_non_ded),
                 crds_in: vers_catala(crds_m),
-                sommes_brutes_hors_remuneration_in: vers_catala(zero),
-                part_patronale_frais_de_sante_in: vers_catala(zero),
+                sommes_brutes_hors_remuneration_in: vers_catala(psc.total_patronal),
+                part_patronale_frais_de_sante_in: vers_catala(psc.part_patronale_sante),
                 heures_supplementaires_exonerees_impot_in: vers_catala(exonere_hs),
                 salaire_apprenti_exonere_impot_in: vers_catala(zero),
                 prelevement_a_la_source_in: vers_catala(prelevement),
@@ -1378,7 +1405,10 @@ pub fn calculer(e: &EntreesBulletin, instantane: &Instantane) -> Resultat<Bullet
     let net_imposable = depuis_catala(&n.net_imposable, "net imposable")?;
     let total_retenues = depuis_catala(&n.total_retenues_sociales, "retenues")?;
     let total_patronal = moins(
-        total_cot_pat,
+        somme(
+            [total_cot_pat, psc.total_patronal, psc.forfait_social],
+            "parts patronales",
+        )?,
         somme([part_urssaf, part_rc_m, deduction_hs], "allègements")?,
         "parts patronales",
     )?;
@@ -1626,4 +1656,258 @@ fn parametres_maintien(l: &Lecteur<'_>, e: &EntreesBulletin) -> Resultat<ParamsM
         },
         cites,
     ))
+}
+
+/// Protection sociale complémentaire du mois : lignes du bulletin et montants pour la suite.
+struct ProtectionSociale {
+    lignes: Vec<Ligne>,
+    total_salarial: Montant,
+    total_patronal: Montant,
+    part_patronale_sante: Montant,
+    forfait_social: Montant,
+}
+
+/// Appelle `ProtectionSocialeComplementaire` et refuse (échec fermé) un contrat sous un plancher
+/// ou des contributions au-delà des limites d'exclusion et de déduction.
+#[allow(clippy::too_many_lines)]
+fn protection_sociale(
+    appels: &Appels,
+    l: &Lecteur<'_>,
+    e: &EntreesBulletin,
+    brut: Montant,
+    plafond: Montant,
+    cot: &cotisations::CotisationsLegales,
+) -> Resultat<ProtectionSociale> {
+    let categorie = e.contrat.categorie_prevoyance;
+    let c = categorie.cle();
+    let taux = |id: &'static str, tranche: &str| {
+        l.nombre(&bn(id, &[("categorie", c), ("tranche", tranche)]))
+    };
+    let ts1 = taux(ids::PSC_PREVOYANCE_TAUX_SALARIAL, "t1")?;
+    let tp1 = taux(ids::PSC_PREVOYANCE_TAUX_PATRONAL, "t1")?;
+    let ts2 = taux(ids::PSC_PREVOYANCE_TAUX_SALARIAL, "t2")?;
+    let tp2 = taux(ids::PSC_PREVOYANCE_TAUX_PATRONAL, "t2")?;
+    let ss = l.nombre(&b1(ids::PSC_SANTE_COTISATION_SALARIALE, "categorie", c))?;
+    let sp = l.nombre(&b1(ids::PSC_SANTE_COTISATION_PATRONALE, "categorie", c))?;
+    let mut nationaux = Vec::with_capacity(PSC_NATIONAUX.len());
+    for id in PSC_NATIONAUX {
+        nationaux.push(l.nombre(&b0(id))?);
+    }
+    let [
+        sante_min,
+        cadre_min,
+        excl_plafond,
+        excl_remuneration,
+        excl_max,
+        ded_plafond,
+        ded_remuneration,
+        ded_max,
+        ded_multiple,
+    ] = <[Lu<BigRational>; 9]>::try_from(nationaux).map_err(|_| r_err())?;
+    let fs = l.nombre(&b0(ids::FORFAIT_SOCIAL_PREVOYANCE))?;
+    let syntec = e.dossier.idcc.as_deref() == Some(IDCC_SYNTEC);
+    let part_max = if syntec {
+        Some(l.nombre(&b1(
+            ids::PSC_PREVOYANCE_PART_SALARIE_MAX,
+            "idcc",
+            IDCC_SYNTEC,
+        ))?)
+    } else {
+        None
+    };
+    let sante_sal = euros_exacts(&ss.valeur, "cotisation salariale de frais de santé")?;
+    let sante_pat = euros_exacts(&sp.valeur, "cotisation patronale de frais de santé")?;
+    let r = appeler(
+        appels,
+        psc_regles::protection_sociale_complementaire,
+        psc_regles::ProtectionSocialeComplementaireIn {
+            categorie_in: match categorie {
+                CategoriePrevoyance::Cadre => psc_regles::CategoriePrevoyance::Cadre(()),
+                CategoriePrevoyance::NonCadre => psc_regles::CategoriePrevoyance::NonCadre(()),
+            },
+            convention_syntec_applicable_in: syntec,
+            assujetti_forfait_social_in: e.dossier.assujetti_forfait_social,
+            remuneration_brute_in: vers_catala(brut),
+            plafond_periode_in: vers_catala(plafond),
+            assiette_tranche_1_in: cot.retraite_t1.assiette_salariale.clone(),
+            assiette_tranche_2_in: cot.retraite_t2.assiette_salariale.clone(),
+            taux_prevoyance_in: psc_regles::TauxPrevoyance {
+                salarial_tranche_1: ts1.valeur.clone(),
+                patronal_tranche_1: tp1.valeur.clone(),
+                salarial_tranche_2: ts2.valeur.clone(),
+                patronal_tranche_2: tp2.valeur.clone(),
+            },
+            sante_cotisation_salariale_in: sante_sal.clone(),
+            sante_cotisation_patronale_in: sante_pat.clone(),
+            prevoyance_part_salariale_maximale_in: part_max.as_ref().map(|x| x.valeur.clone()),
+            forfait_social_taux_in: fs.valeur.clone(),
+            limites_in: psc_regles::LimitesProtectionSociale {
+                sante_part_employeur_minimale: sante_min.valeur.clone(),
+                prevoyance_cadre_taux_employeur_minimal: cadre_min.valeur.clone(),
+                exclusion_fraction_plafond: excl_plafond.valeur.clone(),
+                exclusion_fraction_remuneration: excl_remuneration.valeur.clone(),
+                exclusion_plafond_fraction: excl_max.valeur.clone(),
+                deduction_fraction_plafond: ded_plafond.valeur.clone(),
+                deduction_fraction_remuneration: ded_remuneration.valeur.clone(),
+                deduction_plafond_fraction: ded_max.valeur.clone(),
+                deduction_plafond_multiple: ded_multiple.valeur.clone(),
+            },
+        },
+    )?;
+    let refus = |quoi: &str| NonPrisEnChargeSnafu { quoi }.fail();
+    if !r.sante_couverture_presente {
+        return refus(
+            "frais de santé : aucune cotisation au contrat du dossier pour la catégorie du salarié (couverture obligatoire, CSS L. 911-7)",
+        );
+    }
+    if !r.sante_part_employeur_respectee {
+        return refus(
+            "frais de santé : part de l'employeur sous le minimum (CSS L. 911-7 ; CCN Syntec, accord du 07/10/2015, art. 1.1.5)",
+        );
+    }
+    if !r.prevoyance_regime_branche_present {
+        return refus(
+            "prévoyance : aucune cotisation sur la tranche 1 au contrat du dossier (régime obligatoire, accord Syntec du 27/03/1997, art. 1er)",
+        );
+    }
+    if !r.prevoyance_part_salariale_respectee {
+        return refus(
+            "prévoyance : part salariale au-delà du maximum conventionnel (accord Syntec du 27/03/1997, annexe, article 2, point 3)",
+        );
+    }
+    if !r.prevoyance_cadre_minimum_respecte {
+        return refus(
+            "prévoyance des cadres : cotisation patronale sur la tranche 1 sous le minimum (ANI du 17/11/2017, art. 7)",
+        );
+    }
+    if !r.dans_limite_exclusion_assiette {
+        return refus(
+            "contributions patronales de prévoyance et de santé au-delà de la limite d'exclusion de l'assiette des cotisations (CSS D. 242-1) : réintégration non formalisée",
+        );
+    }
+    if !r.dans_limite_deduction_impot {
+        return refus(
+            "cotisations de prévoyance et de santé au-delà de la limite de déduction du revenu imposable (CGI 83 1° quater) : réintégration non formalisée",
+        );
+    }
+
+    // Paramètres cités par ligne : ceux qui donnent le montant, et le plancher que la ligne
+    // respecte. Les limites d'exclusion et de déduction ne changent aucun montant (un dépassement
+    // refuse le calcul) : elles ne sont pas citées.
+    let mut planchers_prevoyance: Vec<ParametreUtilise> = Vec::new();
+    if categorie == CategoriePrevoyance::Cadre {
+        planchers_prevoyance.push(cadre_min.cite.clone());
+    }
+    if let Some(p) = &part_max {
+        planchers_prevoyance.push(p.cite.clone());
+    }
+    let mut lignes = Vec::new();
+    for (rubrique, libelle, lc, variable, params) in [
+        (
+            "prevoyance_t1",
+            "Prévoyance (incapacité, invalidité, décès) tranche 1",
+            &r.prevoyance_tranche_1,
+            "prevoyance_tranche_1",
+            vec![ts1.cite.clone(), tp1.cite.clone()],
+        ),
+        (
+            "prevoyance_t2",
+            "Prévoyance (incapacité, invalidité, décès) tranche 2",
+            &r.prevoyance_tranche_2,
+            "prevoyance_tranche_2",
+            vec![ts2.cite.clone(), tp2.cite.clone()],
+        ),
+    ] {
+        let assiette_s = depuis_catala(&lc.assiette_salariale, "assiette de prévoyance")?;
+        let montant_s = depuis_catala(&lc.montant_salarial, "prévoyance salariale")?;
+        let assiette_p = depuis_catala(&lc.assiette_patronale, "assiette de prévoyance")?;
+        let montant_p = depuis_catala(&lc.montant_patronal, "prévoyance patronale")?;
+        if [assiette_s, montant_s, assiette_p, montant_p]
+            .iter()
+            .all(|m| *m == Montant::ZERO)
+        {
+            continue;
+        }
+        let salariale = !lc.taux_salarial.is_zero();
+        let patronale = !lc.taux_patronal.is_zero();
+        let mut params = params;
+        params.extend(planchers_prevoyance.iter().cloned());
+        lignes.push(Ligne {
+            rubrique: rubrique.to_owned(),
+            libelle: libelle.to_owned(),
+            nature: Nature::Cotisation,
+            base: salariale.then_some(assiette_s),
+            taux_salarial: salariale.then(|| Nombre(lc.taux_salarial.clone())),
+            gain: None,
+            retenue_salariale: salariale.then_some(montant_s),
+            base_patronale: patronale.then_some(assiette_p),
+            taux_patronal: patronale.then(|| Nombre(lc.taux_patronal.clone())),
+            part_patronale: patronale.then_some(montant_p),
+            justification: just_regle(
+                F_PSC,
+                "ProtectionSocialeComplementaire",
+                variable,
+                params,
+                Some(ARRONDI_CATALA),
+            )?,
+        });
+    }
+    let sante_sal_m = depuis_catala(&sante_sal, "frais de santé")?;
+    let sante_pat_m = depuis_catala(&sante_pat, "frais de santé")?;
+    let params_sante = vec![ss.cite.clone(), sp.cite.clone(), sante_min.cite.clone()];
+    lignes.push(Ligne {
+        rubrique: "frais_sante".to_owned(),
+        libelle: "Complémentaire santé (frais de santé)".to_owned(),
+        nature: Nature::Cotisation,
+        base: None,
+        taux_salarial: None,
+        gain: None,
+        retenue_salariale: Some(sante_sal_m),
+        base_patronale: None,
+        taux_patronal: None,
+        part_patronale: Some(sante_pat_m),
+        justification: just_regle(
+            F_PSC,
+            "ProtectionSocialeComplementaire",
+            "total_sante",
+            params_sante,
+            Some("aucun : cotisation forfaitaire mensuelle du contrat, en euros"),
+        )?,
+    });
+    let total_patronal = depuis_catala(&r.total_patronal, "protection sociale patronale")?;
+    let forfait_social = depuis_catala(&r.forfait_social.montant_patronal, "forfait social")?;
+    if forfait_social != Montant::ZERO {
+        lignes.push(Ligne {
+            rubrique: "forfait_social".to_owned(),
+            libelle: "Forfait social sur les contributions de prévoyance et de santé".to_owned(),
+            nature: Nature::Cotisation,
+            base: None,
+            taux_salarial: None,
+            gain: None,
+            retenue_salariale: None,
+            base_patronale: Some(depuis_catala(
+                &r.forfait_social.assiette_patronale,
+                "assiette du forfait social",
+            )?),
+            taux_patronal: Some(Nombre(r.forfait_social.taux_patronal.clone())),
+            part_patronale: Some(forfait_social),
+            justification: just_regle(
+                F_PSC,
+                "ProtectionSocialeComplementaire",
+                "forfait_social",
+                vec![fs.cite.clone()],
+                Some(ARRONDI_CATALA),
+            )?,
+        });
+    }
+    Ok(ProtectionSociale {
+        lignes,
+        total_salarial: depuis_catala(&r.total_salarial, "protection sociale salariale")?,
+        total_patronal,
+        part_patronale_sante: depuis_catala(
+            &r.part_patronale_frais_de_sante,
+            "part patronale de frais de santé",
+        )?,
+        forfait_social,
+    })
 }

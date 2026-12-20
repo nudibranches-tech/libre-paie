@@ -1,4 +1,5 @@
-# Valeur 2026 non relevée sur une source lue : manque.
+# Valeur jusqu'au 31/12/2026 : CSS L. 137-16, version en vigueur depuis le 01/01/2022 (LEGI) ; le champ
+# (« prestations complémentaires de prévoyance ») comprend les frais de santé : CSS L. 242-1 II 4° b.
 identifiant = "forfait-social-prevoyance"
 libelle = "Forfait social sur les contributions patronales de prévoyance complémentaire exonérées (employeurs de 11 salariés et plus)"
 type = "decimal"
@@ -19,3 +20,17 @@ valeur = "0.08"
 reference = "LégiSocial, Taux de cotisations sociales Urssaf 2027 (mis à jour le 01/12/2026), source secondaire"
 url = "https://www.legisocial.fr/reperes-sociaux/taux-cotisations-sociales-urssaf-2027.html"
 consulte_le = 2026-12-18
+
+[[valeur]]
+id = "forfait-social-prevoyance-0002"
+cle = {}
+effet_debut = 2022-01-01
+effet_fin = 2026-12-31
+publie_le = 2021-12-23
+saisi_le = 2026-12-20T01:00:00Z
+saisi_par = "agent:psc"
+valeur = "0.08"
+[valeur.source]
+reference = "CSS, art. L. 137-16, deuxième alinéa (LEGIARTI000044626637, en vigueur depuis le 01/01/2022, loi n° 2021-1754 du 23/12/2021), base LEGI de la DILA mise à jour au 18/12/2026 : « ce taux est fixé à 8 % pour les contributions des employeurs destinées au financement des prestations complémentaires de prévoyance » ; employeurs de moins de onze salariés exclus : L. 137-15 (LEGIARTI000047452686)"
+url = "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044626637"
+consulte_le = 2026-12-20

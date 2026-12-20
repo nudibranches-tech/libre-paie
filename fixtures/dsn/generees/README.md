@@ -26,7 +26,12 @@ l'ETAM (test `regle_dsn_montant_net_verse_avant_pas`).
   (`S21.G00.53.002`, arrondies par le test lui-même, 151,67 → 152), quotités du contrat et
   ancienneté (`S21.G00.86`). Le générateur les recopie sans les recouper avec le bulletin.
 - Non déclarés, faute d'être calculés par le moteur : formation professionnelle, taxe
-  d'apprentissage, prévoyance. Préalable à tout envoi réel.
+  d'apprentissage. Préalable à tout envoi réel.
+- Calculés par le moteur mais non déclarés : prévoyance, frais de santé et forfait social (blocs
+  `S21.G00.15`, `70`, `78` base 31, `81` et code du bordereau absents ; contrats fictifs de
+  `tests/golden/contrats-psc.toml`). Le générateur l'écrit en avertissement et n'admet que l'essai.
+  La CSG et la CRDS déclarées comprennent les contributions patronales ; le montant net versé
+  retire la part patronale de santé.
 - Activité (`S21.G00.53`) : rattachée à la rémunération de type 002 ; le contrôle natif
   `S21.G00.53.001/CCH-11` lève aussi une activité **sans unité** hors du type 002, lecture plus
   stricte que DSN-Val (qui ne lève rien quand `S21.G00.53.003` est absente).
@@ -46,6 +51,7 @@ identifiants à réemployer dans un cas valide.
 DSN-Val 2027.1.0.6, mode batch `-nc`, relancé le 2026-12-19 après le rattachement de l'activité à
 la rémunération 002, le lieu de naissance en toutes lettres, l'identifiant PAS réservé au type 01
 la lecture des taux de ventilation dans le référentiel et le montant net versé avant prélèvement
-à la source : **0 anomalie** sur les huit fichiers
+à la source, puis le 2026-12-20 après la protection sociale complémentaire (assiette de la CSG,
+net fiscal et net versé) : **0 anomalie** sur les huit fichiers
 (procédure : `docs/dsn/depot.md`, §3). Le relevé par fichier (empreinte, nombre d'anomalies) est
 joint à la PR.
