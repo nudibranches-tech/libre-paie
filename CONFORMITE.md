@@ -156,9 +156,8 @@ correspondance des cotisations non validée.
   compensatrice, une seule prime ; pas de clôture du mois (les cumuls de l'année se saisissent à la
   main) ni d'historique daté du contrat ; la position et le coefficient Syntec ne sont pas contrôlés
   contre la grille de classification, ni le salaire contre les minima conventionnels (non calculés,
-  voir plus haut). Les entrées de paie (salaire, contrat, variables, cumuls) sont en clair en base,
-  sous RLS ; le SIREN est unique dans toute la base, si bien qu'un cabinet apprend qu'un SIREN est déjà
-  enregistré par un autre.
+  voir plus haut). Sur PostgreSQL, les données déclaratives DSN et le paramétrage des congés ne se
+  saisissent pas encore à l'écran (ils ne s'écrivent que par le stockage).
 - Hook `pre-push` de confidentialité : le contenu des commits intermédiaires et le message et le
   tagueur d'un tag annoté ne sont pas contrôlés (issues « Hook pre-push : le contenu des commits
   intermédiaires n'est pas contrôlé » et « Hook pre-push : le message et le tagueur d'un tag annoté

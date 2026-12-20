@@ -75,8 +75,11 @@ théoriques, grille du taux non personnalisé, cumuls nuls. NIR fictif : 1800199
   - PostgreSQL (`postgres.rs`) sur `paie-stockage` : une transaction de dossier par opération,
     contexte posé en base et RLS forcée ; le dépôt vérifie d'abord que le dossier fait partie
     des mandats actifs du cabinet du tenant. Codes d'URL = UUID. L'identifiant de l'annuaire doit
-    être l'UUID de `paie.utilisateur` (sinon refus). Nom, prénoms et NIR sont chiffrés par la clé
-    du dossier ; contrat, variables et cumuls sont en clair sous RLS (ADR-0018, risques).
+    être l'UUID de `paie.utilisateur` (sinon refus). Toute donnée personnelle est chiffrée par la
+    clé du dossier : nom, prénoms et NIR, et, en documents versionnés en ajout seul
+    (`documents.rs`), la fiche de paie, les données DSN, le paramétrage et les comptes de congés
+    (ADR-0018). Chaque écriture de saisie remet la paie du mois en saisie dans la même
+    transaction. TLS exigé vers PostgreSQL (`sslmode=verify-full`, `verify-ca` ou `require`).
 - **Saisie** (`saisie.rs`, `vues/saisie.rs`) : formulaires validés côté serveur par des fonctions
   pures, sans valeur par défaut (choix jamais présélectionnés, champ inconnu ou en double
   refusé), clés de SIREN, SIRET et NIR vérifiées, nombres exacts. Un refus réaffiche le
@@ -186,6 +189,7 @@ sequenceDiagram
 | `LIBRE_PAIE_KEK_FILE` | KEK (64 chiffres hexadécimaux, fichier 0400 ou 0600) |
 | `LIBRE_PAIE_SCHEMA` | schéma, `paie` par défaut |
 | `LIBRE_PAIE_DB_CONNEXIONS` | taille du pool, 8 par défaut |
+| `LIBRE_PAIE_DB_TLS` | `desactive_boucle_locale` seulement : connexion sans TLS admise vers la boucle locale (conteneur de `just demo-pg`) ; sans elle, l'URL doit exiger TLS |
 
 Échec fermé : une variable du stockage sans `LIBRE_PAIE_DEPOT=postgresql`, deux sources d'URL,
 une KEK absente ou trop ouverte, un rôle hors de sa liste blanche arrêtent le démarrage ; le mode

@@ -3,7 +3,7 @@
 Légende : `[x]` fait ; `[ ]` à faire. Chaque tâche de code nomme son test. Un test de refus vient avec son contrôle positif.
 
 ## Stockage
-- [x] T001 Migration 0004 : `dossier_parametres`, `etablissement_parametres`, `salarie_paie`, RLS forcée, droits, `creer_dossier`. Tests `tenant_parametres_isoles`, `tenant_creer_dossier_reserve_au_cabinet`, `tenant_dossiers_du_cabinet`, `sec_creer_dossier_siren_existant`, `sec_politique_creation_dossier`
+- [x] T001 Migration 0004 : `dossier_parametres`, `etablissement_parametres`, `document_chiffre` (chiffré, versionné, ajout seul), unicité du SIREN par cabinet, RLS forcée, droits, `creer_dossier`. Tests `tenant_parametres_isoles`, `tenant_creer_dossier_reserve_au_cabinet`, `tenant_dossiers_du_cabinet`, `sec_creer_dossier_siren_existant`, `sec_politique_creation_dossier`
 - [x] T002 Liste blanche du rôle d'exécution mise à jour. Tests `sec_role_execution_liste_blanche`, `sec_rls_toutes_tables`
 - [x] T003 Harnais du conteneur extrait (`tests/commun/conteneur.rs`), réutilisé par le serveur
 
@@ -22,4 +22,6 @@ Légende : `[x]` fait ; `[ ]` à faire. Chaque tâche de code nomme son test. Un
 - [ ] T021 Historique daté du contrat (avenants)
 - [ ] T022 Heures supplémentaires, congés, arrêts, indemnité compensatrice à la saisie
 - [ ] T023 Annuaire et sessions en base ; gestion des utilisateurs
-- [ ] T024 Chiffrer les entrées de paie (version dans les données associées)
+- [x] T024 Chiffrer les données de paie et de congés (version dans les données associées). Tests `sec_document_chiffre_lie_et_illisible_en_base`, `sec_effacement`, `tenant_pg_conges_et_dsn`
+- [x] T025 Revue de sécurité : SIREN par cabinet (`tenant_siren_unique_par_cabinet`), `Debug` masqués (`debug_masque_sur_chaque_type_personnel`), écriture et réouverture atomiques, TLS exigé (`tls_exige_sauf_boucle_locale_nommee`), bandeau de démonstration
+- [ ] T026 Saisie à l'écran des données déclaratives DSN et du paramétrage des congés (PostgreSQL)

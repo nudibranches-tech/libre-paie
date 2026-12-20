@@ -156,6 +156,24 @@ async fn tenant_pg_saisie_de_bout_en_bout() {
         controle.contains(&empreinte.to_string()),
         "entrées = cas 02"
     );
+    // Pas de bandeau « démonstration » sur des données saisies dans le stockage (R3).
+    assert!(!bulletin.contains("Démonstration : données fictives"));
+    // Une modification remet la paie en saisie dans la même transaction (R1) : plus de bulletin.
+    let etab = etablissement_de(&neuf, &d).await;
+    let modif = fiche(&etab, &[("salaire_base", "2000,00")]);
+    let (st, _, _) = envoyer(
+        &neuf,
+        &format!("/dossiers/{d}/salaries/{s}/modifier"),
+        &paires(&modif),
+    )
+    .await;
+    assert_eq!(st, StatusCode::SEE_OTHER);
+    assert_eq!(
+        get(&neuf, &format!("/dossiers/{d}/salaries/{s}/bulletin"))
+            .await
+            .0,
+        StatusCode::CONFLICT
+    );
     // Identité chiffrée : ni le NIR ni le nom en clair dans la table.
     assert_eq!(
         compter(
@@ -178,20 +196,21 @@ async fn tenant_pg_saisie_de_bout_en_bout() {
             &b,
             "SELECT count(*) FROM document_chiffre WHERE
                 position(convert_to('1897.39', 'UTF8') IN contenu_chiffre) > 0
+                OR position(convert_to('2000.00', 'UTF8') IN contenu_chiffre) > 0
                 OR position(convert_to('Technicien', 'UTF8') IN contenu_chiffre) > 0
                 OR position(convert_to('151.67', 'UTF8') IN contenu_chiffre) > 0"
         )
         .await,
         0
     );
-    assert!(
+    assert_eq!(
         compter(
             &b,
             "SELECT count(*) FROM document_chiffre WHERE nature = 'paie_salarie'"
         )
-        .await
-            >= 3,
-        "contrôle positif : création, confirmation, chaque état est une version"
+        .await,
+        3,
+        "contrôle positif : création, confirmation, modification : chaque état est une version"
     );
 }
 

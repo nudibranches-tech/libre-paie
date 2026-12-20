@@ -178,6 +178,10 @@ async fn saisie_de_bout_en_bout_jusqu_au_bulletin() {
     assert_eq!(st, StatusCode::OK, "{bulletin}");
     assert!(bulletin.contains("Net à payer au salarié"));
     assert!(bulletin.contains("NON ÉMISSIBLE"), "référentiel non validé");
+    assert!(
+        bulletin.contains("Démonstration : données fictives"),
+        "dépôt en mémoire : bandeau de démonstration"
+    );
     let (st, _) = get(&r, &format!("/dossiers/{d}/salaries/{s}/bulletin.pdf")).await;
     assert_eq!(st, StatusCode::OK);
     // Les entrées assemblées depuis les formulaires ont l'empreinte de celles du cas 02.

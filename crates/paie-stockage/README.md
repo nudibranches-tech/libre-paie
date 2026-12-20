@@ -108,18 +108,26 @@ superutilisateur ou `BYPASSRLS`** (`RoleNonConforme`).
   ménager un accès durable avec le même rôle, sans gagner de droit.
 
 ## Saisie depuis l'application (migration 4)
-- **`dossier_parametres`**, **`etablissement_parametres`**, **`salarie_paie`** : paramètres saisis
-  dans l'interface (adresse, convention, catégories d'effectif, période et cycle du mois ;
-  désignation, NAF, commune, territoire, versement mobilité, horaire collectif, taux AT/MP et
-  sa notification ; emploi, position, coefficient, entrées du moteur en JSON, instant de
-  connaissance, confirmation du mois). Mêmes règles que les autres tables métier : clé
-  `dossier_id`, clés étrangères composites, RLS forcée, politique `dossier_courant`.
-  `lp_execution` y a `SELECT`, `INSERT` et `UPDATE` sur les seules colonnes non clés ; aucune
-  suppression. La base contrôle les valeurs codées et la grammaire des nombres (`CHECK`).
-- **`entrees` est opaque pour cette crate** : un objet JSON que le serveur écrit et relit avec
-  les types du moteur (refus à la lecture d'un champ inconnu). Il ne contient aucune donnée
-  nominative (nom, prénoms et NIR restent chiffrés dans `salarie`), mais il contient le
-  **salaire en clair**, protégé par la RLS seulement (voir « Risques résiduels »).
+- **`dossier_parametres`**, **`etablissement_parametres`** : données de l'**entreprise** saisies
+  dans l'interface, en clair (adresse, convention, catégories d'effectif, période et cycle du
+  mois ; désignation, NAF, commune, territoire, versement mobilité, horaire collectif, taux
+  AT/MP et sa notification). Mêmes règles que les autres tables métier : clé `dossier_id`, clés
+  étrangères composites, RLS forcée, politique `dossier_courant`. `lp_execution` y a `SELECT`,
+  `INSERT` et `UPDATE` sur les seules colonnes non clés ; aucune suppression. La base contrôle
+  les valeurs codées et la grammaire des nombres (`CHECK`).
+- **`document_chiffre`** (ADR-0018) : **toute donnée personnelle ou de paie** hors identité :
+  fiche de paie du salarié, données déclaratives DSN, paramétrage et comptes de congés
+  (`NatureDocument`). Contenu chiffré par la DEK du dossier (AES-256-GCM), opaque pour cette
+  crate (`TransactionDossier::{lire_document, lire_documents, ecrire_document}`). Données
+  associées : `libre-paie/document/v1`, dossier, nature, objet (salarié ou dossier), **version**.
+  Table en **ajout seul** : `lp_execution` n'a que `SELECT` et `INSERT`, les déclencheurs
+  `ajout_seul` refusent toute modification, `objet_et_version` impose un objet du dossier
+  (`LPD01`) et une version consécutive. L'écriture est **à version attendue**
+  (`VersionConcurrente` sinon), sérialisée par un verrou consultatif. La dernière version fait
+  foi ; les précédentes forment l'historique. Détruire la DEK les rend toutes illisibles.
+- **Unicité du SIREN par cabinet** : `dossier_cabinet_siren` (`UNIQUE (cabinet_createur,
+  siren)`) remplace l'unicité globale ; `creer_dossier` pose le cabinet créateur. Aucun refus ne
+  révèle le dossier d'un autre cabinet, et aucun cabinet ne « réserve » un SIREN pour les autres.
 - **Création d'un dossier** : `Stockage::creer_dossier(utilisateur, cabinet, siren, raison)`
   appelle la fonction `creer_dossier`, seconde fonction `SECURITY DEFINER` du schéma
   (`search_path` fixé, exécution accordée à `lp_execution` seul). Elle refuse **elle-même**
@@ -289,8 +297,12 @@ sauvegardes et des WAL. L'ADR-0005 et la documentation RGPD doivent le dire.
     `tenant_creer_dossier_reserve_au_cabinet` (gestionnaire et administrateur du cabinet ;
     refus pour un autre cabinet, un employeur, un salarié, un inconnu, sans contexte, un membre
     révoqué ou désactivé, refus prononcé par la fonction elle-même ; dossier invisible des
-    autres), `tenant_dossiers_du_cabinet`, `sec_creer_dossier_siren_existant`,
-    `sec_politique_creation_dossier`, `saisie_aller_retour` ;
+    autres), `tenant_dossiers_du_cabinet`, `tenant_siren_unique_par_cabinet`,
+    `sec_politique_creation_dossier`, `sec_creer_dossier_mandat_refuse_par_la_rls` (sans le
+    contrôle de la fonction, la RLS du mandat refuse encore), `saisie_aller_retour` (versions,
+    écriture concurrente refusée, objet étranger refusé) ;
+  - documents chiffrés : `sec_document_chiffre_lie_et_illisible_en_base` (aucun clair en base ;
+    ancienne version rejouée et chiffré déplacé refusés au déchiffrement) ;
   - `sec_utilisateur_desactive`, `sec_membre_cabinet_revoque`, `sec_mandat_revoque` ;
   - `sec_role_execution`, `sec_role_execution_liste_blanche`, `sec_rls_toutes_tables`,
     `sec_execution_ne_contourne_pas_rls`, `sec_pool_contexte`, `sec_pool_objets_temporaires`,
@@ -302,7 +314,8 @@ sauvegardes et des WAL. L'ADR-0005 et la documentation RGPD doivent le dire.
     `sec_role_administration_liste_blanche`, `sec_detruite_le_et_connexion_neuve` ;
   - `sec_registre_refuse_modification`, `sec_registre_chaine_detecte_alteration`,
     `sec_registre_empreinte_sql_vecteurs` (le calcul SQL rend les vecteurs indépendants) ;
-  - `sec_dek_ecriture_reservee`, `sec_creer_cle_format_controle`, `sec_effacement`,
+  - `sec_dek_ecriture_reservee`, `sec_creer_cle_format_controle`, `sec_effacement` (identité,
+    registre et documents illisibles après destruction de la DEK, aucun clair en base),
     `sec_crypto_chiffre_deplace_en_base`.
 
 ### Lancer les tests PostgreSQL
@@ -357,9 +370,9 @@ Sans moteur de conteneurs, `just test-pg` **échoue** en le disant. `just ci` le
   opération d'administration, qui ne passe pas par `lp_execution` (les tests l'amorcent en
   superutilisateur). Aucune API ne l'offre encore. Seule la création d'un dossier par un membre
   de cabinet existe (`creer_dossier`).
-- Historique des paramètres saisis : `dossier_parametres`, `etablissement_parametres` et
-  `salarie_paie` gardent la dernière valeur (mise à jour en place), sans version ni date
-  d'effet.
+- Historique des paramètres de l'entreprise : `dossier_parametres` et
+  `etablissement_parametres` gardent la dernière valeur (mise à jour en place). Les documents
+  chiffrés, eux, gardent toutes leurs versions.
 - Accès du salarié à ses propres bulletins (`sec_salarie_ses_bulletins`).
 - Droits fins par rôle (lecture seule, gestionnaire…) : la RLS ne distingue pas les rôles
   employeur ou cabinet entre eux.
@@ -391,14 +404,9 @@ Sans moteur de conteneurs, `just test-pg` **échoue** en le disant. `just ci` le
   plus large sous le même nom n'est pas détectée. Elle ne compare pas non plus le corps des
   fonctions ni la fonction liée à chaque déclencheur : le propriétaire peut remplacer
   `dossier_courant()` ou une fonction de garantie sans changer de nom (issue dédiée).
-- **SIREN unique dans toute la base** : créer un dossier dont le SIREN existe déjà, chez un
-  autre cabinet, renvoie `SirenDejaEnregistre`. Un membre de cabinet peut donc apprendre qu'un
-  SIREN (donnée publique) est déjà client de libre-paie dans l'instance, sans rien lire du
-  dossier. Le message ne cite pas le SIREN.
-- **Salaire et variables en clair** dans `salarie_paie.entrees` : non nominatifs, mais
-  personnels ; seules la RLS et les droits les protègent (pas le chiffrement par dossier). Les
-  chiffrer exige de versionner la donnée dans les données associées, puisque la colonne est
-  modifiable (ADR-0015).
+- **Documents chiffrés** : une session `lp_execution` compromise lit ce que la DEK du dossier
+  visé déchiffre (le contexte n'est pas signé) ; le chiffrement protège la base au repos, les
+  sauvegardes et l'effacement. Toutes les versions sont gardées jusqu'à l'effacement.
 - La politique `creation_dossier` élargit les droits du propriétaire (`lp_migrations`) : il
   peut insérer un dossier sans mandat en posant `lp.dossier_cree`. Il pouvait déjà retirer la
   RLS de ses tables : ce n'est pas un droit nouveau en substance.

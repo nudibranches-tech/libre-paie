@@ -35,5 +35,5 @@ Aucune règle de paie, aucun paramètre, aucun format de déclaration n'est modi
 ## Complexité (écarts justifiés)
 | Écart | Pourquoi | Alternative écartée |
 |---|---|---|
-| Entrées de paie en JSON dans `salarie_paie` | La crate de stockage ne dépend pas du moteur ; le serveur relit le document avec `deny_unknown_fields`. | Une colonne par champ du moteur : couplage du schéma au contrat du moteur, migration à chaque révision. |
+| Données de paie en documents JSON chiffrés (`document_chiffre`) | La crate de stockage ne dépend ni du moteur ni des congés ; le serveur relit le document avec `deny_unknown_fields` ; chiffrement par la DEK avec la version dans les données associées, en ajout seul (revue de sécurité, ADR-0018). | Une colonne par champ du moteur : couplage du schéma au contrat du moteur, migration à chaque révision. |
 | Politique d'insertion de `dossier` pour le propriétaire | La RLS forcée empêche la fonction de création d'insérer un dossier avant son mandat. | Désactiver la RLS dans la fonction : interdit (ADR-0015). |
