@@ -7,8 +7,10 @@
 
 pub(crate) mod bulletin;
 pub(crate) mod cabinet;
+pub(crate) mod conges;
 pub(crate) mod controle;
 pub(crate) mod dossier;
+pub(crate) mod dsn;
 pub(crate) mod salarie;
 pub(crate) mod variables;
 
@@ -252,7 +254,10 @@ pub(crate) fn cycle(d: &Dossier, bilan: &Bilan, ecran: &str) -> Markup {
                     "Validation"
                     span class="etat-etape" { (if calcule { "fermée : bulletins non émissibles" } else { "après le contrôle" }) }
                 }
-                li { "DSN" span class="etat-etape" { "écran 07, pas encore" } }
+                li {
+                    a href=(format!("/dossiers/{}/dsn", d.code)) aria-current=[courant("dsn")] { "DSN d'essai" }
+                    span class="etat-etape" { (if calcule { "essai seulement" } else { "après le calcul" }) }
+                }
             }
         }
     }

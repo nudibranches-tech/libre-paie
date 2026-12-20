@@ -1,0 +1,572 @@
+//! Bordure des congés : le seul module du serveur qui appelle `paie-conges`.
+//!
+//! Fonctions pures : le compte lu dans le dépôt, le paramétrage du dossier, la date du jour et
+//! l'utilisateur arrivent en paramètres ; le compte modifié sort, et le handler l'enregistre (par
+//! comparaison de version). Aucune règle de droit ici : décompte, solde, transitions, prises et
+//! acquisitions sont décidés par `paie-conges`. Les nombres affichés sont ceux qu'il rend.
+
+use std::collections::BTreeSet;
+
+use num_rational::BigRational;
+use num_traits::One;
+use paie_conges::demande::{self, Avertissement, Contexte, Demande, Effet, Etat, Role, TypeConge};
+use paie_conges::{
+    ErreurConges, Exercice, Journal, MoisAcquisition, Nature, ParametresConges, PeriodeConge,
+    Source, besoins_conges, decompter,
+};
+use paie_moteur::{Nombre, resoudre_instantane};
+use paie_referentiel::time::{Date, OffsetDateTime};
+use paie_referentiel::{Referentiel, SansSurcharges};
+use paie_types::Periode;
+
+use super::depot::{CompteConges, DemandeConge, Geste, ParametrageConges, Trace};
+use super::format;
+
+/// Qui agit, et quand (date de la bordure, identifiant de l'utilisateur).
+#[derive(Debug, Clone)]
+pub(crate) struct Acte {
+    /// Date du jour.
+    pub(crate) date: Date,
+    /// Identifiant de l'utilisateur (jamais son nom).
+    pub(crate) utilisateur: String,
+    /// Qualité dans le workflow.
+    pub(crate) role: Role,
+}
+
+/// Décision sur une demande.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Decision {
+    /// L'employeur (ou le manager) valide.
+    ValiderEmployeur,
+    /// L'employeur (ou le manager) refuse.
+    RefuserEmployeur {
+        /// Motif.
+        motif: String,
+    },
+    /// Le gestionnaire valide.
+    ValiderGestionnaire,
+    /// Le gestionnaire refuse.
+    RefuserGestionnaire {
+        /// Motif.
+        motif: String,
+    },
+    /// Annulation.
+    Annuler,
+}
+
+impl Decision {
+    fn libelle(&self) -> &'static str {
+        match self {
+            Self::ValiderEmployeur => "valider (employeur)",
+            Self::RefuserEmployeur { .. } => "refuser (employeur)",
+            Self::ValiderGestionnaire => "valider (gestionnaire)",
+            Self::RefuserGestionnaire { .. } => "refuser (gestionnaire)",
+            Self::Annuler => "annuler",
+        }
+    }
+
+    fn evenement(&self) -> (demande::Evenement, Geste) {
+        match self {
+            Self::ValiderEmployeur => (demande::Evenement::ValiderManager, Geste::ValideeEmployeur),
+            Self::RefuserEmployeur { motif } => (
+                demande::Evenement::RefuserManager {
+                    motif: motif.clone(),
+                },
+                Geste::RefuseeEmployeur,
+            ),
+            Self::ValiderGestionnaire => (
+                demande::Evenement::ValiderGestionnaire,
+                Geste::ValideeGestionnaire,
+            ),
+            Self::RefuserGestionnaire { motif } => (
+                demande::Evenement::RefuserGestionnaire {
+                    motif: motif.clone(),
+                },
+                Geste::RefuseeGestionnaire,
+            ),
+            Self::Annuler => (demande::Evenement::Annuler, Geste::Annulee),
+        }
+    }
+}
+
+/// Refus d'une opération sur les congés : rien n'est enregistré.
+#[derive(Debug)]
+pub(crate) enum RefusConges {
+    /// Une année de la période n'a pas de calendrier des jours fériés déclaré.
+    Calendrier {
+        /// Année sans calendrier.
+        annee: i32,
+    },
+    /// Le compteur est incomplet (acquisition refusée) : pas de congés payés.
+    CompteurIncomplet {
+        /// Motif de l'acquisition refusée.
+        motif: String,
+    },
+    /// Aucune demande de ce numéro.
+    DemandeInconnue {
+        /// Numéro.
+        id: u64,
+    },
+    /// La décision n'est pas possible dans l'état de la demande (ou pas pour ce rôle).
+    Interdite {
+        /// Décision demandée.
+        decision: &'static str,
+        /// État de la demande.
+        etat: String,
+    },
+    /// Refus de `paie-conges` (chevauchement, solde, période, motif absent…).
+    Conges(ErreurConges),
+}
+
+impl From<ErreurConges> for RefusConges {
+    fn from(e: ErreurConges) -> Self {
+        Self::Conges(e)
+    }
+}
+
+impl std::fmt::Display for RefusConges {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Calendrier { annee } => write!(
+                f,
+                "le calendrier des jours fériés chômés de {annee} n'est pas déclaré pour ce dossier : \
+                 le décompte des jours serait faux, la demande est refusée"
+            ),
+            Self::CompteurIncomplet { motif } => write!(
+                f,
+                "le compteur de congés payés de ce salarié est incomplet ({motif}) : aucun congé payé \
+                 ne peut être demandé ni validé tant qu'il n'est pas régularisé"
+            ),
+            Self::DemandeInconnue { id } => write!(f, "aucune demande n° {id} pour ce salarié"),
+            Self::Interdite { decision, etat } => write!(
+                f,
+                "« {decision} » n'est pas possible : la demande est {etat}"
+            ),
+            Self::Conges(e) => write!(f, "{}", expliquer(e)),
+        }
+    }
+}
+
+fn role_fr(r: Role) -> &'static str {
+    match r {
+        Role::Salarie => "le salarié",
+        Role::Manager => "l'employeur",
+        Role::Gestionnaire => "le gestionnaire",
+    }
+}
+
+fn etat_fr(e: &Etat) -> &'static str {
+    match e {
+        Etat::EnAttenteManager => "en attente de l'employeur",
+        Etat::EnAttenteGestionnaire => "en attente du gestionnaire",
+        Etat::Validee => "validée",
+        Etat::Refusee { .. } => "refusée",
+        Etat::Annulee { .. } => "annulée",
+    }
+}
+
+/// Message français d'une erreur de `paie-conges`.
+fn expliquer(e: &ErreurConges) -> String {
+    match e {
+        ErreurConges::Chevauchement { avec } => {
+            format!("la période chevauche la demande n° {avec}, toujours active")
+        }
+        ErreurConges::SoldeInsuffisant { manque } => format!(
+            "solde insuffisant : il manque {} jour(s), et le dossier bloque les demandes au-delà du solde",
+            format::valeur_canonique(manque)
+        ),
+        autre => autre.to_string(),
+    }
+}
+
+/// Libellé d'un type de congé.
+pub(crate) fn type_fr(t: TypeConge) -> &'static str {
+    match t {
+        TypeConge::CongesPayes => "Congés payés",
+        TypeConge::CongeSansSolde => "Congé sans solde",
+        TypeConge::EvenementFamilial => "Événement familial",
+    }
+}
+
+/// Libellé de l'état d'une demande.
+pub(crate) fn libelle_etat(e: &Etat) -> String {
+    match e {
+        Etat::Refusee { par, motif } => format!("refusée par {} : {motif}", role_fr(*par)),
+        Etat::Annulee { par } => format!("annulée par {}", role_fr(*par)),
+        autre => etat_fr(autre).to_owned(),
+    }
+}
+
+/// Libellé d'un geste de l'historique.
+pub(crate) fn libelle_geste(g: Geste) -> &'static str {
+    match g {
+        Geste::Saisie => "Saisie de la demande",
+        Geste::ValideeEmployeur => "Validée par l'employeur",
+        Geste::RefuseeEmployeur => "Refusée par l'employeur",
+        Geste::ValideeGestionnaire => "Validée par le gestionnaire : prise inscrite au compteur",
+        Geste::RefuseeGestionnaire => "Refusée par le gestionnaire",
+        Geste::Annulee => "Annulée",
+    }
+}
+
+/// Qualité de l'acteur, pour l'historique.
+pub(crate) fn libelle_role(r: Role) -> &'static str {
+    match r {
+        Role::Salarie => "salarié",
+        Role::Manager => "employeur",
+        Role::Gestionnaire => "gestionnaire",
+    }
+}
+
+/// Jours écrits en français (`2,5`), tels que `paie-conges` les rend.
+pub(crate) fn jours(r: &BigRational) -> String {
+    format::quantite(&Nombre(r.clone()))
+}
+
+/// Compte vide d'un salarié qui n'a encore aucun mouvement.
+pub(crate) fn compte_vide(p: &ParametrageConges) -> CompteConges {
+    CompteConges {
+        version: 0,
+        journal: Journal::nouveau(p.config.unite),
+        demandes: Vec::new(),
+        acquisition_refusee: None,
+    }
+}
+
+fn controler_calendrier(p: &ParametrageConges, periode: &PeriodeConge) -> Result<(), RefusConges> {
+    for annee in periode.debut.year()..=periode.fin.year() {
+        if !p.annees_calendrier.contains(&annee) {
+            return Err(RefusConges::Calendrier { annee });
+        }
+    }
+    Ok(())
+}
+
+fn feries(p: &ParametrageConges) -> &BTreeSet<Date> {
+    &p.feries_chomes
+}
+
+fn avertir(a: &Avertissement) -> String {
+    match a {
+        Avertissement::SoldeInsuffisant { manque } => format!(
+            "solde insuffisant : il manque {} jour(s) ; le dossier accepte la demande et le signale",
+            jours(manque)
+        ),
+    }
+}
+
+/// Saisit une demande (le salarié, ou le gestionnaire pour son compte).
+///
+/// # Errors
+/// Calendrier non déclaré, compteur incomplet (congés payés), refus de `paie-conges`.
+pub(crate) fn soumettre(
+    compte: &CompteConges,
+    p: &ParametrageConges,
+    type_conge: TypeConge,
+    periode: PeriodeConge,
+    acte: &Acte,
+) -> Result<CompteConges, RefusConges> {
+    controler_calendrier(p, &periode)?;
+    if type_conge == TypeConge::CongesPayes
+        && let Some(motif) = &compte.acquisition_refusee
+    {
+        return Err(RefusConges::CompteurIncomplet {
+            motif: motif.clone(),
+        });
+    }
+    let jours = decompter(&p.config, &periode, feries(p))?;
+    let solde = compte.journal.solde_disponible(&p.config, periode.debut)?;
+    let autres: Vec<Demande> = compte.demandes.iter().map(|d| d.demande.clone()).collect();
+    let id = compte
+        .demandes
+        .iter()
+        .map(|d| d.demande.id)
+        .max()
+        .map_or(Some(1), |m| m.checked_add(1))
+        .ok_or_else(|| {
+            RefusConges::Conges(ErreurConges::Calcul {
+                raison: "numéro de demande".to_owned(),
+            })
+        })?;
+    let ctx = Contexte {
+        date_du_jour: acte.date,
+        politique_solde: p.config.politique_solde,
+        solde_disponible: solde,
+        autres_demandes: &autres,
+    };
+    let t = demande::soumettre(id, type_conge, periode, jours, &ctx)?;
+    let mut suivant = compte.clone();
+    suivant.demandes.push(DemandeConge {
+        demande: t.demande,
+        historique: vec![Trace {
+            date: acte.date,
+            geste: Geste::Saisie,
+            role: acte.role,
+            utilisateur: acte.utilisateur.clone(),
+            avertissement: t.avertissements.first().map(avertir),
+        }],
+    });
+    Ok(suivant)
+}
+
+/// Applique une décision à la demande `id`, et ses effets sur le journal : la validation du
+/// gestionnaire inscrit la prise des congés payés, l'annulation d'une demande validée la
+/// contre-passe.
+///
+/// # Errors
+/// Demande inconnue, calendrier non déclaré, compteur incomplet, refus de `paie-conges` : le
+/// compte rendu n'est jamais partiellement modifié.
+pub(crate) fn decider(
+    compte: &CompteConges,
+    p: &ParametrageConges,
+    id: u64,
+    decision: &Decision,
+    acte: &Acte,
+) -> Result<CompteConges, RefusConges> {
+    let rang = compte
+        .demandes
+        .iter()
+        .position(|d| d.demande.id == id)
+        .ok_or(RefusConges::DemandeInconnue { id })?;
+    let mut suivant = compte.clone();
+    let courante = suivant
+        .demandes
+        .get(rang)
+        .ok_or(RefusConges::DemandeInconnue { id })?
+        .demande
+        .clone();
+    let (evenement, geste) = decision.evenement();
+    let autres: Vec<Demande> = compte
+        .demandes
+        .iter()
+        .filter(|d| d.demande.id != id)
+        .map(|d| d.demande.clone())
+        .collect();
+    let solde = compte
+        .journal
+        .solde_disponible(&p.config, courante.periode.debut)?;
+    let ctx = Contexte {
+        date_du_jour: acte.date,
+        politique_solde: p.config.politique_solde,
+        solde_disponible: solde,
+        autres_demandes: &autres,
+    };
+    let t = demande::transition(&courante, acte.role, &evenement, &ctx).map_err(|e| match e {
+        // Transition non prévue par la machine à états : message en français, sans le `Debug`.
+        ErreurConges::Transition { raison }
+            if raison.contains("n'est pas possible dans l'état") =>
+        {
+            RefusConges::Interdite {
+                decision: decision.libelle(),
+                etat: libelle_etat(&courante.etat),
+            }
+        }
+        autre => RefusConges::Conges(autre),
+    })?;
+    let mut avertissements: Vec<String> = t.avertissements.iter().map(avertir).collect();
+    for effet in &t.effets {
+        match effet {
+            Effet::EnregistrerPrise {
+                type_conge: TypeConge::CongesPayes,
+                ..
+            } => {
+                if let Some(motif) = &compte.acquisition_refusee {
+                    return Err(RefusConges::CompteurIncomplet {
+                        motif: motif.clone(),
+                    });
+                }
+                controler_calendrier(p, &courante.periode)?;
+                let r =
+                    suivant
+                        .journal
+                        .prendre_periode(&p.config, id, &courante.periode, feries(p))?;
+                if let Some(m) = r.manque {
+                    avertissements.push(format!(
+                        "la prise dépasse le solde de {} jour(s) : le dépassement est imputé à la période en cours",
+                        jours(&m)
+                    ));
+                }
+            }
+            Effet::AnnulerPrise {
+                type_conge: TypeConge::CongesPayes,
+                ..
+            } => {
+                suivant.journal.annuler_prises(acte.date, id)?;
+            }
+            // Congés sans effet sur le compteur ; notifications : aucun canal aujourd'hui.
+            Effet::EnregistrerPrise { .. }
+            | Effet::AnnulerPrise { .. }
+            | Effet::NotifierManager { .. }
+            | Effet::NotifierGestionnaire { .. }
+            | Effet::NotifierSalarie { .. } => {}
+        }
+    }
+    let cible = suivant
+        .demandes
+        .get_mut(rang)
+        .ok_or(RefusConges::DemandeInconnue { id })?;
+    cible.demande = t.demande;
+    cible.historique.push(Trace {
+        date: acte.date,
+        geste,
+        role: acte.role,
+        utilisateur: acte.utilisateur.clone(),
+        avertissement: (!avertissements.is_empty()).then(|| avertissements.join(" ; ")),
+    });
+    Ok(suivant)
+}
+
+/// Inscrit au compte l'acquisition d'un mois entier de travail effectif, calculée par la règle
+/// Catala de `paie-conges` avec les paramètres du référentiel en vigueur le dernier jour du mois,
+/// tels que connus à `connu_a`. Un refus de `paie-conges` est consigné dans
+/// [`CompteConges::acquisition_refusee`] et arrête les acquisitions suivantes.
+///
+/// # Errors
+/// Paramètres du référentiel irrésolubles (rendus dans `acquisition_refusee`, jamais ignorés).
+pub(crate) fn acquerir_mois_entier(
+    compte: &mut CompteConges,
+    p: &ParametrageConges,
+    referentiel: &Referentiel,
+    connu_a: OffsetDateTime,
+    mois: Periode,
+    annees_anciennete: u32,
+) {
+    if compte.acquisition_refusee.is_some() {
+        return;
+    }
+    let resultat = (|| -> Result<(), String> {
+        let fin = paie_referentiel::time::Date::from_calendar_date(
+            i32::from(mois.annee()),
+            paie_referentiel::time::Month::try_from(mois.mois()).map_err(|e| e.to_string())?,
+            mois.nombre_de_jours(),
+        )
+        .map_err(|e| e.to_string())?;
+        let instantane = resoudre_instantane(
+            referentiel,
+            &besoins_conges(),
+            fin,
+            connu_a,
+            &SansSurcharges,
+        )
+        .map_err(|e| e.to_string())?;
+        let params = ParametresConges::depuis_instantane(&instantane).map_err(|e| e.to_string())?;
+        compte
+            .journal
+            .acquerir_mois(
+                &p.config,
+                &params,
+                &MoisAcquisition {
+                    periode: mois,
+                    travail_effectif: Nombre(BigRational::one()),
+                    arret_non_professionnel: Nombre::zero(),
+                    arret_avec_maintien: Nombre::zero(),
+                    annees_anciennete,
+                },
+            )
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    })();
+    if let Err(motif) = resultat {
+        compte.acquisition_refusee = Some(format!("acquisition de {mois} refusée : {motif}"));
+    }
+}
+
+/// Une ligne des compteurs : une période de référence.
+#[derive(Debug, Clone)]
+pub(crate) struct LigneCompteur {
+    /// Premier jour de la période de référence.
+    pub(crate) du: Date,
+    /// Dernier jour.
+    pub(crate) au: Date,
+    /// Jours acquis (acquisitions et régularisations, reprise comprise).
+    pub(crate) acquis: String,
+    /// Jours pris (annulations déduites).
+    pub(crate) pris: String,
+    /// Solde de la période (somme de ses mouvements, pertes comprises).
+    pub(crate) solde: String,
+    /// Dernier jour pour prendre ces jours.
+    pub(crate) echeance: Date,
+}
+
+/// Compteurs d'un salarié, une ligne par période de référence, et solde disponible à `a`.
+///
+/// # Errors
+/// Refus de `paie-conges` (date hors calendrier, dépassement).
+pub(crate) fn compteurs(
+    compte: &CompteConges,
+    p: &ParametrageConges,
+    a: Date,
+) -> Result<(Vec<LigneCompteur>, String), ErreurConges> {
+    let mut lignes = Vec::new();
+    for e in compte.journal.exercices() {
+        lignes.push(LigneCompteur {
+            du: p.config.debut_exercice(e)?,
+            au: p.config.fin_exercice(e)?,
+            acquis: jours(&compte.journal.droit_exercice(e)?),
+            pris: jours(&compte.journal.pris_exercice(e)?),
+            solde: jours(&compte.journal.solde_exercice(e)?),
+            echeance: compte.journal.echeance(&p.config, e)?,
+        });
+    }
+    let disponible = jours(&compte.journal.solde_disponible(&p.config, a)?);
+    Ok((lignes, disponible))
+}
+
+/// Période de référence qui contient `a`.
+///
+/// # Errors
+/// Date hors calendrier.
+pub(crate) fn periode_de_reference(
+    p: &ParametrageConges,
+    a: Date,
+) -> Result<(Date, Date), ErreurConges> {
+    let e: Exercice = p.config.exercice_de(a);
+    Ok((p.config.debut_exercice(e)?, p.config.fin_exercice(e)?))
+}
+
+/// Libellé de la nature et de la source d'un mouvement du journal.
+pub(crate) fn libelle_mouvement(nature: Nature, source: &Source) -> String {
+    match source {
+        Source::Acquisition { mois, .. } => {
+            format!("Acquisition de {} (règle Catala)", format::periode(*mois))
+        }
+        Source::Fractionnement { .. } => "Jours de fractionnement".to_owned(),
+        Source::Demande { demande } => format!("Prise, demande n° {demande}"),
+        Source::AnnulationDemande { demande, .. } => {
+            format!("Annulation de la prise, demande n° {demande}")
+        }
+        Source::RestitutionPerte { .. } => "Restitution d'une perte".to_owned(),
+        Source::Echeance { .. } => "Perte à l'échéance".to_owned(),
+        Source::ReportMaladie { .. } => "Report pour maladie".to_owned(),
+        Source::Saisie { motif, .. } => match nature {
+            Nature::Regularisation => format!("Régularisation : {motif}"),
+            _ => motif.clone(),
+        },
+    }
+}
+
+/// Demandes validées dont la période touche la période de paie `periode`.
+pub(crate) fn validees_dans(compte: &CompteConges, periode: Periode) -> Vec<&DemandeConge> {
+    let (a, m) = (i32::from(periode.annee()), periode.mois());
+    let rang = |d: Date| (d.year(), u8::from(d.month()));
+    compte
+        .demandes
+        .iter()
+        .filter(|d| d.demande.etat == Etat::Validee)
+        .filter(|d| {
+            rang(d.demande.periode.debut) <= (a, m) && (a, m) <= rang(d.demande.periode.fin)
+        })
+        .collect()
+}
+
+/// Motif du refus de calcul d'un salarié qui a un congé validé dans la période de paie.
+pub(crate) fn motif_conge_non_repris(d: &DemandeConge) -> String {
+    format!(
+        "congé validé ({}) du {} au {} dans la période de paie : le serveur ne sait pas encore le reprendre \
+         dans le bulletin (les rémunérations de la période de référence, nécessaires à l'indemnité, \
+         ne sont pas tenues). Calcul refusé plutôt qu'un bulletin qui l'ignore.",
+        type_fr(d.demande.type_conge).to_lowercase(),
+        format::date(d.demande.periode.debut),
+        format::date(d.demande.periode.fin)
+    )
+}

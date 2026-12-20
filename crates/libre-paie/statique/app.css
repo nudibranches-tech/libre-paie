@@ -237,6 +237,9 @@ code,
   background: var(--entete-fond);
   border-bottom: 1px solid var(--filet);
 }
+.entete p {
+  margin: 0;
+}
 .entete__ligne {
   max-width: 88rem;
   margin: 0 auto;
@@ -1439,6 +1442,16 @@ textarea:disabled {
   color: var(--rouge);
   background: var(--rouge-pale);
   border-color: var(--bord-rouge);
+}
+
+.pastille--ok::before { content: "●"; font-size: 0.7em; }
+.pastille--attention::before { content: "…"; }
+.pastille--erreur::before { content: "✕"; font-size: 0.85em; }
+.pastille--info::before { content: "i"; font-weight: 700; }
+.pastille--erreur,
+.pastille--attention {
+  white-space: normal;
+  border-radius: var(--r-moyen);
 }
 
 /* Mise en page */

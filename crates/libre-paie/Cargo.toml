@@ -14,6 +14,8 @@ paie-referentiel = { path = "../paie-referentiel" }
 paie-types = { path = "../paie-types" }
 paie-moteur = { path = "../paie-moteur" }
 paie-bulletin = { path = "../paie-bulletin" }
+paie-dsn = { path = "../paie-dsn" }
+paie-conges = { path = "../paie-conges" }
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "form", "query"] }
 tokio = { version = "1", features = ["rt-multi-thread", "net", "signal", "macros", "time"] }
 maud = "0.28.0"

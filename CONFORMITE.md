@@ -41,13 +41,16 @@ Rien n'est conforme : les règles `AcquisitionConges`, `ReportMaladie`, `Indemni
 - Échéance ordinaire d'un exercice (fin de l'exercice suivant), perte et restitution à la reprise : lectures non sourcées (question juridique ouverte : échéance et report).
 - Obligation d'information au retour d'arrêt (L. 3141-19-3) : le délai est calculé, aucun contenu n'est produit pour le bulletin.
 - Les variables de congés pour le moteur portent leurs valeurs `non_validee` (`VariablesCongesMois::emissible`) ; le moteur ne lit qu'un lot par mois (`docs/dev/demandes-de-contrat/paie-conges.md`).
+- Serveur (ADR-0017) : un congé validé dans l'interface n'est **pas** repris par le bulletin ; s'il touche la période de paie, le calcul du salarié est refusé (échec fermé), faute des rémunérations de la période de référence (L. 3141-24) et d'un moteur à plusieurs lots. Les compteurs affichés sont ceux de `paie-conges`, donc non validés eux aussi.
+- Calendrier des jours fériés chômés : donnée du dossier, non vérifiée par libre-paie (L. 3133-1 liste les fêtes légales ; leur chômage relève de l'accord ou de l'employeur, sauf le 1er mai).
 
 ## Périmètre visé
 Convention collective Syntec (IDCC 1486) d'abord ; paie, bulletin, DSN, DPAE, congés. Sont livrés, sur le périmètre ci-dessus : le
 calcul du bulletin (moteur), le bulletin clarifié (HTML et PDF) et le serveur avec authentification
-OIDC. Le calcul des congés (`paie-conges`) est implémenté, non branché : aucune crate ne l'appelle.
-Pas de DPAE. La DSN mensuelle P27V01 est générée en **essai** seulement : format et contrôles
-déterministes du cahier vérifiés, correspondance des cotisations non validée.
+OIDC. Le calcul des congés (`paie-conges`) est branché sur le serveur (compteurs, demandes,
+décisions), **pas sur le bulletin**. Pas de DPAE. La DSN mensuelle P27V01 est générée en **essai**
+seulement, y compris depuis l'interface : format et contrôles déterministes du cahier vérifiés,
+correspondance des cotisations non validée.
 
 ## Écarts connus
 - Règles NV utilisées par tout bulletin : `Arrondis`, Agirc-Arrco (taux non relus),

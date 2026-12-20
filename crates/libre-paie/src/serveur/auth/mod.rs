@@ -213,6 +213,13 @@ impl Session {
         autoriser(&self.habilitations, &Action::ListerDossiers).is_ok()
     }
 
+    /// L'utilisateur a-t-il le droit de faire `action` ? Sans journal et sans contexte tenant :
+    /// sert à choisir ce que l'écran propose et en quelle qualité l'utilisateur agit. Le handler
+    /// de l'action repasse toujours par [`Session::autoriser`].
+    pub(crate) fn peut(&self, action: &Action<'_>) -> bool {
+        autoriser(&self.habilitations, action).is_ok()
+    }
+
     /// Page d'accueil d'un utilisateur qui ne voit pas la liste des dossiers.
     pub(crate) fn accueil(&self) -> Option<String> {
         self.habilitations.iter().find_map(|h| match h {

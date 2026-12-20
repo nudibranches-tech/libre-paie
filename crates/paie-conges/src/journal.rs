@@ -339,6 +339,28 @@ impl Journal {
         )
     }
 
+    /// Jours pris sur un exercice, annulations déduites (nombre positif ou nul) : l'opposé de la
+    /// somme de ses prises et des contre-passations de prises.
+    ///
+    /// # Errors
+    /// Dépassement de calcul.
+    pub fn pris_exercice(&self, e: Exercice) -> Resultat<BigRational> {
+        let net = somme(
+            self.mouvements
+                .iter()
+                .filter(|m| m.exercice == e)
+                .filter(|m| {
+                    matches!(
+                        (&m.nature, &m.source),
+                        (Nature::Prise, Source::Demande { .. })
+                            | (Nature::Regularisation, Source::AnnulationDemande { .. })
+                    )
+                })
+                .map(|m| m.jours.valeur()),
+        )?;
+        crate::calc::oppose(&net)
+    }
+
     /// Échéance d'un exercice : celle du dernier report, sinon l'échéance ordinaire.
     ///
     /// # Errors

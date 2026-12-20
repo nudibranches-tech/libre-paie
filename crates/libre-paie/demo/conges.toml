@@ -1,0 +1,170 @@
+# Paramétrage et historique des congés de la démonstration : ENTIÈREMENT FICTIFS (voir README.md).
+# Le calendrier des jours fériés chômés est un choix du dossier (L. 3133-1 liste les fêtes légales ;
+# leur chômage, hors 1er mai, relève de l'accord ou de l'employeur) : ici, toutes les fêtes légales
+# de 2026 et 2027 sont chômées. Une demande hors de ces années est refusée.
+# Pour chaque salarié : `reprise` = jours de la période de référence précédente repris d'un ancien
+# logiciel (régularisation motivée) ; `acquis_du` / `acquis_au` = mois entiers de travail effectif
+# dont l'acquisition est calculée au chargement par la règle Catala de paie-conges ; `demande` =
+# demandes rejouées par la machine à états, chacune à sa date.
+
+# Instant de connaissance du référentiel retenu pour les acquisitions (paramètre, aucune horloge).
+referentiel_connu_a = "2026-12-19T18:00:00Z"
+
+[[dossier]]
+code = "alpha"
+unite = "ouvres"
+politique_solde = "signaler"
+debut_periode_reference = "06-01"
+convention_syntec = true
+annees_calendrier = [2026, 2027]
+feries_chomes = ["2026-01-01", "2026-04-06", "2026-05-01", "2026-05-08", "2026-05-14", "2026-05-25", "2026-07-14", "2026-08-15", "2026-11-01", "2026-11-11", "2026-12-25", "2027-01-01", "2027-03-29", "2027-05-01", "2027-05-06", "2027-05-08", "2027-05-17", "2027-07-14", "2027-08-15", "2027-11-01", "2027-11-11", "2027-12-25"]
+
+[[dossier.salarie]]
+code = "a-0007"
+reprise = "8"
+acquis_du = "2026-06"
+acquis_au = "2026-11"
+
+[[dossier.salarie]]
+code = "a-0012"
+[[dossier.salarie.demande]]
+type = "conges_payes"
+du = "2027-02-15"
+au = "2027-02-19"
+gestes = [
+  { le = "2026-12-14", geste = "saisie" },
+  { le = "2026-12-15", geste = "valider_employeur" },
+]
+
+[[dossier.salarie]]
+code = "a-0031"
+reprise = "6.5"
+acquis_du = "2026-06"
+acquis_au = "2026-11"
+[[dossier.salarie.demande]]
+type = "conges_payes"
+du = "2026-12-21"
+au = "2026-12-24"
+gestes = [
+  { le = "2026-12-01", geste = "saisie" },
+  { le = "2026-12-02", geste = "refuser_employeur", motif = "Fin de contrat au 18 décembre" },
+]
+
+[[dossier.salarie]]
+code = "a-0044"
+acquis_du = "2026-06"
+acquis_au = "2026-11"
+[[dossier.salarie.demande]]
+type = "conges_payes"
+du = "2027-01-04"
+au = "2027-01-08"
+gestes = [{ le = "2026-12-18", geste = "saisie" }]
+
+[[dossier]]
+code = "beta"
+unite = "ouvres"
+politique_solde = "signaler"
+debut_periode_reference = "06-01"
+convention_syntec = true
+annees_calendrier = [2026, 2027]
+feries_chomes = ["2026-01-01", "2026-04-06", "2026-05-01", "2026-05-08", "2026-05-14", "2026-05-25", "2026-07-14", "2026-08-15", "2026-11-01", "2026-11-11", "2026-12-25", "2027-01-01", "2027-03-29", "2027-05-01", "2027-05-06", "2027-05-08", "2027-05-17", "2027-07-14", "2027-08-15", "2027-11-01", "2027-11-11", "2027-12-25"]
+
+[[dossier.salarie]]
+code = "b-0003"
+
+[[dossier.salarie]]
+code = "b-0005"
+reprise = "12"
+acquis_du = "2026-06"
+acquis_au = "2026-10"
+
+[[dossier]]
+code = "gamma"
+unite = "ouvres"
+politique_solde = "signaler"
+debut_periode_reference = "06-01"
+convention_syntec = true
+annees_calendrier = [2026, 2027]
+feries_chomes = ["2026-01-01", "2026-04-06", "2026-05-01", "2026-05-08", "2026-05-14", "2026-05-25", "2026-07-14", "2026-08-15", "2026-11-01", "2026-11-11", "2026-12-25", "2027-01-01", "2027-03-29", "2027-05-01", "2027-05-06", "2027-05-08", "2027-05-17", "2027-07-14", "2027-08-15", "2027-11-01", "2027-11-11", "2027-12-25"]
+
+[[dossier.salarie]]
+code = "g-0002"
+reprise = "10"
+acquis_du = "2026-06"
+acquis_au = "2026-09"
+[[dossier.salarie.demande]]
+type = "conges_payes"
+du = "2026-08-17"
+au = "2026-08-21"
+gestes = [
+  { le = "2026-07-01", geste = "saisie" },
+  { le = "2026-07-02", geste = "valider_employeur" },
+  { le = "2026-07-03", geste = "valider_gestionnaire" },
+]
+
+[[dossier.salarie.demande]]
+type = "evenement_familial"
+du = "2026-09-10"
+au = "2026-09-10"
+demi_fin = true
+gestes = [
+  { le = "2026-08-25", geste = "saisie" },
+  { le = "2026-08-26", geste = "annuler" },
+]
+
+[[dossier.salarie]]
+code = "g-0009"
+reprise = "14"
+acquis_du = "2026-06"
+acquis_au = "2026-09"
+
+[[dossier]]
+code = "delta"
+unite = "ouvres"
+politique_solde = "signaler"
+debut_periode_reference = "06-01"
+convention_syntec = true
+annees_calendrier = [2026, 2027]
+feries_chomes = ["2026-01-01", "2026-04-06", "2026-05-01", "2026-05-08", "2026-05-14", "2026-05-25", "2026-07-14", "2026-08-15", "2026-11-01", "2026-11-11", "2026-12-25", "2027-01-01", "2027-03-29", "2027-05-01", "2027-05-06", "2027-05-08", "2027-05-17", "2027-07-14", "2027-08-15", "2027-11-01", "2027-11-11", "2027-12-25"]
+
+[[dossier.salarie]]
+code = "d-0004"
+reprise = "9"
+acquis_du = "2026-06"
+acquis_au = "2026-08"
+
+[[dossier]]
+code = "epsilon"
+unite = "ouvres"
+politique_solde = "signaler"
+debut_periode_reference = "06-01"
+convention_syntec = true
+annees_calendrier = [2026, 2027]
+feries_chomes = ["2026-01-01", "2026-04-06", "2026-05-01", "2026-05-08", "2026-05-14", "2026-05-25", "2026-07-14", "2026-08-15", "2026-11-01", "2026-11-11", "2026-12-25", "2027-01-01", "2027-03-29", "2027-05-01", "2027-05-06", "2027-05-08", "2027-05-17", "2027-07-14", "2027-08-15", "2027-11-01", "2027-11-11", "2027-12-25"]
+
+[[dossier.salarie]]
+code = "e-0001"
+reprise = "11"
+acquis_du = "2026-06"
+acquis_au = "2026-06"
+
+[[dossier.salarie]]
+code = "e-0002"
+reprise = "20"
+acquis_du = "2026-06"
+acquis_au = "2026-06"
+
+[[dossier]]
+code = "zeta"
+unite = "ouvres"
+politique_solde = "signaler"
+debut_periode_reference = "06-01"
+convention_syntec = true
+annees_calendrier = [2026, 2027]
+feries_chomes = ["2026-01-01", "2026-04-06", "2026-05-01", "2026-05-08", "2026-05-14", "2026-05-25", "2026-07-14", "2026-08-15", "2026-11-01", "2026-11-11", "2026-12-25", "2027-01-01", "2027-03-29", "2027-05-01", "2027-05-06", "2027-05-08", "2027-05-17", "2027-07-14", "2027-08-15", "2027-11-01", "2027-11-11", "2027-12-25"]
+
+[[dossier.salarie]]
+code = "z-0001"
+reprise = "7"
+acquis_du = "2026-06"
+acquis_au = "2026-12"

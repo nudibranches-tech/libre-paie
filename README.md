@@ -52,6 +52,10 @@ Les données sont **fictives** (cabinet, sociétés, salariés, SIREN : voir [`c
 |---|---|
 | ![Écran de contrôle avec la chaîne de preuve dépliée](docs/captures/05-controle.png) | ![Bulletin clarifié avec filigrane non émissible](docs/captures/06-bulletin.png) |
 
+| DSN mensuelle d'essai : rien n'est transmis | Congés d'un salarié : compteurs, demandes, saisie |
+|---|---|
+| ![Écran de la DSN d'essai : fichier produit, validateur natif, raisons pour lesquelles elle ne peut pas partir](docs/captures/07-dsn-essai.png) | ![Congés d'un salarié : compteurs par période, demandes avec état, formulaire](docs/captures/09-conges-salarie.png) |
+
 Toutes les captures, dont le mode sombre et la vue mobile, sont dans [`docs/captures/`](docs/captures/README.md). L'interface est du HTML rendu côté serveur et une feuille de style, sans framework JavaScript, sans police ni ressource externe ; elle vise le RGAA : contrastes AA calculés à la main sur les couleurs principales des deux thèmes, focus visible, navigation au clavier. **Aucun audit RGAA, aucun test de lecteur d'écran ni contrôle de contraste automatisé n'a été réalisé.** Elle suit le thème clair ou sombre du système.
 
 ## Démarrage rapide
