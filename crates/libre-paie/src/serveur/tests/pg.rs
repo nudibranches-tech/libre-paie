@@ -1127,6 +1127,42 @@ async fn tenant_pg_declarations_dsn_et_dpae() {
     );
 }
 
+/// Attend, sans durée fixe, qu'une session soit bloquée sur un verrou consultatif
+/// (`pg_locks`, `locktype = 'advisory'`, `granted = false`) : c'est l'observation qu'une opération
+/// attend vraiment le verrou. Échoue avec un message clair si rien n'attend après dix secondes
+/// (le verrou a été retiré, ou l'opération a fini sans l'attendre).
+async fn attendre_verrou_en_attente<T>(
+    admin: &sqlx::PgPool,
+    tache: &tokio::task::JoinHandle<T>,
+    quoi: &str,
+) {
+    let limite = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    loop {
+        let en_attente: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted",
+        )
+        .fetch_one(admin)
+        .await
+        .unwrap();
+        if en_attente > 0 {
+            assert!(
+                !tache.is_finished(),
+                "{quoi} : finie malgré le verrou en attente"
+            );
+            return;
+        }
+        assert!(
+            !tache.is_finished(),
+            "{quoi} : finie sans avoir attendu le verrou consultatif"
+        );
+        assert!(
+            std::time::Instant::now() < limite,
+            "{quoi} : aucun verrou consultatif en attente après 10 s"
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+}
+
 /// Le figement du paramétrage des congés ne croise pas la création concurrente d'un premier
 /// compte : une transaction qui écrit un compte sous le verrou des comptes fait attendre le
 /// changement de tenue, qui voit ensuite le compte et refuse. Contrôle positif : sans compte, le
@@ -1191,8 +1227,7 @@ async fn tenant_pg_figement_du_parametrage_sans_course() {
                 .await
         }
     });
-    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
-    assert!(!concurrent.is_finished(), "il attend le verrou des comptes");
+    attendre_verrou_en_attente(&b.admin, &concurrent, "le changement de tenue").await;
     tx.valider().await.unwrap();
     // … puis voit le compte et refuse.
     assert!(matches!(
@@ -1222,11 +1257,7 @@ async fn tenant_pg_figement_du_parametrage_sans_course() {
         let (ta, d, s) = (ta.clone(), d.clone(), s.clone());
         async move { depot.enregistrer_compte_conges(&ta, &d, &s, lu).await }
     });
-    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
-    assert!(
-        !ecriture.is_finished(),
-        "l'écriture du compte attend le verrou"
-    );
+    attendre_verrou_en_attente(&b.admin, &ecriture, "l'écriture du compte").await;
     tx.valider().await.unwrap();
     ecriture.await.unwrap().unwrap();
     assert_eq!(
@@ -1262,11 +1293,7 @@ async fn tenant_pg_figement_du_parametrage_sans_course() {
         let (ta, d) = (ta.clone(), d.clone());
         async move { depot.cloturer(&ta, &d, cloture, Vec::new()).await }
     });
-    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
-    assert!(
-        !fermeture.is_finished(),
-        "la clôture attend le verrou des comptes"
-    );
+    attendre_verrou_en_attente(&b.admin, &fermeture, "la clôture").await;
     tx.valider().await.unwrap();
     fermeture.await.unwrap().unwrap();
     assert_eq!(depot.clotures(&ta, &d).await.unwrap().len(), 1);
