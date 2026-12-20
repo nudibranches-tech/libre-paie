@@ -1,0 +1,15 @@
+# Constantes de la norme DSN P27V01 employées par les contrôles du signalement DPAE (nature 10).
+# Ce sont des données de la NORME (cahier technique CT2027.1.3 du 06/11/2026, consulté le
+# 2026-12-20), pas des paramètres de paie : elles changent avec le millésime de la norme, pas avec la
+# date du fait générateur (ADR-0010). Chaque valeur cite le contrôle du cahier qui la fixe ; aucun
+# texte du cahier n'est recopié.
+
+# S20.G00.05.003/CCH-11 : numéro de fraction imposé à un signalement.
+fraction_signalement = "11"
+# S21.G00.30.006/CCH-12 : année de naissance au plus 120 ans avant l'année en cours.
+age_max_annees = 120
+# S21.G00.40.082/CCH-12 : CDD dont la durée prévisionnelle dépasse ce nombre de mois.
+essai_cdd_duree_mois = 6
+# S21.G00.30.001/CCH-11 et S21.G00.30.014/CCH-11 : départements de naissance 20 / 2A-2B, et 96.
+annee_departements_corse = 1976
+annee_fin_departement_96 = 1968

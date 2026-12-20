@@ -1,0 +1,25 @@
+[package]
+name = "paie-dpae"
+description = "Déclaration préalable à l'embauche (DPAE) : signalement DSN de nature 10, génération d'essai et validation native."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+paie-dsn = { path = "../paie-dsn" }
+paie-referentiel = { path = "../paie-referentiel" }
+serde = { workspace = true }
+snafu = { workspace = true }
+toml = "1"
+regex = { version = "1", default-features = false, features = ["std", "perf"] }
+sha2 = "0.10"
+
+[dev-dependencies]
+proptest = { workspace = true }
+
+[lints]
+workspace = true
