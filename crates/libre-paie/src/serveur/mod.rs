@@ -679,6 +679,7 @@ fn droits_conges(s: &Session, dossier: &str, salarie: &str) -> vues::conges::Dro
         employeur: s.peut(&Action::GererCongesEquipe { dossier, salarie }),
         gestionnaire: s.peut(&Action::DeciderCongeGestionnaire { dossier, salarie }),
         annuler: s.peut(&Action::AnnulerConge { dossier, salarie }),
+        compte: s.peut(&Action::GererCompteConges { dossier, salarie }),
     }
 }
 
@@ -978,6 +979,160 @@ async fn decider_conge<D: Depot>(
     }
 }
 
+/// Formulaire de la date d'ancienneté.
+#[derive(Debug, serde::Deserialize)]
+pub(crate) struct FormAnciennete {
+    /// Date (`AAAA-MM-JJ`).
+    date_anciennete: String,
+}
+
+/// Formulaire de reprise d'une période de référence.
+#[derive(Debug, serde::Deserialize)]
+pub(crate) struct FormReprise {
+    /// Année du premier jour de la période de référence.
+    exercice: String,
+    /// Jours de droit.
+    droit: String,
+    /// Jours supplémentaires déjà accordés.
+    supplementaires: String,
+    /// Jours déjà pris.
+    pris: String,
+    /// Dernier mois couvert (`AAAA-MM`).
+    jusqu_a: String,
+    /// Rémunération brute de la période jusqu'à ce mois.
+    remuneration: String,
+    /// Rémunération réputée perçue pendant les arrêts non professionnels.
+    arrets_non_professionnels: String,
+    /// Motif.
+    motif: String,
+}
+
+fn requete(ctx: &Contexte, m: String) -> Erreur {
+    Erreur::new(Some(ctx.clone()), Echec::Requete(m))
+}
+
+fn lire_nombre(ctx: &Contexte, champ: &str, v: &str) -> Result<num_rational::BigRational, Erreur> {
+    paie_referentiel::rationnel(&v.trim().replace(',', ".")).ok_or_else(|| {
+        requete(
+            ctx,
+            format!("{champ} : nombre illisible (chiffres, avec une virgule décimale si besoin)."),
+        )
+    })
+}
+
+fn lire_montant(ctx: &Contexte, champ: &str, v: &str) -> Result<paie_types::Montant, Erreur> {
+    let texte: String = v.chars().filter(|c| !c.is_whitespace()).collect();
+    texte
+        .replace(',', ".")
+        .parse::<paie_types::Montant>()
+        .map_err(|_| {
+            requete(
+                ctx,
+                format!("{champ} : montant illisible (euros, centimes après la virgule)."),
+            )
+        })
+}
+
+fn lire_mois(ctx: &Contexte, champ: &str, v: &str) -> Result<paie_types::Periode, Erreur> {
+    let illisible = || requete(ctx, format!("{champ} : mois illisible (attendu AAAA-MM)."));
+    let (a, m) = v.trim().split_once('-').ok_or_else(illisible)?;
+    let a: u16 = a.parse().map_err(|_| illisible())?;
+    let m: u8 = m.parse().map_err(|_| illisible())?;
+    paie_types::Periode::new(a, m).map_err(|_| illisible())
+}
+
+/// Enregistre le compte modifié, ou rend l'écran avec le refus.
+async fn ecrire_compte<D: Depot>(
+    e: &Etat<D>,
+    s: &Session,
+    t: &Tenant,
+    ctx: &Contexte,
+    (code, matricule): (&str, &str),
+    resultat: Result<depot::CompteConges, conges::RefusConges>,
+) -> Reponse {
+    match resultat {
+        Ok(nouveau) => {
+            e.depot
+                .enregistrer_compte_conges(t, code, matricule, nouveau)
+                .await
+                .map_err(echec(ctx))?;
+            Ok(
+                Redirect::to(&format!("/dossiers/{code}/salaries/{matricule}/conges"))
+                    .into_response(),
+            )
+        }
+        Err(r) => rendre_conges_salarie(e, s, t, ctx, code, matricule, Some(r.to_string())).await,
+    }
+}
+
+/// `POST /dossiers/{dossier}/salaries/{salarie}/conges/anciennete` : date d'ancienneté déclarée.
+async fn declarer_anciennete<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin((code, matricule)): Chemin<(String, String)>,
+    Form(f): Form<FormAnciennete>,
+) -> Reponse {
+    let (ctx, t) = autoriser(
+        &e,
+        &s,
+        Action::GererCompteConges {
+            dossier: &code,
+            salarie: &matricule,
+        },
+    )
+    .await?;
+    let date = lire_date_saisie(&ctx, "Date d'ancienneté", &f.date_anciennete)?;
+    let (_, compte) = compte_et_parametrage(&e, &t, &ctx, &code, &matricule).await?;
+    let r = conges::declarer_anciennete(&compte, date);
+    ecrire_compte(&e, &s, &t, &ctx, (&code, &matricule), r).await
+}
+
+/// `POST /dossiers/{dossier}/salaries/{salarie}/conges/reprise` : reprise d'une période de
+/// référence tenue par un autre logiciel.
+async fn reprendre_exercice<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin((code, matricule)): Chemin<(String, String)>,
+    Form(f): Form<FormReprise>,
+) -> Reponse {
+    let (ctx, t) = autoriser(
+        &e,
+        &s,
+        Action::GererCompteConges {
+            dossier: &code,
+            salarie: &matricule,
+        },
+    )
+    .await?;
+    let exercice: i32 = f
+        .exercice
+        .trim()
+        .parse()
+        .map_err(|_| requete(&ctx, "Période de référence : année illisible.".to_owned()))?;
+    let saisie = conges::SaisieReprise {
+        exercice: paie_conges::Exercice(exercice),
+        droit: lire_nombre(&ctx, "Jours de droit", &f.droit)?,
+        supplementaires: lire_nombre(&ctx, "Jours supplémentaires", &f.supplementaires)?,
+        pris: lire_nombre(&ctx, "Jours déjà pris", &f.pris)?,
+        jusqu_a: lire_mois(&ctx, "Dernier mois repris", &f.jusqu_a)?,
+        remuneration: lire_montant(&ctx, "Rémunération brute", &f.remuneration)?,
+        arrets_non_professionnels: lire_montant(
+            &ctx,
+            "Rémunération des arrêts",
+            &f.arrets_non_professionnels,
+        )?,
+        motif: f.motif.trim().to_owned(),
+    };
+    let (p, compte) = compte_et_parametrage(&e, &t, &ctx, &code, &matricule).await?;
+    let acte = conges::Acte {
+        date: e.horloge.maintenant().date(),
+        utilisateur: s.utilisateur.as_str().to_owned(),
+        role: Role::Gestionnaire,
+    };
+    let r = conges::reprendre_exercice(&compte, &p, &saisie, &acte);
+    ecrire_compte(&e, &s, &t, &ctx, (&code, &matricule), r).await
+}
+
 fn motif_mois_clos(p: paie_types::Periode) -> String {
     format!(
         "la paie de {} est close : un congé qui touche ce mois ne peut plus être saisi, validé ni \
@@ -1108,6 +1263,14 @@ pub(crate) fn routeur<D: Depot>(
         .route(
             "/dossiers/{dossier}/salaries/{salarie}/conges/demandes",
             post(demander_conge::<D>),
+        )
+        .route(
+            "/dossiers/{dossier}/salaries/{salarie}/conges/anciennete",
+            post(declarer_anciennete::<D>),
+        )
+        .route(
+            "/dossiers/{dossier}/salaries/{salarie}/conges/reprise",
+            post(reprendre_exercice::<D>),
         )
         .route(
             "/dossiers/{dossier}/salaries/{salarie}/conges/demandes/{demande}/{decision}",

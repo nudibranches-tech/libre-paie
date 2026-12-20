@@ -125,47 +125,51 @@ async fn conges_valide_produit_le_bulletin() {
     }
 }
 
-/// Parcours complet par l'interface : un congé payé saisi puis validé par l'employeur et le
-/// gestionnaire produit le bulletin (contrôle positif du refus d'avant : la même saisie, avec une
+/// Parcours complet par l'interface : date d'ancienneté et reprise saisies par le gestionnaire,
+/// congé payé saisi puis validé par l'employeur et le gestionnaire : le bulletin est produit (contrôle positif du refus d'avant : la même saisie, avec une
 /// période de référence incomplète, est refusée à l'étape « congés »).
 #[tokio::test]
 async fn conges_saisi_valide_puis_paye_par_le_bulletin() {
     for complet in [true, false] {
         let mut c = cabinet();
         let p = c.conges.get("gamma").unwrap().clone();
-        let mut compte = conges::compte_vide(&p);
-        compte.date_anciennete = Some(d(2020, 2, 3));
-        compte
-            .journal
-            .reprendre_exercice(&RepriseExercice {
-                date: d(2025, 6, 1),
-                exercice: Exercice(2025),
-                droit: r("25"),
-                supplementaires: r("0"),
-                pris: r("0"),
-                motif: "reprise".to_owned(),
-                auteur: "g".to_owned(),
-            })
-            .unwrap();
-        compte.remunerations.push(RemunerationReference {
-            exercice: Exercice(2025),
-            brut: m("37200.00"),
-            arrets_non_professionnels: m("0.00"),
-            origine: OrigineRemuneration::Reprise {
-                jusqu_a: Periode::new(2026, if complet { 5 } else { 4 }).unwrap(),
-                le: d(2025, 6, 1),
-                par: "g".to_owned(),
-                motif: "reprise".to_owned(),
-            },
-        });
-        c.comptes
-            .insert(("gamma".to_owned(), "g-0009".to_owned()), compte);
+        c.comptes.insert(
+            ("gamma".to_owned(), "g-0009".to_owned()),
+            conges::compte_vide(&p),
+        );
         let r = routeur(
             etat(DepotMemoire::avec(vec![c])),
             auth_habilitations(vec![gestionnaire(), employeur("gamma")]),
             garde_locale(),
         );
         let base = "/dossiers/gamma/salaries/g-0009/conges";
+        // Saisies du gestionnaire à l'écran 09 : date d'ancienneté et reprise de 2025-2026.
+        let (s, _, _) = poster(
+            &r,
+            &format!("{base}/anciennete"),
+            &[("date_anciennete", "2020-02-03")],
+            true,
+        )
+        .await;
+        assert_eq!(s, StatusCode::SEE_OTHER);
+        let jusqu_a = if complet { "2026-05" } else { "2026-04" };
+        let (s, _, _) = poster(
+            &r,
+            &format!("{base}/reprise"),
+            &[
+                ("exercice", "2025"),
+                ("droit", "25"),
+                ("supplementaires", "0"),
+                ("pris", "0"),
+                ("jusqu_a", jusqu_a),
+                ("remuneration", "37 200,00"),
+                ("arrets_non_professionnels", "0,00"),
+                ("motif", "reprise de l'ancien logiciel"),
+            ],
+            true,
+        )
+        .await;
+        assert_eq!(s, StatusCode::SEE_OTHER);
         let (s, _, _) = poster(
             &r,
             &format!("{base}/demandes"),
@@ -664,7 +668,10 @@ async fn tenant_depot_clotures() {
             .cloturer(
                 &autre,
                 "omega",
-                cloture.clone(),
+                Cloture {
+                    periode: Periode::new(2026, 9).unwrap(),
+                    ..cloture.clone()
+                },
                 vec![("e-0001".to_owned(), compte.clone())]
             )
             .await,
@@ -758,6 +765,25 @@ async fn cloture_atomique_et_unique() {
     assert!(matches!(r, Err(ErreurDepot::Concurrence { .. })), "{r:?}");
     assert_eq!(lire("e-0001").await, apres);
     assert_eq!(depot.clotures(&t, "epsilon").await.unwrap().len(), 1);
+    // Une période qui n'est pas celle du dossier (Delta, septembre 2026) est refusée.
+    let r = depot
+        .cloturer(
+            &t,
+            "delta",
+            Cloture {
+                periode: Periode::new(2026, 8).unwrap(),
+                le: d(2026, 12, 20),
+                par: "u".to_owned(),
+                salaries: Vec::new(),
+            },
+            Vec::new(),
+        )
+        .await;
+    assert!(
+        matches!(&r, Err(ErreurDepot::Concurrence { quoi }) if quoi.contains("période en cours")),
+        "{r:?}"
+    );
+    assert!(depot.clotures(&t, "delta").await.unwrap().is_empty());
 }
 
 /// Préparation pure : saisie en cours et période déjà close refusées avant tout calcul ; un mois
@@ -835,12 +861,13 @@ fn cloture_preparation_pure() {
         brut: m("6900.00"),
         arrets_non_professionnels: m("0.00"),
         origine: OrigineRemuneration::Reprise {
-            jusqu_a: Periode::new(2026, 9).unwrap(),
+            jusqu_a: Periode::new(2027, 5).unwrap(),
             le: d(2026, 6, 1),
             par: "g".to_owned(),
             motif: "reprise".to_owned(),
         },
     });
+    let lignes_avant = compte.remunerations.len();
     let bilan = calc.bilan(&dos, sal.clone(), &BTreeMap::new());
     let q = cloture::preparer(
         &dos,
@@ -852,10 +879,24 @@ fn cloture_preparation_pure() {
         acte,
     )
     .unwrap();
-    assert!(matches!(
-        &q.comptes[0].1.remunerations.last().unwrap().origine,
-        OrigineRemuneration::Cloture { refus: Some(m), .. } if m.contains("déjà couvert par la reprise")
-    ));
+    // Aucune ligne inscrite : la période reste indemnisable (pas d'« exercice empoisonné »).
+    let apres = &q.comptes[0].1;
+    assert_eq!(apres.remunerations.len(), lignes_avant);
+    assert!(
+        q.cloture.salaries[0]
+            .compte_rendu
+            .iter()
+            .any(|l| l.contains("déjà couvert par la reprise"))
+    );
+    assert_eq!(
+        reprise_conges::remunerations_reference(
+            apres,
+            c.conges.get("delta").unwrap(),
+            Exercice(2026),
+            d(2022, 1, 3)
+        ),
+        Ok((m("6900.00"), m("0.00")))
+    );
     let deja = p.cloture.clone();
     assert!(matches!(
         preparer_dossier("delta", &[deja]),
@@ -910,4 +951,287 @@ fn regle_cloture_de_mai_attribue_l_anciennete() {
     );
     assert!(sans.acquisition_refusee.is_some());
     assert!(sans.journal.mouvements().is_empty());
+}
+
+/// Bloquant de la revue juridique, scénario exact : période 2025-2026 reprise jusqu'en avril
+/// (11 mois × 2,5 jours ouvrables × 5/6 = 275/12 ≈ 22,92 jours ouvrés de droit, 34 100,00 €), congé
+/// du 12 au 16/10/2026 validé le 15/04/2026, puis mai 2026 : sans date d'ancienneté, l'acquisition
+/// est refusée (compteur incomplet) alors que le brut de mai (3 100,00 €) complète la référence
+/// (37 200,00 €). Le bulletin d'octobre est **refusé** (sinon dixième sur 22,92 jours :
+/// 37 200 × 0,1 × 5 ÷ 22,92 = 811,52 € au lieu d'un dénominateur complet).
+/// Contrôle positif : même scénario avec la date d'ancienneté du 03/02/2020 (6 ans au 01/05/2026) :
+/// mai est acquis (3 jours ouvrables × 5/6 = 2,5), 1 jour d'ancienneté hors dénominateur ;
+/// droit = 275/12 + 5/2 = 305/12 ; dixième = 37 200 × 0,1 × 5 × 12 / 305 = 731,803… → 731,80 €,
+/// supérieur au maintien (2 600 × 5 / 22 = 590,91 €).
+#[test]
+fn regle_compteur_incomplet_refuse_la_reprise_du_conge() {
+    for date_declaree in [None, Some(d(2020, 2, 3))] {
+        let (dos, s, _, p) = donnees("gamma", "g-0009");
+        let mut c = conges::compte_vide(&p);
+        c.date_anciennete = date_declaree;
+        c.journal
+            .reprendre_exercice(&RepriseExercice {
+                date: d(2025, 6, 1),
+                exercice: Exercice(2025),
+                droit: r("275/12"),
+                supplementaires: r("0"),
+                pris: r("0"),
+                motif: "reprise".to_owned(),
+                auteur: "g".to_owned(),
+            })
+            .unwrap();
+        c.remunerations.push(RemunerationReference {
+            exercice: Exercice(2025),
+            brut: m("34100.00"),
+            arrets_non_professionnels: m("0.00"),
+            origine: OrigineRemuneration::Reprise {
+                jusqu_a: Periode::new(2026, 4).unwrap(),
+                le: d(2025, 6, 1),
+                par: "g".to_owned(),
+                motif: "reprise".to_owned(),
+            },
+        });
+        let acte = |role| Acte {
+            date: d(2026, 4, 15),
+            utilisateur: "u".to_owned(),
+            role,
+        };
+        let periode = PeriodeConge {
+            debut: d(2026, 10, 12),
+            fin: d(2026, 10, 16),
+            demi_debut: false,
+            demi_fin: false,
+        };
+        let c = conges::soumettre(
+            &c,
+            &p,
+            TypeConge::CongesPayes,
+            periode,
+            &acte(Role::Gestionnaire),
+        )
+        .unwrap();
+        let c =
+            conges::decider(&c, &p, 1, &Decision::ValiderEmployeur, &acte(Role::Manager)).unwrap();
+        let mut c = conges::decider(
+            &c,
+            &p,
+            1,
+            &Decision::ValiderGestionnaire,
+            &acte(Role::Gestionnaire),
+        )
+        .unwrap();
+        conges::acquerir_mois_entier(
+            &mut c,
+            &p,
+            calculateur().referentiel(),
+            maintenant_test(),
+            Periode::new(2026, 5).unwrap(),
+        );
+        c.remunerations.push(RemunerationReference {
+            exercice: Exercice(2025),
+            brut: m("3100.00"),
+            arrets_non_professionnels: m("0.00"),
+            origine: OrigineRemuneration::Cloture {
+                mois: Periode::new(2026, 5).unwrap(),
+                refus: None,
+            },
+        });
+        let resultat = preparer(dos.periode, &s, &c, &p);
+        match date_declaree {
+            None => {
+                assert!(c.acquisition_refusee.is_some());
+                let motif = resultat.unwrap_err();
+                assert!(
+                    motif.contains("compteur de congés est incomplet"),
+                    "{motif}"
+                );
+            }
+            Some(_) => {
+                assert!(c.acquisition_refusee.is_none());
+                let cp = resultat
+                    .unwrap()
+                    .unwrap()
+                    .entrees
+                    .variables
+                    .conges_pris
+                    .unwrap();
+                assert_eq!(cp.jours_droit.valeur(), &r("305/12"));
+                assert_eq!(cp.remuneration_reference, m("37200.00"));
+                assert_eq!(cp.remuneration_maintien, m("590.91"));
+                let ind = paie_conges::indemnite(
+                    &paie_conges::ParametresIndemnite {
+                        fraction_indemnite: r("0.1"),
+                        prise_en_compte_arrets: r("0.8"),
+                        valeurs_non_validees: Vec::new(),
+                    },
+                    cp.jours.valeur(),
+                    cp.jours_droit.valeur(),
+                    &r("0"),
+                    &paie_conges::RemunerationsReference {
+                        reference: cp.remuneration_reference,
+                        arrets_non_professionnels: m("0.00"),
+                        maintien: cp.remuneration_maintien,
+                    },
+                )
+                .unwrap();
+                assert_eq!(ind.indemnite, m("731.80"));
+            }
+        }
+    }
+}
+
+/// Saisies du compte à l'écran 09 : date d'ancienneté (refusée après une attribution), reprise
+/// d'une période (refusée hors de la période, ou sur une période qui a déjà des rémunérations).
+#[tokio::test]
+async fn compte_saisies_anciennete_et_reprise() {
+    let r = routeur_avec(vec![gestionnaire()]);
+    let base = "/dossiers/alpha/salaries/a-0012/conges";
+    let (s, _, _) = poster(
+        &r,
+        &format!("{base}/anciennete"),
+        &[("date_anciennete", "2021-05-01")],
+        true,
+    )
+    .await;
+    assert_eq!(s, StatusCode::SEE_OTHER);
+    let reprise = |jusqu_a: &'static str| {
+        [
+            ("exercice", "2024"),
+            ("droit", "25"),
+            ("supplementaires", "0"),
+            ("pris", "25"),
+            ("jusqu_a", jusqu_a),
+            ("remuneration", "30000,00"),
+            ("arrets_non_professionnels", "0"),
+            ("motif", "reprise"),
+        ]
+    };
+    let (s, _, page) = poster(&r, &format!("{base}/reprise"), &reprise("2026-07"), true).await;
+    assert_eq!(s, StatusCode::CONFLICT);
+    assert!(texte(&page).contains("n'est pas dans la période de référence"));
+    let (s, _, _) = poster(&r, &format!("{base}/reprise"), &reprise("2025-05"), true).await;
+    assert_eq!(s, StatusCode::SEE_OTHER);
+    let (s, _, page) = poster(&r, &format!("{base}/reprise"), &reprise("2025-05"), true).await;
+    assert_eq!(s, StatusCode::CONFLICT);
+    assert!(
+        texte(&page).contains("déjà des rémunérations"),
+        "{}",
+        texte(&page)
+    );
+    let (_, page) = get(&r, base).await;
+    let t = texte(&page);
+    assert!(t.contains("01/05/2021"), "{t}");
+    assert!(t.contains("Reprise jusqu'en mai 2025"), "{t}");
+    assert!(t.contains("article 3.7"), "{t}");
+    // Illisible : 400.
+    let (s, _, _) = poster(
+        &r,
+        &format!("{base}/anciennete"),
+        &[("date_anciennete", "demain")],
+        true,
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+    // Après une attribution d'ancienneté (EXEMPLE Alice), la date ne change plus.
+    let (s, _, page) = poster(
+        &r,
+        "/dossiers/alpha/salaries/a-0007/conges/anciennete",
+        &[("date_anciennete", "2010-01-01")],
+        true,
+    )
+    .await;
+    assert_eq!(s, StatusCode::CONFLICT);
+    assert!(texte(&page).contains("déjà été attribués"));
+}
+
+/// Rôles et CSRF des saisies du compte : employeur, salarié, manager : 403 ; sans jeton : 403 ;
+/// le formulaire n'est montré qu'au gestionnaire.
+#[tokio::test]
+async fn compte_saisies_roles_et_csrf() {
+    let uri = "/dossiers/epsilon/salaries/e-0001/conges/anciennete";
+    let champs = [("date_anciennete", "2019-09-02")];
+    for h in [
+        employeur("epsilon"),
+        Habilitation::Salarie {
+            cabinet: C,
+            dossier: "epsilon".to_owned(),
+            salarie: "e-0001".to_owned(),
+        },
+        Habilitation::Manager {
+            cabinet: C,
+            dossier: "epsilon".to_owned(),
+            equipe: vec!["e-0001".to_owned()],
+        },
+    ] {
+        let r = routeur_avec(vec![h.clone()]);
+        assert_eq!(
+            poster(&r, uri, &champs, true).await.0,
+            StatusCode::FORBIDDEN,
+            "{h:?}"
+        );
+        assert_eq!(
+            poster(
+                &r,
+                "/dossiers/epsilon/salaries/e-0001/conges/reprise",
+                &[
+                    ("exercice", "2024"),
+                    ("droit", "25"),
+                    ("supplementaires", "0"),
+                    ("pris", "25"),
+                    ("jusqu_a", "2025-05"),
+                    ("remuneration", "30000"),
+                    ("arrets_non_professionnels", "0"),
+                    ("motif", "reprise"),
+                ],
+                true,
+            )
+            .await
+            .0,
+            StatusCode::FORBIDDEN,
+            "{h:?}"
+        );
+    }
+    let employeur_ = routeur_avec(vec![employeur("epsilon")]);
+    let (_, page) = get(&employeur_, "/dossiers/epsilon/salaries/e-0001/conges").await;
+    assert!(!texte(&page).contains("Enregistrer la date d'ancienneté"));
+    let r = routeur_avec(vec![gestionnaire()]);
+    assert_eq!(
+        poster(&r, uri, &champs, false).await.0,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        poster(&r, uri, &champs, true).await.0,
+        StatusCode::SEE_OTHER
+    );
+}
+
+/// Isolation : le gestionnaire d'un autre cabinet reçoit 404 ; contrôle positif sur son dossier.
+#[tokio::test]
+async fn tenant_compte_saisies() {
+    let autre = routeur_avec(vec![Habilitation::Gestionnaire {
+        cabinet: AUTRE_CABINET,
+    }]);
+    let champs = [("date_anciennete", "2022-01-03")];
+    assert_eq!(
+        poster(
+            &autre,
+            "/dossiers/epsilon/salaries/e-0001/conges/anciennete",
+            &champs,
+            true
+        )
+        .await
+        .0,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        poster(
+            &autre,
+            "/dossiers/omega/salaries/d-0004/conges/anciennete",
+            &champs,
+            true
+        )
+        .await
+        .0,
+        StatusCode::SEE_OTHER
+    );
 }

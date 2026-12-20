@@ -221,40 +221,44 @@ pub(crate) fn preparer(
                 r.exercice == exercice
                     && matches!(&r.origine, OrigineRemuneration::Reprise { jusqu_a, .. } if d.periode <= *jusqu_a)
             });
-            let (brut, refus) = if deja_repris {
-                (
-                    Montant::ZERO,
-                    Some("mois déjà couvert par la reprise de l'exercice".to_owned()),
-                )
-            } else {
-                match brut_cumulable(c.scelle.bulletin()) {
-                    Ok(b) => (b, None),
-                    Err(motif) => (Montant::ZERO, Some(motif)),
-                }
-            };
-            compte_rendu.push(match &refus {
-                None => format!(
-                    "Rémunération de référence {}–{} : {} cumulés",
-                    exercice.0,
-                    exercice.0.saturating_add(1),
-                    format::euros(brut)
-                ),
-                Some(m) => format!(
-                    "Rémunération de référence {}–{} : mois non cumulé ({m}) ; l'indemnité de \
-                     congés de cette période sera refusée",
+            if deja_repris {
+                // Le mois est déjà dans la reprise : rien à cumuler, et surtout aucune ligne qui
+                // compterait le mois deux fois ou le marquerait refusé.
+                compte_rendu.push(format!(
+                    "Rémunération de référence {}–{} : mois déjà couvert par la reprise, non cumulé \
+                     une seconde fois",
                     exercice.0,
                     exercice.0.saturating_add(1)
-                ),
-            });
-            compte.remunerations.push(RemunerationReference {
-                exercice,
-                brut,
-                arrets_non_professionnels: Montant::ZERO,
-                origine: OrigineRemuneration::Cloture {
-                    mois: d.periode,
-                    refus,
-                },
-            });
+                ));
+            } else {
+                let (brut, refus) = match brut_cumulable(c.scelle.bulletin()) {
+                    Ok(b) => (b, None),
+                    Err(motif) => (Montant::ZERO, Some(motif)),
+                };
+                compte_rendu.push(match &refus {
+                    None => format!(
+                        "Rémunération de référence {}–{} : {} cumulés",
+                        exercice.0,
+                        exercice.0.saturating_add(1),
+                        format::euros(brut)
+                    ),
+                    Some(m) => format!(
+                        "Rémunération de référence {}–{} : mois non cumulé ({m}) ; l'indemnité de \
+                         congés de cette période sera refusée",
+                        exercice.0,
+                        exercice.0.saturating_add(1)
+                    ),
+                });
+                compte.remunerations.push(RemunerationReference {
+                    exercice,
+                    brut,
+                    arrets_non_professionnels: Montant::ZERO,
+                    origine: OrigineRemuneration::Cloture {
+                        mois: d.periode,
+                        refus,
+                    },
+                });
+            }
             modifies.push((s.code.clone(), compte));
         } else {
             compte_rendu
@@ -318,6 +322,13 @@ mod tests {
         assert_eq!(
             mois_incomplet(&x, premier, dernier),
             Some("entrée dans le mois")
+        );
+        // Arrêt de travail sans ligne d'absence (le moteur l'accepte) : jamais un mois entier.
+        let (mut e5, _) = lire_cas("05-arret-maladie-maintien-syntec").unwrap();
+        e5.variables.absences.clear();
+        assert_eq!(
+            mois_incomplet(&e5, d(2026, 11, 1), d(2026, 11, 30)),
+            Some("arrêt de travail dans le mois")
         );
         let (e, _) = lire_cas("03-entree-en-cours-de-mois").unwrap();
         assert_eq!(

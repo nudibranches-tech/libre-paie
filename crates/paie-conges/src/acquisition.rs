@@ -43,9 +43,12 @@ pub struct MoisAcquisition {
     /// Parmi cette part, celle avec maintien de salaire conventionnel (CCN Syntec 5.5).
     pub arret_avec_maintien: Nombre,
     /// Date à partir de laquelle court l'ancienneté du salarié dans l'entreprise (congés
-    /// d'ancienneté Syntec 5.1, 2.), **déclarée** par le dossier. Exigée pour un dossier Syntec le
-    /// mois d'ouverture de la période de prise ; aucune valeur par défaut (ni la date du contrat,
-    /// ni l'ancienneté du bulletin : la convention ne définit pas ici ce qui compte).
+    /// d'ancienneté Syntec 5.1, 2.), **déclarée** par le dossier. L'ancienneté est définie par
+    /// l'art. 3.7 de la CCN (KALIARTI000047513829) : certains contrats antérieurs sont déduits
+    /// selon leur fin, et les arrêts de plus de six mois ininterrompus ne comptent pas. Ce module
+    /// compte des années révolues depuis cette date : elle doit donc déjà être corrigée de ces
+    /// périodes. Exigée pour un dossier Syntec le mois d'ouverture de la période de prise ; aucune
+    /// valeur par défaut (ni la date du contrat, ni l'ancienneté du bulletin).
     pub date_anciennete: Option<Date>,
 }
 

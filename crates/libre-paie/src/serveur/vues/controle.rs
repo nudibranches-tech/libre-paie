@@ -288,7 +288,7 @@ fn section_cloture(
             div class="titre" { h2 id="titre-cloture" { "Clôture de " (format::periode(d.periode)) } }
             @match cloture {
                 Some(c) => {
-                    div class="alerte" role="status" {
+                    div class="alerte alerte--succes" role="status" {
                         p class="alerte__titre" { "Période close le " (format::date(c.le)) }
                         p { "La paie de ce mois est figée : un congé qui la touche ne peut plus être saisi, validé ni annulé. Une clôture ne se rouvre pas ; une erreur se corrige par une régularisation motivée du compteur." }
                     }
@@ -312,7 +312,7 @@ fn section_cloture(
                         button class="bouton" type="button" aria-disabled="true" aria-describedby="raison-cloture" { "Clôturer " (format::periode(d.periode)) }
                         span class="raison" id="raison-cloture" { "Indisponible : au moins un calcul est refusé ; on ne fige pas une paie incomplète." }
                     } @else {
-                        form method="post" action=(format!("/dossiers/{}/cloture", d.code)) {
+                        form class="actions" method="post" action=(format!("/dossiers/{}/cloture", d.code)) {
                             input type="hidden" name="_csrf" value=(ctx.csrf);
                             button class="bouton" type="submit" { "Clôturer " (format::periode(d.periode)) }
                         }

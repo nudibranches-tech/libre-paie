@@ -52,6 +52,26 @@
   référence, et si l'exercice a déjà des jours supplémentaires (pas de double attribution).
 - `MoisAcquisition::annees_anciennete` est remplacé par `date_anciennete` : l'ancienneté n'a de
   sens qu'à la date d'ouverture, pas chaque mois.
+- L'ancienneté est définie par l'art. 3.7 de la CCN (KALIARTI000047513829 : contrats antérieurs
+  déduits selon leur fin, arrêts de plus de six mois ininterrompus non comptés). libre-paie ne
+  modélise pas ces périodes : la date déclarée par le gestionnaire (formulaire de l'écran 09, aide
+  qui rappelle l'article) doit en être déjà corrigée ; le module compte des années révolues.
+- Deux lectures de texte restent écrites en Rust, faute de pouvoir les porter en Catala sans
+  toucher aux contrats des règles engendrées dans cette PR : le retrait des jours supplémentaires
+  du dénominateur du dixième (`paie_conges::variables_du_mois_indemnite`) et le choix de
+  l'exercice de rattachement des jours d'ancienneté (`anciennete_du_mois`). Écart écrit dans
+  `CONFORMITE.md`.
+
+### Saisie dans l'interface (écran 09)
+- Action `GererCompteConges` (gestionnaire, responsable ; jeton CSRF) : date d'ancienneté
+  (refusée une fois des congés d'ancienneté attribués) et reprise d'une période de référence
+  (jours de droit, jours supplémentaires, jours pris, rémunérations jusqu'à un mois ; refusée sur
+  une période qui a déjà des mouvements ou des rémunérations).
+- Un compteur incomplet (acquisition refusée) refuse la reprise du congé dans le bulletin : les
+  jours de droit, dénominateur du dixième, ne sont pas sûrs.
+- Une clôture d'un mois déjà couvert par une reprise n'inscrit aucune rémunération (ni doublon, ni
+  refus qui rendrait l'exercice non indemnisable à jamais).
+- `Depot::cloturer` refuse une période qui n'est pas la période en cours du dossier.
 
 ### Reprise d'un exercice
 `Journal::reprendre_exercice` sépare le droit (assiette du dixième), les jours supplémentaires et

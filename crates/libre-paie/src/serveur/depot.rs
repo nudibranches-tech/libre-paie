@@ -445,7 +445,8 @@ pub(crate) trait Depot: Send + Sync + 'static {
     ) -> impl Future<Output = ResultatDepot<Vec<Cloture>>> + Send;
 
     /// Enregistre **atomiquement** la clôture d'une période et les comptes de congés qu'elle
-    /// modifie : rien n'est écrit si la période est déjà close ([`ErreurDepot::Concurrence`]),
+    /// modifie : rien n'est écrit si la période n'est pas la période en cours du dossier ou est
+    /// déjà close ([`ErreurDepot::Concurrence`]),
     /// si un salarié n'est pas du dossier ([`ErreurDepot::Introuvable`]) ou si un compte a changé
     /// depuis sa lecture ([`ErreurDepot::Concurrence`], même règle de version que
     /// [`Depot::enregistrer_compte_conges`]).

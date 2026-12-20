@@ -187,6 +187,14 @@ pub(crate) enum Action<'a> {
         /// Salarié.
         salarie: &'a str,
     },
+    /// Tenir le compte de congés d'un salarié : date d'ancienneté, reprise d'une période de
+    /// référence d'un autre logiciel (gestionnaire ou responsable du cabinet).
+    GererCompteConges {
+        /// Dossier.
+        dossier: &'a str,
+        /// Salarié.
+        salarie: &'a str,
+    },
     /// Clôturer la période de paie en cours d'un dossier : fige le mois, acquiert les congés et
     /// cumule les rémunérations de référence (gestionnaire ou responsable du cabinet).
     CloturerPeriode {
@@ -212,6 +220,9 @@ impl Action<'_> {
             }
             Self::LancerCalcul { dossier } => format!("lancer_calcul dossier={dossier}"),
             Self::CloturerPeriode { dossier } => format!("cloturer_periode dossier={dossier}"),
+            Self::GererCompteConges { dossier, salarie } => {
+                format!("gerer_compte_conges dossier={dossier} salarie={salarie}")
+            }
             Self::GererCongesEquipe { dossier, salarie } => {
                 format!("gerer_conges dossier={dossier} salarie={salarie}")
             }
@@ -239,6 +250,7 @@ impl Action<'_> {
             Self::ConfirmerVariables { .. }
                 | Self::LancerCalcul { .. }
                 | Self::CloturerPeriode { .. }
+                | Self::GererCompteConges { .. }
                 | Self::GererCongesEquipe { .. }
                 | Self::PreparerDsn { .. }
                 | Self::DemanderConge { .. }
@@ -259,6 +271,7 @@ impl Action<'_> {
             | Self::LireBulletin { dossier, .. }
             | Self::ConfirmerVariables { dossier, .. }
             | Self::GererCongesEquipe { dossier, .. }
+            | Self::GererCompteConges { dossier, .. }
             | Self::LireConges { dossier, .. }
             | Self::DemanderConge { dossier, .. }
             | Self::DeciderCongeGestionnaire { dossier, .. }
@@ -272,6 +285,7 @@ impl Action<'_> {
             | Self::LireBulletin { salarie, .. }
             | Self::ConfirmerVariables { salarie, .. }
             | Self::GererCongesEquipe { salarie, .. }
+            | Self::GererCompteConges { salarie, .. }
             | Self::LireConges { salarie, .. }
             | Self::DemanderConge { salarie, .. }
             | Self::DeciderCongeGestionnaire { salarie, .. }

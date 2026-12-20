@@ -236,7 +236,15 @@ impl Depot for DepotMemoire {
         comptes: Vec<(String, CompteConges)>,
     ) -> impl Future<Output = ResultatDepot<()>> + Send {
         ready(self.ecrire(t, |d| {
-            trouver(d, dossier)?;
+            let (dos, _) = trouver(d, dossier)?;
+            if dos.periode != cloture.periode {
+                return Err(ErreurDepot::Concurrence {
+                    quoi: format!(
+                        "la période close ({}) n'est pas la période en cours du dossier ({})",
+                        cloture.periode, dos.periode
+                    ),
+                });
+            }
             if d.clotures
                 .get(dossier)
                 .is_some_and(|v| v.iter().any(|c| c.periode == cloture.periode))

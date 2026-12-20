@@ -116,6 +116,8 @@ pub(crate) enum RefusConges {
     },
     /// Refus de `paie-conges` (chevauchement, solde, période, motif absent…).
     Conges(ErreurConges),
+    /// Saisie refusée par la bordure (motif en français).
+    Saisie(String),
 }
 
 impl From<ErreurConges> for RefusConges {
@@ -143,6 +145,7 @@ impl std::fmt::Display for RefusConges {
                 "« {decision} » n'est pas possible : la demande est {etat}"
             ),
             Self::Conges(e) => write!(f, "{}", expliquer(e)),
+            Self::Saisie(m) => write!(f, "{m}"),
         }
     }
 }
@@ -503,6 +506,119 @@ pub(crate) fn acquerir_mois_entier(
 
 fn jours_fr(r: &BigRational) -> String {
     jours(r)
+}
+
+/// Déclare la date à partir de laquelle court l'ancienneté du salarié (congés d'ancienneté Syntec,
+/// CCN art. 5.1, 2.). La date est celle que le dossier déclare **après** application de l'art. 3.7
+/// de la CCN (KALIARTI000047513829) : contrats antérieurs déduits ou non, arrêts de plus de six mois
+/// ininterrompus non comptés ; libre-paie compte ensuite des années révolues depuis cette date.
+/// Refusée une fois des congés d'ancienneté attribués : la changer les fausserait.
+///
+/// # Errors
+/// Congés d'ancienneté déjà attribués avec la date précédente.
+pub(crate) fn declarer_anciennete(
+    compte: &CompteConges,
+    date: Date,
+) -> Result<CompteConges, RefusConges> {
+    if compte
+        .journal
+        .mouvements()
+        .iter()
+        .any(|m| matches!(m.source, Source::AncienneteSyntec { .. }))
+    {
+        return Err(RefusConges::Saisie(
+            "des congés d'ancienneté ont déjà été attribués avec la date précédente : la changer \
+             fausserait le compteur (une correction passe par une régularisation motivée)"
+                .to_owned(),
+        ));
+    }
+    let mut suivant = compte.clone();
+    suivant.date_anciennete = Some(date);
+    Ok(suivant)
+}
+
+/// Reprise d'une période de référence tenue par un autre logiciel, saisie par le gestionnaire.
+#[derive(Debug, Clone)]
+pub(crate) struct SaisieReprise {
+    /// Exercice (année du premier jour de la période de référence).
+    pub(crate) exercice: Exercice,
+    /// Jours de droit (hors jours supplémentaires).
+    pub(crate) droit: BigRational,
+    /// Jours supplémentaires déjà accordés (ancienneté, fractionnement).
+    pub(crate) supplementaires: BigRational,
+    /// Jours déjà pris dans l'ancien logiciel.
+    pub(crate) pris: BigRational,
+    /// Dernier mois couvert par la reprise (rémunérations).
+    pub(crate) jusqu_a: Periode,
+    /// Rémunération brute de la période jusqu'à ce mois (L. 3141-24 I).
+    pub(crate) remuneration: paie_types::Montant,
+    /// Rémunération réputée perçue pendant les arrêts non professionnels.
+    pub(crate) arrets_non_professionnels: paie_types::Montant,
+    /// Motif.
+    pub(crate) motif: String,
+}
+
+/// Inscrit la reprise d'une période de référence : jours au journal
+/// (`Journal::reprendre_exercice`) et rémunérations de référence jusqu'au mois déclaré.
+///
+/// # Errors
+/// Mois hors de la période de référence, période qui a déjà des mouvements ou des rémunérations,
+/// nombres refusés par `paie-conges`, motif vide.
+pub(crate) fn reprendre_exercice(
+    compte: &CompteConges,
+    p: &ParametrageConges,
+    saisie: &SaisieReprise,
+    acte: &Acte,
+) -> Result<CompteConges, RefusConges> {
+    let debut = p.config.debut_exercice(saisie.exercice)?;
+    let fin = p.config.fin_exercice(saisie.exercice)?;
+    let rang = |d: Date| (d.year(), u8::from(d.month()));
+    let mois = (i32::from(saisie.jusqu_a.annee()), saisie.jusqu_a.mois());
+    if mois < rang(debut) || mois > rang(fin) {
+        return Err(RefusConges::Saisie(format!(
+            "le dernier mois repris ({}) n'est pas dans la période de référence du {} au {}",
+            format::periode(saisie.jusqu_a),
+            format::date(debut),
+            format::date(fin)
+        )));
+    }
+    if compte
+        .remunerations
+        .iter()
+        .any(|r| r.exercice == saisie.exercice)
+    {
+        return Err(RefusConges::Saisie(
+            "cette période de référence a déjà des rémunérations (reprise ou clôture) : une reprise \
+             ne s'ajoute qu'à une période vide"
+                .to_owned(),
+        ));
+    }
+    let mut suivant = compte.clone();
+    suivant
+        .journal
+        .reprendre_exercice(&paie_conges::RepriseExercice {
+            date: debut,
+            exercice: saisie.exercice,
+            droit: saisie.droit.clone(),
+            supplementaires: saisie.supplementaires.clone(),
+            pris: saisie.pris.clone(),
+            motif: saisie.motif.clone(),
+            auteur: acte.utilisateur.clone(),
+        })?;
+    suivant
+        .remunerations
+        .push(super::depot::RemunerationReference {
+            exercice: saisie.exercice,
+            brut: saisie.remuneration,
+            arrets_non_professionnels: saisie.arrets_non_professionnels,
+            origine: super::depot::OrigineRemuneration::Reprise {
+                jusqu_a: saisie.jusqu_a,
+                le: acte.date,
+                par: acte.utilisateur.clone(),
+                motif: saisie.motif.clone(),
+            },
+        });
+    Ok(suivant)
 }
 
 /// Une ligne des compteurs : une période de référence.

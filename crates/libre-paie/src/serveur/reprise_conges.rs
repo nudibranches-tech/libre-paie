@@ -8,6 +8,7 @@
 //!
 //! **Cas couvert** (tout autre cas refuse le calcul du salarié, avec son motif) :
 //! - des congés payés validés, une seule demande dans le mois, aucun autre congé validé ;
+//! - un compteur complet (aucune acquisition refusée : sinon les jours de droit sont faux) ;
 //! - pris sur une seule période de référence, **close** avant le mois de paie, dont les
 //!   rémunérations de référence sont complètes (reprise et clôtures mensuelles) ;
 //! - dossier en jours ouvrés dont le calendrier des fériés chômés de l'année est déclaré ;
@@ -200,6 +201,15 @@ pub(crate) fn preparer(
     let Some(p) = p else {
         return refus("le paramétrage des congés du dossier n'est pas saisi.");
     };
+    if let Some(motif) = &compte.acquisition_refusee {
+        return Err(motif_non_repris(
+            premiere,
+            &format!(
+                "le compteur de congés est incomplet ({motif}) : les jours de droit, dénominateur \
+                 du dixième (L. 3141-24 I), ne sont pas sûrs."
+            ),
+        ));
+    }
     let e = &s.entrees;
     let v = &e.variables;
     if v.conges_pris.is_some() {
