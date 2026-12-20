@@ -404,12 +404,15 @@ async fn ecran_controle<D: Depot>(
     let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
     let salaries = e.depot.salaries(&t, &code).await.map_err(echec(&ctx))?;
     let bilan = bilan(&e, &t, &ctx, &d, salaries).await?;
+    let clotures = e.depot.clotures(&t, &code).await.map_err(echec(&ctx))?;
     Ok(html(&vues::controle::vue(
         &ctx,
         e.calculateur.referentiel(),
         &d,
         &bilan,
         &choix,
+        cloture::close(&clotures, d.periode),
+        s.peut(&Action::CloturerPeriode { dossier: &code }),
     )))
 }
 

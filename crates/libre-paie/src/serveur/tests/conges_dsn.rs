@@ -343,6 +343,8 @@ fn dsn_explications_groupees_et_nommees() {
     );
 }
 
+mod cloture;
+
 // ---------- Congés ----------
 
 /// Compteurs affichés : ceux de `paie-conges`. Gamma, PARTIEL Camille : reprise de 10 jours sur
@@ -823,8 +825,10 @@ async fn tenant_conges_controle_positif() {
     assert_eq!(s, StatusCode::SEE_OTHER);
 }
 
-/// Échec fermé : un congé validé dans la période de paie n'est pas repris par le bulletin ; le
-/// calcul du salarié est refusé (bulletin, contrôle, DSN), jamais un bulletin qui l'ignore.
+/// Échec fermé : un congé validé dans la période de paie que le bulletin ne sait pas reprendre
+/// (ici un congé sans solde : absence non rémunérée refusée par le moteur) refuse le calcul du
+/// salarié (bulletin, contrôle, DSN), jamais un bulletin qui l'ignore. Les congés payés du cas
+/// couvert sont repris : voir `cloture::conges_valide_produit_le_bulletin`.
 #[tokio::test]
 async fn conges_valide_dans_la_periode_bloque_bulletin_et_dsn() {
     let r = routeur_avec(vec![gestionnaire(), employeur("gamma")]);

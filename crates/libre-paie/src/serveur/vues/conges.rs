@@ -11,7 +11,9 @@ use crate::serveur::conges::{
     self, LigneCompteur, compteurs, libelle_etat, libelle_geste, libelle_mouvement, libelle_role,
     type_fr,
 };
-use crate::serveur::depot::{CompteConges, DemandeConge, Dossier, ParametrageConges, Salarie};
+use crate::serveur::depot::{
+    CompteConges, DemandeConge, Dossier, OrigineRemuneration, ParametrageConges, Salarie,
+};
 use crate::serveur::format;
 
 /// Ce que la session peut faire (calculé par le handler avec `Session::peut`).
@@ -25,6 +27,66 @@ pub(crate) struct Droits {
     pub(crate) gestionnaire: bool,
     /// Annuler une demande.
     pub(crate) annuler: bool,
+}
+
+/// Rémunérations de la période de référence (L. 3141-24 I) et date d'ancienneté déclarée :
+/// ce que le bulletin lit pour payer un congé.
+fn remunerations(c: &CompteConges) -> Markup {
+    html! {
+        section class="section" aria-labelledby="titre-remunerations" {
+            h2 id="titre-remunerations" { "Rémunérations de référence" }
+            p class="note" {
+                "Assiette de l'indemnité du dixième (C. trav. L. 3141-24 I) : reprises d'un ancien logiciel et brut des mois clos. "
+                "Un congé n'est payé par le bulletin que si chaque mois de sa période de référence est couvert."
+            }
+            dl class="fiche" {
+                dt { "Date d'ancienneté (congés d'ancienneté Syntec)" }
+                dd {
+                    @match c.date_anciennete {
+                        Some(x) => { (format::date(x)) }
+                        None => { "non déclarée : aucune attribution possible en mai (échec fermé)" }
+                    }
+                }
+            }
+            @if c.remunerations.is_empty() {
+                p class="vide" { "Aucune rémunération de référence." }
+            } @else {
+                div class="tableau-cadre" {
+                    table class="grille" {
+                        caption { "Par période de référence, montants en euros" }
+                        thead { tr {
+                            th scope="col" { "Période" }
+                            th scope="col" { "Origine" }
+                            th scope="col" class="num" { "Brut" }
+                            th scope="col" class="num" { "Arrêts non professionnels" }
+                        } }
+                        tbody {
+                            @for r in &c.remunerations {
+                                tr {
+                                    td { (r.exercice.0) "–" (r.exercice.0.saturating_add(1)) }
+                                    td {
+                                        @match &r.origine {
+                                            OrigineRemuneration::Reprise { jusqu_a, motif, .. } => {
+                                                "Reprise jusqu'en " (format::periode(*jusqu_a)) " : " (motif)
+                                            }
+                                            OrigineRemuneration::Cloture { mois, refus: None } => {
+                                                "Clôture de " (format::periode(*mois))
+                                            }
+                                            OrigineRemuneration::Cloture { mois, refus: Some(m) } => {
+                                                "Clôture de " (format::periode(*mois)) " : non cumulé (" (m) ")"
+                                            }
+                                        }
+                                    }
+                                    td class="num" { (format::montant(r.brut)) }
+                                    td class="num" { (format::montant(r.arrets_non_professionnels)) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 /// Lien de l'écran des congés du dossier.
@@ -463,6 +525,7 @@ pub(crate) fn vue_salarie(
                     }
                     (journal(p, c))
                 }
+                (remunerations(c))
                 (demandes(ctx, d, s, c, droits))
                 @if droits.demander { (formulaire(ctx, d, s)) }
             }
