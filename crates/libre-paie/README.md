@@ -11,7 +11,7 @@ Binaire unique du projet : serveur axum, ligne de commande et worker de calcul.
 
 ```sh
 just demo      # démonstration en mémoire : six dossiers fictifs, http://127.0.0.1:8080/
-just demo-pg   # PostgreSQL jetable (docker ou podman) : cabinet fictif vide, à remplir par la saisie
+just demo-pg   # PostgreSQL jetable (docker ou podman) : mêmes dossiers fictifs, chiffrés en base
 ```
 
 - **`just demo`** lance le serveur en boucle locale, sans connexion, sur le dépôt en mémoire et
@@ -21,7 +21,11 @@ just demo-pg   # PostgreSQL jetable (docker ou podman) : cabinet fictif vide, à
   publié sur 127.0.0.1 seulement), crée les trois rôles comme un déploiement conforme, applique
   les migrations (`libre-paie stockage migrer`), amorce le cabinet de démonstration et son
   gestionnaire fictif (seule étape en superutilisateur : l'application ne crée ni cabinet ni
-  utilisateur), tire une KEK au hasard, puis lance le serveur en `LIBRE_PAIE_DEPOT=postgresql`.
+  utilisateur), tire une KEK au hasard, **recrée les dossiers fictifs de la démonstration par le
+  dépôt PostgreSQL** (`libre-paie stockage amorcer-demo` : dossiers, contrats de protection
+  sociale, établissements, salariés et fiches chiffrées, paramétrage et comptes de congés ; pas les
+  données DSN, qui ne se saisissent pas encore sur PostgreSQL), puis lance le serveur en
+  `LIBRE_PAIE_DEPOT=postgresql`.
   Au démarrage, le serveur vérifie le rôle `lp_execution` par sa liste blanche fermée. **Ctrl-C
   arrête le serveur et supprime le conteneur, l'URL et la KEK** : les données sont perdues. Si le
   script est tué brutalement, `docker ps --filter label=libre-paie.demo-pg` montre le conteneur
@@ -43,6 +47,9 @@ contrats de `tests/golden/contrats-psc.toml` (non-cadres : prévoyance 0,4 % et 
 - `libre-paie stockage migrer` : applique les migrations de `paie-stockage`, connecté en
   `lp_migrations` (`LIBRE_PAIE_MIGRATIONS_DATABASE_URL` ou `…_FILE`, schéma `LIBRE_PAIE_SCHEMA`,
   `paie` par défaut).
+- `libre-paie stockage amorcer-demo [--referentiel chemin]` : recrée la démonstration fictive dans
+  le stockage PostgreSQL configuré (`just demo-pg` seulement ; refus si le cabinet a déjà des
+  dossiers).
 - `libre-paie stockage verifier-role` : vérifie le rôle d'exécution par sa liste blanche fermée
   (ADR-0016), avec l'URL du serveur ; à lancer après chaque migration sur un environnement réel.
 - `libre-paie serveur [--adresse hôte:port] [--referentiel chemin] [--hote hôte:port]... [--annuaire fichier.toml]` :
