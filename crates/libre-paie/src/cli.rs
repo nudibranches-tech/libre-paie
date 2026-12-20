@@ -14,7 +14,7 @@ const REFERENTIEL_PAR_DEFAUT: &str = "referentiel";
 /// Adresse d'écoute du serveur quand la commande n'en reçoit pas (boucle locale).
 const ADRESSE_PAR_DEFAUT: &str = "127.0.0.1:8080";
 
-const USAGE: &str = "usage :\n  libre-paie serveur [--adresse hôte:port] [--referentiel chemin] [--hote hôte:port]... [--annuaire fichier.toml]\n  libre-paie referentiel verifier [chemin] [--statuts]\n  libre-paie referentiel resoudre <identifiant> --effet AAAA-MM-JJ --connu <instant RFC 3339> [--cle dimension=valeur]... [--racine chemin]\n";
+const USAGE: &str = "usage :\n  libre-paie serveur [--adresse hôte:port] [--referentiel chemin] [--hote hôte:port]... [--annuaire fichier.toml]\n  libre-paie stockage migrer\n  libre-paie stockage verifier-role\n  libre-paie referentiel verifier [chemin] [--statuts]\n  libre-paie referentiel resoudre <identifiant> --effet AAAA-MM-JJ --connu <instant RFC 3339> [--cle dimension=valeur]... [--racine chemin]\n";
 
 /// Exécute la commande `args` (sans le nom du programme) ; écrit sur `sortie` et `erreur`.
 pub(crate) fn execute(args: &[String], sortie: &mut dyn Write, erreur: &mut dyn Write) -> ExitCode {
@@ -25,6 +25,10 @@ pub(crate) fn execute(args: &[String], sortie: &mut dyn Write, erreur: &mut dyn 
         }
         ["serveur", reste @ ..] => serveur(reste, &|v| std::env::var(v).ok(), erreur),
         ["referentiel", "verifier", reste @ ..] => verifier(reste, sortie, erreur),
+        ["stockage", "migrer"] => stockage_migrer(&|v| std::env::var(v).ok(), sortie, erreur),
+        ["stockage", "verifier-role"] => {
+            stockage_verifier_role(&|v| std::env::var(v).ok(), sortie, erreur)
+        }
         ["referentiel", "resoudre", reste @ ..] => resoudre(reste, sortie, erreur),
         _ => writeln!(erreur, "commande inconnue.\n{USAGE}").map(|()| ExitCode::from(2)),
     };
@@ -70,6 +74,13 @@ fn serveur(
         writeln!(erreur, "ERREUR {e}")?;
         return Ok(ExitCode::FAILURE);
     }
+    let depot = match crate::serveur::config::lire_config(lire, &|p| std::fs::read_to_string(p)) {
+        Ok(d) => d,
+        Err(e) => {
+            writeln!(erreur, "ERREUR {e}")?;
+            return Ok(ExitCode::FAILURE);
+        }
+    };
     let mode = if oidc.is_some() {
         "authentification OIDC"
     } else {
@@ -85,6 +96,7 @@ fn serveur(
         hotes,
         oidc,
         annuaire,
+        depot,
     };
     match crate::serveur::lancer(lancement) {
         Ok(()) => Ok(ExitCode::SUCCESS),
@@ -218,4 +230,114 @@ fn suivant<'a>(it: &mut std::slice::Iter<'_, &'a str>) -> Option<&'a str> {
 fn usage(erreur: &mut dyn Write, message: &str) -> std::io::Result<ExitCode> {
     writeln!(erreur, "{message}\n{USAGE}")?;
     Ok(ExitCode::from(2))
+}
+
+fn lire_url(
+    lire: &dyn Fn(&str) -> Option<String>,
+    variable: &str,
+) -> Result<sqlx::postgres::PgConnectOptions, String> {
+    let fichier = format!("{variable}_FILE");
+    let url = match (
+        lire(variable).filter(|v| !v.is_empty()),
+        lire(&fichier).filter(|v| !v.is_empty()),
+    ) {
+        (Some(u), None) => u,
+        (None, Some(f)) => std::fs::read_to_string(&f)
+            .map_err(|e| format!("{fichier} illisible : {e}"))?
+            .trim()
+            .to_owned(),
+        _ => return Err(format!("exactement une des variables {variable} et {fichier} est exigée")),
+    };
+    url.parse()
+        .map_err(|_| format!("{variable} : URL de base de données illisible"))
+}
+
+fn schema(lire: &dyn Fn(&str) -> Option<String>) -> Result<paie_stockage::NomSchema, String> {
+    match lire("LIBRE_PAIE_SCHEMA").filter(|v| !v.is_empty()) {
+        Some(s) => paie_stockage::NomSchema::new(&s).map_err(|e| format!("LIBRE_PAIE_SCHEMA : {e}")),
+        None => Ok(paie_stockage::NomSchema::paie()),
+    }
+}
+
+fn executer<T>(f: impl std::future::Future<Output = Result<T, String>>) -> Result<T, String> {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(|e| format!("runtime : {e}"))?
+        .block_on(f)
+}
+
+/// `stockage migrer` : applique les migrations de `paie-stockage`, connecté en `lp_migrations`
+/// (`LIBRE_PAIE_MIGRATIONS_DATABASE_URL` ou `…_FILE`). Code 0 si la base est à jour, 1 sinon.
+fn stockage_migrer(
+    lire: &dyn Fn(&str) -> Option<String>,
+    sortie: &mut dyn Write,
+    erreur: &mut dyn Write,
+) -> std::io::Result<ExitCode> {
+    use sqlx::Connection as _;
+    let resultat = (|| {
+        let options = lire_url(lire, "LIBRE_PAIE_MIGRATIONS_DATABASE_URL")?;
+        let schema = schema(lire)?;
+        executer(async move {
+            let mut c = sqlx::PgConnection::connect_with(&options)
+                .await
+                .map_err(|e| format!("connexion : {e}"))?;
+            let v = paie_stockage::appliquer_migrations(&mut c, &schema)
+                .await
+                .map_err(|e| e.to_string())?;
+            c.close().await.map_err(|e| format!("connexion : {e}"))?;
+            Ok((schema, v))
+        })
+    })();
+    match resultat {
+        Ok((schema, v)) if v.is_empty() => {
+            writeln!(sortie, "Schéma {schema} à jour : aucune migration à appliquer.")?;
+            Ok(ExitCode::SUCCESS)
+        }
+        Ok((schema, v)) => {
+            let liste: Vec<String> = v.iter().map(ToString::to_string).collect();
+            writeln!(sortie, "Schéma {schema} : migrations appliquées : {}.", liste.join(", "))?;
+            Ok(ExitCode::SUCCESS)
+        }
+        Err(e) => {
+            writeln!(erreur, "ERREUR {e}")?;
+            Ok(ExitCode::FAILURE)
+        }
+    }
+}
+
+/// `stockage verifier-role` : vérifie le rôle d'exécution (liste blanche fermée, ADR-0016),
+/// connecté avec la configuration du serveur (`LIBRE_PAIE_DATABASE_URL` ou `…_FILE`).
+fn stockage_verifier_role(
+    lire: &dyn Fn(&str) -> Option<String>,
+    sortie: &mut dyn Write,
+    erreur: &mut dyn Write,
+) -> std::io::Result<ExitCode> {
+    use sqlx::Connection as _;
+    let resultat = (|| {
+        let options = lire_url(lire, "LIBRE_PAIE_DATABASE_URL")?;
+        let schema = schema(lire)?;
+        executer(async move {
+            let mut c = sqlx::PgConnection::connect_with(
+                &options.options([("search_path", schema.search_path())]),
+            )
+            .await
+            .map_err(|e| format!("connexion : {e}"))?;
+            paie_stockage::verifier_role_execution(&mut c, &schema)
+                .await
+                .map_err(|e| e.to_string())?;
+            c.close().await.map_err(|e| format!("connexion : {e}"))?;
+            Ok(schema)
+        })
+    })();
+    match resultat {
+        Ok(schema) => {
+            writeln!(sortie, "Rôle d'exécution conforme à sa liste blanche (schéma {schema}).")?;
+            Ok(ExitCode::SUCCESS)
+        }
+        Err(e) => {
+            writeln!(erreur, "ERREUR {e}")?;
+            Ok(ExitCode::FAILURE)
+        }
+    }
 }

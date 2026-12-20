@@ -20,6 +20,7 @@ use paie_types::CabinetId;
 use tower::ServiceExt;
 
 mod oidc;
+mod saisie;
 
 use super::auth::annuaire::{AnnuaireMemoire, Utilisateur};
 use super::auth::audit::JournalMemoire;

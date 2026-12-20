@@ -9,7 +9,10 @@ use std::sync::RwLock;
 
 use paie_types::CabinetId;
 
-use super::depot::{Cabinet, Cycle, Depot, Dossier, ErreurDepot, ResultatDepot, Salarie, Tenant};
+use super::depot::{
+    Cabinet, Cycle, Depot, Dossier, ErreurDepot, Etablissement, IdentiteSaisie, ResultatDepot,
+    Salarie, SaisieDossier, SaisieEtablissement, SaisieSalarie, Tenant,
+};
 
 /// Données d'un cabinet.
 #[derive(Debug, Clone)]
@@ -29,6 +32,15 @@ pub(crate) struct DepotMemoire {
 fn introuvable(quoi: impl Into<String>) -> ErreurDepot {
     ErreurDepot::Introuvable { quoi: quoi.into() }
 }
+
+fn refuse(motif: impl Into<String>) -> ErreurDepot {
+    ErreurDepot::Refuse {
+        motif: motif.into(),
+    }
+}
+
+const DEMONSTRATION: &str =
+    "dossier de démonstration en lecture seule : ses entrées sont celles des bulletins de référence";
 
 fn indisponible() -> ErreurDepot {
     ErreurDepot::Indisponible {
@@ -156,5 +168,306 @@ impl Depot for DepotMemoire {
             trouver_mut(d, dossier)?.0.cycle = cycle;
             Ok(())
         }))
+    }
+
+    fn creer_dossier(
+        &self,
+        t: &Tenant,
+        saisie: &SaisieDossier,
+    ) -> impl Future<Output = ResultatDepot<String>> + Send {
+        ready(self.creer_dossier_sync(t, saisie))
+    }
+
+    fn modifier_dossier(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        saisie: &SaisieDossier,
+    ) -> impl Future<Output = ResultatDepot<()>> + Send {
+        ready(self.modifier_dossier_sync(t, dossier, saisie))
+    }
+
+    fn creer_etablissement(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        saisie: &SaisieEtablissement,
+    ) -> impl Future<Output = ResultatDepot<String>> + Send {
+        ready(self.creer_etablissement_sync(t, dossier, saisie))
+    }
+
+    fn modifier_etablissement(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        etablissement: &str,
+        saisie: &SaisieEtablissement,
+    ) -> impl Future<Output = ResultatDepot<()>> + Send {
+        ready(self.modifier_etablissement_sync(t, dossier, etablissement, saisie))
+    }
+
+    fn creer_salarie(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        identite: &IdentiteSaisie,
+        saisie: &SaisieSalarie,
+    ) -> impl Future<Output = ResultatDepot<String>> + Send {
+        ready(self.creer_salarie_sync(t, dossier, identite, saisie))
+    }
+
+    fn modifier_salarie(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        salarie: &str,
+        saisie: &SaisieSalarie,
+    ) -> impl Future<Output = ResultatDepot<()>> + Send {
+        ready(self.modifier_salarie_sync(t, dossier, salarie, saisie))
+    }
+}
+
+/// Le dossier `(d, salaries)` accepte-t-il la saisie ? Non pour un dossier de démonstration.
+fn saisissable(d: &Dossier) -> ResultatDepot<()> {
+    if d.paie.is_some() {
+        Ok(())
+    } else {
+        Err(refuse(DEMONSTRATION))
+    }
+}
+
+/// Réassemble les entrées des salariés saisis après une modification du dossier ou d'un
+/// établissement. Échec fermé : une entrée qui ne s'assemble plus refuse toute l'écriture.
+fn reassembler(d: &Dossier, salaries: &mut [Salarie]) -> ResultatDepot<()> {
+    for s in salaries.iter_mut() {
+        if let Some(saisie) = &s.saisie {
+            s.entrees = saisie
+                .entrees(d)
+                .ok_or_else(|| refuse("entrées du salarié incomplètes"))?;
+            s.classification = Some(saisie.classification());
+            s.etablissement.clone_from(&saisie.etablissement);
+            s.matricule.clone_from(&saisie.matricule);
+            s.emploi.clone_from(&saisie.emploi);
+            s.connu_a = saisie.connu_a;
+        }
+    }
+    Ok(())
+}
+
+fn etablissement(saisie: &SaisieEtablissement) -> Etablissement {
+    Etablissement {
+        code: saisie.siret.clone(),
+        nom: saisie.nom.clone(),
+        siret: saisie.siret.clone(),
+        naf: saisie.naf.clone(),
+        commune: saisie.commune.clone(),
+        at_mp: saisie.at_mp.clone(),
+        at_mp_source: saisie.at_mp_source.clone(),
+        paie: Some(saisie.paie.clone()),
+    }
+}
+
+/// Vérifie que le matricule est libre (sans distinction de casse), hors du salarié `sauf`.
+fn matricule_libre(salaries: &[Salarie], matricule: &str, sauf: Option<&str>) -> ResultatDepot<()> {
+    let pris = salaries
+        .iter()
+        .any(|s| s.matricule.eq_ignore_ascii_case(matricule) && Some(s.code.as_str()) != sauf);
+    if pris {
+        Err(refuse("matricule déjà présent dans le dossier"))
+    } else {
+        Ok(())
+    }
+}
+
+/// L'établissement d'affectation existe et a ses entrées saisies.
+fn affectation(d: &Dossier, saisie: &SaisieSalarie) -> ResultatDepot<()> {
+    match d.etablissement(&saisie.etablissement) {
+        Some(e) if e.paie.is_some() => Ok(()),
+        _ => Err(refuse("établissement d'affectation inconnu")),
+    }
+}
+
+impl DepotMemoire {
+    fn creer_dossier_sync(&self, t: &Tenant, saisie: &SaisieDossier) -> ResultatDepot<String> {
+        self.ecrire(t, |c| {
+            if c.dossiers.iter().any(|(d, _)| d.siren == saisie.siren) {
+                return Err(refuse("SIREN déjà enregistré"));
+            }
+            let code = saisie.siren.clone();
+            c.dossiers.push((
+                Dossier {
+                    code: code.clone(),
+                    raison_sociale: saisie.raison_sociale.clone(),
+                    siren: saisie.siren.clone(),
+                    adresse: saisie.adresse.clone(),
+                    convention: saisie.convention.clone(),
+                    periode: saisie.periode,
+                    cycle: Cycle::Saisie,
+                    etablissements: Vec::new(),
+                    paie: Some(saisie.paie.clone()),
+                },
+                Vec::new(),
+            ));
+            Ok(code)
+        })
+    }
+
+    fn modifier_dossier_sync(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        saisie: &SaisieDossier,
+    ) -> ResultatDepot<()> {
+        self.ecrire(t, |c| {
+            let (d, salaries) = trouver_mut(c, dossier)?;
+            saisissable(d)?;
+            if saisie.siren != d.siren {
+                return Err(refuse("le SIREN d'un dossier ne se modifie pas"));
+            }
+            let mut nouveau = d.clone();
+            nouveau.raison_sociale.clone_from(&saisie.raison_sociale);
+            nouveau.adresse.clone_from(&saisie.adresse);
+            nouveau.convention.clone_from(&saisie.convention);
+            nouveau.paie = Some(saisie.paie.clone());
+            let change_de_periode = nouveau.periode != saisie.periode;
+            nouveau.periode = saisie.periode;
+            let mut copie = salaries.clone();
+            reassembler(&nouveau, &mut copie)?;
+            if change_de_periode {
+                for s in &mut copie {
+                    s.variables_confirmees = false;
+                }
+            }
+            *d = nouveau;
+            *salaries = copie;
+            Ok(())
+        })
+    }
+
+    fn creer_etablissement_sync(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        saisie: &SaisieEtablissement,
+    ) -> ResultatDepot<String> {
+        self.ecrire(t, |c| {
+            let (d, _) = trouver_mut(c, dossier)?;
+            saisissable(d)?;
+            if d.etablissements.iter().any(|e| e.siret == saisie.siret) {
+                return Err(refuse("SIRET déjà présent dans le dossier"));
+            }
+            let e = etablissement(saisie);
+            let code = e.code.clone();
+            d.etablissements.push(e);
+            Ok(code)
+        })
+    }
+
+    fn modifier_etablissement_sync(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        code: &str,
+        saisie: &SaisieEtablissement,
+    ) -> ResultatDepot<()> {
+        self.ecrire(t, |c| {
+            let (d, salaries) = trouver_mut(c, dossier)?;
+            saisissable(d)?;
+            let mut nouveau = d.clone();
+            let e = nouveau
+                .etablissements
+                .iter_mut()
+                .find(|e| e.code == code)
+                .ok_or_else(|| introuvable(format!("établissement {code}")))?;
+            if e.paie.is_none() {
+                return Err(refuse(DEMONSTRATION));
+            }
+            if e.siret != saisie.siret {
+                return Err(refuse("le SIRET d'un établissement ne se modifie pas"));
+            }
+            let mut remplacant = etablissement(saisie);
+            remplacant.code = code.to_owned();
+            *e = remplacant;
+            let mut copie = salaries.clone();
+            reassembler(&nouveau, &mut copie)?;
+            *d = nouveau;
+            *salaries = copie;
+            Ok(())
+        })
+    }
+
+    fn creer_salarie_sync(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        identite: &IdentiteSaisie,
+        saisie: &SaisieSalarie,
+    ) -> ResultatDepot<String> {
+        self.ecrire(t, |c| {
+            let (d, salaries) = trouver_mut(c, dossier)?;
+            saisissable(d)?;
+            affectation(d, saisie)?;
+            matricule_libre(salaries, &saisie.matricule, None)?;
+            let mut rang = salaries.len().saturating_add(1);
+            let code = loop {
+                let candidat = format!("s-{rang}");
+                if !salaries.iter().any(|s| s.code == candidat) {
+                    break candidat;
+                }
+                rang = rang.saturating_add(1);
+            };
+            let entrees = saisie
+                .entrees(d)
+                .ok_or_else(|| refuse("entrées du salarié incomplètes"))?;
+            salaries.push(Salarie {
+                code: code.clone(),
+                nom: identite.nom_affiche(),
+                matricule: saisie.matricule.clone(),
+                emploi: saisie.emploi.clone(),
+                classification: Some(saisie.classification()),
+                etablissement: saisie.etablissement.clone(),
+                entrees,
+                connu_a: saisie.connu_a,
+                conge: None,
+                variables_confirmees: false,
+                cas_reference: None,
+                saisie: Some(saisie.clone()),
+            });
+            Ok(code)
+        })
+    }
+
+    fn modifier_salarie_sync(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        code: &str,
+        saisie: &SaisieSalarie,
+    ) -> ResultatDepot<()> {
+        self.ecrire(t, |c| {
+            let (d, salaries) = trouver_mut(c, dossier)?;
+            saisissable(d)?;
+            affectation(d, saisie)?;
+            matricule_libre(salaries, &saisie.matricule, Some(code))?;
+            let entrees = saisie
+                .entrees(d)
+                .ok_or_else(|| refuse("entrées du salarié incomplètes"))?;
+            let s = salaries
+                .iter_mut()
+                .find(|s| s.code == code)
+                .ok_or_else(|| introuvable(format!("salarié {code}")))?;
+            if s.saisie.is_none() {
+                return Err(refuse(DEMONSTRATION));
+            }
+            s.saisie = Some(saisie.clone());
+            s.entrees = entrees;
+            s.classification = Some(saisie.classification());
+            s.etablissement.clone_from(&saisie.etablissement);
+            s.matricule.clone_from(&saisie.matricule);
+            s.emploi.clone_from(&saisie.emploi);
+            s.connu_a = saisie.connu_a;
+            s.variables_confirmees = false;
+            Ok(())
+        })
     }
 }

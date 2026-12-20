@@ -4,7 +4,8 @@ use maud::{Html as Markup, html};
 
 use super::dossier::{modalite, statut, temps_travail};
 use super::{
-    Bandeau, Contexte, cycle, page, sous_titre_dossier, url_bulletin, url_dossier, url_variables,
+    Bandeau, Contexte, cycle, page, sous_titre_dossier, url_bulletin, url_dossier, url_salarie,
+    url_variables,
 };
 use crate::serveur::calcul::Bilan;
 use crate::serveur::depot::{Dossier, Salarie};
@@ -23,6 +24,9 @@ pub(crate) fn vue(ctx: &Contexte, d: &Dossier, s: &Salarie, bilan: &Bilan) -> Ma
         titre: s.nom.clone(),
         sous_titre: Some(sous_titre_dossier(d)),
         actions: Some(html! {
+            @if s.saisie.is_some() {
+                a class="bouton bouton--second" href=(format!("{}/modifier", url_salarie(d, &s.code))) { "Modifier la fiche" }
+            }
             a class="bouton bouton--second" href=(url_variables(d)) { "Variables du mois" }
             a class="bouton" href=(url_bulletin(d, &s.code)) { "Bulletin du mois" }
         }),
@@ -46,13 +50,16 @@ pub(crate) fn vue(ctx: &Contexte, d: &Dossier, s: &Salarie, bilan: &Bilan) -> Ma
                 h2 id="titre-identite" { "Identité" }
                 div class="panneau__corps" {
                     dl class="fiche" {
-                        dt { "Nom" } dd { (s.nom) " (fictif)" }
+                        dt { "Nom" } dd { (s.nom) @if s.saisie.is_none() { " (fictif)" } }
                         dt { "Matricule" } dd { (s.matricule) }
                         dt { "Emploi" } dd { (s.emploi) }
                         dt { "Classification" } dd { (s.classification.as_deref().unwrap_or("non renseignée")) }
                         dt { "Établissement" } dd { (d.etablissement(&s.etablissement).map_or("inconnu", |x| x.nom.as_str())) }
                         dt { "Ancienneté" } dd class="chiffres" { (e.salarie.anciennete_annees) " an" (if e.salarie.anciennete_annees > 1 { "s" } else { "" }) }
-                        dt { "NIR, IBAN" } dd { span class="vide" { "Non affichés : pas encore stockés (chiffrement à venir avec le stockage)." } }
+                        dt { "NIR, IBAN" } dd { span class="vide" {
+                            @if s.saisie.is_some() { "NIR jamais affiché : chiffré avec la clé du dossier dans le stockage PostgreSQL (le dépôt de démonstration en mémoire ne le conserve pas) ; IBAN non saisi." }
+                            @else { "Non affichés : démonstration sans NIR ni IBAN." }
+                        } }
                     }
                 }
             }
@@ -86,7 +93,7 @@ pub(crate) fn vue(ctx: &Contexte, d: &Dossier, s: &Salarie, bilan: &Bilan) -> Ma
                     }
                 }
                 p class="note" {
-                    "Pas encore à l'écran : modification datée du contrat, compteurs de congés payés "
+                    "Pas encore à l'écran : historique daté du contrat (avenants), compteurs de congés payés "
                     "(crate paie-conges), historique des absences de l'année."
                 }
             }

@@ -9,6 +9,7 @@ pub(crate) mod bulletin;
 pub(crate) mod cabinet;
 pub(crate) mod controle;
 pub(crate) mod dossier;
+pub(crate) mod saisie;
 pub(crate) mod salarie;
 pub(crate) mod variables;
 

@@ -1,6 +1,9 @@
 //! Serveur HTTP de l'interface (axum, gabarits Maud, htmx vendoré) : écrans 01 à 06.
 //!
-//! - Données : un [`Depot`] (trait), en mémoire aujourd'hui ([`memoire::DepotMemoire`]).
+//! - Données : un [`Depot`] (trait), en mémoire ([`memoire::DepotMemoire`], démonstration) ou
+//!   sur PostgreSQL ([`postgres::DepotPostgres`], `paie-stockage`), choisi par configuration
+//!   ([`config`]).
+//! - Saisie : formulaires ([`vues::saisie`]) validés côté serveur ([`saisie`]).
 //! - Calculs : [`calcul::Calculateur`], bordure qui appelle `paie-moteur` et `paie-bulletin`.
 //! - Authentification : [`auth`] (OIDC, sessions côté serveur, autorisations, CSRF, audit). Un
 //!   handler n'obtient un [`Tenant`] que par [`auth::Session::autoriser`].
@@ -9,11 +12,14 @@
 
 pub(crate) mod auth;
 pub(crate) mod calcul;
+pub(crate) mod config;
 pub(crate) mod demo;
 pub(crate) mod depot;
 pub(crate) mod format;
 pub(crate) mod garde;
 pub(crate) mod memoire;
+pub(crate) mod postgres;
+pub(crate) mod saisie;
 pub(crate) mod statique;
 pub(crate) mod vues;
 
@@ -24,7 +30,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 
 use axum::Router;
-use axum::extract::{Extension, Path as Chemin, Query, Request, State};
+use axum::extract::{Extension, Form, Path as Chemin, Query, Request, State};
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{Html, IntoResponse, Redirect, Response};
@@ -62,6 +68,8 @@ pub(crate) enum Echec {
     Interne(String),
     /// Refus des autorisations ou journal d'audit indisponible.
     Acces(RefusAcces),
+    /// Requête mal formée (formulaire avec un champ inconnu ou en double).
+    Requete(String),
 }
 
 impl From<ErreurDepot> for Echec {
@@ -93,7 +101,13 @@ impl IntoResponse for Erreur {
                 "Données indisponibles",
                 format!("Le dépôt de données ne répond pas : {raison}. Réessayez."),
             ),
+            Echec::Depot(ErreurDepot::Refuse { motif }) => (
+                StatusCode::CONFLICT,
+                "Écriture refusée",
+                format!("Écriture refusée : {motif}."),
+            ),
             Echec::Conflit(m) => (StatusCode::CONFLICT, "Action refusée", m.clone()),
+            Echec::Requete(m) => (StatusCode::BAD_REQUEST, "Requête refusée", m.clone()),
             Echec::Interne(m) => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "Erreur interne",
@@ -426,6 +440,378 @@ async fn bulletin_pdf<D: Depot>(
     }
 }
 
+// ---------- Saisie ----------
+
+/// Formulaire envoyé : couples dans l'ordre, pour refuser un champ en double.
+type Envoi = Form<Vec<(String, String)>>;
+
+/// Formulaire refusé : la page du formulaire, avec ses erreurs, en 422.
+fn refus_saisie(m: &Markup) -> Response {
+    (StatusCode::UNPROCESSABLE_ENTITY, Html(m.clone().into_string())).into_response()
+}
+
+fn redirection(chemin: &str) -> Response {
+    Redirect::to(chemin).into_response()
+}
+
+/// Instant de la saisie (bordure : horloge du système, à la seconde) : instant de connaissance
+/// du référentiel retenu pour le calcul.
+fn instant_de_saisie() -> paie_referentiel::time::OffsetDateTime {
+    let t = paie_referentiel::time::OffsetDateTime::now_utc();
+    t.replace_nanosecond(0).unwrap_or(t)
+}
+
+/// Lit les champs admis d'un envoi ; un champ inconnu ou en double est une requête refusée.
+fn champs(ctx: &Contexte, envoi: Envoi, admis: &[&str]) -> Result<saisie::Champs, Erreur> {
+    saisie::Champs::lire(envoi.0, admis)
+        .map_err(|m| Erreur::new(Some(ctx.clone()), Echec::Requete(m)))
+}
+
+/// Un dossier de démonstration (entrées des bulletins de référence) ne se modifie pas.
+fn saisissable(ctx: &Contexte, d: &depot::Dossier) -> Result<(), Erreur> {
+    if d.paie.is_some() {
+        Ok(())
+    } else {
+        Err(Erreur::new(
+            Some(ctx.clone()),
+            Echec::Conflit(
+                "Dossier de démonstration en lecture seule : ses entrées sont celles des bulletins de référence. Créez un dossier pour saisir."
+                    .to_owned(),
+            ),
+        ))
+    }
+}
+
+/// Après une écriture, la paie du mois redevient « en saisie » : un calcul déjà lancé ne
+/// correspond plus aux données (aucun bulletin n'est émis ni validé à ce stade).
+async fn rouvrir<D: Depot>(e: &Etat<D>, t: &Tenant, ctx: &Contexte, code: &str) -> Result<(), Erreur> {
+    e.depot
+        .changer_cycle(t, code, Cycle::Saisie)
+        .await
+        .map_err(echec(ctx))
+}
+
+/// `GET /dossiers/nouveau`.
+async fn formulaire_nouveau_dossier<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+) -> Reponse {
+    let (ctx, _) = autoriser(&e, &s, Action::CreerDossier).await?;
+    Ok(html(&vues::saisie::dossier(
+        &ctx,
+        None,
+        &saisie::Champs::default(),
+        &saisie::Erreurs::default(),
+    )))
+}
+
+/// `POST /dossiers` : crée un dossier employeur.
+async fn creer_dossier<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    envoi: Envoi,
+) -> Reponse {
+    let (ctx, t) = autoriser(&e, &s, Action::CreerDossier).await?;
+    let c = champs(&ctx, envoi, saisie::CHAMPS_DOSSIER)?;
+    let refus = |err: &saisie::Erreurs| refus_saisie(&vues::saisie::dossier(&ctx, None, &c, err));
+    let valide = match saisie::valider_dossier(&c) {
+        Ok(v) => v,
+        Err(err) => return Ok(refus(&err)),
+    };
+    match e.depot.creer_dossier(&t, &valide).await {
+        Ok(code) => Ok(redirection(&format!("/dossiers/{code}"))),
+        Err(ErreurDepot::Refuse { motif }) => Ok(refus(&saisie::Erreurs::generale(motif))),
+        Err(x) => Err(Erreur::new(Some(ctx.clone()), x.into())),
+    }
+}
+
+/// `GET /dossiers/{dossier}/modifier`.
+async fn formulaire_dossier<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin(code): Chemin<String>,
+) -> Reponse {
+    let (ctx, t) = autoriser(&e, &s, Action::SaisirDossier { dossier: &code }).await?;
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
+    saisissable(&ctx, &d)?;
+    Ok(html(&vues::saisie::dossier(
+        &ctx,
+        Some(&d),
+        &saisie::champs_dossier(&d),
+        &saisie::Erreurs::default(),
+    )))
+}
+
+/// `POST /dossiers/{dossier}/modifier`.
+async fn modifier_dossier<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin(code): Chemin<String>,
+    envoi: Envoi,
+) -> Reponse {
+    let (ctx, t) = autoriser(&e, &s, Action::SaisirDossier { dossier: &code }).await?;
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
+    saisissable(&ctx, &d)?;
+    let mut c = champs(&ctx, envoi, saisie::CHAMPS_DOSSIER)?;
+    // Le SIREN ne se modifie pas : celui du dossier fait foi, quoi que le formulaire envoie.
+    c.poser("siren", d.siren.clone());
+    let refus =
+        |err: &saisie::Erreurs| refus_saisie(&vues::saisie::dossier(&ctx, Some(&d), &c, err));
+    let valide = match saisie::valider_dossier(&c) {
+        Ok(v) => v,
+        Err(err) => return Ok(refus(&err)),
+    };
+    match e.depot.modifier_dossier(&t, &code, &valide).await {
+        Ok(()) => {}
+        Err(ErreurDepot::Refuse { motif }) => return Ok(refus(&saisie::Erreurs::generale(motif))),
+        Err(x) => return Err(Erreur::new(Some(ctx.clone()), x.into())),
+    }
+    rouvrir(&e, &t, &ctx, &code).await?;
+    Ok(redirection(&format!("/dossiers/{code}")))
+}
+
+/// `GET /dossiers/{dossier}/etablissements/nouveau`.
+async fn formulaire_nouvel_etablissement<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin(code): Chemin<String>,
+) -> Reponse {
+    let (ctx, t) = autoriser(&e, &s, Action::SaisirDossier { dossier: &code }).await?;
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
+    saisissable(&ctx, &d)?;
+    let territoires = saisie::territoires(e.calculateur.referentiel());
+    Ok(html(&vues::saisie::etablissement(
+        &ctx,
+        &d,
+        None,
+        &territoires,
+        &saisie::Champs::default(),
+        &saisie::Erreurs::default(),
+    )))
+}
+
+/// `POST /dossiers/{dossier}/etablissements`.
+async fn creer_etablissement<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin(code): Chemin<String>,
+    envoi: Envoi,
+) -> Reponse {
+    let (ctx, t) = autoriser(&e, &s, Action::SaisirDossier { dossier: &code }).await?;
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
+    saisissable(&ctx, &d)?;
+    let c = champs(&ctx, envoi, saisie::CHAMPS_ETABLISSEMENT)?;
+    let territoires = saisie::territoires(e.calculateur.referentiel());
+    let refus = |err: &saisie::Erreurs| {
+        refus_saisie(&vues::saisie::etablissement(&ctx, &d, None, &territoires, &c, err))
+    };
+    let valide = match saisie::valider_etablissement(&c, &d.siren, &territoires) {
+        Ok(v) => v,
+        Err(err) => return Ok(refus(&err)),
+    };
+    match e.depot.creer_etablissement(&t, &code, &valide).await {
+        Ok(_) => {}
+        Err(ErreurDepot::Refuse { motif }) => return Ok(refus(&saisie::Erreurs::generale(motif))),
+        Err(x) => return Err(Erreur::new(Some(ctx.clone()), x.into())),
+    }
+    rouvrir(&e, &t, &ctx, &code).await?;
+    Ok(redirection(&format!("/dossiers/{code}")))
+}
+
+/// `GET /dossiers/{dossier}/etablissements/{etablissement}/modifier`.
+async fn formulaire_etablissement<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin((code, etab)): Chemin<(String, String)>,
+) -> Reponse {
+    let (ctx, t) = autoriser(&e, &s, Action::SaisirDossier { dossier: &code }).await?;
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
+    saisissable(&ctx, &d)?;
+    let x = d
+        .etablissement(&etab)
+        .filter(|x| x.paie.is_some())
+        .ok_or_else(|| {
+            Erreur::new(
+                Some(ctx.clone()),
+                ErreurDepot::Introuvable {
+                    quoi: "établissement".to_owned(),
+                }
+                .into(),
+            )
+        })?;
+    let territoires = saisie::territoires(e.calculateur.referentiel());
+    Ok(html(&vues::saisie::etablissement(
+        &ctx,
+        &d,
+        Some(x),
+        &territoires,
+        &saisie::champs_etablissement(x),
+        &saisie::Erreurs::default(),
+    )))
+}
+
+/// `POST /dossiers/{dossier}/etablissements/{etablissement}/modifier`.
+async fn modifier_etablissement<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin((code, etab)): Chemin<(String, String)>,
+    envoi: Envoi,
+) -> Reponse {
+    let (ctx, t) = autoriser(&e, &s, Action::SaisirDossier { dossier: &code }).await?;
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
+    saisissable(&ctx, &d)?;
+    let x = d.etablissement(&etab).cloned().ok_or_else(|| {
+        Erreur::new(
+            Some(ctx.clone()),
+            ErreurDepot::Introuvable {
+                quoi: "établissement".to_owned(),
+            }
+            .into(),
+        )
+    })?;
+    let mut c = champs(&ctx, envoi, saisie::CHAMPS_ETABLISSEMENT)?;
+    c.poser("siret", x.siret.clone());
+    let territoires = saisie::territoires(e.calculateur.referentiel());
+    let refus = |err: &saisie::Erreurs| {
+        refus_saisie(&vues::saisie::etablissement(
+            &ctx,
+            &d,
+            Some(&x),
+            &territoires,
+            &c,
+            err,
+        ))
+    };
+    let valide = match saisie::valider_etablissement(&c, &d.siren, &territoires) {
+        Ok(v) => v,
+        Err(err) => return Ok(refus(&err)),
+    };
+    match e.depot.modifier_etablissement(&t, &code, &etab, &valide).await {
+        Ok(()) => {}
+        Err(ErreurDepot::Refuse { motif }) => return Ok(refus(&saisie::Erreurs::generale(motif))),
+        Err(x) => return Err(Erreur::new(Some(ctx.clone()), x.into())),
+    }
+    rouvrir(&e, &t, &ctx, &code).await?;
+    Ok(redirection(&format!("/dossiers/{code}")))
+}
+
+/// `GET /dossiers/{dossier}/salaries/nouveau`.
+async fn formulaire_nouveau_salarie<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin(code): Chemin<String>,
+) -> Reponse {
+    let (ctx, t) = autoriser(&e, &s, Action::SaisirDossier { dossier: &code }).await?;
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
+    saisissable(&ctx, &d)?;
+    Ok(html(&vues::saisie::salarie(
+        &ctx,
+        &d,
+        None,
+        &saisie::Champs::default(),
+        &saisie::Erreurs::default(),
+    )))
+}
+
+/// Fusionne les erreurs de deux validations.
+fn deux<A, B>(
+    a: Result<A, saisie::Erreurs>,
+    b: Result<B, saisie::Erreurs>,
+) -> Result<(A, B), saisie::Erreurs> {
+    match (a, b) {
+        (Ok(a), Ok(b)) => Ok((a, b)),
+        (Err(mut x), Err(y)) => {
+            for (k, v) in y.0 {
+                x.0.entry(k).or_insert(v);
+            }
+            Err(x)
+        }
+        (Err(x), _) | (_, Err(x)) => Err(x),
+    }
+}
+
+/// `POST /dossiers/{dossier}/salaries`.
+async fn creer_salarie<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin(code): Chemin<String>,
+    envoi: Envoi,
+) -> Reponse {
+    let (ctx, t) = autoriser(&e, &s, Action::SaisirDossier { dossier: &code }).await?;
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
+    saisissable(&ctx, &d)?;
+    let c = champs(&ctx, envoi, &saisie::champs_creation_salarie())?;
+    let refus = |err: &saisie::Erreurs| refus_saisie(&vues::saisie::salarie(&ctx, &d, None, &c, err));
+    let (identite, fiche) = match deux(
+        saisie::valider_identite(&c),
+        saisie::valider_fiche(&c, &d, instant_de_saisie()),
+    ) {
+        Ok(v) => v,
+        Err(err) => return Ok(refus(&err)),
+    };
+    let nouveau = match e.depot.creer_salarie(&t, &code, &identite, &fiche).await {
+        Ok(n) => n,
+        Err(ErreurDepot::Refuse { motif }) => return Ok(refus(&saisie::Erreurs::generale(motif))),
+        Err(x) => return Err(Erreur::new(Some(ctx.clone()), x.into())),
+    };
+    rouvrir(&e, &t, &ctx, &code).await?;
+    Ok(redirection(&format!("/dossiers/{code}/salaries/{nouveau}")))
+}
+
+/// `GET /dossiers/{dossier}/salaries/{salarie}/modifier`.
+async fn formulaire_salarie<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin((code, matricule)): Chemin<(String, String)>,
+) -> Reponse {
+    let (ctx, t) = autoriser(&e, &s, Action::SaisirDossier { dossier: &code }).await?;
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
+    saisissable(&ctx, &d)?;
+    let sal = e
+        .depot
+        .salarie(&t, &code, &matricule)
+        .await
+        .map_err(echec(&ctx))?;
+    Ok(html(&vues::saisie::salarie(
+        &ctx,
+        &d,
+        Some(&sal),
+        &saisie::champs_salarie(&sal),
+        &saisie::Erreurs::default(),
+    )))
+}
+
+/// `POST /dossiers/{dossier}/salaries/{salarie}/modifier`.
+async fn modifier_salarie<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin((code, matricule)): Chemin<(String, String)>,
+    envoi: Envoi,
+) -> Reponse {
+    let (ctx, t) = autoriser(&e, &s, Action::SaisirDossier { dossier: &code }).await?;
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
+    saisissable(&ctx, &d)?;
+    let sal = e
+        .depot
+        .salarie(&t, &code, &matricule)
+        .await
+        .map_err(echec(&ctx))?;
+    let c = champs(&ctx, envoi, saisie::CHAMPS_FICHE)?;
+    let refus =
+        |err: &saisie::Erreurs| refus_saisie(&vues::saisie::salarie(&ctx, &d, Some(&sal), &c, err));
+    let fiche = match saisie::valider_fiche(&c, &d, instant_de_saisie()) {
+        Ok(v) => v,
+        Err(err) => return Ok(refus(&err)),
+    };
+    match e.depot.modifier_salarie(&t, &code, &matricule, &fiche).await {
+        Ok(()) => {}
+        Err(ErreurDepot::Refuse { motif }) => return Ok(refus(&saisie::Erreurs::generale(motif))),
+        Err(x) => return Err(Erreur::new(Some(ctx.clone()), x.into())),
+    }
+    rouvrir(&e, &t, &ctx, &code).await?;
+    Ok(redirection(&format!("/dossiers/{code}/salaries/{matricule}")))
+}
+
 /// Entêtes de sécurité sur toutes les réponses.
 async fn entetes(requete: Request, suite: Next) -> Response {
     let mut r = suite.run(requete).await;
@@ -463,7 +849,34 @@ pub(crate) fn routeur<D: Depot>(
         .with_state(auth.clone());
     Router::new()
         .route("/", get(ecran_cabinet::<D>))
+        .route("/dossiers", post(creer_dossier::<D>))
+        .route("/dossiers/nouveau", get(formulaire_nouveau_dossier::<D>))
         .route("/dossiers/{dossier}", get(ecran_dossier::<D>))
+        .route(
+            "/dossiers/{dossier}/modifier",
+            get(formulaire_dossier::<D>).post(modifier_dossier::<D>),
+        )
+        .route(
+            "/dossiers/{dossier}/etablissements",
+            post(creer_etablissement::<D>),
+        )
+        .route(
+            "/dossiers/{dossier}/etablissements/nouveau",
+            get(formulaire_nouvel_etablissement::<D>),
+        )
+        .route(
+            "/dossiers/{dossier}/etablissements/{etablissement}/modifier",
+            get(formulaire_etablissement::<D>).post(modifier_etablissement::<D>),
+        )
+        .route("/dossiers/{dossier}/salaries", post(creer_salarie::<D>))
+        .route(
+            "/dossiers/{dossier}/salaries/nouveau",
+            get(formulaire_nouveau_salarie::<D>),
+        )
+        .route(
+            "/dossiers/{dossier}/salaries/{salarie}/modifier",
+            get(formulaire_salarie::<D>).post(modifier_salarie::<D>),
+        )
         .route("/dossiers/{dossier}/variables", get(ecran_variables::<D>))
         .route(
             "/dossiers/{dossier}/variables/{salarie}/confirmer",
@@ -496,8 +909,9 @@ pub(crate) fn routeur<D: Depot>(
         .layer(middleware::from_fn(entetes))
 }
 
-/// Identifiant de l'utilisateur de la démonstration locale.
-pub(crate) const UTILISATEUR_DEMO: &str = "demo-gestionnaire";
+/// Identifiant de l'utilisateur de la démonstration locale : un UUID, pour que la démonstration
+/// sur PostgreSQL (`just demo-pg`) l'amorce tel quel dans `paie.utilisateur`.
+pub(crate) const UTILISATEUR_DEMO: &str = "0d0d0d0d-0000-4000-8000-000000000001";
 
 /// Annuaire de la démonstration locale : le gestionnaire fictif du cabinet de démonstration.
 pub(crate) fn annuaire_demo() -> Result<auth::annuaire::AnnuaireMemoire, demo::ErreurDemo> {
@@ -549,6 +963,8 @@ pub(crate) struct Lancement {
     pub(crate) oidc: Option<auth::config::ConfigOidc>,
     /// Fichier d'annuaire (exigé avec OIDC).
     pub(crate) annuaire: Option<std::path::PathBuf>,
+    /// Dépôt de données choisi par l'environnement.
+    pub(crate) depot: config::ConfigDepot,
 }
 
 /// Prépare l'authentification : OIDC validé (découverte, JWKS) ou démonstration locale. Vérifie
@@ -597,10 +1013,65 @@ async fn preparer(l: &Lancement) -> Result<(Arc<Authentification>, Vec<String>),
     Ok((Arc::new(auth), hotes))
 }
 
+/// Ouvre le dépôt PostgreSQL : KEK lue, rôle d'exécution vérifié par sa liste blanche fermée
+/// (ADR-0016), pool ouvert. Tout échec arrête le démarrage. L'URL n'est jamais écrite.
+async fn connecter_postgres(p: &config::ConfigPostgres) -> Result<postgres::DepotPostgres, String> {
+    use sqlx::Connection as _;
+    let options: sqlx::postgres::PgConnectOptions = p
+        .url
+        .exposer()
+        .parse()
+        .map_err(|_| "URL de base de données illisible".to_owned())?;
+    let kek = paie_stockage::Kek::depuis_fichier(&p.kek).map_err(|e| format!("KEK : {e}"))?;
+    let mut verification = sqlx::PgConnection::connect_with(
+        &options
+            .clone()
+            .options([("search_path", p.schema.search_path())]),
+    )
+    .await
+    .map_err(|e| format!("connexion à la base : {e}"))?;
+    paie_stockage::verifier_role_execution(&mut verification, &p.schema)
+        .await
+        .map_err(|e| format!("rôle d'exécution refusé : {e}"))?;
+    verification
+        .close()
+        .await
+        .map_err(|e| format!("connexion à la base : {e}"))?;
+    let stockage = paie_stockage::Stockage::connecter(options, &p.schema, kek, p.connexions)
+        .await
+        .map_err(|e| format!("pool de connexions : {e}"))?;
+    Ok(postgres::DepotPostgres::nouveau(stockage))
+}
+
+/// Sert le routeur sur `adresse` jusqu'à Ctrl-C.
+async fn servir<D: Depot>(
+    depot: D,
+    calculateur: Calculateur,
+    auth: Arc<Authentification>,
+    garde: garde::Garde,
+    adresse: SocketAddr,
+) -> Result<(), String> {
+    let routeur = routeur(Etat { depot, calculateur }, auth, garde);
+    let ecoute = tokio::net::TcpListener::bind(adresse)
+        .await
+        .map_err(|e| format!("écoute sur {adresse} : {e}"))?;
+    axum::serve(ecoute, routeur)
+        .with_graceful_shutdown(async {
+            let _ = tokio::signal::ctrl_c().await;
+        })
+        .await
+        .map_err(|e| format!("serveur : {e}"))
+}
+
 /// `libre-paie serveur` : sert l'interface jusqu'à Ctrl-C.
 ///
-/// Échec fermé : refus de démarrer hors boucle locale si l'OIDC n'est pas configuré et validé.
+/// Échec fermé : refus de démarrer hors boucle locale si l'OIDC n'est pas configuré et validé ;
+/// refus du dépôt en mémoire (données de démonstration) avec l'OIDC ; refus du dépôt PostgreSQL
+/// si la KEK, la connexion ou le rôle d'exécution ne sont pas conformes.
 pub(crate) fn lancer(l: Lancement) -> Result<(), String> {
+    if l.oidc.is_some() && l.depot == config::ConfigDepot::Memoire {
+        return Err("le dépôt en mémoire (données de démonstration) est réservé à la démonstration locale : avec l'OIDC, configurez LIBRE_PAIE_DEPOT=postgresql".to_owned());
+    }
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()
@@ -608,21 +1079,20 @@ pub(crate) fn lancer(l: Lancement) -> Result<(), String> {
     runtime.block_on(async move {
         let (auth, hotes) = preparer(&l).await?;
         let garde = garde::Garde::pour(l.adresse, &hotes, matches!(auth.mode, auth::Mode::Oidc(_)));
-        let depot =
-            memoire::DepotMemoire::avec(vec![demo::cabinet_demo().map_err(|e| e.to_string())?]);
         let calculateur = Calculateur::nouveau(
             demo::referentiel_demo(&l.referentiel).map_err(|e| e.to_string())?,
         );
-        let routeur = routeur(Etat { depot, calculateur }, auth, garde);
-        let adresse = l.adresse;
-        let ecoute = tokio::net::TcpListener::bind(adresse)
-            .await
-            .map_err(|e| format!("écoute sur {adresse} : {e}"))?;
-        axum::serve(ecoute, routeur)
-            .with_graceful_shutdown(async {
-                let _ = tokio::signal::ctrl_c().await;
-            })
-            .await
-            .map_err(|e| format!("serveur : {e}"))
+        match &l.depot {
+            config::ConfigDepot::Memoire => {
+                let depot = memoire::DepotMemoire::avec(vec![
+                    demo::cabinet_demo().map_err(|e| e.to_string())?,
+                ]);
+                servir(depot, calculateur, auth, garde, l.adresse).await
+            }
+            config::ConfigDepot::Postgresql(p) => {
+                let depot = connecter_postgres(p).await?;
+                servir(depot, calculateur, auth, garde, l.adresse).await
+            }
+        }
     })
 }

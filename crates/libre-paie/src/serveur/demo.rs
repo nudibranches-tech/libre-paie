@@ -226,6 +226,7 @@ pub(crate) fn cabinet_demo() -> Result<DonneesCabinet, ErreurDemo> {
                 commune: e.commune,
                 at_mp: e.at_mp,
                 at_mp_source: e.at_mp_source,
+                paie: None,
             })
             .collect();
         let mut salaries = Vec::new();
@@ -259,6 +260,7 @@ pub(crate) fn cabinet_demo() -> Result<DonneesCabinet, ErreurDemo> {
                 conge,
                 variables_confirmees: s.variables_confirmees,
                 cas_reference: Some(s.cas),
+                saisie: None,
             });
         }
         dossiers.push((
@@ -275,6 +277,7 @@ pub(crate) fn cabinet_demo() -> Result<DonneesCabinet, ErreurDemo> {
                     Cycle::Saisie
                 },
                 etablissements,
+                paie: None,
             },
             salaries,
         ));
