@@ -2,7 +2,7 @@
 
 > **À faire relire par un avocat** avant toute application.
 
-Le nom et le logo « libre-paie » sont une marque de Nudibranches Technologies. Cette charte régit **l'usage de la marque**. Elle **ne restreint pas la licence du code**, qui reste celle décrite dans [`LICENCES.md`](LICENCES.md) : n'importe qui peut utiliser le code dans les limites de la BUSL 1.1, même sans pouvoir utiliser la marque.
+Le nom et le logo « libre-paie » sont une marque de Nudibranches Technologies. **Le logo est le jeu de fichiers de [`docs/assets/logo/`](docs/assets/logo/)** (`logo.svg`, `logo-sombre.svg`, `marque.svg`, `marque-sombre.svg`, `favicon.svg`) : le dessin est une colonne de chiffres alignés, un trait de total et une coche de contrôle, et ne reprend aucune marque existante. Cette charte régit **l'usage de la marque**. Elle **ne restreint pas la licence du code**, qui reste celle décrite dans [`LICENCES.md`](LICENCES.md) : n'importe qui peut utiliser le code dans les limites de la BUSL 1.1, même sans pouvoir utiliser la marque.
 
 ## Charte d'hébergement
 
