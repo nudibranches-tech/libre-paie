@@ -18,8 +18,9 @@ use num_rational::BigRational;
 use num_traits::{CheckedDiv, CheckedMul, Signed, Zero};
 use paie_moteur::nombre::lire_date;
 use paie_moteur::{
-    Absence, CategorieEffectif, CategorieEffectifHs, Contrat, Cumuls, NatureAbsence, Nombre, Prime,
-    Regularisation, Statut, TempsTravail, Variables,
+    Absence, CategorieEffectif, CategorieEffectifHs, CategoriePrevoyance, Contrat, ContratsPsc,
+    Cumuls, GarantiesCategorie, NatureAbsence, Nombre, Prime, Regularisation, Statut, TempsTravail,
+    Variables,
 };
 use paie_referentiel::time::OffsetDateTime;
 use paie_referentiel::{Referentiel, rationnel};
@@ -477,6 +478,7 @@ pub(crate) const CHAMPS_DOSSIER: &[&str] = &[
     "categorie_effectif",
     "categorie_effectif_hs",
     "regularisation_rgdu",
+    "assujetti_forfait_social",
 ];
 
 fn periode(texte: &str) -> Option<Periode> {
@@ -542,6 +544,7 @@ pub(crate) fn valider_dossier(c: &Champs) -> Result<SaisieDossier, Erreurs> {
             ("20_et_plus", CategorieEffectifHs::VingtEtPlus),
         ],
     );
+    let forfait_social = l.oui_non("assujetti_forfait_social");
     let regul = l.choix(
         "regularisation_rgdu",
         &[
@@ -561,6 +564,7 @@ pub(crate) fn valider_dossier(c: &Champs) -> Result<SaisieDossier, Erreurs> {
                 categorie_effectif: ce?,
                 categorie_effectif_heures_supplementaires: ce_hs?,
                 regularisation_rgdu: regul?,
+                assujetti_forfait_social: forfait_social?,
             },
         })
     })();
@@ -590,6 +594,7 @@ pub(crate) fn champs_dossier(d: &Dossier) -> Champs {
                 Regularisation::Annuelle => "annuelle",
             },
         );
+        c.poser("assujetti_forfait_social", oui(p.assujetti_forfait_social));
     }
     c
 }
@@ -762,6 +767,176 @@ pub(crate) fn champs_etablissement(e: &super::depot::Etablissement) -> Champs {
     c
 }
 
+// ---------- Protection sociale complémentaire (contrats du dossier) ----------
+
+/// Catégories des contrats de prévoyance et de frais de santé, et leur préfixe de champ.
+const CATEGORIES_PSC: [(&str, CategoriePrevoyance); 2] = [
+    ("cadre", CategoriePrevoyance::Cadre),
+    ("non_cadre", CategoriePrevoyance::NonCadre),
+];
+
+/// Garanties d'une catégorie : (suffixe du champ, libellé, est un taux en pourcentage).
+pub(crate) const GARANTIES_PSC: &[(&str, &str, bool)] = &[
+    (
+        "prevoyance_salarial_t1",
+        "Prévoyance, part salariale, tranche 1 (%)",
+        true,
+    ),
+    (
+        "prevoyance_patronal_t1",
+        "Prévoyance, part patronale, tranche 1 (%)",
+        true,
+    ),
+    (
+        "prevoyance_salarial_t2",
+        "Prévoyance, part salariale, tranche 2 (%)",
+        true,
+    ),
+    (
+        "prevoyance_patronal_t2",
+        "Prévoyance, part patronale, tranche 2 (%)",
+        true,
+    ),
+    (
+        "sante_salariale",
+        "Frais de santé, cotisation salariale mensuelle (€)",
+        false,
+    ),
+    (
+        "sante_patronale",
+        "Frais de santé, cotisation patronale mensuelle (€)",
+        false,
+    ),
+];
+
+/// Champs du formulaire des contrats de protection sociale.
+pub(crate) fn champs_contrats_psc() -> Vec<String> {
+    let mut v = vec!["reference".to_owned(), "effet_debut".to_owned()];
+    for (cat, _) in CATEGORIES_PSC {
+        v.push(format!("{cat}_couverte"));
+        for (g, _, _) in GARANTIES_PSC {
+            v.push(format!("{cat}_{g}"));
+        }
+    }
+    v
+}
+
+fn garanties(l: &mut Lecteur<'_>, cat: &str) -> Option<Option<GarantiesCategorie>> {
+    match l.oui_non(&format!("{cat}_couverte"))? {
+        false => {
+            for (g, _, _) in GARANTIES_PSC {
+                let champ = format!("{cat}_{g}");
+                if !l.c.valeur(&champ).is_empty() {
+                    l.e.ajouter(&champ, "sans objet : catégorie non couverte");
+                }
+            }
+            Some(None)
+        }
+        true => {
+            let mut taux = Vec::new();
+            let mut montants = Vec::new();
+            for (g, _, est_taux) in GARANTIES_PSC {
+                let champ = format!("{cat}_{g}");
+                if *est_taux {
+                    taux.push(l.pourcentage(&champ, true).map(Nombre));
+                } else {
+                    montants.push(l.montant(&champ));
+                }
+            }
+            let mut t = taux.into_iter();
+            let mut m = montants.into_iter();
+            let mut tx = || t.next().flatten();
+            let mut mx = || m.next().flatten();
+            Some(Some(GarantiesCategorie {
+                prevoyance_salarial_t1: tx()?,
+                prevoyance_patronal_t1: tx()?,
+                prevoyance_salarial_t2: tx()?,
+                prevoyance_patronal_t2: tx()?,
+                sante_salariale: mx()?,
+                sante_patronale: mx()?,
+            }))
+        }
+    }
+}
+
+/// Valide les contrats de prévoyance et de frais de santé du dossier ; `saisi_le` est l'instant de
+/// la saisie (instant de connaissance de ces valeurs).
+pub(crate) fn valider_contrats_psc(
+    c: &Champs,
+    saisi_le: OffsetDateTime,
+) -> Result<ContratsPsc, Erreurs> {
+    let mut l = Lecteur::new(c);
+    let reference = l.texte("reference", LONGUEUR_REFERENCE);
+    let effet = l.date("effet_debut");
+    let cadre = garanties(&mut l, "cadre");
+    let non_cadre = garanties(&mut l, "non_cadre");
+    if matches!((&cadre, &non_cadre), (Some(None), Some(None))) {
+        l.e.ajouter(
+            "cadre_couverte",
+            "au moins une catégorie doit être couverte",
+        );
+    }
+    let r = (|| {
+        Some(ContratsPsc {
+            reference: reference?,
+            effet_debut: effet?,
+            saisi_le: paie_moteur::nombre::ecrire_instant(saisi_le),
+            cadre: cadre?,
+            non_cadre: non_cadre?,
+        })
+    })();
+    l.fin(r)
+}
+
+/// Champs pré-remplis depuis les contrats du dossier.
+pub(crate) fn champs_contrats_psc_depuis(p: &ContratsPsc) -> Champs {
+    let mut c = Champs::default();
+    c.poser("reference", p.reference.clone());
+    c.poser(
+        "effet_debut",
+        paie_moteur::nombre::ecrire_date(p.effet_debut),
+    );
+    for (cat, categorie) in CATEGORIES_PSC {
+        let g = match categorie {
+            CategoriePrevoyance::Cadre => &p.cadre,
+            CategoriePrevoyance::NonCadre => &p.non_cadre,
+        };
+        c.poser(&format!("{cat}_couverte"), oui(g.is_some()));
+        if let Some(g) = g {
+            let pct = |n: &Nombre| {
+                fois_cent(n.valeur())
+                    .and_then(|r| decimal(&r))
+                    .unwrap_or_default()
+            };
+            c.poser(
+                &format!("{cat}_prevoyance_salarial_t1"),
+                pct(&g.prevoyance_salarial_t1),
+            );
+            c.poser(
+                &format!("{cat}_prevoyance_patronal_t1"),
+                pct(&g.prevoyance_patronal_t1),
+            );
+            c.poser(
+                &format!("{cat}_prevoyance_salarial_t2"),
+                pct(&g.prevoyance_salarial_t2),
+            );
+            c.poser(
+                &format!("{cat}_prevoyance_patronal_t2"),
+                pct(&g.prevoyance_patronal_t2),
+            );
+            c.poser(
+                &format!("{cat}_sante_salariale"),
+                g.sante_salariale.to_string(),
+            );
+            c.poser(
+                &format!("{cat}_sante_patronale"),
+                g.sante_patronale.to_string(),
+            );
+        }
+    }
+    c
+}
+
 // ---------- Salarié ----------
 
 /// Champs de l'identité (création seulement).
@@ -800,6 +975,7 @@ pub(crate) const CHAMPS_FICHE: &[&str] = &[
     "position",
     "coefficient",
     "modalite",
+    "categorie_prevoyance",
     "date_debut",
     "date_fin",
     "anciennete",
@@ -986,6 +1162,13 @@ pub(crate) fn valider_fiche(
         None => None,
     };
     let chomage = l.oui_non("assurance_chomage");
+    let categorie_prevoyance = l.choix(
+        "categorie_prevoyance",
+        &[
+            ("cadre", CategoriePrevoyance::Cadre),
+            ("non_cadre", CategoriePrevoyance::NonCadre),
+        ],
+    );
     let court = l.oui_non("contrat_court");
     let pas = match l.choix(
         "pas",
@@ -1094,6 +1277,7 @@ pub(crate) fn valider_fiche(
             },
             contrat: Contrat {
                 statut: statut?,
+                categorie_prevoyance: categorie_prevoyance?,
                 modalite: modalite?,
                 date_debut: debut?,
                 date_fin: fin?,
@@ -1144,6 +1328,7 @@ pub(crate) fn champs_salarie(s: &Salarie) -> Champs {
     c.poser("position", f.position.clone());
     c.poser("coefficient", f.coefficient.to_string());
     c.poser("modalite", f.contrat.modalite.to_string());
+    c.poser("categorie_prevoyance", f.contrat.categorie_prevoyance.cle());
     c.poser(
         "date_debut",
         paie_moteur::nombre::ecrire_date(f.contrat.date_debut),
@@ -1259,6 +1444,7 @@ pub(crate) mod tests {
         ("categorie_effectif", "moins_de_50"),
         ("categorie_effectif_hs", "20_et_plus"),
         ("regularisation_rgdu", "progressive"),
+        ("assujetti_forfait_social", "oui"),
     ];
 
     #[test]
@@ -1417,6 +1603,7 @@ pub(crate) mod tests {
         ("position", "1.1"),
         ("coefficient", "230"),
         ("modalite", "1"),
+        ("categorie_prevoyance", "non_cadre"),
         ("date_debut", "2026-12-01"),
         ("anciennete", "0"),
         ("salaire_base", "1897,39"),
@@ -1429,6 +1616,75 @@ pub(crate) mod tests {
         ("unites_theoriques", "154"),
         ("cumuls", "nuls"),
     ];
+
+    /// Contrats de protection sociale fictifs : ceux des bulletins de référence
+    /// (`tests/golden/contrats-psc.toml`), taux saisis en pourcentage.
+    pub(crate) const PSC_OK: &[(&str, &str)] = &[
+        (
+            "reference",
+            "Contrats fictifs du dossier (aucun organisme réel)",
+        ),
+        ("effet_debut", "2026-01-01"),
+        ("cadre_couverte", "oui"),
+        ("cadre_prevoyance_salarial_t1", "0"),
+        ("cadre_prevoyance_patronal_t1", "1,5"),
+        ("cadre_prevoyance_salarial_t2", "0,6"),
+        ("cadre_prevoyance_patronal_t2", "0,6"),
+        ("cadre_sante_salariale", "40,25"),
+        ("cadre_sante_patronale", "40,25"),
+        ("non_cadre_couverte", "oui"),
+        ("non_cadre_prevoyance_salarial_t1", "0,4"),
+        ("non_cadre_prevoyance_patronal_t1", "0,45"),
+        ("non_cadre_prevoyance_salarial_t2", "0,55"),
+        ("non_cadre_prevoyance_patronal_t2", "0,55"),
+        ("non_cadre_sante_salariale", "32,20"),
+        ("non_cadre_sante_patronale", "48,30"),
+    ];
+
+    /// Les contrats saisis égalent ceux des bulletins de référence (même fichier que le
+    /// harnais du moteur), à l'instant de saisie près.
+    #[test]
+    fn contrats_psc_valides_et_refus() {
+        let attendus: ContratsPsc =
+            toml::from_str(include_str!("../../../../tests/golden/contrats-psc.toml")).unwrap();
+        let instant = paie_referentiel::instant_exact("2026-01-01T00:00:00Z").unwrap();
+        let mut lus = valider_contrats_psc(&champs(PSC_OK), instant).unwrap();
+        lus.reference = attendus.reference.clone();
+        assert_eq!(lus, attendus);
+        assert_eq!(
+            valider_contrats_psc(&champs_contrats_psc_depuis(&lus), instant).unwrap(),
+            lus,
+            "aller-retour du formulaire"
+        );
+        for (champ, _) in PSC_OK {
+            let sans: Vec<(&str, &str)> =
+                PSC_OK.iter().copied().filter(|(k, _)| k != champ).collect();
+            let e = valider_contrats_psc(&champs(&sans), instant).unwrap_err();
+            assert!(e.de(champ).is_some(), "{champ} : {e:?}");
+        }
+        let mut c = champs(PSC_OK);
+        c.poser("cadre_couverte", "non");
+        assert!(
+            valider_contrats_psc(&c, instant)
+                .unwrap_err()
+                .de("cadre_prevoyance_patronal_t1")
+                .is_some()
+        );
+        for (k, _, _) in GARANTIES_PSC {
+            c.poser(&format!("cadre_{k}"), "");
+        }
+        assert!(valider_contrats_psc(&c, instant).unwrap().cadre.is_none());
+        c.poser("non_cadre_couverte", "non");
+        for (k, _, _) in GARANTIES_PSC {
+            c.poser(&format!("non_cadre_{k}"), "");
+        }
+        assert!(
+            valider_contrats_psc(&c, instant)
+                .unwrap_err()
+                .de("cadre_couverte")
+                .is_some()
+        );
+    }
 
     pub(crate) fn dossier_saisi() -> Dossier {
         let s = valider_dossier(&champs(DOSSIER_OK)).unwrap();
@@ -1453,6 +1709,7 @@ pub(crate) mod tests {
                 paie: Some(e.paie),
             }],
             paie: Some(s.paie),
+            contrats_psc: None,
         }
     }
 

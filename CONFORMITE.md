@@ -203,6 +203,11 @@ correspondance des cotisations non validée.
   contre la grille de classification, ni le salaire contre les minima conventionnels (non calculés,
   voir plus haut). Sur PostgreSQL, les données déclaratives DSN et le paramétrage des congés ne se
   saisissent pas encore à l'écran (ils ne s'écrivent que par le stockage).
+- Entrepreneur individuel (question ouverte) : la raison sociale et l'adresse du siège d'un
+  dossier sont stockées en clair, comme des données d'entreprise. Pour un entrepreneur individuel,
+  ce sont le nom et souvent l'adresse personnelle d'une personne physique : données personnelles au
+  sens du RGPD, non chiffrées par la clé du dossier. À trancher : chiffrer ces champs pour tous les
+  dossiers, ou pour les seuls entrepreneurs individuels.
 - Hook `pre-push` de confidentialité : le contenu des commits intermédiaires et le message et le
   tagueur d'un tag annoté ne sont pas contrôlés (issues « Hook pre-push : le contenu des commits
   intermédiaires n'est pas contrôlé » et « Hook pre-push : le message et le tagueur d'un tag annoté

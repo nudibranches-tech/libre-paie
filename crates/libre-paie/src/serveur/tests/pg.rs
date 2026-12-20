@@ -203,6 +203,42 @@ async fn tenant_pg_saisie_de_bout_en_bout() {
         .await,
         0
     );
+    // Et dans tout le schéma : aucune colonne texte, jsonb ou binaire ne porte le salaire,
+    // l'emploi, le NIR ni le nom (recherche sur chaque colonne de chaque table).
+    let colonnes: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT table_name::text, column_name::text, data_type::text
+         FROM information_schema.columns
+         WHERE table_schema = $1 AND data_type IN ('text', 'jsonb', 'bytea', 'character varying')",
+    )
+    .bind(b.schema.nom())
+    .fetch_all(&b.admin)
+    .await
+    .unwrap();
+    assert!(colonnes.len() > 20, "contrôle positif : colonnes relevées");
+    for (table, colonne, type_) in &colonnes {
+        let expr = if type_ == "bytea" {
+            format!("encode(\"{colonne}\", 'escape')")
+        } else {
+            format!("\"{colonne}\"::text")
+        };
+        for clair in [
+            "1897.39",
+            "1897,39",
+            "2000.00",
+            "Technicien",
+            "180019999999940",
+            "Fictif",
+        ] {
+            let n: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+                "SELECT count(*) FROM \"{table}\" WHERE position($1 IN {expr}) > 0"
+            )))
+            .bind(clair)
+            .fetch_one(&b.admin)
+            .await
+            .unwrap();
+            assert_eq!(n, 0, "{clair:?} en clair dans {table}.{colonne}");
+        }
+    }
     assert_eq!(
         compter(
             &b,

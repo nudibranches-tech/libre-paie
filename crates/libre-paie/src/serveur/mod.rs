@@ -1059,6 +1059,55 @@ async fn modifier_dossier<D: Depot>(
     Ok(redirection(&format!("/dossiers/{code}")))
 }
 
+/// `GET /dossiers/{dossier}/protection-sociale` : contrats de prévoyance et de frais de santé.
+async fn formulaire_contrats_psc<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin(code): Chemin<String>,
+) -> Reponse {
+    let (ctx, t) = autoriser(&e, &s, Action::SaisirDossier { dossier: &code }).await?;
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
+    saisissable(&ctx, &d)?;
+    let c = d
+        .contrats_psc
+        .as_ref()
+        .map(saisie::champs_contrats_psc_depuis)
+        .unwrap_or_default();
+    Ok(html(&vues::saisie::contrats_psc(
+        &ctx,
+        &d,
+        &c,
+        &saisie::Erreurs::default(),
+    )))
+}
+
+/// `POST /dossiers/{dossier}/protection-sociale`.
+async fn enregistrer_contrats_psc<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin(code): Chemin<String>,
+    envoi: Envoi,
+) -> Reponse {
+    let (ctx, t) = autoriser(&e, &s, Action::SaisirDossier { dossier: &code }).await?;
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
+    saisissable(&ctx, &d)?;
+    let admis = saisie::champs_contrats_psc();
+    let admis: Vec<&str> = admis.iter().map(String::as_str).collect();
+    let c = champs(&ctx, envoi, &admis)?;
+    let refus =
+        |err: &saisie::Erreurs| refus_saisie(&vues::saisie::contrats_psc(&ctx, &d, &c, err));
+    let valide = match saisie::valider_contrats_psc(&c, instant_de_saisie()) {
+        Ok(v) => v,
+        Err(err) => return Ok(refus(&err)),
+    };
+    match e.depot.enregistrer_contrats_psc(&t, &code, &valide).await {
+        Ok(()) => {}
+        Err(ErreurDepot::Refuse { motif }) => return Ok(refus(&saisie::Erreurs::generale(motif))),
+        Err(x) => return Err(Erreur::new(Some(ctx.clone()), x.into())),
+    }
+    Ok(redirection(&format!("/dossiers/{code}")))
+}
+
 /// `GET /dossiers/{dossier}/etablissements/nouveau`.
 async fn formulaire_nouvel_etablissement<D: Depot>(
     State(e): State<Partage<D>>,
@@ -1360,6 +1409,10 @@ pub(crate) fn routeur<D: Depot>(
             get(formulaire_dossier::<D>).post(modifier_dossier::<D>),
         )
         .route(
+            "/dossiers/{dossier}/protection-sociale",
+            get(formulaire_contrats_psc::<D>).post(enregistrer_contrats_psc::<D>),
+        )
+        .route(
             "/dossiers/{dossier}/etablissements",
             post(creer_etablissement::<D>),
         )
@@ -1553,11 +1606,8 @@ async fn preparer(l: &Lancement) -> Result<(Arc<Authentification>, Vec<String>),
 /// (ADR-0016), pool ouvert. Tout échec arrête le démarrage. L'URL n'est jamais écrite.
 async fn connecter_postgres(p: &config::ConfigPostgres) -> Result<postgres::DepotPostgres, String> {
     use sqlx::Connection as _;
-    let options: sqlx::postgres::PgConnectOptions = p
-        .url
-        .exposer()
-        .parse()
-        .map_err(|_| "URL de base de données illisible".to_owned())?;
+    // Les options vérifiées par la configuration (TLS, hôte) sont celles de la connexion.
+    let options = p.options.exposer().clone();
     let kek = paie_stockage::Kek::depuis_fichier(&p.kek).map_err(|e| format!("KEK : {e}"))?;
     let mut verification = sqlx::PgConnection::connect_with(
         &options
@@ -1615,7 +1665,7 @@ async fn servir<D: Depot>(
 /// refus du dépôt en mémoire (données de démonstration) avec l'OIDC ; refus du dépôt PostgreSQL
 /// si la KEK, la connexion ou le rôle d'exécution ne sont pas conformes.
 pub(crate) fn lancer(l: Lancement) -> Result<(), String> {
-    if l.oidc.is_some() && l.depot == config::ConfigDepot::Memoire {
+    if l.oidc.is_some() && matches!(l.depot, config::ConfigDepot::Memoire) {
         return Err("le dépôt en mémoire (données de démonstration) est réservé à la démonstration locale : avec l'OIDC, configurez LIBRE_PAIE_DEPOT=postgresql".to_owned());
     }
     let runtime = tokio::runtime::Builder::new_multi_thread()

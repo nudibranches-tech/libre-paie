@@ -16,7 +16,7 @@ use maud::{Html as Markup, html};
 use super::{Bandeau, Contexte, page, url_dossier, url_salarie};
 use crate::serveur::depot::{Dossier, Etablissement, Salarie};
 use crate::serveur::format;
-use crate::serveur::saisie::{CUMULS, Champs, Erreurs};
+use crate::serveur::saisie::{CUMULS, Champs, Erreurs, GARANTIES_PSC};
 
 /// Libellé d'un champ, pour le récapitulatif des erreurs.
 fn libelle(nom: &str) -> &str {
@@ -34,6 +34,15 @@ const LIBELLES: &[(&str, &str)] = &[
     ("categorie_effectif", "Effectif (FNAL, RGDU)"),
     ("categorie_effectif_hs", "Effectif (heures supplémentaires)"),
     ("regularisation_rgdu", "Régularisation de la RGDU"),
+    (
+        "assujetti_forfait_social",
+        "Forfait social sur la prévoyance",
+    ),
+    ("categorie_prevoyance", "Catégorie de prévoyance"),
+    ("reference", "Référence des contrats"),
+    ("effet_debut", "Date d'effet"),
+    ("cadre_couverte", "Catégorie cadre couverte"),
+    ("non_cadre_couverte", "Catégorie non-cadre couverte"),
     ("siret", "SIRET"),
     ("nom", "Nom"),
     ("naf", "Code NAF"),
@@ -295,6 +304,8 @@ pub(crate) fn dossier(
                     Some("Effectif calculé hors de libre-paie (article L. 130-1 du Code de la sécurité sociale).")))
                 (f.liste("categorie_effectif_hs", "Effectif pour la déduction des heures supplémentaires",
                     &[("moins_de_20", "Moins de 20 salariés"), ("20_et_plus", "20 salariés et plus")], None))
+                (f.oui_non("assujetti_forfait_social", "Redevable du forfait social sur la prévoyance ?",
+                    Some("Employeur d'au moins onze salariés (article L. 137-15 du Code de la sécurité sociale). Effectif calculé hors de libre-paie.")))
                 (f.liste("regularisation_rgdu", "Régularisation de la RGDU",
                     &[("progressive", "Progressive, à chaque paie"), ("annuelle", "Annuelle")],
                     Some("Choix de l'employeur (article D. 241-9 du Code de la sécurité sociale).")))
@@ -485,6 +496,8 @@ pub(crate) fn salarie(
                 (f.texte("emploi", "Emploi occupé", Attr::default()))
                 (f.liste("etablissement", "Établissement d'affectation", &etablissements, None))
                 (f.radios("statut", "Statut", &[("etam", "ETAM (employés, techniciens, agents de maîtrise)"), ("ingenieur_cadre", "Ingénieur ou cadre (IC)")], None))
+                (f.radios("categorie_prevoyance", "Catégorie de prévoyance et de frais de santé", &[("cadre", "Cadre ou assimilé"), ("non_cadre", "Non-cadre")],
+                    Some("Catégorie objective du contrat de prévoyance (ANI du 17/11/2017). Un ingénieur ou cadre Syntec est cadre.")))
                 (f.texte("position", "Position", Attr { aide: Some("Par exemple 2.1."), mode: Some("decimal"), ..Attr::default() }))
                 (f.texte("coefficient", "Coefficient", Attr { mode: Some("numeric"), ..Attr::default() }))
             }
@@ -537,6 +550,60 @@ pub(crate) fn salarie(
                     (if existant.is_some() { "Enregistrer" } else { "Ajouter le salarié" })
                 }
                 a class="bouton bouton--second" href=(retour) { "Annuler" }
+            }
+        }
+    };
+    page(&titre, ctx, &bandeau, &contenu)
+}
+
+// ---------- Protection sociale complémentaire ----------
+
+/// Formulaire des contrats de prévoyance et de frais de santé du dossier `d`.
+pub(crate) fn contrats_psc(ctx: &Contexte, d: &Dossier, c: &Champs, e: &Erreurs) -> Markup {
+    let f = F { c, e };
+    let titre = "Prévoyance et frais de santé".to_owned();
+    let action = format!("{}/protection-sociale", url_dossier(d));
+    let bandeau = Bandeau {
+        fil: vec![
+            ("Dossiers".to_owned(), Some("/".to_owned())),
+            (d.raison_sociale.clone(), Some(url_dossier(d))),
+            (titre.clone(), None),
+        ],
+        titre: titre.clone(),
+        sous_titre: Some(d.raison_sociale.clone()),
+        ..Bandeau::default()
+    };
+    let num = |aide: &'static str| Attr {
+        aide: Some(aide),
+        facultatif: true,
+        mode: Some("decimal"),
+        ..Attr::default()
+    };
+    let contenu = html! {
+        (recapitulatif(e))
+        p class="note" {
+            "Les taux et cotisations viennent des contrats du dossier (organisme, avenant). Sans eux, le calcul des bulletins est refusé : jamais de valeur par défaut. "
+            "Enregistrer les contrats remet la saisie du mois de chaque salarié « à confirmer »."
+        }
+        form class="formulaire section" method="post" action=(action) hx-boost="false" novalidate {
+            (jeton(&ctx.csrf))
+            fieldset class="formulaire__groupe panneau" {
+                legend { "Contrats" }
+                (f.texte("reference", "Référence des contrats (organisme, numéro, avenant)", Attr::default()))
+                (f.texte("effet_debut", "Date d'effet des taux", Attr { type_: "date", ..Attr::default() }))
+            }
+            @for (cat, nom) in [("cadre", "Cadres et assimilés"), ("non_cadre", "Non-cadres")] {
+                fieldset class="formulaire__groupe panneau" {
+                    legend { (nom) }
+                    (f.oui_non(&format!("{cat}_couverte"), &format!("Catégorie couverte par les contrats ? ({nom})"), None))
+                    @for (g, libelle, _) in GARANTIES_PSC {
+                        (f.texte(&format!("{cat}_{g}"), &format!("{libelle}, {nom}"), num("Avec « catégorie couverte » seulement.")))
+                    }
+                }
+            }
+            div class="formulaire__actions" {
+                button class="bouton" type="submit" { "Enregistrer les contrats" }
+                a class="bouton bouton--second" href=(url_dossier(d)) { "Annuler" }
             }
         }
     };

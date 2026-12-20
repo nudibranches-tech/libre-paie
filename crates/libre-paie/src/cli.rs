@@ -252,14 +252,13 @@ fn lire_url(
             ));
         }
     };
-    crate::serveur::config::verifier_tls(
+    crate::serveur::config::options_verifiees(
         &url,
         lire("LIBRE_PAIE_DB_TLS")
             .filter(|v| !v.is_empty())
             .as_deref(),
-    )?;
-    url.parse()
-        .map_err(|_| format!("{variable} : URL de base de données illisible"))
+    )
+    .map_err(|e| format!("{variable} : {e}"))
 }
 
 fn schema(lire: &dyn Fn(&str) -> Option<String>) -> Result<paie_stockage::NomSchema, String> {

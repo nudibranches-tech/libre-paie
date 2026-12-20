@@ -238,6 +238,15 @@ impl Depot for DepotMemoire {
         ready(self.creer_salarie_sync(t, dossier, identite, saisie))
     }
 
+    fn enregistrer_contrats_psc(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        contrats: &paie_moteur::ContratsPsc,
+    ) -> impl Future<Output = ResultatDepot<()>> + Send {
+        ready(self.enregistrer_contrats_psc_sync(t, dossier, contrats))
+    }
+
     fn modifier_salarie(
         &self,
         t: &Tenant,
@@ -374,6 +383,30 @@ fn affectation(d: &Dossier, saisie: &SaisieSalarie) -> ResultatDepot<()> {
 }
 
 impl DepotMemoire {
+    fn enregistrer_contrats_psc_sync(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        contrats: &paie_moteur::ContratsPsc,
+    ) -> ResultatDepot<()> {
+        let saisi_le = paie_referentiel::instant_exact(&contrats.saisi_le)
+            .map_err(|_| refuse("instant de saisie des contrats illisible"))?;
+        self.ecrire(t, |c| {
+            let (d, salaries) = trouver_mut(c, dossier)?;
+            saisissable(d)?;
+            d.contrats_psc = Some(contrats.clone());
+            d.cycle = Cycle::Saisie;
+            for s in salaries.iter_mut() {
+                if let Some(saisie) = &mut s.saisie {
+                    saisie.connu_a = saisi_le;
+                    s.connu_a = saisi_le;
+                    s.variables_confirmees = false;
+                }
+            }
+            Ok(())
+        })
+    }
+
     fn creer_dossier_sync(&self, t: &Tenant, saisie: &SaisieDossier) -> ResultatDepot<String> {
         self.ecrire(t, |c| {
             if c.dossiers.iter().any(|(d, _)| d.siren == saisie.siren) {
@@ -391,6 +424,7 @@ impl DepotMemoire {
                     cycle: Cycle::Saisie,
                     etablissements: Vec::new(),
                     paie: Some(saisie.paie.clone()),
+                    contrats_psc: None,
                 },
                 Vec::new(),
             ));

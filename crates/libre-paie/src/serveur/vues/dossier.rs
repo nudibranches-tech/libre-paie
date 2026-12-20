@@ -142,6 +142,9 @@ pub(crate) fn vue(
             (pastille_etat(bilan.etat))
             @if d.paie.is_some() {
                 a class="bouton bouton--second" href=(format!("/dossiers/{}/modifier", d.code)) { "Modifier le dossier" }
+                a class="bouton bouton--second" href=(format!("/dossiers/{}/protection-sociale", d.code)) {
+                    @if d.contrats_psc.is_some() { "Prévoyance et santé" } @else { "Prévoyance et santé (à saisir)" }
+                }
             }
             a class="bouton bouton--second" href=(url_variables(d)) { "Variables du mois" }
             a class="bouton bouton--second" href=(super::conges::url_conges_dossier(d)) { "Congés" }

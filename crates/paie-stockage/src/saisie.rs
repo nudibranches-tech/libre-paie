@@ -36,6 +36,8 @@ pub struct ParametresDossier {
     pub categorie_effectif_hs: String,
     /// `progressive` ou `annuelle`.
     pub regularisation_rgdu: String,
+    /// Employeur redevable du forfait social sur la prévoyance (onze salariés et plus).
+    pub assujetti_forfait_social: bool,
     /// Mois de paie en cours, `AAAA-MM`.
     pub periode: String,
     /// `saisie` ou `calcule`.
@@ -273,14 +275,16 @@ impl TransactionDossier {
     pub async fn ecrire_parametres_dossier(&mut self, p: &ParametresDossier) -> Resultat<()> {
         sqlx::query(
             "INSERT INTO dossier_parametres (dossier_id, adresse, idcc, convention,
-                 categorie_effectif, categorie_effectif_hs, regularisation_rgdu, periode, cycle)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+                 categorie_effectif, categorie_effectif_hs, regularisation_rgdu, periode, cycle,
+                 assujetti_forfait_social)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
              ON CONFLICT (dossier_id) DO UPDATE SET adresse = EXCLUDED.adresse,
                  idcc = EXCLUDED.idcc, convention = EXCLUDED.convention,
                  categorie_effectif = EXCLUDED.categorie_effectif,
                  categorie_effectif_hs = EXCLUDED.categorie_effectif_hs,
                  regularisation_rgdu = EXCLUDED.regularisation_rgdu,
-                 periode = EXCLUDED.periode, cycle = EXCLUDED.cycle",
+                 periode = EXCLUDED.periode, cycle = EXCLUDED.cycle,
+                 assujetti_forfait_social = EXCLUDED.assujetti_forfait_social",
         )
         .bind(uuid_dossier(self.dossier))
         .bind(Json(&p.adresse))
@@ -291,6 +295,7 @@ impl TransactionDossier {
         .bind(&p.regularisation_rgdu)
         .bind(&p.periode)
         .bind(&p.cycle)
+        .bind(p.assujetti_forfait_social)
         .execute(&mut *self.tx)
         .await
         .context(BaseSnafu)?;
@@ -311,10 +316,11 @@ impl TransactionDossier {
             String,
             String,
             String,
+            bool,
         );
         let ligne: Option<Ligne> = sqlx::query_as(
             "SELECT adresse, idcc, convention, categorie_effectif, categorie_effectif_hs,
-                    regularisation_rgdu, periode, cycle
+                    regularisation_rgdu, periode, cycle, assujetti_forfait_social
              FROM dossier_parametres WHERE dossier_id = $1",
         )
         .bind(uuid_dossier(self.dossier))
@@ -331,6 +337,7 @@ impl TransactionDossier {
                 regularisation_rgdu,
                 periode,
                 cycle,
+                assujetti_forfait_social,
             )| ParametresDossier {
                 adresse: adresse.0,
                 idcc,
@@ -340,6 +347,7 @@ impl TransactionDossier {
                 regularisation_rgdu,
                 periode,
                 cycle,
+                assujetti_forfait_social,
             },
         ))
     }

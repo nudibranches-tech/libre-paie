@@ -27,12 +27,15 @@ just demo-pg   # PostgreSQL jetable (docker ou podman) : cabinet fictif vide, à
   restant (`docker rm -f` pour le supprimer).
 
 Parcours de test (dans les deux modes) : « Nouveau dossier » → « Ajouter un établissement »
-(taux AT/MP en pourcentage, par exemple 0,9) → « Ajouter un salarié » (contrat Syntec, variables
+(taux AT/MP en pourcentage, par exemple 0,9) → « Prévoyance et santé » (contrats du dossier :
+sans eux, le calcul est refusé) → « Ajouter un salarié » (contrat Syntec, variables
 du mois, cumuls) → « Variables du mois » : confirmer → « Lancer le calcul » → contrôle et
 bulletin (non émissible : le référentiel n'est pas validé). Exemple fictif qui reproduit le
 bulletin de référence 02 : SIREN 999999980, SIRET 99999998000017, commune 75108, territoire
-`metropole`, période 2026-12, ETAM, entrée le 2026-12-01, 1 897,39 €, 151,67 h, 154 unités
-théoriques, grille du taux non personnalisé, cumuls nuls. NIR fictif : 180019999999940.
+`metropole`, période 2026-12, forfait social « oui », ETAM non-cadre, entrée le 2026-12-01,
+1 897,39 €, 151,67 h, 154 unités théoriques, grille du taux non personnalisé, cumuls nuls ;
+contrats de `tests/golden/contrats-psc.toml` (non-cadres : prévoyance 0,4 % et 0,45 % en tranche
+1, 0,55 % et 0,55 % en tranche 2, santé 32,20 € et 48,30 €). NIR fictif : 180019999999940.
 
 ## Ligne de commande
 - `libre-paie` : affiche sa version.
@@ -79,7 +82,7 @@ théoriques, grille du taux non personnalisé, cumuls nuls. NIR fictif : 1800199
     clé du dossier : nom, prénoms et NIR, et, en documents versionnés en ajout seul
     (`documents.rs`), la fiche de paie, les données DSN, le paramétrage et les comptes de congés
     (ADR-0018). Chaque écriture de saisie remet la paie du mois en saisie dans la même
-    transaction. TLS exigé vers PostgreSQL (`sslmode=verify-full`, `verify-ca` ou `require`).
+    transaction. TLS exigé vers PostgreSQL, serveur authentifié (`sslmode=verify-full` ou `verify-ca`).
 - **Saisie** (`saisie.rs`, `vues/saisie.rs`) : formulaires validés côté serveur par des fonctions
   pures, sans valeur par défaut (choix jamais présélectionnés, champ inconnu ou en double
   refusé), clés de SIREN, SIRET et NIR vérifiées, nombres exacts. Un refus réaffiche le
@@ -189,7 +192,7 @@ sequenceDiagram
 | `LIBRE_PAIE_KEK_FILE` | KEK (64 chiffres hexadécimaux, fichier 0400 ou 0600) |
 | `LIBRE_PAIE_SCHEMA` | schéma, `paie` par défaut |
 | `LIBRE_PAIE_DB_CONNEXIONS` | taille du pool, 8 par défaut |
-| `LIBRE_PAIE_DB_TLS` | `desactive_boucle_locale` seulement : connexion sans TLS admise vers la boucle locale (conteneur de `just demo-pg`) ; sans elle, l'URL doit exiger TLS |
+| `LIBRE_PAIE_DB_TLS` | `desactive_boucle_locale` seulement : connexion sans TLS admise vers la boucle locale effective (conteneur de `just demo-pg`) ; sans elle, l'URL doit porter `sslmode=verify-full` (recommandé) ou `verify-ca` ; `require` est refusé (pas d'authentification du serveur), comme `hostaddr` et les sockets |
 
 Échec fermé : une variable du stockage sans `LIBRE_PAIE_DEPOT=postgresql`, deux sources d'URL,
 une KEK absente ou trop ouverte, un rôle hors de sa liste blanche arrêtent le démarrage ; le mode

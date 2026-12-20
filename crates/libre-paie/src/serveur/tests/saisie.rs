@@ -84,7 +84,7 @@ pub(super) async fn envoyer(
     poster(r, uri, champs, Some(CSRF)).await
 }
 
-use crate::serveur::saisie::tests::{DOSSIER_OK, ETAB_OK, FICHE_OK};
+use crate::serveur::saisie::tests::{DOSSIER_OK, ETAB_OK, FICHE_OK, PSC_OK};
 
 fn identite() -> Vec<(&'static str, String)> {
     // Identité fictive ; NIR de format valide, département 99 (né à l'étranger), pays 999.
@@ -140,6 +140,8 @@ pub(super) async fn saisir_tout(r: &Router) -> (String, String) {
     assert_eq!(s, StatusCode::SEE_OTHER, "{corps}");
     let dossier = lieu.unwrap();
     let (s, _, corps) = envoyer(r, &format!("{dossier}/etablissements"), ETAB_OK).await;
+    assert_eq!(s, StatusCode::SEE_OTHER, "{corps}");
+    let (s, _, corps) = envoyer(r, &format!("{dossier}/protection-sociale"), PSC_OK).await;
     assert_eq!(s, StatusCode::SEE_OTHER, "{corps}");
     let code_d = dossier.trim_start_matches("/dossiers/").to_owned();
     let etab = etablissement_de(r, &code_d).await;
@@ -305,6 +307,7 @@ async fn formulaires_accessibles() {
     let (d, s) = saisir_tout(&r).await;
     for uri in [
         format!("/dossiers/{d}/modifier"),
+        format!("/dossiers/{d}/protection-sociale"),
         format!("/dossiers/{d}/etablissements/nouveau"),
         format!("/dossiers/{d}/etablissements/99999998000017/modifier"),
         format!("/dossiers/{d}/salaries/nouveau"),
@@ -550,4 +553,42 @@ async fn debug_masque_sur_chaque_type_personnel() {
     // Contrôle positif : les champs du formulaire sont nommés, et le test trouverait une valeur.
     assert!(rendus[0].1.contains("nir"));
     assert!(format!("{:?}", fiche.contrat).contains("1897"));
+}
+
+/// Sans contrats de prévoyance et de frais de santé saisis, le calcul est refusé (échec fermé,
+/// aucune valeur par défaut) ; une fois saisis, il aboutit (contrôle positif).
+#[tokio::test]
+async fn calcul_refuse_sans_contrats_psc() {
+    let r = routeur_saisie(A, &[A]);
+    let (s, lieu, _) = envoyer(&r, "/dossiers", DOSSIER_OK).await;
+    assert_eq!(s, StatusCode::SEE_OTHER);
+    let dossier = lieu.unwrap();
+    let d = dossier.trim_start_matches("/dossiers/").to_owned();
+    envoyer(&r, &format!("{dossier}/etablissements"), ETAB_OK).await;
+    let etab = etablissement_de(&r, &d).await;
+    let mut champs = identite();
+    champs.extend(fiche(&etab, &[]));
+    let (_, lieu, _) = envoyer(&r, &format!("{dossier}/salaries"), &paires(&champs)).await;
+    let sal = lieu.unwrap().rsplit('/').next().unwrap().to_owned();
+    envoyer(&r, &format!("{dossier}/variables/{sal}/confirmer"), &[]).await;
+    envoyer(&r, &format!("{dossier}/calcul"), &[]).await;
+    let (st, page) = get(&r, &format!("{dossier}/salaries/{sal}/bulletin")).await;
+    assert_eq!(st, StatusCode::CONFLICT, "{page}");
+    assert!(page.contains("calcul refusé"), "{page}");
+    // Contrôle positif : contrats saisis, fiche reconfirmée, recalcul.
+    let (st, _, _) = envoyer(&r, &format!("{dossier}/protection-sociale"), PSC_OK).await;
+    assert_eq!(st, StatusCode::SEE_OTHER);
+    let (_, vars) = get(&r, &format!("{dossier}/variables")).await;
+    assert!(
+        vars.contains("0 salarié confirmé sur 1"),
+        "les contrats rouvrent la saisie"
+    );
+    envoyer(&r, &format!("{dossier}/variables/{sal}/confirmer"), &[]).await;
+    envoyer(&r, &format!("{dossier}/calcul"), &[]).await;
+    assert_eq!(
+        get(&r, &format!("{dossier}/salaries/{sal}/bulletin"))
+            .await
+            .0,
+        StatusCode::OK
+    );
 }

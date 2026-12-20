@@ -152,6 +152,7 @@ fn parametres_dossier(s: &SaisieDossier, cycle: Cycle) -> ParametresDossier {
         .to_owned(),
         periode: texte_periode(s.periode),
         cycle: texte_cycle(cycle).to_owned(),
+        assujetti_forfait_social: s.paie.assujetti_forfait_social,
     }
 }
 
@@ -317,6 +318,14 @@ async fn lire_dossier(tx: &mut TransactionDossier) -> ResultatDepot<Dossier> {
             },
         });
     }
+    let contrats_psc = match tx
+        .lire_document(NatureDocument::ContratsPsc, lu.id.octets())
+        .await
+        .map_err(depuis)?
+    {
+        Some(doc) => Some(json::<paie_moteur::ContratsPsc>(&doc)?),
+        None => None,
+    };
     Ok(Dossier {
         code: lu.id.to_string(),
         raison_sociale: lu.raison_sociale,
@@ -331,7 +340,9 @@ async fn lire_dossier(tx: &mut TransactionDossier) -> ResultatDepot<Dossier> {
             categorie_effectif,
             categorie_effectif_heures_supplementaires: categorie_hs,
             regularisation_rgdu: regularisation,
+            assujetti_forfait_social: p.assujetti_forfait_social,
         }),
+        contrats_psc,
     })
 }
 
@@ -722,6 +733,41 @@ impl Depot for DepotPostgres {
             ecrire_fiche(&mut tx, id, 0, &Fiche::depuis(saisie, false)).await?;
             rouvrir(&mut tx).await?;
             Ok(id.to_string())
+        }
+        .await;
+        fin_ecriture(tx, r).await
+    }
+
+    async fn enregistrer_contrats_psc(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        contrats: &paie_moteur::ContratsPsc,
+    ) -> ResultatDepot<()> {
+        let (mut tx, d) = self.ouvrir_lire(t, dossier).await?;
+        let r = async {
+            let objet = objet_dossier(&d)?;
+            let version = tx
+                .lire_document(NatureDocument::ContratsPsc, objet)
+                .await
+                .map_err(depuis)?
+                .map_or(0, |doc| doc.version);
+            let contenu = en_json(contrats)?;
+            tx.ecrire_document(NatureDocument::ContratsPsc, objet, version, &contenu)
+                .await
+                .map_err(depuis)?;
+            // Les fiches voient ces contrats : instant de connaissance mis à jour, à confirmer.
+            for (o, doc) in tx
+                .lire_documents(NatureDocument::PaieSalarie)
+                .await
+                .map_err(depuis)?
+            {
+                let mut fiche: Fiche = json(&doc)?;
+                fiche.connu_a.clone_from(&contrats.saisi_le);
+                fiche.variables_confirmees = false;
+                ecrire_fiche(&mut tx, SalarieId::depuis_octets(o), doc.version, &fiche).await?;
+            }
+            rouvrir(&mut tx).await
         }
         .await;
         fin_ecriture(tx, r).await

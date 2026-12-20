@@ -3044,6 +3044,7 @@ fn parametres_dossier(periode: &str) -> ParametresDossier {
         categorie_effectif: "moins_de_50".into(),
         categorie_effectif_hs: "20_et_plus".into(),
         regularisation_rgdu: "progressive".into(),
+        assujetti_forfait_social: true,
         periode: periode.into(),
         cycle: "saisie".into(),
     }
@@ -3272,8 +3273,8 @@ async fn tenant_parametres_isoles() {
     let mut tx = tx_ctx(&m.base.exec, m.u_a, m.a).await;
     let e = sqlx::query(
         "INSERT INTO dossier_parametres (dossier_id, adresse, convention, categorie_effectif,
-             categorie_effectif_hs, regularisation_rgdu, periode, cycle)
-         VALUES ($1, '[\"x\"]', 'x', 'moins_de_50', 'moins_de_20', 'annuelle', '2026-12', 'saisie')",
+             categorie_effectif_hs, regularisation_rgdu, periode, cycle, assujetti_forfait_social)
+         VALUES ($1, '[\"x\"]', 'x', 'moins_de_50', 'moins_de_20', 'annuelle', '2026-12', 'saisie', false)",
     )
     .bind(u(m.b))
     .execute(&mut *tx)
@@ -3953,4 +3954,53 @@ async fn sec_creer_dossier_mandat_refuse_par_la_rls() {
         }
         tx.rollback().await.unwrap();
     }
+}
+
+/// `document_chiffre` en ajout seul, prouvé par le comportement : `lp_execution` n'a pas le
+/// droit ; le propriétaire (`lp_migrations`, dans le contexte du dossier) et le superutilisateur
+/// sont arrêtés par le déclencheur. Limite (S17) : le propriétaire peut désactiver le déclencheur,
+/// ce que montre le contrôle positif.
+#[tokio::test]
+async fn sec_document_chiffre_refuse_modification() {
+    let m = monde().await;
+    ecrire_saisie(&m, m.u_a, m.a, m.etab_a, m.salarie_a, "Siège A").await;
+    let ordres = [
+        "UPDATE document_chiffre SET version = 7",
+        "DELETE FROM document_chiffre",
+        "TRUNCATE document_chiffre",
+    ];
+    for sql in ordres {
+        let mut tx = tx_ctx(&m.base.exec, m.u_a, m.a).await;
+        let e = sqlx::query(sql).execute(&mut *tx).await.unwrap_err();
+        assert_eq!(code(&e), "42501", "{sql} : {e}");
+        tx.rollback().await.unwrap();
+    }
+    for sql in ordres {
+        // Propriétaire, contexte du dossier posé : la ligne lui est visible.
+        let mut tx = tx_ctx(&m.base.su, m.u_a, m.a).await;
+        let n: i64 = sqlx::query_scalar("SELECT count(*) FROM document_chiffre")
+            .fetch_one(&mut *tx)
+            .await
+            .unwrap();
+        assert_eq!(n, 1, "contrôle positif : le propriétaire voit la ligne");
+        let e = sqlx::query(sql).execute(&mut *tx).await.unwrap_err();
+        assert_eq!(code(&e), "LPA01", "propriétaire, {sql} : {e}");
+        tx.rollback().await.unwrap();
+        let e = sqlx::query(sql).par_proprio(&m.base).await.unwrap_err();
+        assert_eq!(code(&e), "LPA01", "superutilisateur, {sql} : {e}");
+    }
+    let mut tx = m.base.proprio().await;
+    tx.execute("ALTER TABLE document_chiffre DISABLE TRIGGER ajout_seul")
+        .await
+        .unwrap();
+    let r = sqlx::query("DELETE FROM document_chiffre")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    assert_eq!(
+        r.rows_affected(),
+        1,
+        "limite S17 : trigger désactivé, la suppression passe"
+    );
+    tx.rollback().await.unwrap();
 }

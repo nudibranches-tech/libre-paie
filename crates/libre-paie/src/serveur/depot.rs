@@ -580,6 +580,16 @@ pub(crate) trait Depot: Send + Sync + 'static {
         saisie: &SaisieSalarie,
     ) -> impl Future<Output = ResultatDepot<String>> + Send;
 
+    /// Enregistre les contrats de prévoyance et de frais de santé d'un dossier saisi. Les fiches
+    /// des salariés redeviennent « à confirmer » et leur instant de connaissance devient celui de
+    /// ces contrats (sinon le calcul ne les verrait pas, ADR-0007).
+    fn enregistrer_contrats_psc(
+        &self,
+        t: &Tenant,
+        dossier: &str,
+        contrats: &paie_moteur::ContratsPsc,
+    ) -> impl Future<Output = ResultatDepot<()>> + Send;
+
     /// Modifie la fiche d'un salarié saisi ; sa saisie du mois redevient « à confirmer ».
     fn modifier_salarie(
         &self,
@@ -673,6 +683,14 @@ impl<D: Depot> Depot for std::sync::Arc<D> {
         s: &SaisieDossier,
     ) -> impl Future<Output = ResultatDepot<String>> + Send {
         (**self).creer_dossier(t, s)
+    }
+    fn enregistrer_contrats_psc(
+        &self,
+        t: &Tenant,
+        d: &str,
+        c: &paie_moteur::ContratsPsc,
+    ) -> impl Future<Output = ResultatDepot<()>> + Send {
+        (**self).enregistrer_contrats_psc(t, d, c)
     }
     fn modifier_dossier(
         &self,

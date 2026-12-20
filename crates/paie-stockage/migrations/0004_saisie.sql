@@ -27,6 +27,7 @@ CREATE TABLE dossier_parametres (
     categorie_effectif_hs text NOT NULL
         CHECK (categorie_effectif_hs IN ('moins_de_20', '20_et_plus')),
     regularisation_rgdu text NOT NULL CHECK (regularisation_rgdu IN ('progressive', 'annuelle')),
+    assujetti_forfait_social boolean NOT NULL,
     periode text NOT NULL CHECK (periode ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
     cycle text NOT NULL CHECK (cycle IN ('saisie', 'calcule'))
 );
@@ -60,7 +61,8 @@ CREATE TABLE etablissement_parametres (
 CREATE TABLE document_chiffre (
     dossier_id uuid NOT NULL REFERENCES dossier (id),
     nature text NOT NULL
-        CHECK (nature IN ('paie_salarie', 'parametres_dsn', 'parametrage_conges', 'compte_conges')),
+        CHECK (nature IN ('paie_salarie', 'parametres_dsn', 'parametrage_conges', 'compte_conges',
+                          'contrats_psc')),
     objet uuid NOT NULL,
     version integer NOT NULL CHECK (version >= 1),
     contenu_chiffre bytea NOT NULL CHECK (octet_length(contenu_chiffre) BETWEEN 29 AND 1048576),
@@ -129,7 +131,7 @@ CREATE POLICY dossier_courant ON document_chiffre TO lp_execution, CURRENT_USER
 -- Aucune clé n'est modifiable ; aucune suppression.
 GRANT SELECT, INSERT ON dossier_parametres, etablissement_parametres, document_chiffre TO lp_execution;
 GRANT UPDATE (adresse, idcc, convention, categorie_effectif, categorie_effectif_hs,
-              regularisation_rgdu, periode, cycle)
+              regularisation_rgdu, periode, cycle, assujetti_forfait_social)
     ON dossier_parametres TO lp_execution;
 GRANT UPDATE (nom, naf, commune_libelle, commune_insee, territoire, assujetti_versement_mobilite,
               horaire_collectif_mensuel, at_mp_taux, at_mp_source)

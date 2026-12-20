@@ -38,6 +38,8 @@ pub enum NatureDocument {
     ParametrageConges,
     /// Compte de congés d'un salarié (journal, demandes, absences) ; objet : le salarié.
     CompteConges,
+    /// Contrats de prévoyance et de frais de santé du dossier ; objet : le dossier.
+    ContratsPsc,
 }
 
 impl NatureDocument {
@@ -49,6 +51,7 @@ impl NatureDocument {
             Self::ParametresDsn => "parametres_dsn",
             Self::ParametrageConges => "parametrage_conges",
             Self::CompteConges => "compte_conges",
+            Self::ContratsPsc => "contrats_psc",
         }
     }
 }
@@ -225,6 +228,7 @@ mod tests {
             NatureDocument::ParametresDsn,
             NatureDocument::ParametrageConges,
             NatureDocument::CompteConges,
+            NatureDocument::ContratsPsc,
         ]
         .iter()
         .map(|n| n.nom())
@@ -235,7 +239,8 @@ mod tests {
                 "paie_salarie",
                 "parametres_dsn",
                 "parametrage_conges",
-                "compte_conges"
+                "compte_conges",
+                "contrats_psc"
             ]
         );
     }

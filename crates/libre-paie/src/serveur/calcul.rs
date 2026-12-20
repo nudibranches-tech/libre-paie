@@ -152,7 +152,8 @@ impl Surcharges for SurchargeAtMp<'_> {
 
 /// Clé de la mémoire des issues : tout ce dont l'issue dépend, écrit champ par champ (jamais par
 /// `Debug`, masqué pour les données personnelles). Entrées du moteur (empreinte), instant de
-/// connaissance, mentions du dossier, de l'établissement et du salarié.
+/// connaissance, mentions du dossier, de l'établissement et du salarié, contrats de protection
+/// sociale du dossier.
 fn cle_de_calcul(empreinte: &str, d: &Dossier, s: &Salarie) -> String {
     let etab = d.etablissement(&s.etablissement);
     let mut morceaux: Vec<String> = vec![
@@ -173,6 +174,13 @@ fn cle_de_calcul(empreinte: &str, d: &Dossier, s: &Salarie) -> String {
             .map(|(du, au)| format!("{du}/{au}"))
             .unwrap_or_default(),
     ];
+    // Contrats de protection sociale du dossier : surcharges lues par le calcul.
+    morceaux.push(
+        d.contrats_psc
+            .as_ref()
+            .map(|c| serde_json::to_string(c).unwrap_or_else(|_| "illisible".to_owned()))
+            .unwrap_or_default(),
+    );
     if let Some(e) = etab {
         morceaux.extend([
             e.code.clone(),

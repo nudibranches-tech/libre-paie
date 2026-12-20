@@ -99,6 +99,7 @@ pub const LISTE_EXECUTION: ListeBlanche = ListeBlanche {
             colonnes_select: &[],
             colonnes_update: &[
                 "adresse",
+                "assujetti_forfait_social",
                 "categorie_effectif",
                 "categorie_effectif_hs",
                 "convention",
