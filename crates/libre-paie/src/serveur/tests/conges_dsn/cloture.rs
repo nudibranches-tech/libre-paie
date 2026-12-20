@@ -1008,6 +1008,20 @@ fn regle_acquisition_du_serveur_bornee_par_la_sortie() {
     );
     assert!(aout.acquisition_refusee.is_none(), "{texte}");
     assert!(!aout.journal.mouvements().is_empty());
+    // Sortie le dernier jour du mois : le mois est couvert en entier, il s'acquiert.
+    let mut dernier_jour = contrat.clone();
+    dernier_jour.date_fin = Some(d(2026, 8, 31));
+    let mut fin_aout = conges::compte_vide(&p);
+    let texte = conges::acquerir_mois_entier(
+        &mut fin_aout,
+        &p,
+        calculateur().referentiel(),
+        maintenant_test(),
+        Periode::new(2026, 8).unwrap(),
+        &dernier_jour,
+    );
+    assert!(fin_aout.acquisition_refusee.is_none(), "{texte}");
+    assert!(!fin_aout.journal.mouvements().is_empty());
 }
 
 /// L. 3141-4 : un mois d'entrée commencé le 16 n'est pas crédité en entier hors clôture
