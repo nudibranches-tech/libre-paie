@@ -609,3 +609,71 @@ async fn tenant_pg_conges_et_dsn() {
         assert_eq!(n, 0);
     }
 }
+
+/// `enregistrer_contrats_psc` au niveau du dépôt PostgreSQL (P1) : le cabinet B, et l'utilisateur
+/// membre des deux cabinets connecté au titre de B, reçoivent « introuvable » et n'écrivent rien ;
+/// le cabinet A écrit ses contrats (contrôle positif), relus chiffrés et intacts.
+#[tokio::test]
+async fn tenant_pg_contrats_psc() {
+    use crate::serveur::auth::autorisation::UtilisateurId as IdAnnuaire;
+    use crate::serveur::depot::{Depot, ErreurDepot, Tenant};
+
+    let b = base().await;
+    let r = routeur_pg(&b, A, U_A);
+    let (d, _) = saisir_tout(&r).await;
+    let depot = DepotPostgres::nouveau(b.stockage.clone());
+    let ta = Tenant::nouveau(A, IdAnnuaire::nouveau(U_A).unwrap());
+    let tb = Tenant::nouveau(B, IdAnnuaire::nouveau(U_B).unwrap());
+    let mut contrats = depot.dossier(&ta, &d).await.unwrap().contrats_psc.unwrap();
+    let versions = || async {
+        compter(
+            &b,
+            "SELECT count(*) FROM document_chiffre WHERE nature = 'contrats_psc'",
+        )
+        .await
+    };
+    assert_eq!(versions().await, 1);
+    contrats.reference = "Contrats PIRATES".to_owned();
+    // Cabinet B : introuvable.
+    assert!(matches!(
+        depot.enregistrer_contrats_psc(&tb, &d, &contrats).await,
+        Err(ErreurDepot::Introuvable { .. })
+    ));
+    // Utilisateur membre des deux cabinets en base, connecté au titre de B : introuvable aussi
+    // (la RLS seule l'aurait laissé passer, le double contrôle du cabinet l'arrête).
+    b.admin
+        .execute(sqlx::AssertSqlSafe(format!(
+            "INSERT INTO appartenance (utilisateur_id, cabinet_id, role) VALUES ('{U_A}', '{CABINET_B}', 'cabinet_gestionnaire')"
+        )))
+        .await
+        .unwrap();
+    let ta_en_b = Tenant::nouveau(B, IdAnnuaire::nouveau(U_A).unwrap());
+    assert!(matches!(
+        depot
+            .enregistrer_contrats_psc(&ta_en_b, &d, &contrats)
+            .await,
+        Err(ErreurDepot::Introuvable { .. })
+    ));
+    assert_eq!(versions().await, 1, "rien n'est écrit");
+    assert_ne!(
+        depot
+            .dossier(&ta, &d)
+            .await
+            .unwrap()
+            .contrats_psc
+            .unwrap()
+            .reference,
+        "Contrats PIRATES"
+    );
+    // Contrôle positif : A écrit la version suivante, relue à l'identique.
+    contrats.reference = "Contrats A bis (fictifs)".to_owned();
+    depot
+        .enregistrer_contrats_psc(&ta, &d, &contrats)
+        .await
+        .unwrap();
+    assert_eq!(versions().await, 2);
+    assert_eq!(
+        depot.dossier(&ta, &d).await.unwrap().contrats_psc.unwrap(),
+        contrats
+    );
+}

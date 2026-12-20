@@ -444,6 +444,36 @@ async fn tenant_saisie_d_un_autre_cabinet_refusee() {
     }
     let (_, page_a) = get(&r_a, &format!("/dossiers/{d}/salaries/{s}")).await;
     assert!(!page_a.contains(&neuf_mille()), "B n'a rien écrit");
+    // Contrats de protection sociale (route d'écriture ajoutée ensuite) : B ne les lit ni ne les
+    // écrit ; A les relit intacts, puis les modifie par la même route (contrôle positif).
+    let psc = format!("/dossiers/{d}/protection-sociale");
+    assert_eq!(get(&r_b, &psc).await.0, StatusCode::NOT_FOUND);
+    let pirate: Vec<(&str, &str)> = PSC_OK
+        .iter()
+        .map(|(k, v)| {
+            if *k == "reference" {
+                (*k, "Contrats PIRATES")
+            } else {
+                (*k, *v)
+            }
+        })
+        .collect();
+    assert_eq!(envoyer(&r_b, &psc, &pirate).await.0, StatusCode::NOT_FOUND);
+    let (st, form_a) = get(&r_a, &psc).await;
+    assert_eq!(st, StatusCode::OK);
+    assert!(!form_a.contains("PIRATES") && form_a.contains("aucun organisme réel"));
+    let bis: Vec<(&str, &str)> = PSC_OK
+        .iter()
+        .map(|(k, v)| {
+            if *k == "reference" {
+                (*k, "Contrats A bis (fictifs)")
+            } else {
+                (*k, *v)
+            }
+        })
+        .collect();
+    assert_eq!(envoyer(&r_a, &psc, &bis).await.0, StatusCode::SEE_OTHER);
+    assert!(get(&r_a, &psc).await.1.contains("Contrats A bis (fictifs)"));
     // Contrôle positif : A modifie son salarié par la même route.
     let (st, _, _) = envoyer(
         &r_a,
@@ -591,4 +621,153 @@ async fn calcul_refuse_sans_contrats_psc() {
             .0,
         StatusCode::OK
     );
+}
+
+/// Rôles, route par route (P1) : l'employeur, le salarié et le manager du dossier reçoivent 403 sur
+/// **chaque** route de saisie, en lecture du formulaire comme en écriture, et rien n'est écrit ;
+/// le gestionnaire du cabinet y accède (contrôle positif : 200 ou 303).
+#[tokio::test]
+async fn roles_sur_chaque_route_de_saisie() {
+    use crate::serveur::auth::autorisation::Habilitation;
+
+    let depot = std::sync::Arc::new(DepotMemoire::avec(vec![DonneesCabinet {
+        cabinet: Cabinet {
+            id: A,
+            nom: "Cabinet A (fictif)".to_owned(),
+        },
+        dossiers: Vec::new(),
+        dsn: std::collections::BTreeMap::new(),
+        conges: std::collections::BTreeMap::new(),
+        comptes: std::collections::BTreeMap::new(),
+    }]));
+    let gestionnaire = routeur_partage(&depot, A);
+    let (d, s) = saisir_tout(&gestionnaire).await;
+    let e = etablissement_de(&gestionnaire, &d).await;
+    let avec = |h: Habilitation| {
+        routeur(
+            super::etat(std::sync::Arc::clone(&depot)),
+            super::auth_habilitations(vec![h]),
+            garde_locale(),
+        )
+    };
+    let roles = [
+        (
+            "employeur",
+            avec(Habilitation::Employeur {
+                cabinet: A,
+                dossier: d.clone(),
+            }),
+        ),
+        (
+            "salarié",
+            avec(Habilitation::Salarie {
+                cabinet: A,
+                dossier: d.clone(),
+                salarie: s.clone(),
+            }),
+        ),
+        (
+            "manager",
+            avec(Habilitation::Manager {
+                cabinet: A,
+                dossier: d.clone(),
+                equipe: vec![s.clone()],
+            }),
+        ),
+    ];
+    let formulaires = [
+        "/dossiers/nouveau".to_owned(),
+        format!("/dossiers/{d}/modifier"),
+        format!("/dossiers/{d}/protection-sociale"),
+        format!("/dossiers/{d}/etablissements/nouveau"),
+        format!("/dossiers/{d}/etablissements/{e}/modifier"),
+        format!("/dossiers/{d}/salaries/nouveau"),
+        format!("/dossiers/{d}/salaries/{s}/modifier"),
+    ];
+    let marque = "Refusée (fictive)";
+    let mut dossier_refuse = DOSSIER_OK.to_vec();
+    dossier_refuse.retain(|(k, _)| *k != "raison_sociale");
+    dossier_refuse.push(("raison_sociale", marque));
+    let fiche_e = fiche(&e, &[("emploi", marque)]);
+    let mut salarie_neuf = identite();
+    salarie_neuf.extend(fiche(&e, &[("matricule", "S-0009"), ("emploi", marque)]));
+    let ecritures: Vec<(String, Vec<(&str, &str)>)> = vec![
+        ("/dossiers".to_owned(), dossier_refuse.clone()),
+        (format!("/dossiers/{d}/modifier"), dossier_refuse.clone()),
+        (format!("/dossiers/{d}/protection-sociale"), PSC_OK.to_vec()),
+        (format!("/dossiers/{d}/etablissements"), ETAB_OK.to_vec()),
+        (
+            format!("/dossiers/{d}/etablissements/{e}/modifier"),
+            ETAB_OK.to_vec(),
+        ),
+        (format!("/dossiers/{d}/salaries"), paires(&salarie_neuf)),
+        (
+            format!("/dossiers/{d}/salaries/{s}/modifier"),
+            paires(&fiche_e),
+        ),
+        (format!("/dossiers/{d}/variables/{s}/confirmer"), Vec::new()),
+        (format!("/dossiers/{d}/calcul"), Vec::new()),
+    ];
+    for (nom, r) in &roles {
+        for uri in &formulaires {
+            assert_eq!(
+                get(r, uri).await.0,
+                StatusCode::FORBIDDEN,
+                "{nom} GET {uri}"
+            );
+        }
+        for (uri, champs) in &ecritures {
+            assert_eq!(
+                envoyer(r, uri, champs).await.0,
+                StatusCode::FORBIDDEN,
+                "{nom} POST {uri}"
+            );
+        }
+    }
+    // Rien n'a été écrit par les refus.
+    let (_, liste) = get(&gestionnaire, "/").await;
+    assert!(!liste.contains(marque));
+    let (_, page) = get(&gestionnaire, &format!("/dossiers/{d}/salaries/{s}")).await;
+    assert!(!page.contains(marque));
+    let (_, vars) = get(&gestionnaire, &format!("/dossiers/{d}/variables")).await;
+    assert!(vars.contains("0 salarié confirmé sur 1"));
+    // Contrôle positif : le gestionnaire du cabinet, par les mêmes routes.
+    for uri in &formulaires {
+        assert_eq!(
+            get(&gestionnaire, uri).await.0,
+            StatusCode::OK,
+            "gestionnaire GET {uri}"
+        );
+    }
+    let mut autre_dossier = DOSSIER_OK.to_vec();
+    autre_dossier.retain(|(k, _)| *k != "siren");
+    autre_dossier.push(("siren", "999999964"));
+    let mut etab_bis = ETAB_OK.to_vec();
+    etab_bis.retain(|(k, _)| *k != "siret");
+    etab_bis.push(("siret", "99999998000025"));
+    let fiche_ok = fiche(&e, &[]);
+    let positives: Vec<(String, Vec<(&str, &str)>)> = vec![
+        ("/dossiers".to_owned(), autre_dossier),
+        (format!("/dossiers/{d}/modifier"), DOSSIER_OK.to_vec()),
+        (format!("/dossiers/{d}/protection-sociale"), PSC_OK.to_vec()),
+        (format!("/dossiers/{d}/etablissements"), etab_bis),
+        (
+            format!("/dossiers/{d}/etablissements/{e}/modifier"),
+            ETAB_OK.to_vec(),
+        ),
+        (format!("/dossiers/{d}/salaries"), paires(&salarie_neuf)),
+        (
+            format!("/dossiers/{d}/salaries/{s}/modifier"),
+            paires(&fiche_ok),
+        ),
+        (format!("/dossiers/{d}/variables/{s}/confirmer"), Vec::new()),
+    ];
+    for (uri, champs) in &positives {
+        let (st, _, corps) = envoyer(&gestionnaire, uri, champs).await;
+        assert_eq!(
+            st,
+            StatusCode::SEE_OTHER,
+            "gestionnaire POST {uri} : {corps}"
+        );
+    }
 }
