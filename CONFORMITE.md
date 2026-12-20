@@ -54,6 +54,30 @@ Rien n'est conforme : les règles `AcquisitionConges`, `ReportMaladie`, `Indemni
 - Reprise d'une période de référence : elle porte les mois de travail effectif déjà acquis ; l'arrondi à l'entier supérieur (L. 3141-7) et le plafond de 30 jours ouvrables (L. 3141-3) portent sur le cumul de toute la période, reprise comprise (`regle_reprise_dans_le_cumul_arrondi_et_plafond_sur_la_periode`). Refusée si le droit repris dépasse celui du cumul ou est inférieur au droit des mois déclarés avant l’arrondi de L. 3141-7, si le dernier mois repris n'est pas antérieur à la paie en cours, ou si un montant ou un nombre est négatif ; un mois couvert par la reprise ne s'acquiert jamais une seconde fois. La reprise ne porte pas de mois d'arrêt (formulaire) : un historique avec arrêts n'est pas repris exactement.
 - Calendrier des jours fériés chômés : donnée du dossier, non vérifiée par libre-paie (L. 3133-1 liste les fêtes légales ; leur chômage relève de l'accord ou de l'employeur, sauf le 1er mai).
 
+## Paie de 2027 : paramètres
+**Janvier 2027 n'est pas calculable** au 20/12/2026 : il manque le SMIC de référence de la
+réduction générale pour 2027 (`rgdu-smic-reference-horaire`). CSS D. 241-7 vise le SMIC
+« applicable au 1er janvier 2026 » et le décret n° 2026-509 l'applique « au titre de l'année
+2026 » ; aucun texte pour 2027 n'est publié (JORF lu jusqu'au 20/12/2026). Question « RGDU 2027 :
+SMIC de référence et dérogation de branche » ; textes attendus suivis par l'issue « Paramètres
+2027 à saisir à parution ». C'est le **seul** paramètre absent d'une paie de janvier 2027 :
+`regle_janvier_2027_etam_seul_le_smic_de_reference_rgdu_manque`,
+`regle_janvier_2027_cadre_forfait_jours_seul_le_smic_de_reference_rgdu_manque` et leur contrôle
+positif `regle_janvier_2027_controle_positif_seul_ce_parametre_bloque`
+(`crates/paie-moteur/tests/janvier_2027.rs`).
+
+| Paramètre | Valeur 2027 | Source | Statut |
+|---|---|---|---|
+| `aa-taux-appel`, `aa-taux-contractuel-t1`, `aa-taux-contractuel-t2`, `aa-repartition-employeur` | 127 % ; 6,20 % ; 17,00 % ; 0,6 (déduite) | circulaire Agirc-Arrco 2026-4-SG-DRJ du 19/11/2026 | `non_validee` ; tests `regle_agirc_arrco_2027_*` |
+| `pass`, `plafond-horaire-ss` | 48 900 € ; 30 € (déduites) | CSS D. 242-19 et arrêté du 18/11/2026 (JO du 28/11/2026) | `non_validee` ; test `regle_plafond_annuel_et_horaire_2027_deduits_de_d_242_19` |
+| `rgdu-smic-reference-horaire` | **absente** | aucun texte publié | échec fermé ; `regle_rgdu_2027_smic_de_reference_absent_echec_ferme` |
+| `titre-restaurant-exoneration-max`, `avantage-nature-repas-forfait`, `avantage-nature-logement-1-piece`, `avantage-nature-logement-piece-supplementaire` | **absentes** | revalorisation 2027 non publiée | échec fermé, hors du calcul d'aujourd'hui |
+
+La liste des absences est figée par `parametres_absents_au_1er_janvier_2027`
+(`crates/paie-referentiel/tests/parametres_2027.rs`). Les autres paramètres ont une valeur au
+01/01/2027 parce que leur texte est en vigueur sans date de fin ; la loi de financement de la
+sécurité sociale et la loi de finances pour 2027, non publiées, peuvent en changer.
+
 ## Périmètre visé
 Convention collective Syntec (IDCC 1486) d'abord ; paie, bulletin, DSN, DPAE, congés. Sont livrés, sur le périmètre ci-dessus : le
 calcul du bulletin (moteur), le bulletin clarifié (HTML et PDF) et le serveur avec authentification
