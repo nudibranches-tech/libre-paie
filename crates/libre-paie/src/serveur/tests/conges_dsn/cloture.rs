@@ -967,6 +967,88 @@ fn regle_acquisition_du_serveur_bornee_par_le_contrat() {
     );
 }
 
+/// L. 3141-3 et L. 3141-4 : l'acquisition d'un mois par le serveur tient compte de la sortie.
+/// MODÈLE g-0009, contrat qui se termine le 15/09/2026 : septembre n'est pas couvert en entier
+/// (refus, équivalence de L. 3141-4 non formalisée), octobre est hors du contrat (refus de
+/// `paie-conges`), rien n'est inscrit. Contrôle positif : août, mois entier, s'acquiert
+/// (2,5 jours ouvrables, × 5/6, arrondis à l'entier supérieur de L. 3141-7 : 3 → 2,5 jours ouvrés).
+#[test]
+fn regle_acquisition_du_serveur_bornee_par_la_sortie() {
+    let (_, s, _, p) = donnees("gamma", "g-0009");
+    let mut contrat = s.entrees.contrat.clone();
+    contrat.date_fin = Some(d(2026, 9, 15));
+    for (mois, attendu) in [
+        (
+            9,
+            "pas couvert en entier par le contrat (sortie le 15/09/2026)",
+        ),
+        (10, "hors du contrat de travail"),
+    ] {
+        let mut compte = conges::compte_vide(&p);
+        let texte = conges::acquerir_mois_entier(
+            &mut compte,
+            &p,
+            calculateur().referentiel(),
+            maintenant_test(),
+            Periode::new(2026, mois).unwrap(),
+            &contrat,
+        );
+        assert!(texte.contains(attendu), "{texte}");
+        assert!(compte.journal.mouvements().is_empty());
+        assert!(compte.acquisition_refusee.is_some());
+    }
+    let mut aout = conges::compte_vide(&p);
+    let texte = conges::acquerir_mois_entier(
+        &mut aout,
+        &p,
+        calculateur().referentiel(),
+        maintenant_test(),
+        Periode::new(2026, 8).unwrap(),
+        &contrat,
+    );
+    assert!(aout.acquisition_refusee.is_none(), "{texte}");
+    assert!(!aout.journal.mouvements().is_empty());
+}
+
+/// L. 3141-4 : un mois d'entrée commencé le 16 n'est pas crédité en entier hors clôture
+/// (2,5 jours ouvrables pour un mois partiel). MODÈLE a-0012, entrée ramenée au 16/12/2026 :
+/// décembre est refusé, rien n'est inscrit. Contrôle positif : entrée le 01/12/2026, décembre
+/// s'acquiert (2,5 jours ouvrés).
+#[test]
+fn regle_mois_d_entree_partiel_refuse_hors_cloture() {
+    let (_, s, _, p) = donnees("alpha", "a-0012");
+    let mut partiel = s.entrees.contrat.clone();
+    partiel.date_debut = d(2026, 12, 16);
+    let mut compte = conges::compte_vide(&p);
+    let texte = conges::acquerir_mois_entier(
+        &mut compte,
+        &p,
+        calculateur().referentiel(),
+        maintenant_test(),
+        Periode::new(2026, 12).unwrap(),
+        &partiel,
+    );
+    assert!(
+        texte.contains("pas couvert en entier par le contrat (entrée le 16/12/2026)"),
+        "{texte}"
+    );
+    assert!(compte.journal.mouvements().is_empty());
+    assert!(compte.acquisition_refusee.is_some());
+    let mut entier = conges::compte_vide(&p);
+    conges::acquerir_mois_entier(
+        &mut entier,
+        &p,
+        calculateur().referentiel(),
+        maintenant_test(),
+        Periode::new(2026, 12).unwrap(),
+        &s.entrees.contrat,
+    );
+    assert_eq!(
+        entier.journal.solde_exercice(Exercice(2026)).unwrap(),
+        r("5/2")
+    );
+}
+
 /// Mai ouvre la période de prise : la clôture de mai attribue les congés d'ancienneté Syntec à la
 /// période qui se termine le 31 mai (entrée le 01/05/2016 : 10 ans révolus au 01/05/2026, 2 jours
 /// ouvrés, CCN 5.1, 2.) ; sans date d'ancienneté déclarée, l'acquisition est refusée.
