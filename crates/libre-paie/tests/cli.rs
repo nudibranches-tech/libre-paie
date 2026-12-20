@@ -219,3 +219,57 @@ fn serveur_refuse_la_memoire_avec_oidc() {
         "{erreur}"
     );
 }
+
+/// `stockage amorcer-demo` refuse, avant toute connexion et toute lecture de la KEK (le fichier
+/// n'existe pas, l'hôte n'existe pas), une base distante en `verify-full` et l'absence du drapeau
+/// de confirmation.
+#[test]
+fn amorcer_demo_refuse_hors_base_jetable_locale() {
+    let distante = [
+        ("LIBRE_PAIE_DEPOT", "postgresql"),
+        (
+            "LIBRE_PAIE_DATABASE_URL",
+            "postgres://u:p@base.exemple.invalid/b?sslmode=verify-full",
+        ),
+        ("LIBRE_PAIE_KEK_FILE", "kek-absente"),
+    ];
+    let sortie = lance_avec(
+        &["stockage", "amorcer-demo", "--je-confirme-base-jetable"],
+        &distante,
+    );
+    assert_eq!(sortie.status.code(), Some(1));
+    let erreur = String::from_utf8_lossy(&sortie.stderr);
+    assert!(
+        erreur.contains("boucle locale") && !erreur.contains("KEK"),
+        "{erreur}"
+    );
+    let locale = [
+        ("LIBRE_PAIE_DEPOT", "postgresql"),
+        (
+            "LIBRE_PAIE_DATABASE_URL",
+            "postgres://u:p@127.0.0.1:9/b?sslmode=disable",
+        ),
+        ("LIBRE_PAIE_DB_TLS", "desactive_boucle_locale"),
+        ("LIBRE_PAIE_KEK_FILE", "kek-absente"),
+    ];
+    let sortie = lance_avec(&["stockage", "amorcer-demo"], &locale);
+    assert_eq!(sortie.status.code(), Some(1));
+    let erreur = String::from_utf8_lossy(&sortie.stderr);
+    assert!(erreur.contains("--je-confirme-base-jetable"), "{erreur}");
+    // Contrôle positif des gardes : avec le drapeau et la boucle locale, on va plus loin (et l'on
+    // échoue ensuite sur la KEK absente, jamais sur une garde).
+    let referentiel = racine_depot().join("referentiel");
+    let sortie = lance_avec(
+        &[
+            "stockage",
+            "amorcer-demo",
+            "--je-confirme-base-jetable",
+            "--referentiel",
+            referentiel.to_str().expect("chemin UTF-8"),
+        ],
+        &locale,
+    );
+    assert_eq!(sortie.status.code(), Some(1));
+    let erreur = String::from_utf8_lossy(&sortie.stderr);
+    assert!(erreur.contains("KEK"), "{erreur}");
+}

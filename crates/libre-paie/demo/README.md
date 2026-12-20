@@ -94,3 +94,14 @@ donne le SIREN `999999915` et les SIRET `99999991500013` et `99999991500021` (cl
 correctes). Preuve d'absence : API `recherche-entreprises.api.gouv.fr`, requêtes
 `GET /search?q=<identifiant>` du **2026-12-20** (04:50 et 04:51 UTC) : `total_results: 0` pour
 chacun.
+
+## SIREN public de La Poste dans les tests
+
+Les tests de `src/serveur/saisie.rs` (`cles_de_controle`) utilisent le SIREN **public** de La Poste,
+`356000000`, et des SIRET construits sur lui (`35600000000001`, `35600000000002`) : ses SIRET
+suivent une règle de contrôle propre (somme des chiffres multiple de 5) au lieu de la clé de Luhn,
+et le test vérifie cette exception. Ce sont des identifiants de forme seulement : ils ne servent ni
+aux données de démonstration ni à aucune saisie, et aucune donnée n'est rattachée à cette
+entreprise. Les SIRET utilisés n'ont pas été vérifiés comme existants ou non : seule compte leur
+clé de contrôle.
+

@@ -48,9 +48,11 @@ contrats de `tests/golden/contrats-psc.toml` (non-cadres : prévoyance 0,4 % et 
 - `libre-paie stockage migrer` : applique les migrations de `paie-stockage`, connecté en
   `lp_migrations` (`LIBRE_PAIE_MIGRATIONS_DATABASE_URL` ou `…_FILE`, schéma `LIBRE_PAIE_SCHEMA`,
   `paie` par défaut).
-- `libre-paie stockage amorcer-demo [--referentiel chemin]` : recrée la démonstration fictive dans
-  le stockage PostgreSQL configuré (`just demo-pg` seulement ; refus si le cabinet a déjà des
-  dossiers).
+- `libre-paie stockage amorcer-demo --je-confirme-base-jetable [--referentiel chemin]` : recrée la
+  démonstration fictive dans la base jetable de `just demo-pg`. Refus **avant toute connexion et
+  toute lecture de la KEK** sans le drapeau, ou sans `LIBRE_PAIE_DB_TLS=desactive_boucle_locale`
+  (qui impose un hôte effectif de la boucle locale) ; refus si le cabinet de démonstration a déjà
+  des dossiers (le rôle d'exécution, sous RLS, ne voit pas les dossiers des autres cabinets).
 - `libre-paie stockage verifier-role` : vérifie le rôle d'exécution par sa liste blanche fermée
   (ADR-0016), avec l'URL du serveur ; à lancer après chaque migration sur un environnement réel.
 - `libre-paie serveur [--adresse hôte:port] [--referentiel chemin] [--hote hôte:port]... [--annuaire fichier.toml]` :

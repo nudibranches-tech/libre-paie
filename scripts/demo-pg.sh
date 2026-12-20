@@ -117,7 +117,7 @@ env -u LIBRE_PAIE_DATABASE_URL \
   LIBRE_PAIE_DB_TLS=desactive_boucle_locale \
   LIBRE_PAIE_DATABASE_URL_FILE="$secrets/url-execution" \
   LIBRE_PAIE_KEK_FILE="$secrets/kek" \
-  "$binaire" stockage amorcer-demo --referentiel referentiel
+  "$binaire" stockage amorcer-demo --je-confirme-base-jetable --referentiel referentiel
 
 echo "demo-pg : base prête ; serveur sur http://$adresse/ (Ctrl-C pour tout arrêter et supprimer)." >&2
 statut=0
