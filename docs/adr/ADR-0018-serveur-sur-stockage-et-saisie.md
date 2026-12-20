@@ -44,7 +44,7 @@ Le serveur lisait un dépôt en mémoire, rempli au démarrage par les données 
 - **Cumuls de l'année** : « nuls » doit être choisi explicitement, et il est refusé si le salarié était sous contrat avant ce mois dans la même année ; sinon les quatorze cumuls se saisissent.
 - **Identité chiffrée non modifiable** : nom, prénoms et NIR se saisissent à la création seulement (ADR-0015 : aucune colonne chiffrée n'est modifiable).
 - **Toute écriture rouvre la saisie du mois**, dans la **même transaction** que l'écriture (dépôt en mémoire : même verrou) : le calcul déjà lancé est annulé (aucun bulletin n'est émis ni validé à ce stade), et la modification d'une fiche la remet « à confirmer ». Changer la période d'un dossier remet toutes les fiches « à confirmer ».
-- **`Debug` masqué** sur chaque type porteur de données personnelles (`Champs` du formulaire, identité, fiche, salarié, comptes et demandes de congés, formes stockées) ; la clé de la mémoire des calculs est écrite champ par champ, jamais par `Debug`.
+- **`Debug` masqué** sur chaque type qui porte des données personnelles (`Champs` du formulaire, identité, fiche, salarié, comptes et demandes de congés, formes stockées) ; la clé de la mémoire des calculs est écrite champ par champ, jamais par `Debug`.
 - Les dossiers de démonstration (entrées des bulletins de référence) sont en lecture seule.
 - Chaque formulaire porte le jeton CSRF de la session et est envoyé sans htmx : un refus (422) réaffiche le formulaire avec ses erreurs.
 

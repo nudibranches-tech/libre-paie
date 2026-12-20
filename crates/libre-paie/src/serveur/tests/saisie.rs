@@ -471,7 +471,7 @@ fn neuf_mille() -> String {
     crate::serveur::format::euros(paie_types::Montant::depuis_centimes(999_900))
 }
 
-/// B3 : chaque type porteur de données personnelles ou de paie a un `Debug` masqué. On formate
+/// B3 : chaque type qui porte des données personnelles ou de paie a un `Debug` masqué. On formate
 /// chacun seul et on cherche ses valeurs : nom, prénoms, NIR, salaire, emploi, dates de congé.
 #[tokio::test]
 async fn debug_masque_sur_chaque_type_personnel() {
