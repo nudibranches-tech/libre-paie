@@ -452,6 +452,7 @@ struct FichierRepriseExercice {
     droit: String,
     supplementaires: String,
     pris: String,
+    mois: String,
     jusqu_a: String,
     remuneration: String,
     arrets_non_professionnels: String,
@@ -583,6 +584,14 @@ fn compte_demo(
                 droit: nombre(&r.droit)?,
                 supplementaires: nombre(&r.supplementaires)?,
                 pris: nombre(&r.pris)?,
+                couverture: paie_conges::Couverture {
+                    jusqu_a: periode(&r.jusqu_a)?,
+                    cumul: paie_conges::CumulMois {
+                        travail_effectif: paie_moteur::Nombre(nombre(&r.mois)?),
+                        arret_non_professionnel: paie_moteur::Nombre::zero(),
+                        arret_avec_maintien: paie_moteur::Nombre::zero(),
+                    },
+                },
                 motif: motif.to_owned(),
                 auteur: AUTEUR_GESTIONNAIRE.to_owned(),
             })

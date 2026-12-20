@@ -997,6 +997,8 @@ pub(crate) struct FormReprise {
     supplementaires: String,
     /// Jours déjà pris.
     pris: String,
+    /// Mois de travail effectif ou assimilés jusqu'au dernier mois repris.
+    mois_acquis: String,
     /// Dernier mois couvert (`AAAA-MM`).
     jusqu_a: String,
     /// Rémunération brute de la période jusqu'à ce mois.
@@ -1114,6 +1116,7 @@ async fn reprendre_exercice<D: Depot>(
         droit: lire_nombre(&ctx, "Jours de droit", &f.droit)?,
         supplementaires: lire_nombre(&ctx, "Jours supplémentaires", &f.supplementaires)?,
         pris: lire_nombre(&ctx, "Jours déjà pris", &f.pris)?,
+        mois_acquis: lire_nombre(&ctx, "Mois de travail effectif", &f.mois_acquis)?,
         jusqu_a: lire_mois(&ctx, "Dernier mois repris", &f.jusqu_a)?,
         remuneration: lire_montant(&ctx, "Rémunération brute", &f.remuneration)?,
         arrets_non_professionnels: lire_montant(
@@ -1129,7 +1132,14 @@ async fn reprendre_exercice<D: Depot>(
         utilisateur: s.utilisateur.as_str().to_owned(),
         role: Role::Gestionnaire,
     };
-    let r = conges::reprendre_exercice(&compte, &p, &saisie, &acte);
+    let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
+    let params = conges::parametres_du_mois(
+        e.calculateur.referentiel(),
+        e.horloge.maintenant(),
+        saisie.jusqu_a,
+    )
+    .map_err(|m| Erreur::new(Some(ctx.clone()), Echec::Conflit(m)))?;
+    let r = conges::reprendre_exercice(&compte, &p, &params, d.periode, &saisie, &acte);
     ecrire_compte(&e, &s, &t, &ctx, (&code, &matricule), r).await
 }
 

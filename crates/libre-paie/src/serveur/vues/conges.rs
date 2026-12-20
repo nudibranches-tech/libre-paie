@@ -144,6 +144,14 @@ fn remunerations(
                                     input id="pris" name="pris" class="num" inputmode="decimal" required value="0";
                                 }
                             }
+                            div class="champ" {
+                                label for="mois_acquis" class="obligatoire" { "Mois de travail effectif ou assimilés repris" }
+                                input id="mois_acquis" name="mois_acquis" class="num" inputmode="decimal" required aria-describedby="aide-mois-acquis";
+                                p class="aide" id="aide-mois-acquis" {
+                                    "Nombre de mois de la période jusqu'au dernier mois repris : l'arrondi et le plafond légaux portent sur toute la période, reprise comprise. "
+                                    "Le dernier mois repris précède la paie en cours ; les suivants s'acquièrent par la clôture."
+                                }
+                            }
                             div class="formulaire__ligne" {
                                 div class="champ" {
                                     label for="remuneration" class="obligatoire" { "Rémunération brute de la période (€)" }

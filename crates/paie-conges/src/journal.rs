@@ -130,6 +130,11 @@ pub enum Source {
         motif: String,
         /// Auteur (obligatoire, non nominatif : identifiant d'utilisateur).
         auteur: String,
+        /// Pour la part « droit » : mois couverts par la reprise et cumul de l'exercice à ce
+        /// mois. Les acquisitions suivantes partent de ce cumul (l'arrondi de L. 3141-7 et le
+        /// plafond de L. 3141-3 portent sur toute la période) et refusent un mois déjà couvert.
+        #[serde(default)]
+        couverture: Option<Couverture>,
     },
     /// Régularisation manuelle, motivée et attribuée.
     Saisie {
@@ -154,6 +159,16 @@ pub enum PartReprise {
     Pris,
 }
 
+/// Ce qu'une reprise couvre : le dernier mois repris et le cumul des mois de l'exercice jusqu'à
+/// lui.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Couverture {
+    /// Dernier mois couvert par la reprise.
+    pub jusqu_a: Periode,
+    /// Mois de travail effectif et d'arrêt de l'exercice jusqu'à ce mois.
+    pub cumul: CumulMois,
+}
+
 /// Historique d'un exercice repris d'un autre logiciel.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RepriseExercice {
@@ -167,6 +182,8 @@ pub struct RepriseExercice {
     pub supplementaires: BigRational,
     /// Jours déjà pris, positifs ou nuls.
     pub pris: BigRational,
+    /// Mois couverts et cumul de l'exercice à la reprise.
+    pub couverture: Couverture,
     /// Motif.
     pub motif: String,
     /// Auteur.
@@ -463,6 +480,45 @@ impl Journal {
         )
     }
 
+    /// Couverture de la reprise d'un exercice, s'il y en a une.
+    #[must_use]
+    pub fn couverture_reprise(&self, e: Exercice) -> Option<&Couverture> {
+        self.mouvements
+            .iter()
+            .filter(|m| m.exercice == e)
+            .find_map(|m| match &m.source {
+                Source::Reprise {
+                    couverture: Some(c),
+                    ..
+                } => Some(c),
+                _ => None,
+            })
+    }
+
+    /// Jours acquis au titre de L. 3141-3 et des périodes assimilées pour un exercice : les
+    /// acquisitions mensuelles et le droit repris (hors jours supplémentaires et régularisations).
+    ///
+    /// # Errors
+    /// Dépassement de calcul.
+    pub fn acquis_legaux(&self, e: Exercice) -> Resultat<BigRational> {
+        somme(
+            self.mouvements
+                .iter()
+                .filter(|m| m.exercice == e)
+                .filter(|m| {
+                    matches!(
+                        m.source,
+                        Source::Acquisition { .. }
+                            | Source::Reprise {
+                                part: PartReprise::Droit,
+                                ..
+                            }
+                    )
+                })
+                .map(|m| m.jours.valeur()),
+        )
+    }
+
     /// Jours de congés d'ancienneté Syntec attribués à un exercice.
     ///
     /// # Errors
@@ -498,6 +554,21 @@ impl Journal {
                  jours pris positifs ou nuls",
             ));
         }
+        let c = &r.couverture.cumul;
+        if [
+            &c.travail_effectif,
+            &c.arret_non_professionnel,
+            &c.arret_avec_maintien,
+        ]
+        .iter()
+        .any(|x| x.valeur().is_negative())
+            || c.arret_avec_maintien.valeur() > c.arret_non_professionnel.valeur()
+        {
+            return Err(refus(
+                "le cumul repris porte des mois positifs ou nuls, l'arrêt avec maintien inclus \
+                 dans l'arrêt non professionnel",
+            ));
+        }
         let mut copie = self.clone();
         let mut ids = Vec::new();
         let parts = [
@@ -527,6 +598,7 @@ impl Journal {
                     part,
                     motif: r.motif.clone(),
                     auteur: r.auteur.clone(),
+                    couverture: (part == PartReprise::Droit).then(|| r.couverture.clone()),
                 },
             })?);
         }

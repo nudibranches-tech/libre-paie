@@ -7,8 +7,8 @@
 # dont l'acquisition est calculée au chargement par la règle Catala de paie-conges ; `demande` =
 # demandes rejouées par la machine à états, chacune à sa date.
 # `reprise_exercice` : reprise complète d'une période de référence d'un ancien logiciel (jours de
-# droit, jours supplémentaires déjà accordés, jours déjà pris, rémunérations de référence jusqu'au
-# mois `jusqu_a`) : c'est ce qui permet au bulletin de payer un congé pris sur cette période.
+# droit, jours supplémentaires déjà accordés, jours déjà pris, `mois` de travail effectif repris,
+# rémunérations de référence jusqu'au mois `jusqu_a`) : c'est ce qui permet au bulletin de payer un congé pris sur cette période.
 # `date_anciennete` : date déclarée à partir de laquelle court l'ancienneté (congés d'ancienneté
 # Syntec, attribués le 1er mai par la clôture ou au chargement) ; ici la date d'entrée du cas.
 
@@ -29,7 +29,7 @@ feries_chomes = ["2026-01-01", "2026-04-06", "2026-05-01", "2026-05-08", "2026-0
 [[dossier.salarie]]
 code = "a-0007"
 date_anciennete = "2021-03-01"
-reprise_exercice = { exercice = 2025, droit = "22.5", supplementaires = "0", pris = "17", jusqu_a = "2026-04", remuneration = "62700.00", arrets_non_professionnels = "0.00" }
+reprise_exercice = { exercice = 2025, droit = "22.5", supplementaires = "0", pris = "17", mois = "11", jusqu_a = "2026-04", remuneration = "62700.00", arrets_non_professionnels = "0.00" }
 acquis_du = "2026-05"
 acquis_au = "2026-11"
 
@@ -126,7 +126,7 @@ gestes = [
 [[dossier.salarie]]
 code = "g-0009"
 date_anciennete = "2020-02-03"
-reprise_exercice = { exercice = 2025, droit = "25", supplementaires = "1", pris = "11", jusqu_a = "2026-05", remuneration = "37200.00", arrets_non_professionnels = "0.00" }
+reprise_exercice = { exercice = 2025, droit = "25", supplementaires = "1", pris = "11", mois = "12", jusqu_a = "2026-05", remuneration = "37200.00", arrets_non_professionnels = "0.00" }
 acquis_du = "2026-06"
 acquis_au = "2026-09"
 [[dossier.salarie.demande]]
@@ -169,7 +169,7 @@ feries_chomes = ["2026-01-01", "2026-04-06", "2026-05-01", "2026-05-08", "2026-0
 [[dossier.salarie]]
 code = "e-0001"
 date_anciennete = "2019-09-02"
-reprise_exercice = { exercice = 2025, droit = "25", supplementaires = "1", pris = "5", jusqu_a = "2026-05", remuneration = "30000.00", arrets_non_professionnels = "0.00" }
+reprise_exercice = { exercice = 2025, droit = "25", supplementaires = "1", pris = "5", mois = "12", jusqu_a = "2026-05", remuneration = "30000.00", arrets_non_professionnels = "0.00" }
 acquis_du = "2026-06"
 acquis_au = "2026-06"
 [[dossier.salarie.demande]]
@@ -187,7 +187,7 @@ gestes = [
 # compteur est incomplet (aucune valeur par défaut) : ses congés payés sont bloqués.
 [[dossier.salarie]]
 code = "e-0002"
-reprise_exercice = { exercice = 2025, droit = "22.5", supplementaires = "0", pris = "2.5", jusqu_a = "2026-04", remuneration = "198000.00", arrets_non_professionnels = "0.00" }
+reprise_exercice = { exercice = 2025, droit = "22.5", supplementaires = "0", pris = "2.5", mois = "11", jusqu_a = "2026-04", remuneration = "198000.00", arrets_non_professionnels = "0.00" }
 acquis_du = "2026-05"
 acquis_au = "2026-06"
 

@@ -31,6 +31,17 @@ fn r(s: &str) -> num_rational::BigRational {
     paie_referentiel::rationnel(s).unwrap()
 }
 
+fn couv(annee: u16, mois: u8, n_mois: &str) -> paie_conges::Couverture {
+    paie_conges::Couverture {
+        jusqu_a: Periode::new(annee, mois).unwrap(),
+        cumul: paie_conges::CumulMois {
+            travail_effectif: Nombre(r(n_mois)),
+            arret_non_professionnel: Nombre::zero(),
+            arret_avec_maintien: Nombre::zero(),
+        },
+    }
+}
+
 fn m(s: &str) -> Montant {
     s.parse().unwrap()
 }
@@ -152,15 +163,20 @@ async fn conges_saisi_valide_puis_paye_par_le_bulletin() {
         )
         .await;
         assert_eq!(s, StatusCode::SEE_OTHER);
-        let jusqu_a = if complet { "2026-05" } else { "2026-04" };
+        let (jusqu_a, droit, mois) = if complet {
+            ("2026-05", "25", "12")
+        } else {
+            ("2026-04", "22,5", "11")
+        };
         let (s, _, _) = poster(
             &r,
             &format!("{base}/reprise"),
             &[
                 ("exercice", "2025"),
-                ("droit", "25"),
+                ("droit", droit),
                 ("supplementaires", "0"),
                 ("pris", "0"),
+                ("mois_acquis", mois),
                 ("jusqu_a", jusqu_a),
                 ("remuneration", "37 200,00"),
                 ("arrets_non_professionnels", "0,00"),
@@ -372,6 +388,7 @@ fn reprise_conges_periode_de_reference_et_types() {
                 droit: r("25"),
                 supplementaires: r("0"),
                 pris: r(pris),
+                couverture: couv(2026, 5, "12"),
                 motif: "reprise".to_owned(),
                 auteur: "g".to_owned(),
             })
@@ -959,10 +976,11 @@ fn regle_cloture_de_mai_attribue_l_anciennete() {
 /// est refusée (compteur incomplet) alors que le brut de mai (3 100,00 €) complète la référence
 /// (37 200,00 €). Le bulletin d'octobre est **refusé** (sinon dixième sur 22,92 jours :
 /// 37 200 × 0,1 × 5 ÷ 22,92 = 811,52 € au lieu d'un dénominateur complet).
-/// Contrôle positif : même scénario avec la date d'ancienneté du 03/02/2020 (6 ans au 01/05/2026) :
-/// mai est acquis (3 jours ouvrables × 5/6 = 2,5), 1 jour d'ancienneté hors dénominateur ;
-/// droit = 275/12 + 5/2 = 305/12 ; dixième = 37 200 × 0,1 × 5 × 12 / 305 = 731,803… → 731,80 €,
-/// supérieur au maintien (2 600 × 5 / 22 = 590,91 €).
+/// Contrôle positif : même scénario avec la date d'ancienneté du 03/02/2020 (6 ans au 01/05/2026).
+/// Attendu recalculé depuis le texte (seconde revue), et non depuis le module : 12 mois de travail
+/// effectif sur la période (11 repris + mai), 12 × 2,5 = 30 jours ouvrables (L. 3141-3, entier et
+/// au plafond), × 5/6 = 25 jours ouvrés de droit ; le jour d'ancienneté est hors dénominateur.
+/// Dixième = 37 200 × 0,1 × 5 / 25 = 744,00 €, supérieur au maintien (2 600 × 5 / 22 = 590,91 €).
 #[test]
 fn regle_compteur_incomplet_refuse_la_reprise_du_conge() {
     for date_declaree in [None, Some(d(2020, 2, 3))] {
@@ -976,6 +994,7 @@ fn regle_compteur_incomplet_refuse_la_reprise_du_conge() {
                 droit: r("275/12"),
                 supplementaires: r("0"),
                 pris: r("0"),
+                couverture: couv(2026, 4, "11"),
                 motif: "reprise".to_owned(),
                 auteur: "g".to_owned(),
             })
@@ -1055,7 +1074,7 @@ fn regle_compteur_incomplet_refuse_la_reprise_du_conge() {
                     .variables
                     .conges_pris
                     .unwrap();
-                assert_eq!(cp.jours_droit.valeur(), &r("305/12"));
+                assert_eq!(cp.jours_droit.valeur(), &r("25"));
                 assert_eq!(cp.remuneration_reference, m("37200.00"));
                 assert_eq!(cp.remuneration_maintien, m("590.91"));
                 let ind = paie_conges::indemnite(
@@ -1074,7 +1093,7 @@ fn regle_compteur_incomplet_refuse_la_reprise_du_conge() {
                     },
                 )
                 .unwrap();
-                assert_eq!(ind.indemnite, m("731.80"));
+                assert_eq!(ind.indemnite, m("744.00"));
             }
         }
     }
@@ -1100,6 +1119,7 @@ async fn compte_saisies_anciennete_et_reprise() {
             ("droit", "25"),
             ("supplementaires", "0"),
             ("pris", "25"),
+            ("mois_acquis", "12"),
             ("jusqu_a", jusqu_a),
             ("remuneration", "30000,00"),
             ("arrets_non_professionnels", "0"),
@@ -1118,6 +1138,71 @@ async fn compte_saisies_anciennete_et_reprise() {
         "{}",
         texte(&page)
     );
+    // Refus de la seconde revue : dernier mois repris égal ou postérieur à la paie en cours
+    // (décembre 2026) ; montant négatif ; droit au-delà de celui du cumul (11 mois : 27,5 jours
+    // ouvrables arrondis à 28, × 5/6 = 23,33 jours ouvrés < 25) ; mois de travail négatifs.
+    let saisie = |jusqu_a: &'static str,
+                  exercice: &'static str,
+                  droit: &'static str,
+                  mois: &'static str,
+                  remuneration: &'static str| {
+        [
+            ("exercice", exercice),
+            ("droit", droit),
+            ("supplementaires", "0"),
+            ("pris", "0"),
+            ("mois_acquis", mois),
+            ("jusqu_a", jusqu_a),
+            ("remuneration", remuneration),
+            ("arrets_non_professionnels", "0"),
+            ("motif", "reprise"),
+        ]
+    };
+    for (champs, motif) in [
+        (
+            saisie("2026-12", "2026", "10", "7", "20000"),
+            "doit précéder la paie en cours",
+        ),
+        (
+            saisie("2027-01", "2026", "10", "7", "20000"),
+            "doit précéder la paie en cours",
+        ),
+        (
+            saisie("2026-11", "2026", "10", "6", "-1,00"),
+            "positives ou nulles",
+        ),
+        (
+            saisie("2026-04", "2025", "25", "11", "34100"),
+            "dépassent le droit",
+        ),
+        (
+            saisie("2026-04", "2025", "20", "-1", "34100"),
+            "compris entre 0",
+        ),
+        (
+            saisie("2026-04", "2025", "20", "12", "34100"),
+            "compris entre 0",
+        ),
+    ] {
+        let (s, _, page) = poster(
+            &r,
+            "/dossiers/alpha/salaries/a-0044/conges/reprise",
+            &champs,
+            true,
+        )
+        .await;
+        assert_eq!(s, StatusCode::CONFLICT, "{motif}");
+        assert!(texte(&page).contains(motif), "{motif} : {}", texte(&page));
+    }
+    // Contrôle positif : novembre 2026 précède la paie de décembre (période vide de MODÈLE Bruno).
+    let (s, _, _) = poster(
+        &r,
+        "/dossiers/alpha/salaries/a-0012/conges/reprise",
+        &saisie("2026-11", "2026", "10", "6", "13800"),
+        true,
+    )
+    .await;
+    assert_eq!(s, StatusCode::SEE_OTHER);
     let (_, page) = get(&r, base).await;
     let t = texte(&page);
     assert!(t.contains("01/05/2021"), "{t}");
@@ -1178,6 +1263,7 @@ async fn compte_saisies_roles_et_csrf() {
                     ("droit", "25"),
                     ("supplementaires", "0"),
                     ("pris", "25"),
+                    ("mois_acquis", "12"),
                     ("jusqu_a", "2025-05"),
                     ("remuneration", "30000"),
                     ("arrets_non_professionnels", "0"),
@@ -1227,6 +1313,48 @@ async fn tenant_compte_saisies() {
         poster(
             &autre,
             "/dossiers/omega/salaries/d-0004/conges/anciennete",
+            &champs,
+            true
+        )
+        .await
+        .0,
+        StatusCode::SEE_OTHER
+    );
+}
+
+/// Isolation propre à la route de reprise : 404 pour un autre cabinet, sans rien écrire ;
+/// contrôle positif sur son propre dossier (Omega, paie de septembre 2026).
+#[tokio::test]
+async fn tenant_compte_reprise() {
+    let autre = routeur_avec(vec![Habilitation::Gestionnaire {
+        cabinet: AUTRE_CABINET,
+    }]);
+    let champs = [
+        ("exercice", "2024"),
+        ("droit", "25"),
+        ("supplementaires", "0"),
+        ("pris", "25"),
+        ("mois_acquis", "12"),
+        ("jusqu_a", "2025-05"),
+        ("remuneration", "30000"),
+        ("arrets_non_professionnels", "0"),
+        ("motif", "reprise"),
+    ];
+    assert_eq!(
+        poster(
+            &autre,
+            "/dossiers/epsilon/salaries/e-0001/conges/reprise",
+            &champs,
+            true
+        )
+        .await
+        .0,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        poster(
+            &autre,
+            "/dossiers/omega/salaries/d-0004/conges/reprise",
             &champs,
             true
         )

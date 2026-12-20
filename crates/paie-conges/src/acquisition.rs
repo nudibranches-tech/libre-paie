@@ -118,6 +118,19 @@ pub(crate) fn total_ouvrables(
     Ok(r.jours_acquis)
 }
 
+/// Droit de la période, dans l'unité du dossier, pour un cumul de mois : la règle
+/// `AcquisitionConges` (arrondi et plafond compris) appliquée au cumul.
+///
+/// # Errors
+/// Règle Catala en échec, équivalence de l'unité refusée.
+pub fn droit_du_cumul(
+    config: &ConfigConges,
+    params: &ParametresConges,
+    cumul: &CumulMois,
+) -> Resultat<BigRational> {
+    dans_l_unite(config, params, &total_ouvrables(config, params, cumul)?)
+}
+
 /// Convertit des jours ouvrables dans l'unité du dossier.
 pub(crate) fn dans_l_unite(
     config: &ConfigConges,
@@ -238,6 +251,8 @@ fn anciennete_du_mois(
 }
 
 impl Journal {
+    /// Cumul de l'exercice avant la prochaine acquisition : celui de la dernière acquisition, sinon
+    /// celui de la reprise, sinon nul.
     fn dernier_cumul(&self, e: Exercice) -> Option<CumulMois> {
         self.mouvements
             .iter()
@@ -249,6 +264,7 @@ impl Journal {
                 }
                 _ => None,
             })
+            .or_else(|| self.couverture_reprise(e).map(|c| c.cumul.clone()))
     }
 
     /// Inscrit l'acquisition d'un mois de paie. Renvoie l'identifiant du mouvement et le nombre de
@@ -308,10 +324,15 @@ impl Journal {
         }
         let deja = self.mouvements.iter().any(
             |m| matches!(&m.source, Source::Acquisition { mois: p, .. } if *p == mois.periode),
-        );
+        ) || self
+            .couverture_reprise(exercice)
+            .is_some_and(|c| mois.periode <= c.jusqu_a);
         if deja {
             return Err(MouvementSnafu {
-                raison: format!("le mois {} est déjà acquis", mois.periode),
+                raison: format!(
+                    "le mois {} est déjà acquis ou couvert par la reprise de l'exercice",
+                    mois.periode
+                ),
             }
             .build());
         }
@@ -330,10 +351,21 @@ impl Journal {
                 mois.arret_avec_maintien.valeur(),
             )?),
         };
-        let total_avant = total_ouvrables(config, params, &avant)?;
-        let total_apres = total_ouvrables(config, params, &apres)?;
-        let delta = crate::calc::sub(&total_apres, &total_avant)?;
-        let jours = dans_l_unite(config, params, &delta)?;
+        // L. 3141-7 (entier supérieur) et L. 3141-3 (plafond de 30 jours ouvrables) portent sur le
+        // total de la période, reprise comprise : le mois acquiert ce qui manque pour atteindre le
+        // total du cumul.
+        let total_apres = dans_l_unite(config, params, &total_ouvrables(config, params, &apres)?)?;
+        let jours = crate::calc::sub(&total_apres, &self.acquis_legaux(exercice)?)?;
+        if jours.is_negative() {
+            return NonPrisEnChargeSnafu {
+                quoi: format!(
+                    "le droit déjà inscrit pour l'exercice {} dépasse celui du cumul de la période \
+                     (L. 3141-3) : reprise à corriger",
+                    exercice.0
+                ),
+            }
+            .fail();
+        }
         let mut copie = self.clone();
         let id = copie.ajouter(NouveauMouvement {
             date: dernier,

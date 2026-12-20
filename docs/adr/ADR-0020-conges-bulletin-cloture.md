@@ -76,6 +76,11 @@
 ### Reprise d'un exercice
 `Journal::reprendre_exercice` sépare le droit (assiette du dixième), les jours supplémentaires et
 les jours déjà pris (`Source::Reprise`) ; les jours pris repris ne sont jamais payés par la paie.
+La reprise porte sa **couverture** (dernier mois repris, cumul des mois de la période) : chaque
+acquisition suivante inscrit ce qui manque pour atteindre le droit du cumul total (arrondi de
+L. 3141-7 et plafond de L. 3141-3 appliqués une fois à toute la période), refuse un droit déjà
+inscrit au-delà, et refuse un mois couvert. Le serveur refuse une reprise dont le dernier mois
+n'est pas antérieur à la paie en cours, un droit au-delà de celui du cumul, un montant négatif.
 
 ## Conséquences
 - Un salarié avec un congé payé validé produit un bulletin dans le cas couvert ; la démonstration

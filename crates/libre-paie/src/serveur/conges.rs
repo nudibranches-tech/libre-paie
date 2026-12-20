@@ -421,6 +421,32 @@ pub(crate) fn decider(
     Ok(suivant)
 }
 
+/// Paramètres de congés en vigueur le dernier jour de `mois`, tels que connus à `connu_a`.
+///
+/// # Errors
+/// Paramètre irrésoluble (message en français).
+pub(crate) fn parametres_du_mois(
+    referentiel: &Referentiel,
+    connu_a: OffsetDateTime,
+    mois: Periode,
+) -> Result<ParametresConges, String> {
+    let fin = paie_referentiel::time::Date::from_calendar_date(
+        i32::from(mois.annee()),
+        paie_referentiel::time::Month::try_from(mois.mois()).map_err(|e| e.to_string())?,
+        mois.nombre_de_jours(),
+    )
+    .map_err(|e| e.to_string())?;
+    let instantane = resoudre_instantane(
+        referentiel,
+        &besoins_conges(),
+        fin,
+        connu_a,
+        &SansSurcharges,
+    )
+    .map_err(|e| e.to_string())?;
+    ParametresConges::depuis_instantane(&instantane).map_err(|e| e.to_string())
+}
+
 /// Inscrit au compte l'acquisition d'un mois entier de travail effectif ou assimilé (L. 3141-5
 /// 1° : les congés payés pris comptent), calculée par la règle Catala de `paie-conges` avec les
 /// paramètres du référentiel en vigueur le dernier jour du mois, tels que connus à `connu_a`. Le
@@ -548,7 +574,11 @@ pub(crate) struct SaisieReprise {
     pub(crate) supplementaires: BigRational,
     /// Jours déjà pris dans l'ancien logiciel.
     pub(crate) pris: BigRational,
-    /// Dernier mois couvert par la reprise (rémunérations).
+    /// Mois de travail effectif ou assimilés de la période jusqu'au dernier mois repris : ils
+    /// entrent dans le cumul de la période, pour que l'arrondi (L. 3141-7) et le plafond
+    /// (L. 3141-3) portent sur toute la période.
+    pub(crate) mois_acquis: BigRational,
+    /// Dernier mois couvert par la reprise (jours et rémunérations).
     pub(crate) jusqu_a: Periode,
     /// Rémunération brute de la période jusqu'à ce mois (L. 3141-24 I).
     pub(crate) remuneration: paie_types::Montant,
@@ -567,30 +597,83 @@ pub(crate) struct SaisieReprise {
 pub(crate) fn reprendre_exercice(
     compte: &CompteConges,
     p: &ParametrageConges,
+    params: &ParametresConges,
+    periode_en_cours: Periode,
     saisie: &SaisieReprise,
     acte: &Acte,
 ) -> Result<CompteConges, RefusConges> {
+    let refus = |m: String| Err(RefusConges::Saisie(m));
     let debut = p.config.debut_exercice(saisie.exercice)?;
     let fin = p.config.fin_exercice(saisie.exercice)?;
     let rang = |d: Date| (d.year(), u8::from(d.month()));
     let mois = (i32::from(saisie.jusqu_a.annee()), saisie.jusqu_a.mois());
     if mois < rang(debut) || mois > rang(fin) {
-        return Err(RefusConges::Saisie(format!(
+        return refus(format!(
             "le dernier mois repris ({}) n'est pas dans la période de référence du {} au {}",
             format::periode(saisie.jusqu_a),
             format::date(debut),
             format::date(fin)
-        )));
+        ));
+    }
+    if saisie.jusqu_a >= periode_en_cours {
+        return refus(format!(
+            "le dernier mois repris ({}) doit précéder la paie en cours ({}) : ce mois et les \
+             suivants s'acquièrent par la clôture, jamais deux fois",
+            format::periode(saisie.jusqu_a),
+            format::periode(periode_en_cours)
+        ));
+    }
+    if saisie.remuneration < paie_types::Montant::ZERO
+        || saisie.arrets_non_professionnels < paie_types::Montant::ZERO
+        || saisie.arrets_non_professionnels > saisie.remuneration
+    {
+        return refus(
+            "les rémunérations reprises sont positives ou nulles, celles des arrêts comprises dans \
+             la rémunération brute"
+                .to_owned(),
+        );
+    }
+    let mois_couverts = i64::from(mois.0.saturating_sub(rang(debut).0))
+        .saturating_mul(12)
+        .saturating_add(i64::from(mois.1))
+        .saturating_sub(i64::from(rang(debut).1))
+        .saturating_add(1);
+    if saisie.mois_acquis < BigRational::from_integer(0.into())
+        || saisie.mois_acquis > BigRational::from_integer(mois_couverts.into())
+    {
+        return refus(format!(
+            "les mois de travail effectif repris sont compris entre 0 et les {mois_couverts} mois \
+             couverts par la reprise"
+        ));
     }
     if compte
         .remunerations
         .iter()
         .any(|r| r.exercice == saisie.exercice)
     {
-        return Err(RefusConges::Saisie(
+        return refus(
             "cette période de référence a déjà des rémunérations (reprise ou clôture) : une reprise \
              ne s'ajoute qu'à une période vide"
                 .to_owned(),
+        );
+    }
+    let couverture = paie_conges::Couverture {
+        jusqu_a: saisie.jusqu_a,
+        cumul: paie_conges::CumulMois {
+            travail_effectif: Nombre(saisie.mois_acquis.clone()),
+            arret_non_professionnel: Nombre::zero(),
+            arret_avec_maintien: Nombre::zero(),
+        },
+    };
+    let plafond = paie_conges::droit_du_cumul(&p.config, params, &couverture.cumul)?;
+    if saisie.droit > plafond {
+        return refus(format!(
+            "les jours de droit repris ({}) dépassent le droit de {} mois de travail effectif \
+             ({} : L. 3141-3, arrondi de L. 3141-7) ; les jours en plus sont des jours \
+             supplémentaires",
+            jours(&saisie.droit),
+            jours(&saisie.mois_acquis),
+            jours(&plafond)
         ));
     }
     let mut suivant = compte.clone();
@@ -602,6 +685,7 @@ pub(crate) fn reprendre_exercice(
             droit: saisie.droit.clone(),
             supplementaires: saisie.supplementaires.clone(),
             pris: saisie.pris.clone(),
+            couverture,
             motif: saisie.motif.clone(),
             auteur: acte.utilisateur.clone(),
         })?;

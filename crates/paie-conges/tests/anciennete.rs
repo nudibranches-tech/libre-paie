@@ -26,9 +26,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use commun::{d, juin, n, params};
 use paie_conges::{
-    ConfigConges, ErreurConges, Exercice, Journal, MoisAcquisition, Nature, PartReprise,
-    PeriodeConge, PolitiqueSolde, RemunerationsReference, RepriseExercice, Source, UniteJours,
-    annees_revolues, jours_decomptes_du_mois, maintien_au_prorata, variables_du_mois,
+    ConfigConges, Couverture, CumulMois, ErreurConges, Exercice, Journal, MoisAcquisition, Nature,
+    PartReprise, PeriodeConge, PolitiqueSolde, RemunerationsReference, RepriseExercice, Source,
+    UniteJours, annees_revolues, jours_decomptes_du_mois, maintien_au_prorata, variables_du_mois,
 };
 use paie_moteur::Nombre;
 use paie_types::{Montant, Periode};
@@ -48,6 +48,18 @@ fn mois_entier(
         arret_non_professionnel: Nombre(n(0, 1)),
         arret_avec_maintien: Nombre(n(0, 1)),
         date_anciennete: anciennete,
+    }
+}
+
+/// Couverture d'une reprise : jusqu'au mois `m` de `annee`, `n` mois de travail effectif.
+fn couv(annee: u16, m: u8, n_mois: i64) -> Couverture {
+    Couverture {
+        jusqu_a: Periode::new(annee, m).unwrap(),
+        cumul: CumulMois {
+            travail_effectif: Nombre(n(n_mois, 1)),
+            arret_non_professionnel: Nombre(n(0, 1)),
+            arret_avec_maintien: Nombre(n(0, 1)),
+        },
     }
 }
 
@@ -142,6 +154,7 @@ fn regle_indemnite_non_diluee_par_l_anciennete() {
         droit: n(45, 2),
         supplementaires: n(0, 1),
         pris: n(0, 1),
+        couverture: couv(2026, 4, 11),
         motif: "reprise d'essai".to_owned(),
         auteur: "test".to_owned(),
     })
@@ -222,6 +235,7 @@ fn anciennete_pas_de_double_attribution() {
         droit: n(20, 1),
         supplementaires: n(1, 1),
         pris: n(0, 1),
+        couverture: couv(2026, 4, 11),
         motif: "reprise d'essai".to_owned(),
         auteur: "test".to_owned(),
     })
@@ -249,6 +263,7 @@ fn reprise_d_un_exercice() {
             droit: n(25, 1),
             supplementaires: n(1, 1),
             pris: n(11, 1),
+            couverture: couv(2026, 5, 12),
             motif: "reprise de l'ancien logiciel".to_owned(),
             auteur: "gestionnaire-1".to_owned(),
         })
@@ -288,6 +303,7 @@ fn reprise_refusee() {
         droit: n(25, 1),
         supplementaires: n(0, 1),
         pris: n(0, 1),
+        couverture: couv(2026, 5, 12),
         motif: "reprise".to_owned(),
         auteur: "g".to_owned(),
     };
@@ -375,4 +391,100 @@ fn jours_decomptes_d_un_mois() {
         .unwrap(),
         n(22, 1)
     );
+}
+
+fn reprise_couvrant(droit: num_rational::BigRational, couverture: Couverture) -> RepriseExercice {
+    RepriseExercice {
+        date: d(2025, 6, 1),
+        exercice: Exercice(2025),
+        droit,
+        supplementaires: n(0, 1),
+        pris: n(0, 1),
+        couverture,
+        motif: "reprise".to_owned(),
+        auteur: "g".to_owned(),
+    }
+}
+
+/// L. 3141-3 et L. 3141-7 sur **toute** la période, reprise comprise (seconde revue juridique).
+/// Attendus calculés depuis le texte : 12 mois de travail effectif × 2,5 = 30 jours ouvrables
+/// (entier, au plafond de 30), × 5/6 (CCN Syntec 5.1, 1.) = 25 jours ouvrés.
+/// - Reprise de 11 mois (juin 2025 à avril 2026) à 275/12 jours ouvrés (27,5 ouvrables non
+///   arrondis), puis mai acquis : droit 25 (et non 275/12 + 5/2 = 305/12).
+/// - Nombre impair de mois après la reprise : 9 mois repris (22,5 ouvrables, 75/4 ouvrés), puis
+///   mars, avril, mai : après mars 10 mois = 25 ouvrables → 125/6 ouvrés ; après avril 11 mois =
+///   27,5 → 28 ouvrables → 70/3 ; après mai 30 → 25. Total 25 (l'ancien calcul donnait 305/12).
+/// - Plafond : 11 mois repris à 25 jours (droit déjà au plafond) : mai n'ajoute rien (25, pas 27,5).
+#[test]
+fn regle_reprise_dans_le_cumul_arrondi_et_plafond_sur_la_periode() {
+    let p = params();
+    let config = syntec_ouvres();
+    let e = Exercice(2025);
+    let mut j = Journal::nouveau(UniteJours::Ouvres);
+    j.reprendre_exercice(&reprise_couvrant(n(275, 12), couv(2026, 4, 11)))
+        .unwrap();
+    let (_, mai) = j
+        .acquerir_mois(&config, &p, &mois_entier(2026, 5, Some(d(2024, 1, 1))))
+        .unwrap();
+    assert_eq!(mai, n(25, 12));
+    assert_eq!(j.droit_exercice(e).unwrap(), n(25, 1));
+
+    let mut j = Journal::nouveau(UniteJours::Ouvres);
+    j.reprendre_exercice(&reprise_couvrant(n(75, 4), couv(2026, 2, 9)))
+        .unwrap();
+    for (mois, apres) in [(3, n(125, 6)), (4, n(70, 3)), (5, n(25, 1))] {
+        j.acquerir_mois(&config, &p, &mois_entier(2026, mois, Some(d(2024, 1, 1))))
+            .unwrap();
+        assert_eq!(j.droit_exercice(e).unwrap(), apres, "mois {mois}");
+    }
+
+    let mut j = Journal::nouveau(UniteJours::Ouvres);
+    j.reprendre_exercice(&reprise_couvrant(n(25, 1), couv(2026, 4, 11)))
+        .unwrap();
+    let (_, mai) = j
+        .acquerir_mois(&config, &p, &mois_entier(2026, 5, Some(d(2024, 1, 1))))
+        .unwrap();
+    assert_eq!(mai, n(0, 1));
+    assert_eq!(j.droit_exercice(e).unwrap(), n(25, 1));
+}
+
+/// Un droit repris au-delà de celui du cumul est refusé à la première acquisition ; un mois
+/// couvert par la reprise ne s'acquiert pas une seconde fois ; un cumul négatif est refusé.
+#[test]
+fn reprise_couverture_refus() {
+    let p = params();
+    let config = syntec_ouvres();
+    let mut j = Journal::nouveau(UniteJours::Ouvres);
+    j.reprendre_exercice(&reprise_couvrant(n(26, 1), couv(2026, 4, 11)))
+        .unwrap();
+    let avant = j.clone();
+    let r = j.acquerir_mois(&config, &p, &mois_entier(2026, 5, Some(d(2024, 1, 1))));
+    assert!(
+        matches!(r, Err(ErreurConges::NonPrisEnCharge { .. })),
+        "{r:?}"
+    );
+    assert_eq!(j, avant);
+
+    let mut j = Journal::nouveau(UniteJours::Ouvres);
+    j.reprendre_exercice(&reprise_couvrant(n(25, 1), couv(2026, 5, 12)))
+        .unwrap();
+    for mois in [4, 5] {
+        let r = j.acquerir_mois(&config, &p, &mois_entier(2026, mois, Some(d(2024, 1, 1))));
+        assert!(
+            r.unwrap_err()
+                .to_string()
+                .contains("couvert par la reprise")
+        );
+    }
+    j.acquerir_mois(&config, &p, &mois_entier(2026, 6, Some(d(2024, 1, 1))))
+        .unwrap();
+
+    let mut negatif = couv(2026, 4, 11);
+    negatif.cumul.travail_effectif = Nombre(n(-1, 1));
+    let mut k = Journal::nouveau(UniteJours::Ouvres);
+    assert!(
+        k.reprendre_exercice(&reprise_couvrant(n(25, 1), negatif))
+            .is_err()
+    );
+    assert!(k.mouvements().is_empty());
 }
