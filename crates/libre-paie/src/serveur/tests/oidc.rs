@@ -22,7 +22,6 @@ use paie_types::CabinetId;
 use serde_json::json;
 use tower::ServiceExt;
 
-use super::calculateur;
 use crate::serveur::auth::annuaire::{AnnuaireMemoire, Utilisateur};
 use crate::serveur::auth::audit::{Evenement, JournalMemoire, MotifEchec};
 use crate::serveur::auth::autorisation::{Habilitation, UtilisateurId};
@@ -35,7 +34,7 @@ use crate::serveur::auth::tests::idp_simule::{
 use crate::serveur::auth::{Authentification, COOKIE_FLUX, COOKIE_SESSION, Mode};
 use crate::serveur::garde::Garde;
 use crate::serveur::memoire::DepotMemoire;
-use crate::serveur::{Etat, demo, routeur};
+use crate::serveur::{demo, routeur};
 
 const T0: u64 = 1_800_000_000;
 const HOTE: &str = "paie.test";
@@ -120,18 +119,11 @@ async fn banc() -> Banc {
         horloge: Arc::new(move || horloge.load(Ordering::SeqCst)),
         bruit: crate::serveur::auth::audit::LimiteurAnonyme::default(),
     });
-    let mut autre = demo::cabinet_demo().unwrap();
-    autre.cabinet.id = AUTRE_CABINET;
-    autre.cabinet.nom = "Autre cabinet (fictif)".to_owned();
-    autre.dossiers.retain(|(d, _)| d.code == "delta");
-    for (d, _) in &mut autre.dossiers {
-        d.code = "omega".to_owned();
-    }
     let r = routeur(
-        Etat {
-            depot: DepotMemoire::avec(vec![demo::cabinet_demo().unwrap(), autre]),
-            calculateur: calculateur(),
-        },
+        super::etat(DepotMemoire::avec(vec![
+            super::cabinet(),
+            super::autre_cabinet(),
+        ])),
         auth,
         Garde::pour("127.0.0.1:8080".parse().unwrap(), &[HOTE.to_owned()], true),
     );

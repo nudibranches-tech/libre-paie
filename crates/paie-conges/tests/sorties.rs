@@ -216,3 +216,35 @@ fn absences_dsn_refuse_les_donnees_incompletes() {
         assert!(absences_dsn(&[a], fevrier).is_err());
     }
 }
+
+/// `pris_exercice` : jours pris sur l'exercice, annulations déduites, sans compter la reprise de
+/// compteur. 25 jours repris, 5 jours pris du 15 au 19/02/2027 puis 2 jours du 22 au 23/02/2027,
+/// la seconde prise annulée : 5 jours pris, solde 20 (attendus comptés à la main sur le
+/// calendrier : lundis 15 et 22 février 2027).
+#[test]
+fn journal_pris_exercice_annulations_deduites() {
+    let config = config_ouvres();
+    let mut j = journal_ouvres();
+    let p1 = PeriodeConge {
+        debut: d(2027, 2, 15),
+        fin: d(2027, 2, 19),
+        demi_debut: false,
+        demi_fin: false,
+    };
+    let p2 = PeriodeConge {
+        debut: d(2027, 2, 22),
+        fin: d(2027, 2, 23),
+        demi_debut: false,
+        demi_fin: false,
+    };
+    j.prendre_periode(&config, 1, &p1, &BTreeSet::new())
+        .unwrap();
+    j.prendre_periode(&config, 2, &p2, &BTreeSet::new())
+        .unwrap();
+    assert_eq!(j.pris_exercice(Exercice(2026)).unwrap(), n(7, 1));
+    j.annuler_prises(d(2027, 2, 1), 2).unwrap();
+    assert_eq!(j.pris_exercice(Exercice(2026)).unwrap(), n(5, 1));
+    assert_eq!(j.droit_exercice(Exercice(2026)).unwrap(), n(25, 1));
+    assert_eq!(j.solde_exercice(Exercice(2026)).unwrap(), n(20, 1));
+    assert_eq!(j.pris_exercice(Exercice(2027)).unwrap(), n(0, 1));
+}
