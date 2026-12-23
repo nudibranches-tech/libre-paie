@@ -9,7 +9,9 @@ use maud::{Html as Markup, html};
 
 use super::saisie::{Attr, F, jeton, recapitulatif};
 use super::{Bandeau, Contexte, page, url_dossier, url_salarie};
-use crate::serveur::declaratif::{CODES_CONTRAT, JOURS, OBJETS_CONTACT, QUOTITES, Regles};
+use crate::serveur::declaratif::{
+    AFFILIATIONS, CODES_CONTRAT, JOURS, OBJETS_CONTACT, QUOTITES, Regles,
+};
 use crate::serveur::depot::{Dossier, Etablissement, Salarie};
 use crate::serveur::format;
 use crate::serveur::saisie::{Champs, Erreurs};
@@ -52,6 +54,22 @@ pub(crate) const LIBELLES: &[(&str, &str)] = &[
         "retraite_mode_paiement",
         "Mode de paiement (retraite complémentaire)",
     ),
+    ("prevoyance_reference", "Référence du contrat de prévoyance"),
+    ("prevoyance_organisme", "Organisme de prévoyance"),
+    (
+        "prevoyance_delegataire",
+        "Délégataire de gestion (prévoyance)",
+    ),
+    ("sante_reference", "Référence du contrat de frais de santé"),
+    ("sante_organisme", "Organisme de frais de santé"),
+    (
+        "sante_delegataire",
+        "Délégataire de gestion (frais de santé)",
+    ),
+    ("prevoyance_option", "Option (prévoyance)"),
+    ("prevoyance_population", "Population (prévoyance)"),
+    ("sante_option", "Option (frais de santé)"),
+    ("sante_population", "Population (frais de santé)"),
     ("date_naissance", "Date de naissance"),
     ("sexe", "Sexe"),
     ("nom_usage", "Nom d'usage"),
@@ -314,6 +332,15 @@ pub(crate) fn etablissement(
                 (f.texte("retraite_entite", "Entité d'affectation", Attr { aide: Some("Laisser vide s'il n'y en a pas."), facultatif: true, ..Attr::default() }))
                 (code_ou_rien(&f, r, "retraite_mode_paiement", "S21.G00.20.010", "Mode de paiement", Some("Obligatoire si un groupe est déclaré."), true))
             }
+            @for (prefixe, titre_contrat) in [("prevoyance", "Contrat de prévoyance"), ("sante", "Contrat de frais de santé")] {
+                fieldset class="formulaire__groupe panneau" {
+                    legend { (titre_contrat) }
+                    p class="champ__aide" { "Contrat collectif souscrit pour l'établissement. Sans lui, la DSN est refusée pour tout salarié qui y cotise. Laisser les trois champs vides tant qu'il n'est pas saisi." }
+                    (f.texte(&format!("{prefixe}_reference"), "Référence du contrat", Attr { aide: Some("Telle que l'organisme l'a communiquée. Rubrique S21.G00.15.001."), facultatif: true, ..Attr::default() }))
+                    (f.texte(&format!("{prefixe}_organisme"), "Code de l'organisme", Attr { aide: Some("Institution de prévoyance (Pnnnn), société d'assurance (Axxxxx), mutuelle (9 chiffres). Rubrique S21.G00.15.002."), facultatif: true, ..Attr::default() }))
+                    (f.texte(&format!("{prefixe}_delegataire"), "Délégataire de gestion", Attr { aide: Some("Seulement sur instruction de l'organisme ; laisser vide sinon. Rubrique S21.G00.15.003."), facultatif: true, ..Attr::default() }))
+                }
+            }
             (actions(&url_dossier(d), "Enregistrer l'établissement"))
         }
     };
@@ -383,6 +410,13 @@ pub(crate) fn salarie(
                 (f.texte("anciennete_valeur", "Valeur de l'ancienneté", Attr { aide: Some("Rubrique S21.G00.86.003."), facultatif: true, mode: Some("numeric"), ..Attr::default() }))
                 (f.texte("identifiant_taux_pas", "Identifiant du taux de prélèvement à la source", Attr { aide: Some("Transmis par la DGFiP avec un taux personnalisé ; laisser vide sinon. Rubrique S21.G00.50.008."), facultatif: true, ..Attr::default() }))
                 (f.texte("heures_remunerees", "Heures rémunérées du mois", Attr { aide: Some("Pour un contrat en heures ; laisser vide sinon. Rubrique S21.G00.53.002."), facultatif: true, mode: Some("decimal"), ..Attr::default() }))
+            }
+            fieldset class="formulaire__groupe panneau" {
+                legend { "Protection sociale complémentaire" }
+                p class="champ__aide" { "Le salarié est affilié aux contrats de prévoyance et de frais de santé de son établissement. L'option et la population ne se déclarent que si l'organisme les a fournies ; laisser vide sinon." }
+                @for (nom, rubrique, etiquette) in AFFILIATIONS {
+                    (f.texte(nom, etiquette, Attr { aide: Some(&format!("Code fourni par l'organisme. Rubrique {rubrique}.")), facultatif: true, ..Attr::default() }))
+                }
             }
             fieldset class="formulaire__groupe panneau" {
                 legend { "Embauche (DPAE)" }

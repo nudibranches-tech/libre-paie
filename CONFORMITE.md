@@ -240,8 +240,11 @@ correspondance des cotisations non validée.
 - DSN : **aucun CDD ne peut être déclaré**. Le générateur n'émet pas la date de fin prévisionnelle
   (`S21.G00.40.010`), donc le contrôle `S21.G00.40.010/CCH-12` refuse toute DSN qui contient un CDD
   (échec fermé ; issue « DSN : déclarer les CDD (date de fin prévisionnelle S21.G00.40.010) »).
-- DSN : seul le montant net versé (`S21.G00.50.004`) a un test à attendu indépendant recalculé depuis la
-  définition de sa rubrique. Les autres montants déclarés ne sont prouvés que par la réconciliation
+- DSN : seuls le montant net versé (`S21.G00.50.004`) et les montants de la protection sociale
+  complémentaire et du forfait social (composants `S21.G00.79.004`, cotisations `059` et `071`,
+  base `05`, base `31` nulle, assiette du CTP `479` : `regle_dsn_protection_sociale_complementaire_et_forfait_social`,
+  cas 02, 10 et 01 + 02, attendus recalculés par un relecteur indépendant le 2026-12-23) ont un
+  test à attendu indépendant recalculé depuis la définition de leur rubrique. Les autres montants déclarés ne sont prouvés que par la réconciliation
   du générateur avec le bulletin scellé et par les 0 anomalie de DSN-Val (relevé local, hors CI), qui
   ne prouvent aucun montant. Suites de la dernière revue du générateur : issue « DSN : suites de la
   revue du montant net versé (nature 91, refus) » (nature 91 absente des natures à durée
@@ -249,13 +252,18 @@ correspondance des cotisations non validée.
   bulletin d'essai par le générateur).
 - DSN : formation professionnelle et taxe d'apprentissage ne sont pas calculées par le moteur, donc
   pas déclarées ; préalable à tout envoi réel.
-- DSN : la prévoyance, les frais de santé et le forfait social sont **calculés mais pas déclarés** :
-  ni blocs de la complémentaire (`S21.G00.15` adhésion, `S21.G00.70` affiliation, `S21.G00.78`
-  base 31, `S21.G00.81`), ni code du forfait social au bordereau Urssaf. Le générateur les écrit en
-  avertissement (nature `non_declaree` de la table) : la DSN n'est produite qu'en essai et un envoi
-  réel est refusé (issue « DSN : déclarer la protection sociale complémentaire et le forfait
-  social »). L'assiette et les montants de CSG et de CRDS, eux, comprennent les contributions
-  patronales.
+- DSN : prévoyance et frais de santé déclarés à l'organisme complémentaire (adhésion
+  `S21.G00.15`, affiliation `S21.G00.70`, base `31` nulle, composants, cotisation `059` au total
+  salarié et employeur), forfait social à l'Urssaf (base `05`, code `071`, CTP `479`), **essai
+  seulement** (table `non_validee`). Écarts connus : types de composants `11`, `24` et `20` déduits
+  des seuls libellés du cahier (`infere`, question « DSN : types de composants de base des
+  cotisations de prévoyance et de santé ») ; aucun versement à l'organisme complémentaire
+  (`S21.G00.20`, `55` : facultatifs, paiement hors DSN) ; un seul contrat par nature et par
+  établissement (contrat commun prévoyance et santé, ou deux contrats d'une nature : refusés) ;
+  ni ayants droit, ni dates d'affiliation (`S21.G00.70.007` à `.011`, `.014`, `.015`), ni
+  cotisations d'établissement (`S21.G00.82`), ni régularisation du forfait social (CTP 478). Le
+  CTP 479 est celui du forfait social à 8 % : un autre taux du référentiel refuse la DSN
+  (`regle_dsn_forfait_social_taux_du_code_exige`).
 - DSN : heures rémunérées (`S21.G00.53.002`), quotités du contrat et ancienneté (`S21.G00.86`)
   sont des entrées libres du générateur, non recoupées avec la paie scellée.
 - DSN : le contrôle natif `S21.G00.53.001/CCH-11` lève une activité sans unité hors d'une

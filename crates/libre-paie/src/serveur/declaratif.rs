@@ -21,10 +21,11 @@ use std::fmt;
 
 use paie_conges::{ConfigConges, JourMois, JourSemaine, PolitiqueSolde, UniteJours};
 use paie_dsn::Norme;
+use paie_dsn::correspondance::NatureContratComplementaire;
 use paie_dsn::generateur::{
-    AdresseEntree, AncienneteEntree, ContactEntree, ContratEntree, EmetteurEntree,
-    EntrepriseEntree, EnvoiEntree, EtablissementEntree, IdentiteEntree, OrganismeEntree,
-    SalarieEntree,
+    AdhesionEntree, AdresseEntree, AffiliationEntree, AncienneteEntree, ContactEntree,
+    ContratEntree, EmetteurEntree, EntrepriseEntree, EnvoiEntree, EtablissementEntree,
+    IdentiteEntree, OrganismeEntree, SalarieEntree,
 };
 use paie_moteur::nombre::{ecrire_date, lire_date};
 use paie_referentiel::time::Date;
@@ -305,6 +306,30 @@ impl OrganismeDeclare {
     }
 }
 
+/// Adhésion de l'établissement à un contrat collectif de protection sociale complémentaire
+/// (`S21.G00.15`) : référence du contrat, code de l'organisme, délégataire éventuel.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct AdhesionDeclaree {
+    /// Référence du contrat (`S21.G00.15.001`).
+    pub(crate) reference: String,
+    /// Code de l'organisme complémentaire (`S21.G00.15.002`).
+    pub(crate) organisme: String,
+    /// Code du délégataire de gestion (`S21.G00.15.003`), sur instruction de l'organisme.
+    pub(crate) delegataire: Option<String>,
+}
+
+impl AdhesionDeclaree {
+    fn entree(&self, contrat: NatureContratComplementaire) -> AdhesionEntree {
+        AdhesionEntree {
+            contrat,
+            reference: self.reference.clone(),
+            organisme: self.organisme.clone(),
+            delegataire: self.delegataire.clone(),
+        }
+    }
+}
+
 /// Établissement déclaré : adresse et organismes. `Debug` : adresse masquée.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -315,6 +340,12 @@ pub(crate) struct EtablissementDeclare {
     pub(crate) urssaf: OrganismeDeclare,
     /// Groupe de protection sociale Agirc-Arrco, s'il y en a un.
     pub(crate) retraite_complementaire: Option<OrganismeDeclare>,
+    /// Contrat de prévoyance de l'établissement, s'il est saisi.
+    #[serde(default)]
+    pub(crate) prevoyance: Option<AdhesionDeclaree>,
+    /// Contrat de frais de santé de l'établissement, s'il est saisi.
+    #[serde(default)]
+    pub(crate) sante: Option<AdhesionDeclaree>,
 }
 
 /// Contrat au sens DSN (`S21.G00.40`), hors dates (celles du contrat de paie).
@@ -374,6 +405,11 @@ pub(crate) struct SalarieDeclare {
     pub(crate) periode_essai_jours: Option<u16>,
     /// Identifiant du service de prévention et de santé au travail (interentreprises).
     pub(crate) sante_travail: String,
+    /// Codes d'option et de population de l'affiliation aux contrats de protection sociale
+    /// complémentaire (`S21.G00.70.004` et `.005`), fournis par l'organisme, par champ du
+    /// formulaire (voir [`AFFILIATIONS`]) ; absents si l'organisme ne les demande pas.
+    #[serde(default)]
+    pub(crate) affiliations: BTreeMap<String, String>,
 }
 
 impl fmt::Debug for SalarieDeclare {
@@ -570,7 +606,35 @@ pub(crate) const CHAMPS_ETABLISSEMENT_DSN: &[&str] = &[
     "retraite_identifiant",
     "retraite_entite",
     "retraite_mode_paiement",
+    "prevoyance_reference",
+    "prevoyance_organisme",
+    "prevoyance_delegataire",
+    "sante_reference",
+    "sante_organisme",
+    "sante_delegataire",
 ];
+
+/// Adhésion facultative en bloc : ses champs vides signifient « contrat non saisi » ; la DSN
+/// est alors refusée pour tout salarié qui cotise à ce contrat.
+fn adhesion(
+    l: &mut Lecteur<'_>,
+    c: &Champs,
+    r: &Regles<'_>,
+    prefixe: &str,
+) -> Option<Option<AdhesionDeclaree>> {
+    let champs = ["reference", "organisme", "delegataire"].map(|k| format!("{prefixe}_{k}"));
+    if champs.iter().all(|k| c.valeur(k).is_empty()) {
+        return Some(None);
+    }
+    let reference = l.code(r, &champs[0], "S21.G00.15.001");
+    let organisme = l.code(r, &champs[1], "S21.G00.15.002");
+    let delegataire = l.code_facultatif(r, &champs[2], "S21.G00.15.003");
+    Some(Some(AdhesionDeclaree {
+        reference: reference?,
+        organisme: organisme?,
+        delegataire: delegataire?,
+    }))
+}
 
 fn organisme(l: &mut Lecteur<'_>, r: &Regles<'_>, prefixe: &str) -> Option<OrganismeDeclare> {
     let identifiant = match l.code(r, &format!("{prefixe}_identifiant"), "S21.G00.20.001") {
@@ -616,11 +680,15 @@ pub(crate) fn valider_etablissement_dsn(
     } else {
         organisme(&mut l, r, "retraite").map(Some)
     };
+    let prevoyance = adhesion(&mut l, c, r, "prevoyance");
+    let sante = adhesion(&mut l, c, r, "sante");
     let v = (|| {
         Some(EtablissementDeclare {
             adresse: adresse?,
             urssaf: urssaf?,
             retraite_complementaire: retraite?,
+            prevoyance: prevoyance?,
+            sante: sante?,
         })
     })();
     l.fin(v)
@@ -643,8 +711,35 @@ pub(crate) fn champs_etablissement_dsn(x: &EtablissementDeclare) -> Champs {
     if let Some(o) = &x.retraite_complementaire {
         poser_organisme(&mut c, "retraite", o);
     }
+    for (prefixe, a) in [("prevoyance", &x.prevoyance), ("sante", &x.sante)] {
+        if let Some(a) = a {
+            c.poser(&format!("{prefixe}_reference"), a.reference.clone());
+            c.poser(&format!("{prefixe}_organisme"), a.organisme.clone());
+            c.poser(
+                &format!("{prefixe}_delegataire"),
+                a.delegataire.clone().unwrap_or_default(),
+            );
+        }
+    }
     c
 }
+
+/// Codes facultatifs de l'affiliation aux contrats complémentaires : (champ, rubrique,
+/// étiquette).
+pub(crate) const AFFILIATIONS: &[(&str, &str, &str)] = &[
+    ("prevoyance_option", "S21.G00.70.004", "Option (prévoyance)"),
+    (
+        "prevoyance_population",
+        "S21.G00.70.005",
+        "Population (prévoyance)",
+    ),
+    ("sante_option", "S21.G00.70.004", "Option (frais de santé)"),
+    (
+        "sante_population",
+        "S21.G00.70.005",
+        "Population (frais de santé)",
+    ),
+];
 
 // ---------- Salarié ----------
 
@@ -738,6 +833,7 @@ pub(crate) fn champs_salarie_dsn() -> Vec<&'static str> {
     ];
     v.extend(CODES_CONTRAT.iter().map(|(k, _, _)| *k));
     v.extend(QUOTITES.iter().map(|(k, _, _)| *k));
+    v.extend(AFFILIATIONS.iter().map(|(k, _, _)| *k));
     v
 }
 
@@ -851,6 +947,16 @@ pub(crate) fn valider_salarie_dsn(c: &Champs, r: &Regles<'_>) -> Result<SalarieD
             .map(Some)
     };
     let sante_travail = l.code(r, "sante_travail", "S21.G00.30.030");
+    let mut affiliations = BTreeMap::new();
+    for (champ, rubrique, _) in AFFILIATIONS {
+        match l.code_facultatif(r, champ, rubrique) {
+            Some(Some(v)) => {
+                affiliations.insert((*champ).to_owned(), v);
+            }
+            Some(None) => {}
+            None => complet = false,
+        }
+    }
     let v = (|| {
         if !complet {
             return None;
@@ -872,6 +978,7 @@ pub(crate) fn valider_salarie_dsn(c: &Champs, r: &Regles<'_>) -> Result<SalarieD
             heure_embauche: heure_embauche?,
             periode_essai_jours: periode_essai_jours?,
             sante_travail: sante_travail?,
+            affiliations,
         })
     })();
     l.fin(v)
@@ -916,6 +1023,9 @@ pub(crate) fn champs_salarie_dsn_depuis(x: &SalarieDeclare) -> Champs {
             .unwrap_or_default(),
     );
     c.poser("sante_travail", x.sante_travail.clone());
+    for (k, v) in &x.affiliations {
+        c.poser(k, v.clone());
+    }
     c
 }
 
@@ -995,6 +1105,22 @@ pub(crate) fn salarie_entree(
         date_versement,
         identifiant_taux_pas: s.identifiant_taux_pas.clone(),
         heures_remunerees: s.heures_remunerees.clone(),
+        // Tout salarié cotise aux deux contrats (le moteur refuse un bulletin sans eux) :
+        // affilié aux deux, l'option et la population seulement si l'organisme les a fournies.
+        affiliations: [
+            (NatureContratComplementaire::Prevoyance, "prevoyance"),
+            (NatureContratComplementaire::Sante, "sante"),
+        ]
+        .into_iter()
+        .map(|(contrat, prefixe)| AffiliationEntree {
+            contrat,
+            option: s.affiliations.get(&format!("{prefixe}_option")).cloned(),
+            population: s
+                .affiliations
+                .get(&format!("{prefixe}_population"))
+                .cloned(),
+        })
+        .collect(),
     })
 }
 
@@ -1026,6 +1152,13 @@ pub(crate) fn assembler_dsn(
                         .retraite_complementaire
                         .as_ref()
                         .map(OrganismeDeclare::entree),
+                    adhesions: [
+                        (NatureContratComplementaire::Prevoyance, &decl.prevoyance),
+                        (NatureContratComplementaire::Sante, &decl.sante),
+                    ]
+                    .into_iter()
+                    .filter_map(|(n, a)| a.as_ref().map(|a| a.entree(n)))
+                    .collect(),
                 },
             ))
         })
@@ -1340,6 +1473,12 @@ mod tests {
         "identifiant_taux_pas",
         "heures_remunerees",
         "periode_essai_jours",
+        "prevoyance_delegataire",
+        "sante_delegataire",
+        "prevoyance_option",
+        "prevoyance_population",
+        "sante_option",
+        "sante_population",
         "feries_chomes",
         "jour_lundi",
         "jour_mardi",

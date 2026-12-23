@@ -3,6 +3,8 @@
 # crates/paie-dsn/tests/donnees/ ; ce sont des données saisies, que le serveur ne recalcule pas.
 # NIR de la commune 999 de Paris, qui n'existe pas (les arrondissements vont de 101 à 120) :
 # aucun NIR réel ne peut avoir cette forme.
+# Contrats de prévoyance et de santé : références inventées, chez les organismes de test que la table
+# publique des sociétés d'assurance de la norme réserve aux éditeurs (A10101, A10102).
 
 [[dossier]]
 code = "alpha"
@@ -51,6 +53,14 @@ mode_paiement = "02"
 [dossier.etablissement.retraite_complementaire]
 identifiant = "77568291700015"
 mode_paiement = "02"
+[[dossier.etablissement.adhesions]]
+contrat = "prevoyance"
+reference = "PREV-DEMO-001"
+organisme = "A10101"
+[[dossier.etablissement.adhesions]]
+contrat = "sante"
+reference = "SANTE-DEMO-001"
+organisme = "A10102"
 
 [[dossier.etablissement]]
 code = "agence-nord"
@@ -64,10 +74,19 @@ mode_paiement = "02"
 [dossier.etablissement.retraite_complementaire]
 identifiant = "77568291700015"
 mode_paiement = "02"
+[[dossier.etablissement.adhesions]]
+contrat = "prevoyance"
+reference = "PREV-DEMO-001"
+organisme = "A10101"
+[[dossier.etablissement.adhesions]]
+contrat = "sante"
+reference = "SANTE-DEMO-001"
+organisme = "A10102"
 
 [[dossier.salarie]]
 code = "a-0007"
 [dossier.salarie.dsn]
+affiliations = [{ contrat = "prevoyance" }, { contrat = "sante" }]
 date_versement = "2026-12-31"
 identifiant_taux_pas = "100000001"
 [dossier.salarie.dsn.identite]
@@ -110,6 +129,7 @@ valeur = "70"
 [[dossier.salarie]]
 code = "a-0012"
 [dossier.salarie.dsn]
+affiliations = [{ contrat = "prevoyance" }, { contrat = "sante" }]
 date_versement = "2026-12-31"
 heures_remunerees = "152.00"
 [dossier.salarie.dsn.identite]
@@ -152,6 +172,7 @@ valeur = "1"
 [[dossier.salarie]]
 code = "a-0031"
 [dossier.salarie.dsn]
+affiliations = [{ contrat = "prevoyance" }, { contrat = "sante" }]
 date_versement = "2026-12-31"
 identifiant_taux_pas = "100000003"
 heures_remunerees = "97.00"
@@ -195,6 +216,7 @@ valeur = "57"
 [[dossier.salarie]]
 code = "a-0044"
 [dossier.salarie.dsn]
+affiliations = [{ contrat = "prevoyance" }, { contrat = "sante" }]
 date_versement = "2026-12-31"
 heures_remunerees = "152.00"
 [dossier.salarie.dsn.identite]
@@ -281,10 +303,19 @@ mode_paiement = "02"
 [dossier.etablissement.retraite_complementaire]
 identifiant = "77568291700015"
 mode_paiement = "02"
+[[dossier.etablissement.adhesions]]
+contrat = "prevoyance"
+reference = "PREV-DEMO-001"
+organisme = "A10101"
+[[dossier.etablissement.adhesions]]
+contrat = "sante"
+reference = "SANTE-DEMO-001"
+organisme = "A10102"
 
 [[dossier.salarie]]
 code = "b-0003"
 [dossier.salarie.dsn]
+affiliations = [{ contrat = "prevoyance" }, { contrat = "sante" }]
 date_versement = "2026-11-30"
 identifiant_taux_pas = "100000005"
 heures_remunerees = "83.00"
@@ -328,6 +359,7 @@ valeur = "1"
 [[dossier.salarie]]
 code = "b-0005"
 [dossier.salarie.dsn]
+affiliations = [{ contrat = "prevoyance" }, { contrat = "sante" }]
 date_versement = "2026-11-30"
 identifiant_taux_pas = "100000006"
 heures_remunerees = "99.00"
@@ -415,10 +447,19 @@ mode_paiement = "02"
 [dossier.etablissement.retraite_complementaire]
 identifiant = "77568291700015"
 mode_paiement = "02"
+[[dossier.etablissement.adhesions]]
+contrat = "prevoyance"
+reference = "PREV-DEMO-001"
+organisme = "A10101"
+[[dossier.etablissement.adhesions]]
+contrat = "sante"
+reference = "SANTE-DEMO-001"
+organisme = "A10102"
 
 [[dossier.salarie]]
 code = "g-0002"
 [dossier.salarie.dsn]
+affiliations = [{ contrat = "prevoyance" }, { contrat = "sante" }]
 date_versement = "2026-10-31"
 identifiant_taux_pas = "100000007"
 heures_remunerees = "104.00"
@@ -462,6 +503,7 @@ valeur = "38"
 [[dossier.salarie]]
 code = "g-0009"
 [dossier.salarie.dsn]
+affiliations = [{ contrat = "prevoyance" }, { contrat = "sante" }]
 date_versement = "2026-10-31"
 identifiant_taux_pas = "100000008"
 heures_remunerees = "152.00"
@@ -549,10 +591,19 @@ mode_paiement = "02"
 [dossier.etablissement.retraite_complementaire]
 identifiant = "77568291700015"
 mode_paiement = "02"
+[[dossier.etablissement.adhesions]]
+contrat = "prevoyance"
+reference = "PREV-DEMO-001"
+organisme = "A10101"
+[[dossier.etablissement.adhesions]]
+contrat = "sante"
+reference = "SANTE-DEMO-001"
+organisme = "A10102"
 
 [[dossier.salarie]]
 code = "d-0004"
 [dossier.salarie.dsn]
+affiliations = [{ contrat = "prevoyance" }, { contrat = "sante" }]
 date_versement = "2026-09-30"
 identifiant_taux_pas = "100000009"
 heures_remunerees = "152.00"
@@ -640,10 +691,19 @@ mode_paiement = "02"
 [dossier.etablissement.retraite_complementaire]
 identifiant = "77568291700015"
 mode_paiement = "02"
+[[dossier.etablissement.adhesions]]
+contrat = "prevoyance"
+reference = "PREV-DEMO-001"
+organisme = "A10101"
+[[dossier.etablissement.adhesions]]
+contrat = "sante"
+reference = "SANTE-DEMO-001"
+organisme = "A10102"
 
 [[dossier.salarie]]
 code = "e-0001"
 [dossier.salarie.dsn]
+affiliations = [{ contrat = "prevoyance" }, { contrat = "sante" }]
 date_versement = "2026-07-31"
 identifiant_taux_pas = "100000010"
 heures_remunerees = "152.00"
@@ -687,6 +747,7 @@ valeur = "83"
 [[dossier.salarie]]
 code = "e-0002"
 [dossier.salarie.dsn]
+affiliations = [{ contrat = "prevoyance" }, { contrat = "sante" }]
 date_versement = "2026-07-31"
 identifiant_taux_pas = "100000011"
 heures_remunerees = "152.00"
@@ -774,10 +835,19 @@ mode_paiement = "02"
 [dossier.etablissement.retraite_complementaire]
 identifiant = "77568291700015"
 mode_paiement = "02"
+[[dossier.etablissement.adhesions]]
+contrat = "prevoyance"
+reference = "PREV-DEMO-001"
+organisme = "A10101"
+[[dossier.etablissement.adhesions]]
+contrat = "sante"
+reference = "SANTE-DEMO-001"
+organisme = "A10102"
 
 [[dossier.salarie]]
 code = "z-0001"
 [dossier.salarie.dsn]
+affiliations = [{ contrat = "prevoyance" }, { contrat = "sante" }]
 date_versement = "2027-01-31"
 identifiant_taux_pas = "100000012"
 heures_remunerees = "152.00"

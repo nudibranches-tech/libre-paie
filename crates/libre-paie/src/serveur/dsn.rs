@@ -252,6 +252,7 @@ fn preparer_un(
         etablissement: etab.entree.clone(),
         urssaf: etab.urssaf.clone(),
         retraite_complementaire: etab.retraite_complementaire.clone(),
+        adhesions: etab.adhesions.clone(),
         // Essai seulement : jamais le réel depuis l'interface.
         demande_envoi_reel: false,
         salaries: declares,

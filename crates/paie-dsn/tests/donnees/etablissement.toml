@@ -4,6 +4,9 @@
 # Urssaf : SIRET 78861779300013, identifiant public d'organisme déjà employé par la fixture de phase 1.
 # Agirc-Arrco : SIRET public d'un groupe de protection sociale (table des organismes de la norme), employé
 # seulement pour que la DSN de test passe le contrôle d'existence de DSN-Val ; aucune DSN de test n'est déposée.
+# Protection sociale complémentaire : contrats FICTIFS (références inventées) chez les organismes de test que
+# la table publique des sociétés d'assurance de la norme réserve aux éditeurs (A10101 et A10102,
+# « assureur test pour les éditeurs ») ; aucun organisme réel.
 salaries = []
 
 [envoi]
@@ -54,3 +57,13 @@ mode_paiement = "02"
 [retraite_complementaire]
 identifiant = "77568291700015"
 mode_paiement = "02"
+
+[[adhesions]]
+contrat = "prevoyance"
+reference = "PREV-FICTIF-001"
+organisme = "A10101"
+
+[[adhesions]]
+contrat = "sante"
+reference = "SANTE-FICTIF-001"
+organisme = "A10102"
