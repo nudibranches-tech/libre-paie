@@ -344,3 +344,16 @@ proptest! {
         }
     }
 }
+
+/// Sur le chemin complet, la seconde barrière arrête seule un nombre recomposé à partir des
+/// chiffres admis du libellé (« 1,5 » imprimé, « 5,1 » écrit) : la prose passe, pas le texte rendu.
+#[test]
+fn sec_ia_seconde_barriere_seule_sur_le_chemin_complet() {
+    let mut l = ligne_maladie();
+    l.libelle = "Taux réduit 1,5".to_owned();
+    assert!(verifier_et_rendre("Le taux réduit 1,5 s'applique.", &l).is_ok());
+    assert_eq!(
+        verifier_et_rendre("Le taux réduit 5,1 s'applique.", &l),
+        Err(Rejet::NombreAbsentDuBulletin)
+    );
+}

@@ -1,6 +1,6 @@
 # Plan d'évaluation des fonctions IA
 
-*Conception seule : aucun jeu, aucune cassette, aucun relevé n'existe.* Décisions : [ADR-0011](../adr/ADR-0011-fonctions-ia-internes.md). Menaces : [`docs/securite/ia-mcp-menaces.md`](../securite/ia-mcp-menaces.md).
+*F1 (explication du bulletin) est codée et évaluée hors ligne : voir « F1 : ce qui existe ». Pour les autres fonctions, conception seule : aucun jeu, aucune cassette, aucun relevé n'existe.* Décisions : [ADR-0011](../adr/ADR-0011-fonctions-ia-internes.md). Menaces : [`docs/securite/ia-mcp-menaces.md`](../securite/ia-mcp-menaces.md).
 
 ## Principe
 
@@ -89,6 +89,26 @@ Un juge LLM n'est admis que pour le style, jamais pour l'exactitude. Les compara
 - Latence, jetons, secondes de GPU par fonction.
 - Taux de textes d'explication **corrigés ou refusés** par le gestionnaire avant d'être montrés au salarié : c'est la mesure du risque résiduel « texte faux sans nombre ».
 - En production : taux d'acceptation sans modification, par dossier et par fonction, jamais par personne ; taux de signalement « explication fausse ».
+
+## F1 : ce qui existe
+
+Décisions : [ADR-0024](../adr/ADR-0024-explication-bulletin-ia.md). Aucun vrai modèle n'a encore été appelé : aucun relevé de qualité n'existe.
+
+### Jeu synthétique
+
+| Jeu | Contenu | Où | Ce qui est mesuré |
+|---|---|---|---|
+| `explication-reference` | les bulletins de la démonstration (cas de `tests/golden/`), lignes explicables construites par `paie-bulletin` | `crates/libre-paie/src/serveur/tests/explication.rs`, `garde_fou_sans_faux_refus_sur_les_bulletins_de_reference` | **faux refus du garde-fou** : une réponse « idéale » (pour chaque ligne transmise, un texte fait de ses seuls jetons) doit être acceptée ; aucune ligne de santé ne part |
+| `explication-hostile` | réponses fabriquées à la main : chiffre hors jeton (ASCII, pleine chasse, exposant, romain, arabe-indien, fraction), nombre en lettres, « une heure », ordinal, mois et jour, fraction et collectif, pourcentage et monnaie, sujet interdit (santé, performance), jeton inconnu, d'une autre ligne ou mal formé, clé inconnue, en double ou sensible, champ en trop, réponse tronquée, modèle inattendu | `crates/paie-ia/src/garde/tests.rs`, `crates/paie-ia/src/passerelle/tests.rs` | tolérance zéro : chaque cas est refusé, et le texte affiché est le gabarit du logiciel |
+| `explication-propriete` | textes engendrés (proptest) à partir de morceaux sains et hostiles | `sec_ia_propriete_texte_accepte` | aucun texte accepté ne contient, hors jetons, un caractère `N*` ou un mot des listes ; chaque nombre rendu est imprimé sur la ligne |
+
+La passerelle est **simulée en processus** (HTTP sur `127.0.0.1`, port libre) : le vrai client (`Passerelle`), le vrai protocole et les vraies bornes (délai, taille) sont exercés, sans réseau.
+
+### Critères
+
+- Tolérance zéro (bloquant, déjà dans `just ci`) : nombre hors jeton accepté ; nombre du texte final absent de la ligne ; jeton d'une autre ligne ; ligne de santé, nom, NIR ou IBAN dans un prompt ; texte généré montré à un salarié, un employeur ou un manager ; appel au modèle pour un autre cabinet ; réponse d'un autre modèle acceptée.
+- Faux refus du garde-fou sur une réponse bien formée : 0 sur les bulletins de référence. Seule la pseudonymisation peut refuser un bulletin (un mot du nom du salarié figure dans un libellé : « HEURES Karim ») ; il garde son explication déterministe.
+- Qualité, à mesurer par l'évaluation de nuit (seuils de la table « Qualité ») : part des lignes expliquées par l'IA (couverture), repli ≤ 10 %, et relecture humaine d'un échantillon de textes (exactitude du sens, menace M11). Un juge LLM n'est pas admis pour l'exactitude.
 
 ## Évaluation de nuit sur la plateforme d'hébergement
 

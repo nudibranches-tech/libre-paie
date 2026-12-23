@@ -45,7 +45,7 @@ pub const VARIABLES: [&str; 5] = [
 /// Délai par défaut d'un échange, en secondes.
 pub const DELAI_PAR_DEFAUT: u64 = 20;
 /// Délai maximal admis, en secondes.
-pub const DELAI_MAX: u64 = 120;
+pub const DELAI_MAX: u64 = 2 * 60;
 /// Taille maximale d'une réponse, en octets.
 pub const TAILLE_MAX: usize = 1 << 18;
 /// Longueur maximale du nom de modèle.

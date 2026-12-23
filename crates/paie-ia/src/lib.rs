@@ -34,3 +34,7 @@ pub use passerelle::{
     CleApi, ConfigIa, DELAI_MAX, DELAI_PAR_DEFAUT, Passerelle, TAILLE_MAX, VARIABLES, lire_config,
 };
 pub use sensibilite::est_sensible;
+
+/// Fonctions d'IA du produit : liste fermée, une fiche de classification chacune
+/// (`docs/ia/fiches/<nom>.md`).
+pub const FONCTIONS: &[&str] = &["explication-bulletin"];

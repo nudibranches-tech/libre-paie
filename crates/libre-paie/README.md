@@ -217,6 +217,11 @@ sequenceDiagram
 | `LIBRE_PAIE_SCHEMA` | schéma, `paie` par défaut |
 | `LIBRE_PAIE_DB_CONNEXIONS` | taille du pool, 8 par défaut |
 | `LIBRE_PAIE_DB_TLS` | `desactive_boucle_locale` seulement : connexion sans TLS admise vers la boucle locale effective (conteneur de `just demo-pg`) ; sans elle, l'URL doit porter `sslmode=verify-full` (recommandé) ou `verify-ca` ; `require` est refusé (pas d'authentification du serveur), comme `hostaddr` et les sockets |
+| `LIBRE_PAIE_IA` | `desactivee` (défaut) ou `passerelle` : explication du bulletin par l'IA locale (ADR-0024) |
+| `LIBRE_PAIE_IA_URL` | point `chat/completions` de la passerelle ; `https` exigé, sauf `http` vers `127.0.0.1` ou `[::1]` |
+| `LIBRE_PAIE_IA_MODELE` | nom réel du modèle épinglé ; une réponse d'un autre modèle est refusée |
+| `LIBRE_PAIE_IA_CLE_FILE` | fichier de la clé d'API (jamais la clé elle-même) |
+| `LIBRE_PAIE_IA_DELAI` | délai d'un échange en secondes, 20 par défaut (1 à 120) |
 
 Échec fermé : une variable du stockage sans `LIBRE_PAIE_DEPOT=postgresql`, deux sources d'URL,
 une KEK absente ou trop ouverte, un rôle hors de sa liste blanche arrêtent le démarrage ; le mode

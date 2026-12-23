@@ -118,3 +118,17 @@ fn gabarit_cite_chaque_valeur_et_garde_les_sources() {
     // La ligne de santé a son explication déterministe : le produit l'explique sans IA.
     assert!(e.lignes[1].texte.contains("Absence maladie"));
 }
+
+/// Chaque fonction d'IA a sa fiche de classification AI Act, et chaque fiche une fonction.
+#[test]
+fn sec_ia_fiche_par_fonction() {
+    let dossier = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/ia/fiches");
+    let mut fiches: Vec<String> = std::fs::read_dir(dossier)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    fiches.sort();
+    let mut attendues: Vec<String> = crate::FONCTIONS.iter().map(|f| format!("{f}.md")).collect();
+    attendues.sort();
+    assert_eq!(fiches, attendues);
+}
