@@ -1159,6 +1159,25 @@ async fn sec_migrations_refusent_un_schema_usurpe() {
         .unwrap();
 }
 
+/// Processus serveur de la session, son schéma temporaire, et le nombre de tables temporaires
+/// `residu` **de cette session** (pas de la base : une autre session n'y compte pas).
+async fn session_et_residus(c: &mut PgConnection) -> (i32, String, i64) {
+    sqlx::query_as(
+        "SELECT pg_catalog.pg_backend_pid(),
+                coalesce(pg_catalog.pg_my_temp_schema()::regnamespace::text, ''),
+                (SELECT count(*) FROM pg_catalog.pg_class
+                  WHERE relname = 'residu' AND relpersistence = 't'
+                    AND relnamespace = pg_catalog.pg_my_temp_schema())",
+    )
+    .fetch_one(c)
+    .await
+    .unwrap()
+}
+
+/// Le test n'observe que des états, jamais une durée. Fermer une connexion ne supprime pas ses
+/// objets temporaires : le processus serveur les supprime pendant sa sortie, après la fermeture
+/// vue du client. Chaque session jette donc ses objets elle-même (`DISCARD TEMP`, synchrone)
+/// avant que le rôle soit vérifié.
 #[tokio::test]
 async fn sec_pool_objets_temporaires() {
     let m = monde().await;
@@ -1169,51 +1188,71 @@ async fn sec_pool_objets_temporaires() {
         .await
         .unwrap();
     let creer = "CREATE TEMPORARY TABLE residu (x int)";
-    let present = "SELECT count(*) FROM pg_catalog.pg_class WHERE relname = 'residu' AND relpersistence = 't'";
     let pool = Stockage::options_pool(1)
         .connect_with(m.base.options("lp_execution"))
         .await
         .unwrap();
-    {
+    let session = {
         let mut c = pool.acquire().await.unwrap();
         c.execute(creer).await.unwrap();
-        let n: i64 = sqlx::query_scalar(present)
-            .fetch_one(&mut *c)
-            .await
-            .unwrap();
+        let (pid, _, n) = session_et_residus(&mut c).await;
         assert_eq!(n, 1);
-    }
-    // Réemprunt : l'objet temporaire a disparu.
+        pid
+    };
+    // Réemprunt : la même session, et l'objet temporaire a disparu. Une connexion neuve ne
+    // prouverait rien sur la remise à zéro.
     let mut c = pool.acquire().await.unwrap();
-    let n: i64 = sqlx::query_scalar(present)
-        .fetch_one(&mut *c)
-        .await
-        .unwrap();
+    let (pid, _, n) = session_et_residus(&mut c).await;
+    assert_eq!(pid, session, "le réemprunt doit rendre la même session");
     assert_eq!(n, 0);
     drop(c);
-    // Contrôle positif : un pool sans cette remise à zéro le garde.
+    // Contrôle positif : un pool sans cette remise à zéro le garde, dans la même session.
     let nu = PgPoolOptions::new()
         .max_connections(1)
         .connect_with(m.base.options("lp_execution"))
         .await
         .unwrap();
-    {
+    let session = {
         let mut c = nu.acquire().await.unwrap();
         c.execute(creer).await.unwrap();
-    }
+        session_et_residus(&mut c).await.0
+    };
     let mut c = nu.acquire().await.unwrap();
-    let n: i64 = sqlx::query_scalar(present)
-        .fetch_one(&mut *c)
-        .await
-        .unwrap();
+    let (pid, temp, n) = session_et_residus(&mut c).await;
+    assert_eq!(pid, session, "le réemprunt doit rendre la même session");
     assert_eq!(n, 1);
-    drop(c);
-    nu.close().await;
-    pool.close().await;
     admin
         .execute("REVOKE TEMPORARY ON DATABASE libre_paie FROM lp_execution")
         .await
         .unwrap();
+    // Le droit retiré, la session ouverte garde son objet : le rôle est refusé pour lui seul.
+    let mut attendus = vec![
+        format!("propriétaire (ou membre du propriétaire) de relation {temp}.residu"),
+        format!("propriétaire (ou membre du propriétaire) de type {temp}._residu"),
+        format!("propriétaire (ou membre du propriétaire) de type {temp}.residu"),
+    ];
+    attendus.sort();
+    match verifier(&m, "lp_execution").await {
+        Err(ErreurStockage::RoleNonConforme { mut constats }) => {
+            constats.sort();
+            assert_eq!(constats, attendus);
+        }
+        autre => panic!("refus attendu, obtenu {autre:?}"),
+    }
+    // La session jette elle-même son objet : plus aucune table `residu` dans la base, puis le
+    // rôle est conforme.
+    c.execute("DISCARD TEMP").await.unwrap();
+    assert_eq!(session_et_residus(&mut c).await.2, 0);
+    drop(c);
+    nu.close().await;
+    pool.close().await;
+    let restants: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM pg_catalog.pg_class WHERE relname = 'residu' AND relpersistence = 't'",
+    )
+    .fetch_one(&mut admin)
+    .await
+    .unwrap();
+    assert_eq!(restants, 0);
     verifier(&m, "lp_execution").await.unwrap();
 }
 
