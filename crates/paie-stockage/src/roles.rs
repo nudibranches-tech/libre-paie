@@ -139,6 +139,7 @@ pub const LISTE_EXECUTION: ListeBlanche = ListeBlanche {
         table("utilisateur", &["SELECT"]),
     ],
     fonctions: &[
+        "contexte_verifie",
         "creer_cle_dossier",
         "creer_dossier",
         "dossier_courant",
@@ -166,6 +167,7 @@ pub const LISTE_ADMINISTRATION: ListeBlanche = ListeBlanche {
 pub const TABLES_METIER: &[&str] = &[
     "appartenance",
     "cabinet",
+    "cle_contexte",
     "cle_dossier",
     "document_chiffre",
     "dossier",
@@ -192,6 +194,7 @@ pub const TABLES_AJOUT_SEUL: &[&str] = &[
 pub const POLITIQUES: &[(&str, &str)] = &[
     ("appartenance", "appartenance_soi"),
     ("cabinet", "cabinet_membre"),
+    ("cle_contexte", "cle_contexte_proprietaire"),
     ("cle_dossier", "administration_effacement"),
     ("cle_dossier", "dossier_courant"),
     ("document_chiffre", "dossier_courant"),
@@ -213,6 +216,10 @@ const EFFACEMENT_WITH_CHECK: &str = "((dek_enveloppee IS NULL) AND (detruite_le 
 
 /// Politique d'insertion d'un dossier par le propriétaire seul, dans `creer_dossier`.
 const CREATION_DOSSIER: &str = "creation_dossier";
+
+/// Politique de la clé de contexte (ADR-0024) : le propriétaire seul, donc
+/// `contexte_verifie()` (SECURITY DEFINER) ; aucun autre rôle.
+const CLE_CONTEXTE: &str = "cle_contexte_proprietaire";
 
 /// Condition exacte (forme analysée par PostgreSQL) de la politique de création de dossier.
 const CREATION_DOSSIER_WITH_CHECK: &str =
@@ -533,7 +540,7 @@ pub fn analyser(etat: &EtatRole, liste: &ListeBlanche, schema: &NomSchema) -> Re
         let creation = p == CREATION_DOSSIER;
         let attendus: BTreeSet<&str> = if effacement {
             BTreeSet::from(["lp_administration"])
-        } else if creation {
+        } else if creation || p == CLE_CONTEXTE {
             BTreeSet::from([proprietaire.as_str()])
         } else {
             BTreeSet::from(["lp_execution", proprietaire.as_str()])
@@ -916,7 +923,7 @@ mod tests {
             .map(|(t, p)| {
                 let roles = if *p == "administration_effacement" {
                     vec!["lp_administration".to_owned()]
-                } else if *p == CREATION_DOSSIER {
+                } else if *p == CREATION_DOSSIER || *p == CLE_CONTEXTE {
                     vec!["lp_migrations".to_owned()]
                 } else {
                     vec!["lp_execution".to_owned(), "lp_migrations".to_owned()]
@@ -1130,7 +1137,36 @@ mod tests {
     #[test]
     fn sec_liste_blanche_catalogue_de_paie() {
         type Attaque = (&'static str, fn(&mut EtatRole));
-        let attaques: [Attaque; 11] = [
+        let attaques: [Attaque; 16] = [
+            // Clé de contexte (ADR-0024) : illisible par lp_execution, politique réservée au
+            // propriétaire, installation réservée au propriétaire, vérification exécutable.
+            ("privilège en trop : SELECT sur paie.cle_contexte", |e| {
+                e.privileges
+                    .insert(("paie.cle_contexte".into(), "SELECT".into()));
+            }),
+            (
+                "politique cle_contexte_proprietaire sur paie.cle_contexte : rôles",
+                |e| {
+                    for p in &mut e.politiques {
+                        if p.1 == "cle_contexte_proprietaire" {
+                            p.2.push("lp_execution".into());
+                        }
+                    }
+                },
+            ),
+            ("droit EXECUTE en trop : paie.installer_cle_contexte", |e| {
+                e.fonctions.insert("paie.installer_cle_contexte".into());
+            }),
+            ("droit EXECUTE manquant : paie.contexte_verifie", |e| {
+                e.fonctions.remove("paie.contexte_verifie");
+            }),
+            ("RLS non forcée sur paie.cle_contexte", |e| {
+                for t in &mut e.tables {
+                    if t.0 == "cle_contexte" {
+                        t.3 = false;
+                    }
+                }
+            }),
             (
                 "politique creation_dossier sur paie.dossier : rôles",
                 |e| {

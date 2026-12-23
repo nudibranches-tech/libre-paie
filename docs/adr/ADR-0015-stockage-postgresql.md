@@ -18,7 +18,7 @@ L'ADR-0005 fixe le principe : PostgreSQL, RLS forcée, une clé par dossier empl
   - le fait que l'application ne pose le contexte qu'à partir d'un utilisateur authentifié, avec des requêtes paramétrées seulement ;
   - la remise à zéro complète de la session à chaque emprunt du pool : transaction restée ouverte (annulée), curseurs, abonnements, verrous consultatifs, paramètres, rôle courant, objets temporaires.
 
-  Une session `lp_execution` compromise (injection SQL, identifiant du rôle volé) peut poser le contexte de n'importe quel couple autorisé et lire le dossier visé : la RLS ne l'en empêche pas. Voir le modèle de menaces `docs/securite/stockage-menaces.md`.
+  Le contexte est désormais un jeton signé que la base vérifie ([ADR-0024](ADR-0024-contexte-dossier-signe.md)) : une session `lp_execution` compromise sans la clé de contexte ne pose plus le contexte d'un autre couple. Voir le modèle de menaces `docs/securite/stockage-menaces.md`.
 - **Chiffrement d'enveloppe** :
   - la KEK fait 256 bits et vient d'un fichier en mode `0400` ou `0600` ;
   - chaque dossier a sa DEK, enveloppée par la KEK en AES-256-GCM ;
@@ -40,6 +40,6 @@ L'ADR-0005 fixe le principe : PostgreSQL, RLS forcée, une clé par dossier empl
   - la troncature en queue du registre n'est pas détectée sans ancrage externe de la tête ;
   - `enregistre_le` n'est pas contraint par la base ;
   - la vérification des rôles ne compare ni les expressions des politiques RLS, ni le corps des fonctions et la fonction liée à chaque déclencheur ;
-  - le contexte tenant n'est pas signé : une session `lp_execution` compromise choisit son contexte ;
+  - le contexte tenant n'était pas signé : couvert depuis par l'[ADR-0024](ADR-0024-contexte-dossier-signe.md) (jeton signé, vérifié en base) ;
   - un rôle peut changer son propre mot de passe, et aucun droit ne l'interdit ;
   - il n'y a pas de KMS, et la rotation de la KEK n'est pas implémentée.

@@ -280,7 +280,9 @@ fn executer<T>(f: impl std::future::Future<Output = Result<T, String>>) -> Resul
 }
 
 /// `stockage migrer` : applique les migrations de `paie-stockage`, connecté en `lp_migrations`
-/// (`LIBRE_PAIE_MIGRATIONS_DATABASE_URL` ou `…_FILE`). Code 0 si la base est à jour, 1 sinon.
+/// (`LIBRE_PAIE_MIGRATIONS_DATABASE_URL` ou `…_FILE`), puis installe la clé de contexte lue dans
+/// `LIBRE_PAIE_CLE_CONTEXTE_FILE` (ADR-0024 ; la même que celle du serveur). La clé est lue avant
+/// toute connexion. Code 0 si la base est à jour, 1 sinon.
 fn stockage_migrer(
     lire: &dyn Fn(&str) -> Option<String>,
     sortie: &mut dyn Write,
@@ -290,6 +292,13 @@ fn stockage_migrer(
     let resultat = (|| {
         let options = lire_url(lire, "LIBRE_PAIE_MIGRATIONS_DATABASE_URL")?;
         let schema = schema(lire)?;
+        let chemin_cle = lire("LIBRE_PAIE_CLE_CONTEXTE_FILE")
+            .filter(|c| !c.is_empty())
+            .ok_or(
+                "stockage migrer exige LIBRE_PAIE_CLE_CONTEXTE_FILE (clé de contexte, ADR-0024)",
+            )?;
+        let cle = paie_stockage::CleContexte::depuis_fichier(Path::new(&chemin_cle))
+            .map_err(|e| format!("clé de contexte : {e}"))?;
         executer(async move {
             let mut c = sqlx::PgConnection::connect_with(&options)
                 .await
@@ -297,6 +306,9 @@ fn stockage_migrer(
             let v = paie_stockage::appliquer_migrations(&mut c, &schema)
                 .await
                 .map_err(|e| e.to_string())?;
+            paie_stockage::installer_cle_contexte(&mut c, &schema, &cle)
+                .await
+                .map_err(|e| format!("clé de contexte : {e}"))?;
             c.close().await.map_err(|e| format!("connexion : {e}"))?;
             Ok((schema, v))
         })

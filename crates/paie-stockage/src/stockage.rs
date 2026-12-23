@@ -13,10 +13,11 @@ use uuid::Uuid;
 use zeroize::Zeroizing;
 
 use crate::chiffrement::{Dek, Kek, aad_champ, aad_registre, octets_aleatoires};
+use crate::contexte::{CleContexte, DUREE_JETON_SECONDES};
 use crate::erreur::{
-    BaseSnafu, CleAbsenteSnafu, CleDetruiteSnafu, ContexteRefuseSnafu, HorsBornesSnafu,
-    IdentifiantInvalideSnafu, KekInattendueSnafu, Resultat, SurchargeIncoherenteSnafu,
-    SurchargeRefuseeSnafu, Utf8Snafu,
+    BaseSnafu, CleAbsenteSnafu, CleDetruiteSnafu, ContexteNonVerifieSnafu, ContexteRefuseSnafu,
+    HorsBornesSnafu, IdentifiantInvalideSnafu, KekInattendueSnafu, Resultat,
+    SurchargeIncoherenteSnafu, SurchargeRefuseeSnafu, Utf8Snafu,
 };
 use crate::registre::{
     ChaineVerifiee, EMPREINTE_INITIALE, EntreeStockee, empreinte, verifier_chaine,
@@ -94,11 +95,29 @@ pub struct ContexteDossier {
     pub dossier: DossierId,
 }
 
-/// Point d'accès au stockage : un pool connecté en `lp_execution` et la KEK.
+/// Point d'accès au stockage : un pool connecté en `lp_execution`, la KEK et la clé de
+/// contexte.
 #[derive(Debug, Clone)]
 pub struct Stockage {
     pub(crate) pool: PgPool,
     pub(crate) kek: Arc<Kek>,
+    pub(crate) cle_contexte: Arc<CleContexte>,
+}
+
+/// Code SQLSTATE d'un jeton de contexte refusé par `contexte_verifie()` (ADR-0024).
+const ETAT_CONTEXTE_NON_VERIFIE: &str = "LPC01";
+
+/// Traduit une erreur de base : un jeton refusé par la base devient
+/// [`crate::ErreurStockage::ContexteNonVerifie`], le reste une erreur de base.
+pub(crate) fn erreur_contexte(e: sqlx::Error) -> crate::ErreurStockage {
+    if let sqlx::Error::Database(d) = &e
+        && d.code().as_deref() == Some(ETAT_CONTEXTE_NON_VERIFIE)
+    {
+        return crate::ErreurStockage::ContexteNonVerifie {
+            motif: d.message().to_owned(),
+        };
+    }
+    crate::ErreurStockage::Base { source: e }
 }
 
 /// Fixe le chemin de recherche des connexions sur `schema` (`"<schéma>", pg_catalog, pg_temp`).
@@ -133,14 +152,16 @@ const REMISE_A_ZERO: &str = "ROLLBACK; CLOSE ALL; UNLISTEN *; \
      SELECT pg_catalog.pg_advisory_unlock_all(); RESET ALL; SET SESSION AUTHORIZATION DEFAULT; \
      RESET ROLE; DISCARD TEMP; DISCARD SEQUENCES";
 
-/// Vérifie qu'une connexion rendue au pool ne porte plus aucun contexte de tenant.
-const CONTEXTE_RESIDUEL: &str = "SELECT coalesce(current_setting('lp.utilisateur_id', true), '') = '' \
+/// Vérifie qu'une connexion rendue au pool ne porte plus aucun contexte de tenant : ni le jeton
+/// `lp.contexte`, ni les anciens paramètres, que la base ne lit plus.
+const CONTEXTE_RESIDUEL: &str = "SELECT coalesce(current_setting('lp.contexte', true), '') = '' \
+     AND coalesce(current_setting('lp.utilisateur_id', true), '') = '' \
      AND coalesce(current_setting('lp.dossier_id', true), '') = ''";
 
 impl Stockage {
     /// Options du pool de [`Self::connecter`] :
     /// - à l'ouverture d'une connexion, elle est refusée si elle porte déjà un
-    ///   `lp.utilisateur_id` ou un `lp.dossier_id` (par exemple `options=-c lp.…` dans l'URL,
+    ///   `lp.contexte`, `lp.utilisateur_id` ou `lp.dossier_id` (par exemple `options=-c lp.…` dans l'URL,
     ///   que `RESET` ne retire pas) ;
     /// - à chaque emprunt, la session est remise à zéro (transaction ouverte, curseurs,
     ///   abonnements, verrous consultatifs, paramètres, rôle courant, objets temporaires : voir
@@ -177,48 +198,101 @@ impl Stockage {
     }
 
     /// Ouvre le pool `lp_execution`. Le contexte de tenant n'est posé que par transaction
-    /// (`set_config(..., true)`) ; en défense en profondeur, chaque emprunt de connexion remet
-    /// la session à zéro (voir [`Self::options_pool`]), puis vérifie qu'aucun `lp.*` ne
-    /// subsiste, et jette la connexion sinon.
+    /// (`set_config(..., true)`), sous la forme d'un jeton signé par `cle_contexte` et vérifié par
+    /// la base (ADR-0024) ; en défense en profondeur, chaque emprunt de connexion remet la session
+    /// à zéro (voir [`Self::options_pool`]), puis vérifie qu'aucun `lp.*` ne subsiste, et jette
+    /// la connexion sinon.
+    ///
+    /// Avant de rendre la main, un jeton d'essai est soumis à la base : si elle n'a pas la même
+    /// clé de contexte (clé absente, ou autre clé installée), l'ouverture échoue.
     /// Vérifiez le rôle au démarrage avec [`crate::verifier_role_execution`].
     ///
     /// # Errors
-    /// Connexion impossible.
+    /// Connexion impossible ; [`crate::ErreurStockage::ContexteNonVerifie`] si la base refuse
+    /// le jeton d'essai.
     pub async fn connecter(
         options: PgConnectOptions,
         schema: &NomSchema,
         kek: Kek,
+        cle_contexte: CleContexte,
         connexions_max: u32,
     ) -> Resultat<Self> {
         let pool = Self::options_pool(connexions_max)
             .connect_with(options_schema(options, schema))
             .await
             .context(BaseSnafu)?;
-        Ok(Self {
+        let stockage = Self {
             pool,
             kek: Arc::new(kek),
-        })
+            cle_contexte: Arc::new(cle_contexte),
+        };
+        stockage.verifier_cle_contexte().await?;
+        Ok(stockage)
+    }
+
+    /// Soumet à la base un jeton d'essai (utilisateur nul, sans dossier) : il n'ouvre l'accès à
+    /// rien, mais `contexte_verifie()` refuse sa signature si la base n'a pas la même clé.
+    async fn verifier_cle_contexte(&self) -> Resultat<()> {
+        let mut tx = self.pool.begin().await.context(BaseSnafu)?;
+        let essai = UtilisateurId(Uuid::nil());
+        self.poser_contexte(&mut tx, essai, None).await?;
+        let lu: Option<Uuid> = sqlx::query_scalar("SELECT (contexte_verifie()).utilisateur")
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(erreur_contexte)?;
+        tx.rollback().await.context(BaseSnafu)?;
+        ensure!(
+            lu == Some(Uuid::nil()),
+            ContexteNonVerifieSnafu {
+                motif: "jeton d'essai non reconnu"
+            }
+        );
+        Ok(())
+    }
+
+    /// Pose dans `tx` le jeton signé du contexte (`utilisateur`, `dossier`), lié au processus
+    /// serveur de la session et valable [`DUREE_JETON_SECONDES`] secondes.
+    pub(crate) async fn poser_contexte(
+        &self,
+        tx: &mut Transaction<'static, Postgres>,
+        utilisateur: UtilisateurId,
+        dossier: Option<DossierId>,
+    ) -> Resultat<()> {
+        let pid: i32 = sqlx::query_scalar("SELECT pg_catalog.pg_backend_pid()")
+            .fetch_one(&mut **tx)
+            .await
+            .context(BaseSnafu)?;
+        let expiration = OffsetDateTime::now_utc()
+            .unix_timestamp()
+            .checked_add(DUREE_JETON_SECONDES)
+            .context(HorsBornesSnafu {
+                quoi: "expiration du jeton de contexte",
+            })?;
+        let jeton = self
+            .cle_contexte
+            .jeton(utilisateur, dossier, pid, expiration);
+        sqlx::query("SELECT pg_catalog.set_config('lp.contexte', $1, true)")
+            .bind(jeton)
+            .execute(&mut **tx)
+            .await
+            .context(BaseSnafu)?;
+        Ok(())
     }
 
     /// Ouvre une transaction dans le contexte d'un dossier.
     ///
     /// # Errors
     /// [`crate::ErreurStockage::ContexteRefuse`] si l'utilisateur n'a pas accès au
-    /// dossier ; erreur de base sinon.
+    /// dossier ; [`crate::ErreurStockage::ContexteNonVerifie`] si la base refuse le jeton ;
+    /// erreur de base sinon.
     pub async fn ouvrir(&self, contexte: ContexteDossier) -> Resultat<TransactionDossier> {
         let mut tx = self.pool.begin().await.context(BaseSnafu)?;
-        sqlx::query(
-            "SELECT set_config('lp.utilisateur_id', $1, true), set_config('lp.dossier_id', $2, true)",
-        )
-        .bind(contexte.utilisateur.to_string())
-        .bind(contexte.dossier.to_string())
-        .execute(&mut *tx)
-        .await
-        .context(BaseSnafu)?;
+        self.poser_contexte(&mut tx, contexte.utilisateur, Some(contexte.dossier))
+            .await?;
         let autorise: Option<Uuid> = sqlx::query_scalar("SELECT dossier_courant()")
             .fetch_one(&mut *tx)
             .await
-            .context(BaseSnafu)?;
+            .map_err(erreur_contexte)?;
         if autorise != Some(uuid_dossier(contexte.dossier)) {
             tx.rollback().await.context(BaseSnafu)?;
             return ContexteRefuseSnafu.fail();

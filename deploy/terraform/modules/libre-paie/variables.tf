@@ -59,6 +59,11 @@ variable "kek_secret_name" {
   type        = string
 }
 
+variable "cle_contexte_secret_name" {
+  description = "Nom du secret Hyperfluid qui porte la clé de contexte (ADR-0024 : 64 chiffres hexadécimaux, distincte de la KEK). Créé hors Terraform ; il n'entre jamais dans l'état. La même clé est installée en base par `libre-paie stockage migrer`."
+  type        = string
+}
+
 variable "external_secrets" {
   description = "Secrets créés hors Terraform, montés en variable d'environnement : nom de la variable => nom du secret Hyperfluid."
   type        = map(string)

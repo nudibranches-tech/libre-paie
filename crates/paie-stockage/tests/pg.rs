@@ -39,10 +39,11 @@ use std::time::{Duration, Instant};
 
 use paie_referentiel::{Cle, Contenu, Portee, Referentiel, Statut, rationnel};
 use paie_stockage::{
-    Administration, Avis, ContexteDossier, DonneeSensible, ErreurStockage, Kek, NatureDocument,
-    NomSchema, NouveauSalarie, NouvelleAnnulation, NouvelleSurcharge, NouvelleValidation,
-    ParametresDossier, ParametresEtablissement, PorteeSurcharge, SalarieId, Source, Stockage,
-    UtilisateurId, ValeurSurcharge, appliquer_migrations, verifier_role_administration,
+    Administration, Avis, CleContexte, ContexteDossier, DUREE_JETON_SECONDES, DonneeSensible,
+    ErreurStockage, Kek, NatureDocument, NomSchema, NouveauSalarie, NouvelleAnnulation,
+    NouvelleSurcharge, NouvelleValidation, ParametresDossier, ParametresEtablissement,
+    PorteeSurcharge, SalarieId, Source, Stockage, UtilisateurId, ValeurSurcharge,
+    appliquer_migrations, installer_cle_contexte, verifier_role_administration,
     verifier_role_execution,
 };
 use paie_types::{CabinetId, DossierId, EtablissementId};
@@ -173,7 +174,7 @@ async fn nouvelle_base() -> Base {
         .await
         .unwrap();
     let appliquees = appliquer_migrations(&mut migr, &schema).await.unwrap();
-    assert_eq!(appliquees, vec![1, 2, 3, 4]);
+    assert_eq!(appliquees, vec![1, 2, 3, 4, 5]);
     // Rejouer est sans effet.
     assert!(
         appliquer_migrations(&mut migr, &schema)
@@ -181,6 +182,9 @@ async fn nouvelle_base() -> Base {
             .unwrap()
             .is_empty()
     );
+    installer_cle_contexte(&mut migr, &schema, &cle_contexte())
+        .await
+        .unwrap();
     migr.close().await.unwrap();
     let sp = schema.search_path();
     // Une attente de verrou trop longue est un échec, jamais un blocage silencieux.
@@ -234,6 +238,46 @@ struct Monde {
 
 fn kek() -> Kek {
     Kek::depuis_octets(&[0x42; 32])
+}
+
+/// Clé de contexte installée par `nouvelle_base` (ADR-0024).
+fn cle_contexte() -> CleContexte {
+    CleContexte::depuis_octets(&[0x24; 32])
+}
+
+/// Expiration d'un jeton posé maintenant, comme la crate.
+fn expiration() -> i64 {
+    time::OffsetDateTime::now_utc().unix_timestamp() + DUREE_JETON_SECONDES
+}
+
+/// Pid du processus serveur de la connexion.
+async fn pid(c: &mut PgConnection) -> i32 {
+    sqlx::query_scalar("SELECT pg_backend_pid()")
+        .fetch_one(c)
+        .await
+        .unwrap()
+}
+
+/// Pose `jeton` dans `lp.contexte` : pour la transaction (`local`) ou pour la session.
+async fn poser(c: &mut PgConnection, jeton: &str, local: bool) {
+    sqlx::query("SELECT set_config('lp.contexte', $1, $2)")
+        .bind(jeton)
+        .bind(local)
+        .execute(c)
+        .await
+        .unwrap();
+}
+
+/// Pose le jeton signé de (`qui`, `dossier`) sur la connexion `c`, comme le fait la crate.
+async fn poser_jeton(
+    c: &mut PgConnection,
+    qui: UtilisateurId,
+    dossier: Option<DossierId>,
+    local: bool,
+) {
+    let p = pid(&mut *c).await;
+    let jeton = cle_contexte().jeton(qui, dossier, p, expiration());
+    poser(c, &jeton, local).await;
 }
 
 fn salarie(etab: EtablissementId, matricule: &str) -> NouveauSalarie {
@@ -326,9 +370,15 @@ async fn monde() -> Monde {
         .await
         .unwrap();
 
-    let stockage = Stockage::connecter(options_role("lp_execution"), &base.schema, kek(), 2)
-        .await
-        .unwrap();
+    let stockage = Stockage::connecter(
+        options_role("lp_execution"),
+        &base.schema,
+        kek(),
+        cle_contexte(),
+        2,
+    )
+    .await
+    .unwrap();
     let referentiel = referentiel();
     let mut ids = Vec::new();
     for (u, d, siret) in [(ua, a, "10000000100011"), (ub, b, "20000000200012")] {
@@ -465,14 +515,7 @@ async fn tx_ctx(
     dossier: DossierId,
 ) -> Transaction<'static, Postgres> {
     let mut tx = pool.begin().await.unwrap();
-    sqlx::query(
-        "SELECT set_config('lp.utilisateur_id', $1, true), set_config('lp.dossier_id', $2, true)",
-    )
-    .bind(utilisateur.to_string())
-    .bind(dossier.to_string())
-    .execute(&mut *tx)
-    .await
-    .unwrap();
+    poser_jeton(&mut tx, utilisateur, Some(dossier), true).await;
     tx
 }
 
@@ -725,36 +768,22 @@ async fn tenant_sans_contexte_rien() {
         .await
         .unwrap_err();
     assert_eq!(code(&e), "42501", "{e}");
-    // Contexte partiel (dossier sans utilisateur, ou l'inverse) : rien non plus.
+    // Contexte d'utilisateur seul (jeton signé sans dossier) : aucune ligne de dossier.
     let mut tx = c.begin().await.unwrap();
-    sqlx::query("SELECT set_config('lp.dossier_id', $1, true)")
-        .bind(m.a.to_string())
-        .execute(&mut *tx)
-        .await
-        .unwrap();
+    poser_jeton(&mut tx, m.u_a, None, true).await;
     assert_eq!(visibles(&mut tx, m.a).await, 0);
     tx.rollback().await.unwrap();
-    let mut tx = c.begin().await.unwrap();
-    sqlx::query("SELECT set_config('lp.utilisateur_id', $1, true)")
-        .bind(m.u_a.to_string())
-        .execute(&mut *tx)
-        .await
-        .unwrap();
-    assert_eq!(visibles(&mut tx, m.a).await, 0);
-    tx.rollback().await.unwrap();
-    // Contexte mal formé : erreur, pas de repli.
-    let mut tx = c.begin().await.unwrap();
-    sqlx::query("SELECT set_config('lp.utilisateur_id', 'pas-un-uuid', true), set_config('lp.dossier_id', 'x', true)")
-        .execute(&mut *tx)
-        .await
-        .unwrap();
-    assert!(
-        sqlx::query("SELECT count(*) FROM salarie")
+    // Jeton mal formé : erreur, pas de repli.
+    for mal_forme in ["pas-un-jeton", "v1:x:y:1:2:zz", "v2::::::"] {
+        let mut tx = c.begin().await.unwrap();
+        poser(&mut tx, mal_forme, true).await;
+        let e = sqlx::query("SELECT count(*) FROM salarie")
             .fetch_one(&mut *tx)
             .await
-            .is_err()
-    );
-    tx.rollback().await.unwrap();
+            .unwrap_err();
+        assert_eq!(code(&e), "LPC01", "{mal_forme} : {e}");
+        tx.rollback().await.unwrap();
+    }
     // Contrôle positif : la même connexion, avec un contexte valide, voit A.
     let mut tx = tx_ctx(&m.base.exec, m.u_a, m.a).await;
     assert_eq!(visibles(&mut tx, m.a).await, 6);
@@ -764,9 +793,15 @@ async fn tenant_sans_contexte_rien() {
 #[tokio::test]
 async fn sec_pool_contexte() {
     let m = monde().await;
-    let stockage = Stockage::connecter(options_role("lp_execution"), &m.base.schema, kek(), 1)
-        .await
-        .unwrap();
+    let stockage = Stockage::connecter(
+        options_role("lp_execution"),
+        &m.base.schema,
+        kek(),
+        cle_contexte(),
+        1,
+    )
+    .await
+    .unwrap();
     let mut t = stockage
         .ouvrir(ContexteDossier {
             utilisateur: m.u_a,
@@ -813,19 +848,14 @@ async fn sec_pool_contexte() {
                 .unwrap(),
             work_mem
         );
-        sqlx::query("SELECT set_config('lp.utilisateur_id', $1, false), set_config('lp.dossier_id', $2, false)")
-            .bind(m.u_a.to_string())
-            .bind(m.a.to_string())
-            .execute(&mut *c)
-            .await
-            .unwrap();
+        poser_jeton(&mut c, m.u_a, Some(m.a), false).await;
         // Contrôle positif : sur cette connexion, le contexte de session ouvre bien A.
         assert_eq!(visibles(&mut c, m.a).await, 6);
     }
     // Réemprunt : le contexte a disparu, rien n'est visible.
     let mut c = pool.acquire().await.unwrap();
     let reste: Option<String> =
-        sqlx::query_scalar("SELECT nullif(current_setting('lp.dossier_id', true), '')")
+        sqlx::query_scalar("SELECT nullif(current_setting('lp.contexte', true), '')")
             .fetch_one(&mut *c)
             .await
             .unwrap();
@@ -841,12 +871,7 @@ async fn sec_pool_contexte() {
         .unwrap();
     {
         let mut c = nu.acquire().await.unwrap();
-        sqlx::query("SELECT set_config('lp.utilisateur_id', $1, false), set_config('lp.dossier_id', $2, false)")
-            .bind(m.u_a.to_string())
-            .bind(m.a.to_string())
-            .execute(&mut *c)
-            .await
-            .unwrap();
+        poser_jeton(&mut c, m.u_a, Some(m.a), false).await;
     }
     let mut c = nu.acquire().await.unwrap();
     assert_eq!(visibles(&mut c, m.a).await, 6);
@@ -869,14 +894,7 @@ async fn sec_mandat_revoque() {
     // le propriétaire, dans le contexte de l'employeur de A (politique `mandat_parties`), sans
     // DDL : un `ALTER TABLE` attendrait les verrous de la transaction ouverte.
     let mut tx = m.base.su.begin().await.unwrap();
-    sqlx::query(
-        "SELECT set_config('lp.utilisateur_id', $1, true), set_config('lp.dossier_id', $2, true)",
-    )
-    .bind(m.u_a.to_string())
-    .bind(m.a.to_string())
-    .execute(&mut *tx)
-    .await
-    .unwrap();
+    poser_jeton(&mut tx, m.u_a, Some(m.a), true).await;
     let r = sqlx::query("UPDATE mandat SET revoque_le = now()")
         .execute(&mut *tx)
         .await
@@ -1149,7 +1167,7 @@ async fn sec_migrations_refusent_un_schema_usurpe() {
         .unwrap();
     assert_eq!(
         appliquer_migrations(&mut migr, &libre).await.unwrap(),
-        vec![1, 2, 3, 4]
+        vec![1, 2, 3, 4, 5]
     );
     admin
         .execute(sqlx::AssertSqlSafe(format!(
@@ -1222,14 +1240,7 @@ async fn sec_pool_objets_temporaires() {
 async fn laisser_residus(pool: &PgPool, m: &Monde) {
     let mut c = pool.acquire().await.unwrap();
     c.execute("BEGIN").await.unwrap();
-    sqlx::query(
-        "SELECT set_config('lp.utilisateur_id', $1, true), set_config('lp.dossier_id', $2, true)",
-    )
-    .bind(m.u_a.to_string())
-    .bind(m.a.to_string())
-    .execute(&mut *c)
-    .await
-    .unwrap();
+    poser_jeton(&mut c, m.u_a, Some(m.a), true).await;
     c.execute("DECLARE fuite CURSOR WITH HOLD FOR SELECT dossier_id FROM salarie")
         .await
         .unwrap();
@@ -1358,14 +1369,7 @@ async fn ecriture_de_a_validee_par_b(pool: &PgPool, m: &Monde, marque: &str) -> 
     {
         let mut c = pool.acquire().await.unwrap();
         c.execute("BEGIN").await.unwrap();
-        sqlx::query(
-            "SELECT set_config('lp.utilisateur_id', $1, true), set_config('lp.dossier_id', $2, true)",
-        )
-        .bind(m.u_a.to_string())
-        .bind(m.a.to_string())
-        .execute(&mut *c)
-        .await
-        .unwrap();
+        poser_jeton(&mut c, m.u_a, Some(m.a), true).await;
         let r = sqlx::query("UPDATE dossier SET raison_sociale = $1")
             .bind(marque)
             .execute(&mut *c)
@@ -2664,27 +2668,47 @@ async fn sec_detruite_le_et_connexion_neuve() {
     .unwrap();
     assert!(recent, "detruite_le antidaté par l'appelant : ignoré");
 
-    // Une connexion neuve qui porte un contexte dès l'ouverture (options de l'URL) est refusée.
-    let piege = m.base.options("lp_execution").options([
+    // Les anciens paramètres posés dès l'ouverture (options de l'URL) n'ouvrent plus rien : la
+    // base ne lit que le jeton signé (ADR-0024).
+    let ancien = m.base.options("lp_execution").options([
         ("lp.utilisateur_id", m.u_b.to_string()),
         ("lp.dossier_id", m.b.to_string()),
     ]);
-    // Contrôle positif : hors du pool, cette connexion voit bien B.
+    let mut brute = PgConnection::connect_with(&ancien).await.unwrap();
+    assert_eq!(visibles(&mut brute, m.b).await, 0);
+    // Une connexion neuve qui porte un jeton dès l'ouverture est refusée par le pool, quel que
+    // soit le jeton.
+    let jeton = cle_contexte().jeton(m.u_b, Some(m.b), 1, expiration());
+    let piege = m
+        .base
+        .options("lp_execution")
+        .options([("lp.contexte", jeton)]);
     let mut brute = PgConnection::connect_with(&piege).await.unwrap();
-    assert_eq!(visibles(&mut brute, m.b).await, 6);
-    match Stockage::connecter(piege, &m.base.schema, kek(), 1).await {
-        Err(_) => {}
-        Ok(s) => {
-            let e = s
-                .ouvrir(ContexteDossier {
-                    utilisateur: m.u_a,
-                    dossier: m.a,
-                })
-                .await;
-            assert!(
-                e.is_err(),
-                "une connexion au contexte préposé ne doit jamais servir"
-            );
+    // Contrôle positif : le jeton est bien posé sur cette connexion (et refusé : autre pid).
+    let pose: String = sqlx::query_scalar("SELECT current_setting('lp.contexte')")
+        .fetch_one(&mut brute)
+        .await
+        .unwrap();
+    assert!(pose.starts_with("v1:"));
+    assert_eq!(
+        refus_sql(&mut brute, "SELECT count(*) FROM salarie").await,
+        "LPC01"
+    );
+    for options in [piege, ancien] {
+        match Stockage::connecter(options, &m.base.schema, kek(), cle_contexte(), 1).await {
+            Err(_) => {}
+            Ok(s) => {
+                let e = s
+                    .ouvrir(ContexteDossier {
+                        utilisateur: m.u_a,
+                        dossier: m.a,
+                    })
+                    .await;
+                assert!(
+                    e.is_err(),
+                    "une connexion au contexte préposé ne doit jamais servir"
+                );
+            }
         }
     }
 }
@@ -3008,7 +3032,7 @@ async fn sec_migrations_refusent_un_role_qui_contourne_la_rls() {
         .unwrap();
     assert_eq!(
         appliquer_migrations(&mut migr, &cible).await.unwrap(),
-        vec![1, 2, 3, 4]
+        vec![1, 2, 3, 4, 5]
     );
     admin
         .execute(sqlx::AssertSqlSafe(format!(
@@ -3112,11 +3136,7 @@ async fn ecrire_saisie(
 /// politique du mandat ou sur la revérification du contexte par la crate.
 async fn refus_de_la_fonction(m: &Monde, qui: UtilisateurId, cab: CabinetId) -> String {
     let mut tx = m.base.exec.begin().await.unwrap();
-    sqlx::query("SELECT set_config('lp.utilisateur_id', $1, true)")
-        .bind(qui.to_string())
-        .execute(&mut *tx)
-        .await
-        .unwrap();
+    poser_jeton(&mut tx, qui, None, true).await;
     let e = sqlx::query("SELECT creer_dossier($1, '700000007', 'Refusé FICTIF')")
         .bind(u(cab))
         .execute(&mut *tx)
@@ -3727,14 +3747,12 @@ async fn sec_politique_creation_dossier() {
         VALUES ($1, '600000006', 'X', $2)";
     // lp_execution, même en posant `lp.dossier_cree` : aucun INSERT sur `dossier`.
     let mut tx = m.base.exec.begin().await.unwrap();
-    sqlx::query(
-        "SELECT set_config('lp.utilisateur_id', $1, true), set_config('lp.dossier_cree', $2, true)",
-    )
-    .bind(m.u_cab_mandate.to_string())
-    .bind(id.to_string())
-    .execute(&mut *tx)
-    .await
-    .unwrap();
+    poser_jeton(&mut tx, m.u_cab_mandate, None, true).await;
+    sqlx::query("SELECT set_config('lp.dossier_cree', $1, true)")
+        .bind(id.to_string())
+        .execute(&mut *tx)
+        .await
+        .unwrap();
     let e = sqlx::query(inserer)
         .bind(id)
         .bind(u(c1))
@@ -3920,14 +3938,12 @@ async fn sec_creer_dossier_mandat_refuse_par_la_rls() {
     for (cab, refuse) in [(c2, true), (c1, false)] {
         let id = Uuid::new_v4();
         let mut tx = m.base.su.begin().await.unwrap();
-        sqlx::query(
-            "SELECT set_config('lp.utilisateur_id', $1, true), set_config('lp.dossier_cree', $2, true)",
-        )
-        .bind(m.u_cab_mandate.to_string())
-        .bind(id.to_string())
-        .execute(&mut *tx)
-        .await
-        .unwrap();
+        poser_jeton(&mut tx, m.u_cab_mandate, None, true).await;
+        sqlx::query("SELECT set_config('lp.dossier_cree', $1, true)")
+            .bind(id.to_string())
+            .execute(&mut *tx)
+            .await
+            .unwrap();
         sqlx::query(
             "INSERT INTO dossier (id, siren, raison_sociale, cabinet_createur)
              VALUES ($1, '800000008', 'RLS FICTIF', $2)",
@@ -4003,4 +4019,354 @@ async fn sec_document_chiffre_refuse_modification() {
         "limite S17 : trigger désactivé, la suppression passe"
     );
     tx.rollback().await.unwrap();
+}
+
+// --- Contexte de dossier signé, vérifié en base (ADR-0024) ---------------------------------
+
+/// Erreur SQL de `sql` sous le jeton déjà posé sur `c` : son code.
+async fn refus_sql(c: &mut PgConnection, sql: &'static str) -> String {
+    let e = sqlx::query(sql).fetch_one(c).await.unwrap_err();
+    code(&e)
+}
+
+/// La menace de l'issue : une session `lp_execution` compromise pose elle-même le contexte d'un
+/// autre dossier avec les anciens paramètres. La base ne les lit plus : rien n'est visible ni
+/// insérable. Contrôle positif : sur la même connexion, le jeton signé de B ouvre B.
+#[tokio::test]
+async fn tenant_contexte_pose_sans_signature_ignore() {
+    let m = monde().await;
+    let mut c = m.base.connexion("lp_execution").await;
+    let mut tx = c.begin().await.unwrap();
+    // Session légitime de A, puis l'attaquant tente de basculer sur B.
+    poser_jeton(&mut tx, m.u_a, Some(m.a), true).await;
+    assert_eq!(visibles(&mut tx, m.a).await, 6);
+    sqlx::query(
+        "SELECT set_config('lp.utilisateur_id', $1, true), set_config('lp.dossier_id', $2, true)",
+    )
+    .bind(m.u_b.to_string())
+    .bind(m.b.to_string())
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    assert_eq!(visibles(&mut tx, m.b).await, 0, "B reste invisible");
+    let e = sqlx::query(INSERER_SALARIE)
+        .bind(u(m.b))
+        .bind(u(m.etab_b))
+        .execute(&mut *tx)
+        .await
+        .unwrap_err();
+    assert_eq!(code(&e), "42501", "{e}");
+    tx.rollback().await.unwrap();
+    // Sans aucun jeton, les anciens paramètres seuls n'ouvrent rien non plus.
+    let mut tx = c.begin().await.unwrap();
+    sqlx::query(
+        "SELECT set_config('lp.utilisateur_id', $1, true), set_config('lp.dossier_id', $2, true)",
+    )
+    .bind(m.u_b.to_string())
+    .bind(m.b.to_string())
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    assert_eq!(visibles(&mut tx, m.b).await, 0);
+    assert_eq!(toutes_visibles(&mut tx).await, 0);
+    tx.rollback().await.unwrap();
+    // Contrôle positif.
+    let mut tx = c.begin().await.unwrap();
+    poser_jeton(&mut tx, m.u_b, Some(m.b), true).await;
+    assert_eq!(visibles(&mut tx, m.b).await, 6);
+    tx.rollback().await.unwrap();
+}
+
+/// Un jeton forgé sans la clé est refusé par la base (`LPC01`) : signé par une autre clé,
+/// dossier ou utilisateur remplacé dans un jeton valide, signature d'un autre jeton.
+/// Contrôle positif : le jeton signé par la bonne clé ouvre B.
+#[tokio::test]
+async fn tenant_jeton_forge_refuse() {
+    let m = monde().await;
+    let mut c = m.base.connexion("lp_execution").await;
+    let p = pid(&mut c).await;
+    let exp = expiration();
+    let vrai_a = cle_contexte().jeton(m.u_a, Some(m.a), p, exp);
+    let vrai_b = cle_contexte().jeton(m.u_b, Some(m.b), p, exp);
+    let (corps_b, signature_b) = vrai_b.rsplit_once(':').unwrap();
+    let (_, signature_a) = vrai_a.rsplit_once(':').unwrap();
+    let autre_cle = CleContexte::depuis_octets(&[0x25; 32]).jeton(m.u_b, Some(m.b), p, exp);
+    let dossier_remplace = vrai_a.replace(&m.a.to_string(), &m.b.to_string());
+    let utilisateur_remplace = vrai_a.replace(&m.u_a.to_string(), &m.u_b.to_string());
+    let signature_d_un_autre = format!("{corps_b}:{signature_a}");
+    let signature_majuscule = format!("{corps_b}:{}", signature_b.to_uppercase());
+    let sans_dossier_signe = cle_contexte().jeton(m.u_b, None, p, exp);
+    let dossier_ajoute = sans_dossier_signe.replacen("::", &format!(":{}:", m.b), 1);
+    for (nom, jeton) in [
+        ("autre clé", autre_cle.as_str()),
+        ("dossier remplacé", dossier_remplace.as_str()),
+        ("utilisateur remplacé", utilisateur_remplace.as_str()),
+        ("signature d'un autre jeton", signature_d_un_autre.as_str()),
+        ("signature en majuscules", signature_majuscule.as_str()),
+        (
+            "dossier ajouté à un jeton sans dossier",
+            dossier_ajoute.as_str(),
+        ),
+    ] {
+        assert_ne!(jeton, vrai_b, "{nom}");
+        let mut tx = c.begin().await.unwrap();
+        poser(&mut tx, jeton, true).await;
+        assert_eq!(
+            refus_sql(&mut tx, "SELECT count(*) FROM salarie").await,
+            "LPC01",
+            "{nom}"
+        );
+        tx.rollback().await.unwrap();
+    }
+    // Contrôle positif : le vrai jeton de B, sur la même connexion.
+    let mut tx = c.begin().await.unwrap();
+    poser(&mut tx, &vrai_b, true).await;
+    assert_eq!(visibles(&mut tx, m.b).await, 6);
+    tx.rollback().await.unwrap();
+}
+
+/// Un jeton capturé ne sert que dans sa session serveur et avant son expiration.
+/// Contrôles positifs : le même jeton dans sa session ; un jeton non expiré.
+#[tokio::test]
+async fn tenant_jeton_rejoue_refuse() {
+    let m = monde().await;
+    let mut origine = m.base.connexion("lp_execution").await;
+    let mut autre = m.base.connexion("lp_execution").await;
+    let p = pid(&mut origine).await;
+    assert_ne!(p, pid(&mut autre).await);
+    let jeton = cle_contexte().jeton(m.u_a, Some(m.a), p, expiration());
+    // Rejoué dans une autre session : refusé.
+    let mut tx = autre.begin().await.unwrap();
+    poser(&mut tx, &jeton, true).await;
+    assert_eq!(
+        refus_sql(&mut tx, "SELECT count(*) FROM salarie").await,
+        "LPC01"
+    );
+    tx.rollback().await.unwrap();
+    // Contrôle positif : dans sa session d'origine.
+    let mut tx = origine.begin().await.unwrap();
+    poser(&mut tx, &jeton, true).await;
+    assert_eq!(visibles(&mut tx, m.a).await, 6);
+    tx.rollback().await.unwrap();
+    // Expiré (une seconde avant le début de la transaction) : refusé, même dans sa session.
+    let mut tx = origine.begin().await.unwrap();
+    let debut: i64 = sqlx::query_scalar("SELECT floor(extract(epoch FROM now()))::bigint")
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap();
+    let expire = cle_contexte().jeton(m.u_a, Some(m.a), p, debut - 1);
+    poser(&mut tx, &expire, true).await;
+    assert_eq!(
+        refus_sql(&mut tx, "SELECT count(*) FROM salarie").await,
+        "LPC01"
+    );
+    tx.rollback().await.unwrap();
+    // Contrôle positif : expiration à la seconde suivante.
+    let mut tx = origine.begin().await.unwrap();
+    let debut: i64 = sqlx::query_scalar("SELECT ceil(extract(epoch FROM now()))::bigint")
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap();
+    let limite = cle_contexte().jeton(m.u_a, Some(m.a), p, debut);
+    poser(&mut tx, &limite, true).await;
+    assert_eq!(visibles(&mut tx, m.a).await, 6);
+    tx.rollback().await.unwrap();
+}
+
+/// La clé de contexte n'est lisible ni modifiable par aucun rôle applicatif, et seul le
+/// propriétaire peut l'installer. Contrôle positif : le propriétaire, lui, la lit.
+#[tokio::test]
+async fn sec_cle_contexte_illisible() {
+    let m = monde().await;
+    for role in ["lp_execution", "lp_administration"] {
+        let mut c = m.base.connexion(role).await;
+        for sql in [
+            "SELECT count(*) FROM cle_contexte",
+            "SELECT installer_cle_contexte('\\x00'::bytea)",
+            "UPDATE cle_contexte SET cle_interne = cle_externe",
+            "DELETE FROM cle_contexte",
+        ] {
+            let e = sqlx::query(sqlx::AssertSqlSafe(sql))
+                .execute(&mut c)
+                .await
+                .unwrap_err();
+            assert_eq!(code(&e), "42501", "{role} : {sql} : {e}");
+        }
+    }
+    // Le lanceur refuse d'installer la clé sous un autre rôle que lp_migrations.
+    let mut exec = m.base.connexion("lp_execution").await;
+    assert!(matches!(
+        installer_cle_contexte(&mut exec, &m.base.schema, &cle_contexte()).await,
+        Err(ErreurStockage::RoleNonConforme { .. })
+    ));
+    // Contrôle positif : le propriétaire voit la ligne (une seule).
+    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM cle_contexte")
+        .fetch_one(&m.base.su)
+        .await
+        .unwrap();
+    assert_eq!(n, 1);
+    // Une clé de mauvaise taille est refusée par la fonction d'installation.
+    let mut migr = m.base.connexion("lp_migrations").await;
+    let e = sqlx::query("SELECT installer_cle_contexte($1)")
+        .bind(vec![0_u8; 31])
+        .execute(&mut migr)
+        .await
+        .unwrap_err();
+    assert_eq!(code(&e), "LPC02", "{e}");
+}
+
+/// Une table temporaire `cle_contexte` avec la clé de l'attaquant ne masque pas la vraie :
+/// `pg_temp` vient en dernier dans le chemin figé de `contexte_verifie()`. Le droit
+/// `TEMPORARY` est accordé le temps du test. Contrôle positif : la table piégée existe bien
+/// dans la session de l'attaquant, et le jeton signé par la vraie clé passe.
+#[tokio::test]
+async fn sec_cle_contexte_table_temporaire_ignoree() {
+    let m = monde().await;
+    let mut admin = m.base.connexion_admin().await;
+    admin
+        .execute("DO $$ BEGIN EXECUTE format('GRANT TEMPORARY ON DATABASE %I TO lp_execution', current_database()); END $$")
+        .await
+        .unwrap();
+    let mut c = m.base.connexion("lp_execution").await;
+    let cle_attaquant = [0x66_u8; 32];
+    let mut ci = vec![0x36_u8; 64];
+    let mut ce = vec![0x5c_u8; 64];
+    for (i, k) in cle_attaquant.iter().enumerate() {
+        ci[i] ^= k;
+        ce[i] ^= k;
+    }
+    c.execute(
+        "CREATE TEMPORARY TABLE cle_contexte (id smallint, cle_interne bytea, cle_externe bytea)",
+    )
+    .await
+    .unwrap();
+    sqlx::query("INSERT INTO pg_temp.cle_contexte VALUES (1, $1, $2)")
+        .bind(&ci)
+        .bind(&ce)
+        .execute(&mut c)
+        .await
+        .unwrap();
+    let n: i64 = sqlx::query_scalar("SELECT count(*) FROM pg_temp.cle_contexte")
+        .fetch_one(&mut c)
+        .await
+        .unwrap();
+    assert_eq!(n, 1, "piège en place");
+    let p = pid(&mut c).await;
+    let forge = CleContexte::depuis_octets(&cle_attaquant).jeton(m.u_b, Some(m.b), p, expiration());
+    let mut tx = c.begin().await.unwrap();
+    poser(&mut tx, &forge, true).await;
+    let refus = refus_sql(&mut tx, "SELECT count(*) FROM salarie").await;
+    tx.rollback().await.unwrap();
+    let mut tx = c.begin().await.unwrap();
+    poser_jeton(&mut tx, m.u_b, Some(m.b), true).await;
+    let positif = visibles(&mut tx, m.b).await;
+    tx.rollback().await.unwrap();
+    drop(c);
+    admin
+        .execute("DO $$ BEGIN EXECUTE format('REVOKE TEMPORARY ON DATABASE %I FROM lp_execution', current_database()); END $$")
+        .await
+        .unwrap();
+    assert_eq!(refus, "LPC01");
+    assert_eq!(positif, 6);
+}
+
+/// Le pool refuse de s'ouvrir si la base n'a pas la même clé de contexte : clé absente, puis
+/// autre clé. Après remplacement de la clé (rotation), l'ancienne est refusée et la nouvelle
+/// acceptée. Contrôles positifs : la bonne clé ouvre le pool, puis le dossier.
+#[tokio::test]
+async fn sec_cle_contexte_absente_ou_differente() {
+    let m = monde().await;
+    let ouvrir = |cle: CleContexte| {
+        let schema = m.base.schema.clone();
+        async move { Stockage::connecter(options_role("lp_execution"), &schema, kek(), cle, 1).await }
+    };
+    let refuse = |r: Result<Stockage, ErreurStockage>, motif: &str| match r {
+        Err(ErreurStockage::ContexteNonVerifie { motif: m }) => {
+            assert!(m.contains(motif), "{m}");
+        }
+        autre => panic!("refus attendu, obtenu {autre:?}"),
+    };
+    // Autre clé que celle de la base.
+    refuse(
+        ouvrir(CleContexte::depuis_octets(&[0x25; 32])).await,
+        "signature invalide",
+    );
+    // Contrôle positif.
+    let bon = ouvrir(cle_contexte()).await.unwrap();
+    assert!(
+        bon.ouvrir(ContexteDossier {
+            utilisateur: m.u_a,
+            dossier: m.a,
+        })
+        .await
+        .is_ok()
+    );
+    // Clé absente : retirée par le superutilisateur, hors application.
+    let mut admin = m.base.connexion_admin().await;
+    admin.execute("DELETE FROM cle_contexte").await.unwrap();
+    refuse(ouvrir(cle_contexte()).await, "clé de contexte absente");
+    // Un pool déjà ouvert : chaque ouverture de transaction est refusée, en échec fermé.
+    match bon
+        .ouvrir(ContexteDossier {
+            utilisateur: m.u_a,
+            dossier: m.a,
+        })
+        .await
+    {
+        Err(ErreurStockage::ContexteNonVerifie { .. }) => {}
+        autre => panic!("refus attendu, obtenu {autre:?}"),
+    }
+    // Rotation : nouvelle clé installée par lp_migrations.
+    let nouvelle = || CleContexte::depuis_octets(&[0x26; 32]);
+    let mut migr = m.base.connexion("lp_migrations").await;
+    installer_cle_contexte(&mut migr, &m.base.schema, &nouvelle())
+        .await
+        .unwrap();
+    refuse(ouvrir(cle_contexte()).await, "signature invalide");
+    let apres = ouvrir(nouvelle()).await.unwrap();
+    assert!(
+        apres
+            .ouvrir(ContexteDossier {
+                utilisateur: m.u_a,
+                dossier: m.a,
+            })
+            .await
+            .is_ok()
+    );
+    // Remise de la clé du monde, pour la fin du test.
+    installer_cle_contexte(&mut migr, &m.base.schema, &cle_contexte())
+        .await
+        .unwrap();
+}
+
+/// Liste blanche, sur un vrai PostgreSQL : un droit de lecture de la clé de contexte, ou
+/// d'exécution de son installation, accordé à lp_execution est refusé ; sa politique ouverte à
+/// lp_execution aussi. Contrôle positif : après retrait, le rôle est conforme.
+#[tokio::test]
+async fn sec_liste_blanche_cle_contexte() {
+    let m = monde().await;
+    ecart_detecte(
+        &m,
+        "lp_execution",
+        "GRANT SELECT ON {s}.cle_contexte TO lp_execution",
+        "REVOKE SELECT ON {s}.cle_contexte FROM lp_execution",
+        "privilège en trop : SELECT sur {s}.cle_contexte",
+    )
+    .await;
+    ecart_detecte(
+        &m,
+        "lp_execution",
+        "GRANT EXECUTE ON FUNCTION {s}.installer_cle_contexte(bytea) TO lp_execution",
+        "REVOKE EXECUTE ON FUNCTION {s}.installer_cle_contexte(bytea) FROM lp_execution",
+        "droit EXECUTE en trop : {s}.installer_cle_contexte",
+    )
+    .await;
+    ecart_detecte(
+        &m,
+        "lp_execution",
+        "ALTER POLICY cle_contexte_proprietaire ON {s}.cle_contexte TO lp_execution, lp_migrations",
+        "ALTER POLICY cle_contexte_proprietaire ON {s}.cle_contexte TO lp_migrations",
+        "politique cle_contexte_proprietaire sur {s}.cle_contexte : rôles",
+    )
+    .await;
 }

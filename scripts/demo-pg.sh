@@ -11,8 +11,8 @@
 # 4. Amorce, en superutilisateur, ce que l'application ne crée pas : le cabinet de démonstration
 #    et son gestionnaire fictif (mêmes identifiants que la démonstration locale).
 # 5. Lance le serveur sur http://127.0.0.1:8080/ en `LIBRE_PAIE_DEPOT=postgresql`, connecté en
-#    `lp_execution` (rôle vérifié par sa liste blanche au démarrage), avec une KEK tirée au
-#    hasard dans un fichier 0600. URL et KEK vivent dans un dossier temporaire 0700, supprimé à
+#    `lp_execution` (rôle vérifié par sa liste blanche au démarrage), avec une KEK et une clé de contexte tirées au
+#    hasard dans des fichiers 0600. URL et clés vivent dans un dossier temporaire 0700, supprimé à
 #    l'arrêt : les données de la démonstration sont perdues avec le conteneur.
 #
 # Moteur : LP_DEMO_PG_MOTEUR (défaut : docker ; podman convient). Adresse : LP_DEMO_ADRESSE.
@@ -90,7 +90,8 @@ umask 077
 printf 'postgres://lp_migrations:%s@127.0.0.1:%s/%s?sslmode=disable\n' "$mdp_roles" "$port" "$base" > "$secrets/url-migrations"
 printf 'postgres://lp_execution:%s@127.0.0.1:%s/%s?sslmode=disable\n' "$mdp_roles" "$port" "$base" > "$secrets/url-execution"
 alea 32 > "$secrets/kek"
-chmod 600 "$secrets/url-migrations" "$secrets/url-execution" "$secrets/kek"
+alea 32 > "$secrets/cle-contexte"
+chmod 600 "$secrets/url-migrations" "$secrets/url-execution" "$secrets/kek" "$secrets/cle-contexte"
 
 cargo build --quiet -p libre-paie
 binaire="${CARGO_TARGET_DIR:-target}/debug/libre-paie"
@@ -100,6 +101,7 @@ binaire="${CARGO_TARGET_DIR:-target}/debug/libre-paie"
 env -u LIBRE_PAIE_MIGRATIONS_DATABASE_URL \
   LIBRE_PAIE_DB_TLS=desactive_boucle_locale \
   LIBRE_PAIE_MIGRATIONS_DATABASE_URL_FILE="$secrets/url-migrations" \
+  LIBRE_PAIE_CLE_CONTEXTE_FILE="$secrets/cle-contexte" \
   "$binaire" stockage migrer
 
 # Ce que l'application ne crée pas (opération d'administration) : cabinet, utilisateur, rôle.
@@ -117,6 +119,7 @@ env -u LIBRE_PAIE_DATABASE_URL \
   LIBRE_PAIE_DB_TLS=desactive_boucle_locale \
   LIBRE_PAIE_DATABASE_URL_FILE="$secrets/url-execution" \
   LIBRE_PAIE_KEK_FILE="$secrets/kek" \
+  LIBRE_PAIE_CLE_CONTEXTE_FILE="$secrets/cle-contexte" \
   "$binaire" stockage amorcer-demo --je-confirme-base-jetable --referentiel referentiel
 
 echo "demo-pg : base prête ; serveur sur http://$adresse/ (Ctrl-C pour tout arrêter et supprimer)." >&2
@@ -126,5 +129,6 @@ env -u OIDC_ISSUER_URL -u LIBRE_PAIE_DATABASE_URL \
   LIBRE_PAIE_DB_TLS=desactive_boucle_locale \
   LIBRE_PAIE_DATABASE_URL_FILE="$secrets/url-execution" \
   LIBRE_PAIE_KEK_FILE="$secrets/kek" \
+  LIBRE_PAIE_CLE_CONTEXTE_FILE="$secrets/cle-contexte" \
   "$binaire" serveur --adresse "$adresse" --referentiel referentiel || statut=$?
 exit "$statut"

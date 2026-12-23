@@ -38,5 +38,5 @@ output "recovery_window" {
 
 output "secrets_expected_by_hand" {
   description = "Secrets que l'opérateur crée hors Terraform avant le premier plan."
-  value       = concat([var.kek_secret_name], values(var.external_secrets))
+  value       = concat([var.kek_secret_name, var.cle_contexte_secret_name], values(var.external_secrets))
 }

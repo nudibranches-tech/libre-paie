@@ -10,7 +10,9 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use axum::Router;
 use axum::http::StatusCode;
-use paie_stockage::{Kek, NomSchema, Stockage, appliquer_migrations};
+use paie_stockage::{
+    CleContexte, Kek, NomSchema, Stockage, appliquer_migrations, installer_cle_contexte,
+};
 use paie_types::CabinetId;
 use sqlx::postgres::{PgPool, PgPoolOptions};
 use sqlx::{Connection, Executor, PgConnection};
@@ -88,8 +90,11 @@ async fn base() -> Base {
         .unwrap();
     assert_eq!(
         appliquer_migrations(&mut migr, &schema).await.unwrap(),
-        vec![1, 2, 3, 4]
+        vec![1, 2, 3, 4, 5]
     );
+    installer_cle_contexte(&mut migr, &schema, &CleContexte::depuis_octets(&[0x24; 32]))
+        .await
+        .unwrap();
     migr.close().await.unwrap();
     let admin = PgPoolOptions::new()
         .max_connections(1)
@@ -107,6 +112,7 @@ async fn base() -> Base {
         options_role("lp_execution"),
         &schema,
         Kek::depuis_octets(&[0x42; 32]),
+        CleContexte::depuis_octets(&[0x24; 32]),
         2,
     )
     .await
@@ -434,6 +440,14 @@ async fn sec_pg_demarrage_verifie_le_role() {
     let mut f = std::fs::File::create(&kek).unwrap();
     f.write_all("42".repeat(32).as_bytes()).unwrap();
     std::fs::set_permissions(&kek, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let cle = dossier.path().join("cle-contexte");
+    let mut f = std::fs::File::create(&cle).unwrap();
+    f.write_all("24".repeat(32).as_bytes()).unwrap();
+    std::fs::set_permissions(&cle, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let autre_cle = dossier.path().join("autre-cle-contexte");
+    let mut f = std::fs::File::create(&autre_cle).unwrap();
+    f.write_all("25".repeat(32).as_bytes()).unwrap();
+    std::fs::set_permissions(&autre_cle, std::fs::Permissions::from_mode(0o600)).unwrap();
     let g = grappe();
     let url = |role: &str| {
         format!(
@@ -443,11 +457,12 @@ async fn sec_pg_demarrage_verifie_le_role() {
             conteneur::BASE
         )
     };
-    let cfg = |role: &str| {
+    let cfg_cle = |role: &str, cle: &std::path::Path| {
         let vars = [
             ("LIBRE_PAIE_DEPOT", "postgresql".to_owned()),
             ("LIBRE_PAIE_DATABASE_URL", url(role)),
             ("LIBRE_PAIE_KEK_FILE", kek.display().to_string()),
+            ("LIBRE_PAIE_CLE_CONTEXTE_FILE", cle.display().to_string()),
             ("LIBRE_PAIE_SCHEMA", b.schema.nom().to_owned()),
             ("LIBRE_PAIE_DB_TLS", "desactive_boucle_locale".to_owned()),
         ];
@@ -461,6 +476,7 @@ async fn sec_pg_demarrage_verifie_le_role() {
             config::ConfigDepot::Memoire => panic!("postgresql attendu"),
         }
     };
+    let cfg = |role: &str| cfg_cle(role, &cle);
     assert!(
         crate::serveur::connecter_postgres(&cfg("lp_execution"))
             .await
@@ -475,6 +491,11 @@ async fn sec_pg_demarrage_verifie_le_role() {
         !refus.contains(&g.mdp_roles),
         "aucun secret dans le message"
     );
+    // Clé de contexte différente de celle de la base (ADR-0024) : démarrage refusé.
+    let refus = crate::serveur::connecter_postgres(&cfg_cle("lp_execution", &autre_cle))
+        .await
+        .unwrap_err();
+    assert!(refus.contains("contexte de dossier refusé"), "{refus}");
 }
 
 /// Congés et DSN d'essai sur PostgreSQL : les méthodes du dépôt ne servent que le dossier du

@@ -83,17 +83,13 @@ fn uuid_cabinet(c: CabinetId) -> Uuid {
 }
 
 impl Stockage {
-    /// Transaction qui ne pose que `lp.utilisateur_id`.
+    /// Transaction dont le jeton de contexte ne porte que l'utilisateur, sans dossier.
     async fn transaction_utilisateur(
         &self,
         utilisateur: UtilisateurId,
     ) -> Resultat<Transaction<'static, Postgres>> {
         let mut tx = self.pool.begin().await.context(BaseSnafu)?;
-        sqlx::query("SELECT set_config('lp.utilisateur_id', $1, true)")
-            .bind(utilisateur.to_string())
-            .execute(&mut *tx)
-            .await
-            .context(BaseSnafu)?;
+        self.poser_contexte(&mut tx, utilisateur, None).await?;
         Ok(tx)
     }
 
@@ -194,15 +190,13 @@ impl Stockage {
                 };
             }
         };
-        sqlx::query("SELECT set_config('lp.dossier_id', $1, true)")
-            .bind(id.hyphenated().to_string())
-            .execute(&mut *tx)
-            .await
-            .context(BaseSnafu)?;
+        let nouveau = DossierId::depuis_octets(*id.as_bytes());
+        self.poser_contexte(&mut tx, utilisateur, Some(nouveau))
+            .await?;
         let autorise: Option<Uuid> = sqlx::query_scalar("SELECT dossier_courant()")
             .fetch_one(&mut *tx)
             .await
-            .context(BaseSnafu)?;
+            .map_err(crate::stockage::erreur_contexte)?;
         if autorise != Some(id) {
             tx.rollback().await.context(BaseSnafu)?;
             return ContexteRefuseSnafu.fail();
