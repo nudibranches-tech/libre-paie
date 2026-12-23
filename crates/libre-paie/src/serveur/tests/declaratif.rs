@@ -123,6 +123,87 @@ pub(crate) const CONGES_OK: &[(&str, &str)] = &[
 pub(super) const EMBAUCHE: &[(&str, &str)] =
     &[("date_debut", "2026-12-21"), ("unites_hors_contrat", "98")];
 
+/// Embauche du 21 décembre 2026 en CDD, au taux PAS transmis par la DGFiP (le CDD au barème est
+/// refusé tant que l'identifiant du taux S21.G00.50.008 n'est pas tranché).
+pub(super) const EMBAUCHE_CDD: &[(&str, &str)] = &[
+    ("date_debut", "2026-12-21"),
+    ("unites_hors_contrat", "98"),
+    ("pas", "personnalise"),
+    ("taux_pas", "7,5"),
+];
+
+/// Fin prévisionnelle du CDD fictif, au format de saisie, et sa forme `JJMMAAAA` dans les
+/// fichiers (type date de la norme, cahier CT2027.1.3).
+pub(crate) const CDD_FIN: &str = "2027-06-20";
+pub(crate) const CDD_FIN_NORME: &str = "20062027";
+
+/// Salarié déclaré en CDD de droit privé : le salarié de [`SALARIE_DSN_OK`], nature 02, fin
+/// prévisionnelle [`CDD_FIN`], motif 02 (accroissement temporaire d'activité), identifiant du
+/// taux PAS fictif, période d'essai de 14 jours.
+pub(crate) fn salarie_cdd() -> Vec<(&'static str, &'static str)> {
+    let mut v: Vec<(&'static str, &'static str)> = SALARIE_DSN_OK
+        .iter()
+        .map(|&(k, x)| match k {
+            "nature_contrat" => (k, "02"),
+            "identifiant_taux_pas" => (k, "100000002"),
+            "periode_essai_jours" => (k, "14"),
+            _ => (k, x),
+        })
+        .collect();
+    v.push(("fin_previsionnelle", CDD_FIN));
+    v.push(("motif_recours", "02"));
+    v
+}
+
+/// Saisit les quatre formulaires, le salarié en CDD.
+pub(super) async fn declarer_cdd(r: &Router, d: &str, e: &str, s: &str) {
+    let cdd = salarie_cdd();
+    for (uri, champs) in [
+        (format!("/dossiers/{d}/declarations"), DECLARANT_OK),
+        (
+            format!("/dossiers/{d}/etablissements/{e}/declarations"),
+            ETAB_DSN_OK,
+        ),
+        (format!("/dossiers/{d}/salaries/{s}/declarations"), &cdd[..]),
+        (format!("/dossiers/{d}/conges/parametrage"), CONGES_OK),
+    ] {
+        let (st, _, corps) = envoyer(r, &uri, champs).await;
+        assert_eq!(st, StatusCode::SEE_OTHER, "{uri} : {corps}");
+    }
+}
+
+/// Vérifie, après le calcul, la DSN et la DPAE d'essai d'un salarié en CDD : même nature et même
+/// date de fin prévisionnelle dans les deux fichiers, motif de recours dans la DSN.
+pub(super) async fn verifier_cdd(r: &Router, d: &str, e: &str, s: &str) {
+    let (st, dsn) = get(r, &format!("/dossiers/{d}/dsn")).await;
+    assert_eq!(st, StatusCode::OK);
+    assert!(dsn.contains("Fichier d'essai produit"), "{dsn}");
+    assert!(dsn.contains("0 anomalie bloquante"), "{dsn}");
+    let (st, _, octets) = telecharger(r, &format!("/dossiers/{d}/dsn/{e}/fichier")).await;
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(rubrique(&octets, "S21.G00.40.007").as_deref(), Some("02"));
+    assert_eq!(
+        rubrique(&octets, "S21.G00.40.010").as_deref(),
+        Some(CDD_FIN_NORME)
+    );
+    assert_eq!(rubrique(&octets, "S21.G00.40.021").as_deref(), Some("02"));
+    assert_eq!(
+        rubrique(&octets, "S21.G00.50.008").as_deref(),
+        Some("100000002")
+    );
+    let (st, page) = get(r, &format!("/dossiers/{d}/salaries/{s}/dpae")).await;
+    assert_eq!(st, StatusCode::OK, "{page}");
+    assert!(page.contains("Fichier d'essai produit et relu"), "{page}");
+    let (st, _, dpae) = telecharger(r, &format!("/dossiers/{d}/salaries/{s}/dpae/fichier")).await;
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(rubrique(&dpae, "S21.G00.40.007").as_deref(), Some("02"));
+    assert_eq!(
+        rubrique(&dpae, "S21.G00.40.010").as_deref(),
+        Some(CDD_FIN_NORME),
+        "même fin prévisionnelle que la DSN"
+    );
+}
+
 /// Saisit dossier, établissement, contrats de prévoyance et un salarié dont la fiche remplace
 /// `remplacer` ; renvoie (dossier, établissement, salarié).
 pub(super) async fn saisir(
@@ -369,6 +450,83 @@ async fn parcours_saisie_dsn_et_dpae_en_memoire() {
     );
 }
 
+/// Un CDD saisi à l'écran (nature, fin prévisionnelle, motif de recours) est déclaré dans la DSN
+/// d'essai et dans la DPAE d'essai, avec la même date de fin prévisionnelle ; le formulaire est
+/// servi pré-rempli. Sans la date ou le motif, l'écran refuse sans valeur par défaut.
+#[tokio::test]
+async fn parcours_cdd_dsn_et_dpae_en_memoire() {
+    let r = routeur_saisie(A, &[A]);
+    let (d, e, s) = saisir(&r, EMBAUCHE_CDD).await;
+    let uri = format!("/dossiers/{d}/salaries/{s}/declarations");
+    for retire in ["fin_previsionnelle", "motif_recours"] {
+        let incomplet: Vec<_> = salarie_cdd()
+            .into_iter()
+            .map(|(k, v)| (k, if k == retire { "" } else { v }))
+            .collect();
+        let (st, _, corps) = envoyer(&r, &uri, &incomplet).await;
+        assert_eq!(st, StatusCode::UNPROCESSABLE_ENTITY, "{retire} : {corps}");
+        assert!(corps.contains(&format!("{retire}-erreur")), "{retire}");
+    }
+    declarer_cdd(&r, &d, &e, &s).await;
+    let (st, _, _) = envoyer(&r, &format!("/dossiers/{d}/variables/{s}/confirmer"), &[]).await;
+    assert_eq!(st, StatusCode::SEE_OTHER);
+    let (st, _, _) = envoyer(&r, &format!("/dossiers/{d}/calcul"), &[]).await;
+    assert_eq!(st, StatusCode::SEE_OTHER);
+    verifier_cdd(&r, &d, &e, &s).await;
+    let (st, page) = get(&r, &uri).await;
+    assert_eq!(st, StatusCode::OK);
+    verifier_accessibilite(&uri, &page);
+    assert!(page.contains(&format!("value=\"{CDD_FIN}\"")), "{page}");
+    assert!(page.contains("<option value=\"02\" selected>02 — accroissement temporaire"));
+}
+
+/// Le cabinet B ne peut ni lire ni écrire le contrat à terme d'un salarié de A (404, rien ne
+/// change) ; A, par la même route, déclare le CDD (contrôle positif).
+#[tokio::test]
+async fn tenant_cdd_d_un_autre_cabinet() {
+    use crate::serveur::memoire::{DepotMemoire, DonneesCabinet};
+    let vide = |id| DonneesCabinet {
+        cabinet: crate::serveur::depot::Cabinet {
+            id,
+            nom: "Cabinet (fictif)".to_owned(),
+        },
+        dossiers: Vec::new(),
+        dsn: Default::default(),
+        conges: Default::default(),
+        comptes: Default::default(),
+        clotures: Default::default(),
+        identites: Default::default(),
+        declaratifs: Default::default(),
+    };
+    let depot = std::sync::Arc::new(DepotMemoire::avec(vec![vide(A), vide(B)]));
+    let ra = crate::serveur::routeur(
+        super::etat(std::sync::Arc::clone(&depot)),
+        super::auth_locale(A),
+        super::garde_locale(),
+    );
+    let rb = crate::serveur::routeur(
+        super::etat(std::sync::Arc::clone(&depot)),
+        super::auth_locale(B),
+        super::garde_locale(),
+    );
+    let (d, e, s) = saisir(&ra, EMBAUCHE_CDD).await;
+    let uri = format!("/dossiers/{d}/salaries/{s}/declarations");
+    let cdd = salarie_cdd();
+    assert_eq!(envoyer(&rb, &uri, &cdd).await.0, StatusCode::NOT_FOUND);
+    assert_eq!(get(&rb, &uri).await.0, StatusCode::NOT_FOUND);
+    let (_, page) = get(&ra, &uri).await;
+    assert!(!page.contains(CDD_FIN), "rien n'est écrit chez A");
+    // Contrôle positif : A déclare le CDD et le relit.
+    declarer_cdd(&ra, &d, &e, &s).await;
+    let (_, page) = get(&ra, &uri).await;
+    assert!(page.contains(CDD_FIN));
+    assert_eq!(
+        get(&rb, &uri).await.0,
+        StatusCode::NOT_FOUND,
+        "toujours 404"
+    );
+}
+
 /// Embauche du 1er décembre déclarée le 20 : tardive, refusée par le délai légal ; pas de fichier.
 /// (Contrôle positif : `parcours_saisie_dsn_et_dpae_en_memoire`, embauche du 21.)
 #[tokio::test]
@@ -585,7 +743,8 @@ async fn tenant_depot_declaratif_et_parametrage() {
     let dossier = depot.dossier(&ta, &d).await.unwrap();
     let norme = paie_dsn::Norme::p27v01().unwrap();
     let cat = paie_dpae::Catalogue::p27v01().unwrap();
-    let r = Regles::new(&norme, &cat);
+    let table = paie_dsn::Correspondance::p27v01(&norme).unwrap();
+    let r = Regles::new(&norme, &table.contrat, &cat);
     let declarant = valider_declarant(&champs(DECLARANT_OK), &r, &dossier).unwrap();
     let x = DonneesDeclaratives {
         declarant: Some(declarant),

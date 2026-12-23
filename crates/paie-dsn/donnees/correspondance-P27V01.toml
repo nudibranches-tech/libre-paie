@@ -52,6 +52,11 @@ reference = "Urssaf, actualité du 24/11/2025 : déclaration des cotisations mal
 url = "https://www.urssaf.fr/"
 
 [[source]]
+id = "S10"
+reference = "Code du travail, article L1242-2 (cas de recours au contrat à durée déterminée), version en vigueur depuis le 2018-08-12, DILA LEGI (dump du 2026-11-08 et incrémentaux), consulté le 2026-12-23"
+url = "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000037312980"
+
+[[source]]
 id = "S4"
 reference = "Acoss, guide DSN version 2.8 de juillet 2019, fiches 3, 4, 5, 10 et 12"
 url = "https://www.urssaf.fr/"
@@ -106,12 +111,22 @@ note = "définition de S21.G00.50.004 ; le PAS n'est pas déduit"
 # Natures de contrat à durée indéterminée (S21.G00.40.007, énumération du cahier CT2027.1.3) :
 # un contrat marqué court (deux mois au plus, CGI art. 204 H) avec l'une d'elles est une entrée
 # contradictoire, refusée quel que soit le type de taux PAS.
+# Natures à fin prévisionnelle : celles pour lesquelles S21.G00.40.010 est obligatoire
+# (S21.G00.40.010/CCH-12) ; pour toute autre nature, la date est refusée. Seul le CDD de droit
+# privé (02) est pris en charge ; les autres (contrat de mission 03, CDD de droit public 10,
+# stage 29, contrat de soutien 70, engagement maritime 92) sont refusés. Motifs de recours
+# (S21.G00.40.021, exigé pour un CDD sans dispositif : SIG-11) admis en liste fermée : les cas de
+# remplacement et d'accroissement temporaire d'activité (C. trav. art. L1242-2, 1° et 2°) ; tout
+# autre motif (saisonnier, usage, objet défini, insertion…) est refusé.
 [contrat]
 natures_sans_terme = ["01", "07", "08", "09", "82"]
+natures_fin_previsionnelle = ["02", "03", "10", "29", "70", "92"]
+natures_a_terme_admises = ["02"]
+motifs_recours_admis = ["01", "02", "12", "13"]
 statut = "non_validee"
 confiance = "primaire"
-sources = ["S1"]
-note = "CDI de droit privé, CDI intermittent, CDI intérimaire, CDI de droit public, CDI de chantier ou d'opération"
+sources = ["S1", "S10"]
+note = "CDI de droit privé, CDI intermittent, CDI intérimaire, CDI de droit public, CDI de chantier ou d'opération ; CDD de droit privé seul admis parmi les natures à terme ; motifs 01 remplacement, 02 accroissement temporaire, 12 remplacement d'un salarié passé à temps partiel, 13 attente de la suppression du poste"
 
 # Ventilations : depuis 2026, la cotisation maladie et la cotisation d'allocations familiales du
 # bulletin se déclarent en deux parts, la part principale sous le CTP 100 et le complément sous les

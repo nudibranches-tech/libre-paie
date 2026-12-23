@@ -99,7 +99,7 @@
 
 use std::collections::BTreeMap;
 
-use paie_moteur::nombre::date_iso;
+use paie_moteur::nombre::{date_iso, date_iso_opt};
 use paie_moteur::{BulletinScelle, EntreesBulletin, TempsTravail};
 use paie_referentiel::time::{Date, Month, OffsetDateTime};
 use paie_referentiel::{Referentiel, instant_exact};
@@ -430,6 +430,14 @@ pub struct ContratEntree {
     pub code_risque_at: String,
     /// Code régime de retraite complémentaire (S21.G00.71.002).
     pub code_regime_retraite: String,
+    /// Date de fin prévisionnelle (S21.G00.40.010) : exigée pour une nature à terme, refusée
+    /// pour toute autre nature. Aucune valeur par défaut.
+    #[serde(default, with = "date_iso_opt")]
+    pub fin_previsionnelle: Option<Date>,
+    /// Motif de recours (S21.G00.40.021) : exigé pour une nature à terme, refusé pour toute
+    /// autre nature.
+    #[serde(default)]
+    pub motif_recours: Option<String>,
 }
 
 /// Ancienneté (S21.G00.86).
@@ -715,6 +723,68 @@ impl Generation<'_> {
         Ok(())
     }
 
+    /// Contrat à terme : seule une nature à terme admise par la table (CDD de droit privé) est
+    /// déclarée, avec sa date de fin prévisionnelle (S21.G00.40.010, `CCH-12`) et un motif de
+    /// recours admis (S21.G00.40.021). Une fin prévisionnelle dans le mois déclaré ou avant lui
+    /// appellerait le bloc « Fin du contrat » (S21.G00.62), non pris en charge : refus. Pour une
+    /// nature sans terme, la date et le motif sont refusés (entrée contradictoire).
+    fn verifier_terme(&self, rang: usize, s: &SalarieEntree, p: &BulletinScelle) -> Resultat<()> {
+        let refus = |motif: String| ErreurGeneration::NonDeclarable {
+            salarie: rang,
+            motif,
+        };
+        let regles = &self.table.contrat;
+        let c = &s.contrat;
+        if !regles.natures_fin_previsionnelle.contains(&c.nature) {
+            if c.fin_previsionnelle.is_some() {
+                return Err(refus(format!(
+                    "date de fin prévisionnelle (S21.G00.40.010) fournie pour la nature de \
+                     contrat {}, qui n'en a pas",
+                    c.nature
+                )));
+            }
+            if c.motif_recours.is_some() {
+                return Err(refus(format!(
+                    "motif de recours (S21.G00.40.021) fourni pour la nature de contrat {}, \
+                     qui n'en a pas",
+                    c.nature
+                )));
+            }
+            return Ok(());
+        }
+        if !regles.natures_a_terme_admises.contains(&c.nature) {
+            return Err(refus(format!(
+                "nature de contrat {} non prise en charge (seul le CDD de droit privé est \
+                 déclarable)",
+                c.nature
+            )));
+        }
+        let fin = c.fin_previsionnelle.ok_or_else(|| {
+            refus("date de fin prévisionnelle (S21.G00.40.010) absente pour un CDD".to_owned())
+        })?;
+        if fin < p.entrees().contrat.date_debut {
+            return Err(refus(
+                "date de fin prévisionnelle antérieure au début du contrat".to_owned(),
+            ));
+        }
+        if fin <= self.fin_mois {
+            return Err(refus(
+                "fin prévisionnelle du CDD dans le mois déclaré ou avant : bloc S21.G00.62 non \
+                 pris en charge"
+                    .to_owned(),
+            ));
+        }
+        let motif = c.motif_recours.as_deref().ok_or_else(|| {
+            refus("motif de recours (S21.G00.40.021) absent pour un CDD".to_owned())
+        })?;
+        if !regles.motifs_recours_admis.iter().any(|m| m == motif) {
+            return Err(refus(format!(
+                "motif de recours {motif} non pris en charge"
+            )));
+        }
+        Ok(())
+    }
+
     fn reconcilier_avec_bulletin(
         &self,
         rang: usize,
@@ -877,6 +947,8 @@ impl Generation<'_> {
             employeurs_multiples: c.employeurs_multiples.clone(),
             regime_at: c.regime_at.clone(),
             code_risque_at: c.code_risque_at.clone(),
+            fin_previsionnelle: c.fin_previsionnelle,
+            motif_recours: c.motif_recours.clone(),
             taux_at: self.table.taux(
                 b,
                 &["accidents_du_travail.taux_patronal".to_owned()],
@@ -953,6 +1025,21 @@ impl Generation<'_> {
                 type_element: e.code.clone(),
                 montant: self.table.evaluer(b, &e.montant, &ventiles)?,
             });
+        }
+
+        // Contrat à terme (CDD) : nature, date de fin prévisionnelle et motif de recours.
+        self.verifier_terme(rang, s, p)?;
+        if s.contrat.fin_previsionnelle.is_some() {
+            // C. trav. art. L5422-12, 2° permet de moduler la contribution
+            // d'assurance chômage selon la nature du contrat ; le règlement qui le ferait n'est
+            // pas vérifié sur source primaire (question juridique ouverte).
+            noter(
+                &mut self.avertissements,
+                format!(
+                    "salarié n° {rang} : CDD ; modulation de la contribution d'assurance chômage \
+                     selon la nature du contrat (C. trav. art. L5422-12, 2°) non vérifiée"
+                ),
+            );
         }
 
         // Contrat marqué court (deux mois au plus) d'une nature à durée indéterminée : entrée

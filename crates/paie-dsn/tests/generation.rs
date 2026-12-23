@@ -131,10 +131,20 @@ fn referentiel() -> Referentiel {
 
 /// Génère et compare au fichier figé (ou le réécrit avec `DSN_REGENERER=1`).
 fn verifier_fige(nom: &str, paies: &[Paie]) -> paie_dsn::DsnGeneree {
+    verifier_fige_avec(nom, paies, |_| {})
+}
+
+/// Comme [`verifier_fige`], avec des données déclaratives retouchées par `modifier`.
+fn verifier_fige_avec(
+    nom: &str,
+    paies: &[Paie],
+    modifier: impl Fn(&mut DsnMensuelleEntree),
+) -> paie_dsn::DsnGeneree {
     let r = referentiel();
     let norme = Norme::p27v01().unwrap();
     let table = Correspondance::p27v01(&norme).unwrap();
-    let e = entree(paies);
+    let mut e = entree(paies);
+    modifier(&mut e);
     let dsn = generer(&norme, &table, &r, &e, paies).unwrap_or_else(|err| panic!("{nom} : {err}"));
     assert!(dsn.essai());
     assert!(dsn.rapport().sans_anomalie_bloquante());
@@ -435,33 +445,226 @@ fn dsn_generation_contrat_court_au_bareme_refuse() {
     )];
     assert_eq!(court[0].bulletin().pas.type_taux, "non_personnalise");
     let mut court_cdd = entree(&court);
-    court_cdd.salaries[0].contrat.nature = "02".to_owned();
+    en_cdd(&mut court_cdd, "2027-01-31", "02");
     let refus = generer(&norme, &table, &r, &court_cdd, &court);
     assert!(
         matches!(&refus, Err(ErreurGeneration::NonDeclarable { motif, .. }) if motif.contains("S21.G00.50.008")),
         "{refus:?}"
     );
-    // CDD (02) au barème : terme initial inconnu de l'entrée, refus.
+    // CDD (02) complet (fin prévisionnelle et motif) au barème, hors contrat court : refus.
     let mut cdd = entree(&etam);
-    cdd.salaries[0].contrat.nature = "02".to_owned();
+    en_cdd(&mut cdd, "2027-05-31", "02");
     let refus = generer(&norme, &table, &r, &cdd, &etam);
     assert!(
         matches!(&refus, Err(ErreurGeneration::NonDeclarable { motif, .. }) if motif.contains("S21.G00.50.008")),
         "{refus:?}"
     );
-    // Taux transmis par la DGFiP (type 01) : la nature du contrat ne déclenche pas ce refus ; le
-    // CDD est arrêté plus loin par le validateur natif (date de fin prévisionnelle non émise).
-    let cadre = [commun::paie_du_cas(
-        &r,
-        "01-cadre-forfait-jours-au-dessus-du-plafond",
-    )];
-    let mut cdd = entree(&cadre);
-    cdd.salaries[0].contrat.nature = "02".to_owned();
-    let suite = generer(&norme, &table, &r, &cdd, &cadre);
+}
+
+/// Passe le premier salarié en CDD de droit privé (nature 02), avec sa date de fin prévisionnelle
+/// (`AAAA-MM-JJ`) et son motif de recours.
+fn en_cdd(e: &mut DsnMensuelleEntree, fin: &str, motif: &str) {
+    let c = &mut e.salaries[0].contrat;
+    c.nature = "02".to_owned();
+    c.fin_previsionnelle = paie_moteur::nombre::lire_date(fin);
+    assert!(c.fin_previsionnelle.is_some(), "{fin}");
+    c.motif_recours = Some(motif.to_owned());
+}
+
+/// Contrat du cas 03 (ETAM entré le 16/11/2026, taux PAS transmis par la DGFiP) passé en CDD
+/// jusqu'au 15/05/2027 pour accroissement temporaire d'activité.
+const CDD_FIN: &str = "2027-05-15";
+const CDD_MOTIF: &str = "02";
+
+/// Un CDD de droit privé est déclaré dans la DSN mensuelle : nature 02, date de fin
+/// prévisionnelle et motif de recours émis dans le bloc contrat, aux places que fixe la norme.
+///
+/// Attendus écrits depuis le cahier technique DSN CT2027.1.3 (norme P27V01, daté du 2026-10-28,
+/// consulté le 2026-12-23), bloc S21.G00.40, indépendamment du générateur :
+/// - S21.G00.40.010 « Date de fin prévisionnelle du contrat », type date `JJMMAAAA` (8
+///   caractères) : 15/05/2027 s'écrit `15052027` ; rubrique obligatoire pour la nature 02
+///   (`S21.G00.40.010/CCH-12`) et postérieure ou égale au début du contrat (`CCH-11`) ;
+/// - S21.G00.40.021 « Motif de recours », énumération à deux caractères : `02` (accroissement
+///   temporaire de l'activité), exigé pour la nature 02 sans dispositif (`SIG-11`) ;
+/// - rubriques d'un bloc dans l'ordre croissant des numéros : .009, .010, .011 puis .020, .021,
+///   .024.
+///
+/// Le fichier figé `03-entree-en-cours-de-mois-cdd.dsn` a été relu par DSN-Val 2027.1.0.6 en
+/// local, sans anomalie (relevé hors CI, voir `fixtures/dsn/generees/README.md`).
+#[test]
+fn regle_dsn_cdd_fin_previsionnelle_et_motif_de_recours() {
+    let r = referentiel();
+    let paies = [commun::paie_du_cas(&r, "03-entree-en-cours-de-mois")];
+    assert_eq!(paies[0].bulletin().pas.type_taux, "personnalise");
+    let dsn = verifier_fige_avec("03-entree-en-cours-de-mois-cdd", &paies, |e| {
+        en_cdd(e, CDD_FIN, CDD_MOTIF);
+    });
     assert!(
-        matches!(&suite, Err(ErreurGeneration::ValidationNative { controles }) if controles == &["S21.G00.40.010/CCH-12"]),
-        "{suite:?}"
+        dsn.avertissements().iter().any(|a| a.contains("L5422-12")),
+        "question de la contribution chômage signalée"
     );
+    assert!(dsn.essai());
+    let o = dsn.octets();
+    assert_eq!(valeurs(o, "S21.G00.40.007"), ["02"]);
+    assert_eq!(valeurs(o, "S21.G00.40.010"), ["15052027"]);
+    assert_eq!(valeurs(o, "S21.G00.40.021"), ["02"]);
+    let contrat: Vec<String> = paie_dsn::physique::lire(o)
+        .unwrap()
+        .into_iter()
+        .map(|l| l.rubrique)
+        .filter(|x| x.starts_with("S21.G00.40."))
+        .collect();
+    let place = |id: &str| contrat.iter().position(|x| x == id).unwrap();
+    assert!(place("S21.G00.40.009") + 1 == place("S21.G00.40.010"));
+    assert!(place("S21.G00.40.010") + 1 == place("S21.G00.40.011"));
+    assert!(place("S21.G00.40.020") + 1 == place("S21.G00.40.021"));
+    assert!(place("S21.G00.40.021") + 1 == place("S21.G00.40.024"));
+    // Le CDI du même cas n'a ni l'une ni l'autre rubrique (contrôle positif de l'émission).
+    let cdi = verifier_fige("03-entree-en-cours-de-mois", &paies);
+    assert!(valeurs(cdi.octets(), "S21.G00.40.010").is_empty());
+    assert!(valeurs(cdi.octets(), "S21.G00.40.021").is_empty());
+}
+
+/// Retouche des données déclaratives d'un cas de test.
+type Modification = Box<dyn Fn(&mut DsnMensuelleEntree)>;
+
+/// Échec fermé : un CDD incomplet ou hors périmètre, ou une date ou un motif fournis pour une
+/// nature sans terme, sont refusés avant toute écriture, chacun avec son motif. Contrôle positif :
+/// le CDD complet passe.
+#[test]
+fn dsn_generation_cdd_refus_explicites() {
+    let r = referentiel();
+    let norme = Norme::p27v01().unwrap();
+    let table = Correspondance::p27v01(&norme).unwrap();
+    let paies = [commun::paie_du_cas(&r, "03-entree-en-cours-de-mois")];
+    let base = || {
+        let mut e = entree(&paies);
+        en_cdd(&mut e, CDD_FIN, CDD_MOTIF);
+        e
+    };
+    assert!(generer(&norme, &table, &r, &base(), &paies).is_ok());
+    let cas: Vec<(&str, Modification, &str)> = vec![
+        (
+            "sans date de fin",
+            Box::new(|e| e.salaries[0].contrat.fin_previsionnelle = None),
+            "S21.G00.40.010) absente",
+        ),
+        (
+            "sans motif",
+            Box::new(|e| e.salaries[0].contrat.motif_recours = None),
+            "S21.G00.40.021) absent",
+        ),
+        (
+            "fin dans le mois déclaré",
+            Box::new(|e| en_cdd(e, "2026-11-30", CDD_MOTIF)),
+            "S21.G00.62",
+        ),
+        (
+            "fin le lendemain du mois déclaré",
+            Box::new(|e| en_cdd(e, "2026-12-01", CDD_MOTIF)),
+            "",
+        ),
+        (
+            "fin avant le début",
+            Box::new(|e| en_cdd(e, "2026-11-15", CDD_MOTIF)),
+            "antérieure au début",
+        ),
+        (
+            "motif d'usage",
+            Box::new(|e| en_cdd(e, CDD_FIN, "05")),
+            "motif de recours 05 non pris en charge",
+        ),
+        (
+            "motif saisonnier",
+            Box::new(|e| en_cdd(e, CDD_FIN, "03")),
+            "motif de recours 03 non pris en charge",
+        ),
+        (
+            "contrat de mission",
+            Box::new(|e| e.salaries[0].contrat.nature = "03".to_owned()),
+            "nature de contrat 03 non prise en charge",
+        ),
+        (
+            "CDD de droit public",
+            Box::new(|e| e.salaries[0].contrat.nature = "10".to_owned()),
+            "nature de contrat 10 non prise en charge",
+        ),
+        (
+            "CDI avec date de fin",
+            Box::new(|e| {
+                e.salaries[0].contrat.nature = "01".to_owned();
+                e.salaries[0].contrat.motif_recours = None;
+            }),
+            "fournie pour la nature de contrat 01",
+        ),
+        (
+            "CDI avec motif",
+            Box::new(|e| {
+                e.salaries[0].contrat.nature = "01".to_owned();
+                e.salaries[0].contrat.fin_previsionnelle = None;
+            }),
+            "S21.G00.40.021) fourni pour la nature de contrat 01",
+        ),
+    ];
+    for (quoi, modifier, attendu) in cas {
+        let mut e = base();
+        modifier(&mut e);
+        let resultat = generer(&norme, &table, &r, &e, &paies);
+        if attendu.is_empty() {
+            assert!(resultat.is_ok(), "{quoi} : {resultat:?}");
+            continue;
+        }
+        assert!(
+            matches!(&resultat, Err(ErreurGeneration::NonDeclarable { motif, .. }) if motif.contains(attendu)),
+            "{quoi} : {resultat:?}"
+        );
+    }
+    // Motifs admis (remplacement, accroissement temporaire, temps partiel, attente de
+    // suppression du poste) : tous passent.
+    for motif in ["01", "02", "12", "13"] {
+        let mut e = base();
+        en_cdd(&mut e, CDD_FIN, motif);
+        assert!(
+            generer(&norme, &table, &r, &e, &paies).is_ok(),
+            "motif {motif}"
+        );
+    }
+}
+
+/// La table refuse au chargement des règles de contrat incohérentes.
+#[test]
+fn dsn_table_contrat_a_terme_incoherente_refusee() {
+    let norme = Norme::p27v01().unwrap();
+    for (de, vers, attendu) in [
+        (
+            "natures_a_terme_admises = [\"02\"]",
+            "natures_a_terme_admises = [\"02\", \"20\"]",
+            "absente des natures à fin prévisionnelle",
+        ),
+        (
+            "natures_a_terme_admises = [\"02\"]",
+            "natures_a_terme_admises = []",
+            "vide",
+        ),
+        (
+            "motifs_recours_admis = [\"01\", \"02\", \"12\", \"13\"]",
+            "motifs_recours_admis = [\"01\", \"99\"]",
+            "motif de recours 99 hors énumération",
+        ),
+        (
+            "natures_fin_previsionnelle = [\"02\",",
+            "natures_fin_previsionnelle = [\"01\", \"02\",",
+            "à la fois sans terme et à terme",
+        ),
+        (
+            "natures_fin_previsionnelle = [\"02\",",
+            "natures_fin_previsionnelle = [\"77\", \"02\",",
+            "nature 77 hors énumération",
+        ),
+    ] {
+        let refus = table_mutee(&norme, de, vers).unwrap_err();
+        assert!(refus.contains(attendu), "{vers} : {refus}");
+    }
 }
 
 /// Valeur d'une rubrique, dans l'ordre du fichier.

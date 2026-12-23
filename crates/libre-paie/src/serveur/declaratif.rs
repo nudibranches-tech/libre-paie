@@ -21,6 +21,7 @@ use std::fmt;
 
 use paie_conges::{ConfigConges, JourMois, JourSemaine, PolitiqueSolde, UniteJours};
 use paie_dsn::Norme;
+use paie_dsn::correspondance::EntreeContrat;
 use paie_dsn::generateur::{
     AdresseEntree, AncienneteEntree, ContactEntree, ContratEntree, EmetteurEntree,
     EntrepriseEntree, EnvoiEntree, EtablissementEntree, IdentiteEntree, OrganismeEntree,
@@ -61,10 +62,13 @@ const LONGUEUR_ZONE_MAX: usize = 8000;
 
 // ---------- Règles de la norme ----------
 
-/// Catalogues qui contrôlent les codes saisis : norme DSN P27V01 et catalogue de la DPAE.
+/// Catalogues qui contrôlent les codes saisis : norme DSN P27V01, règles du contrat de la table
+/// de correspondance (natures à terme et motifs de recours pris en charge) et catalogue de la
+/// DPAE.
 #[derive(Clone, Copy)]
 pub(crate) struct Regles<'a> {
     norme: &'a Norme,
+    contrat: &'a EntreeContrat,
     dpae: &'a paie_dpae::Catalogue,
 }
 
@@ -76,8 +80,21 @@ impl fmt::Debug for Regles<'_> {
 
 impl<'a> Regles<'a> {
     /// Règles de ces catalogues.
-    pub(crate) fn new(norme: &'a Norme, dpae: &'a paie_dpae::Catalogue) -> Self {
-        Self { norme, dpae }
+    pub(crate) fn new(
+        norme: &'a Norme,
+        contrat: &'a EntreeContrat,
+        dpae: &'a paie_dpae::Catalogue,
+    ) -> Self {
+        Self {
+            norme,
+            contrat,
+            dpae,
+        }
+    }
+
+    /// Motifs de recours (`S21.G00.40.021`) pris en charge, liste du formulaire.
+    pub(crate) fn motifs_recours(&self) -> &[String] {
+        &self.contrat.motifs_recours_admis
     }
 
     /// Codes admis par la norme pour une rubrique énumérée (liste des choix d'un formulaire).
@@ -703,6 +720,12 @@ pub(crate) const CODES_CONTRAT: &[(&str, &str, &str)] = &[
     ),
 ];
 
+/// Champs du contrat à terme (CDD) : obligatoires pour une nature à terme admise, à laisser vides
+/// pour toute autre nature. La date est stockée `AAAA-MM-JJ` parmi les codes du contrat.
+pub(crate) const FIN_PREVISIONNELLE: &str = "fin_previsionnelle";
+/// Motif de recours (`S21.G00.40.021`).
+pub(crate) const MOTIF_RECOURS: &str = "motif_recours";
+
 /// Quotités du contrat : (champ, rubrique, étiquette).
 pub(crate) const QUOTITES: &[(&str, &str, &str)] = &[
     (
@@ -735,6 +758,8 @@ pub(crate) fn champs_salarie_dsn() -> Vec<&'static str> {
         "heure_embauche",
         "periode_essai_jours",
         "sante_travail",
+        FIN_PREVISIONNELLE,
+        MOTIF_RECOURS,
     ];
     v.extend(CODES_CONTRAT.iter().map(|(k, _, _)| *k));
     v.extend(QUOTITES.iter().map(|(k, _, _)| *k));
@@ -768,6 +793,61 @@ pub(crate) fn lire_heure(v: &str) -> Option<(u8, u8)> {
     let h: u8 = h.parse().ok()?;
     let m: u8 = m.parse().ok()?;
     (h < 24 && m < 60).then_some((h, m))
+}
+
+/// Date de fin prévisionnelle et motif de recours selon la nature du contrat, sans valeur par
+/// défaut : obligatoires pour une nature à terme admise (CDD de droit privé), refusés pour une
+/// nature sans terme. Une nature à terme non prise en charge (contrat de mission, CDD de droit
+/// public, stage…) est refusée. `None` : erreur posée sur le champ en cause.
+fn contrat_a_terme(
+    l: &mut Lecteur<'_>,
+    r: &Regles<'_>,
+    nature: Option<&str>,
+) -> Option<Vec<(String, String)>> {
+    let Some(nature) = nature else {
+        // Nature absente ou refusée : son erreur est déjà posée.
+        return Some(Vec::new());
+    };
+    let regles = r.contrat;
+    if !regles
+        .natures_fin_previsionnelle
+        .iter()
+        .any(|n| n == nature)
+    {
+        let mut ok = true;
+        for champ in [FIN_PREVISIONNELLE, MOTIF_RECOURS] {
+            if !l.c.valeur(champ).is_empty() {
+                l.erreur::<()>(
+                    champ,
+                    format!("à laisser vide : la nature de contrat {nature} n'a pas de terme"),
+                );
+                ok = false;
+            }
+        }
+        return ok.then(Vec::new);
+    }
+    if !regles.natures_a_terme_admises.iter().any(|n| n == nature) {
+        return l.erreur(
+            "nature_contrat",
+            format!(
+                "nature de contrat {nature} non prise en charge : seul le CDD de droit privé (02) \
+                 est déclarable"
+            ),
+        );
+    }
+    let fin = l.date(FIN_PREVISIONNELLE);
+    let motif = match l.code(r, MOTIF_RECOURS, "S21.G00.40.021") {
+        Some(m) if regles.motifs_recours_admis.contains(&m) => Some(m),
+        Some(m) => l.erreur(
+            MOTIF_RECOURS,
+            format!("motif de recours {m} non pris en charge"),
+        ),
+        None => None,
+    };
+    Some(vec![
+        (FIN_PREVISIONNELLE.to_owned(), ecrire_date(fin?)),
+        (MOTIF_RECOURS.to_owned(), motif?),
+    ])
 }
 
 /// Valide les données déclaratives d'un salarié.
@@ -823,6 +903,10 @@ pub(crate) fn valider_salarie_dsn(c: &Champs, r: &Regles<'_>) -> Result<SalarieD
     {
         l.erreur::<()>("lieu_travail", "SIRET : clé de contrôle invalide");
         complet = false;
+    }
+    match contrat_a_terme(&mut l, r, codes.get("nature_contrat").map(String::as_str)) {
+        Some(terme) => codes.extend(terme),
+        None => complet = false,
     }
     let anciennete_vide = ["anciennete_type", "anciennete_unite", "anciennete_valeur"]
         .iter()
@@ -982,6 +1066,8 @@ pub(crate) fn salarie_entree(
             regime_at: code(k, "regime_at"),
             code_risque_at: code(k, "code_risque_at"),
             code_regime_retraite: code(k, "code_regime_retraite"),
+            fin_previsionnelle: k.codes.get(FIN_PREVISIONNELLE).and_then(|v| lire_date(v)),
+            motif_recours: k.codes.get(MOTIF_RECOURS).cloned(),
         },
         anciennetes: s
             .anciennete
@@ -1311,17 +1397,21 @@ mod tests {
     use super::*;
     use crate::serveur::saisie::tests::{champs, dossier_saisi};
     use crate::serveur::tests::declaratif::{
-        CONGES_OK, DECLARANT_OK, ETAB_DSN_OK, NIR, SALARIE_DSN_OK,
+        CDD_FIN, CONGES_OK, DECLARANT_OK, ETAB_DSN_OK, NIR, SALARIE_DSN_OK, salarie_cdd,
     };
 
     struct Catalogues {
         norme: Norme,
+        table: paie_dsn::Correspondance,
         dpae: paie_dpae::Catalogue,
     }
 
     fn catalogues() -> Catalogues {
+        let norme = Norme::p27v01().unwrap();
+        let table = paie_dsn::Correspondance::p27v01(&norme).unwrap();
         Catalogues {
-            norme: Norme::p27v01().unwrap(),
+            norme,
+            table,
             dpae: paie_dpae::Catalogue::p27v01().unwrap(),
         }
     }
@@ -1368,7 +1458,7 @@ mod tests {
     #[test]
     fn declarant_valide_et_refus() {
         let c = catalogues();
-        let r = Regles::new(&c.norme, &c.dpae);
+        let r = Regles::new(&c.norme, &c.table.contrat, &c.dpae);
         let d = dossier_saisi();
         chaque_champ_obligatoire(DECLARANT_OK, |x| valider_declarant(x, &r, &d));
         let v = valider_declarant(&champs(DECLARANT_OK), &r, &d).unwrap();
@@ -1397,7 +1487,7 @@ mod tests {
     #[test]
     fn etablissement_declare_valide_et_refus() {
         let c = catalogues();
-        let r = Regles::new(&c.norme, &c.dpae);
+        let r = Regles::new(&c.norme, &c.table.contrat, &c.dpae);
         chaque_champ_obligatoire(ETAB_DSN_OK, |x| valider_etablissement_dsn(x, &r));
         let v = valider_etablissement_dsn(&champs(ETAB_DSN_OK), &r).unwrap();
         assert!(v.retraite_complementaire.is_some());
@@ -1434,7 +1524,7 @@ mod tests {
     #[test]
     fn salarie_declare_valide_et_refus() {
         let c = catalogues();
-        let r = Regles::new(&c.norme, &c.dpae);
+        let r = Regles::new(&c.norme, &c.table.contrat, &c.dpae);
         chaque_champ_obligatoire(SALARIE_DSN_OK, |x| valider_salarie_dsn(x, &r));
         let v = valider_salarie_dsn(&champs(SALARIE_DSN_OK), &r).unwrap();
         assert_eq!(
@@ -1479,6 +1569,94 @@ mod tests {
             x.poser(k, "");
         }
         assert!(valider_salarie_dsn(&x, &r).unwrap().anciennete.is_none());
+    }
+
+    /// Contrat à terme : la date de fin prévisionnelle et le motif de recours sont exigés pour un
+    /// CDD de droit privé, sans valeur par défaut, et refusés pour un CDI ; un motif hors de la
+    /// liste prise en charge et une nature à terme non prise en charge sont refusés. Le CDD
+    /// valide arrive au générateur DSN avec sa date et son motif.
+    #[test]
+    fn salarie_cdd_valide_et_refus() {
+        let c = catalogues();
+        let r = Regles::new(&c.norme, &c.table.contrat, &c.dpae);
+        let cdd = salarie_cdd();
+        let v = valider_salarie_dsn(&champs(&cdd), &r).unwrap();
+        assert_eq!(v.contrat.codes[FIN_PREVISIONNELLE], CDD_FIN);
+        assert_eq!(v.contrat.codes[MOTIF_RECOURS], "02");
+        let relu = champs_salarie_dsn_depuis(&v);
+        assert_eq!(relu.valeur(FIN_PREVISIONNELLE), CDD_FIN);
+        assert_eq!(relu.valeur(MOTIF_RECOURS), "02");
+        let identite = IdentiteSaisie {
+            nom: "FICTIF".to_owned(),
+            prenoms: "CAMILLE".to_owned(),
+            nir: NIR.to_owned(),
+        };
+        let date =
+            Date::from_calendar_date(2026, paie_referentiel::time::Month::December, 31).unwrap();
+        let entree = salarie_entree(&v, &identite, date).unwrap();
+        assert_eq!(
+            entree.contrat.fin_previsionnelle,
+            Date::from_calendar_date(2027, paie_referentiel::time::Month::June, 20).ok()
+        );
+        assert_eq!(entree.contrat.motif_recours.as_deref(), Some("02"));
+        // Le CDI n'a ni l'une ni l'autre.
+        let cdi = valider_salarie_dsn(&champs(SALARIE_DSN_OK), &r).unwrap();
+        let entree = salarie_entree(&cdi, &identite, date).unwrap();
+        assert_eq!(entree.contrat.fin_previsionnelle, None);
+        assert_eq!(entree.contrat.motif_recours, None);
+        for (champ, valeur, en_cause, motif) in [
+            (FIN_PREVISIONNELLE, "", FIN_PREVISIONNELLE, "obligatoire"),
+            (FIN_PREVISIONNELLE, "20/06/2027", FIN_PREVISIONNELLE, ""),
+            (MOTIF_RECOURS, "", MOTIF_RECOURS, "obligatoire"),
+            (MOTIF_RECOURS, "05", MOTIF_RECOURS, "05 non pris en charge"),
+            (MOTIF_RECOURS, "03", MOTIF_RECOURS, "03 non pris en charge"),
+            (
+                MOTIF_RECOURS,
+                "16",
+                MOTIF_RECOURS,
+                "code absent de la norme",
+            ),
+            (
+                "nature_contrat",
+                "03",
+                "nature_contrat",
+                "non prise en charge",
+            ),
+            (
+                "nature_contrat",
+                "10",
+                "nature_contrat",
+                "non prise en charge",
+            ),
+        ] {
+            let mut x = champs(&cdd);
+            x.poser(champ, valeur);
+            let e = valider_salarie_dsn(&x, &r).unwrap_err();
+            assert!(
+                e.de(en_cause).is_some_and(|m| m.contains(motif)),
+                "{champ}={valeur} : {e:?}"
+            );
+        }
+        // CDI : date et motif refusés, chacun sur son champ ; vides, le CDI passe.
+        for champ in [FIN_PREVISIONNELLE, MOTIF_RECOURS] {
+            let mut x = champs(&cdd);
+            x.poser("nature_contrat", "01");
+            x.poser(
+                if champ == FIN_PREVISIONNELLE {
+                    MOTIF_RECOURS
+                } else {
+                    FIN_PREVISIONNELLE
+                },
+                "",
+            );
+            let e = valider_salarie_dsn(&x, &r).unwrap_err();
+            assert!(
+                e.de(champ).is_some_and(|m| m.contains("à laisser vide")),
+                "{champ} : {e:?}"
+            );
+            x.poser(champ, "");
+            assert!(valider_salarie_dsn(&x, &r).is_ok(), "contrôle positif");
+        }
     }
 
     #[test]
@@ -1562,7 +1740,7 @@ mod tests {
     #[test]
     fn assemblage_impose_ce_qui_ne_se_saisit_pas() {
         let c = catalogues();
-        let r = Regles::new(&c.norme, &c.dpae);
+        let r = Regles::new(&c.norme, &c.table.contrat, &c.dpae);
         let d = dossier_saisi();
         let e = &d.etablissements[0];
         // Émetteur : un cabinet, d'un autre SIREN que l'entreprise (fictif, voir
@@ -1639,7 +1817,7 @@ mod tests {
     #[test]
     fn debug_masque_sur_chaque_type_declaratif() {
         let c = catalogues();
-        let r = Regles::new(&c.norme, &c.dpae);
+        let r = Regles::new(&c.norme, &c.table.contrat, &c.dpae);
         let d = dossier_saisi();
         let declarant = valider_declarant(&champs(DECLARANT_OK), &r, &d).unwrap();
         let etab = valider_etablissement_dsn(&champs(ETAB_DSN_OK), &r).unwrap();

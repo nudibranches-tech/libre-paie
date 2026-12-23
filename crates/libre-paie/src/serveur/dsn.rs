@@ -47,6 +47,11 @@ impl OutilsDsn {
     pub(crate) fn norme(&self) -> &Norme {
         &self.norme
     }
+
+    /// Table de correspondance (règles du contrat : natures à terme, motifs de recours).
+    pub(crate) fn table(&self) -> &Correspondance {
+        &self.table
+    }
 }
 
 /// Issue de la DSN d'essai d'un établissement.

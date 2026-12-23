@@ -237,9 +237,22 @@ correspondance des cotisations non validée.
   contrat court ou toute nature de contrat autre que le CDI de droit privé (01) refuse la DSN. Un contrat
   marqué court avec une nature à durée indéterminée est refusé quel que soit le type de taux, et
   le barème hors métropole (types 23 et 33) n'a aucune entrée dans la table : refusé.
-- DSN : **aucun CDD ne peut être déclaré**. Le générateur n'émet pas la date de fin prévisionnelle
-  (`S21.G00.40.010`), donc le contrôle `S21.G00.40.010/CCH-12` refuse toute DSN qui contient un CDD
-  (échec fermé ; issue « DSN : déclarer les CDD (date de fin prévisionnelle S21.G00.40.010) »).
+- DSN : seul le **CDD de droit privé** (nature 02) est déclarable, avec un taux PAS transmis par la
+  DGFiP, une date de fin prévisionnelle postérieure au mois déclaré et un motif de recours parmi
+  01, 02, 12 et 13 (remplacement, accroissement temporaire d'activité ; C. trav. art. L1242-2, 1°
+  et 2°). Tout le reste est refusé (échec fermé) : contrat de mission (travail temporaire), CDD de
+  droit public, stage, contrats maritimes ou de soutien, motifs saisonnier, d'usage, à objet
+  défini, d'insertion ou de formation, fin prévisionnelle dans le mois déclaré (bloc
+  `S21.G00.62`, indemnité de fin de contrat et indemnité compensatrice de congés non prises en
+  charge), CDD au barème du PAS. Le format et la place de `S21.G00.40.010` et `S21.G00.40.021` ont
+  un test à attendu écrit depuis le cahier (`regle_dsn_cdd_fin_previsionnelle_et_motif_de_recours`) ;
+  la liste des motifs et des natures admises est `non_validee`. La DPAE lit la même date de fin
+  prévisionnelle que la DSN (données déclaratives du contrat), plus la date de fin de la fiche de
+  paie. Point **ambigu** : C. trav. art. L5422-12, 2° permet de moduler la contribution
+  d'assurance chômage selon la nature ou le motif du contrat ; le règlement qui le ferait n'est
+  pas lu sur source primaire (question « CDD : contribution d'assurance chômage selon la nature ou
+  le motif du contrat (C. trav. L5422-12, 2°) »). En attendant, le générateur émet un
+  avertissement pour tout CDD : DSN d'essai seulement, envoi réel impossible.
 - DSN : seul le montant net versé (`S21.G00.50.004`) a un test à attendu indépendant recalculé depuis la
   définition de sa rubrique. Les autres montants déclarés ne sont prouvés que par la réconciliation
   du générateur avec le bulletin scellé et par les 0 anomalie de DSN-Val (relevé local, hors CI), qui

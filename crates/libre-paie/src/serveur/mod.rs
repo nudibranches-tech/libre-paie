@@ -1475,7 +1475,7 @@ async fn modifier_salarie<D: Depot>(
 
 /// Règles de la norme qui contrôlent les codes saisis.
 fn regles<D>(e: &Etat<D>) -> declaratif::Regles<'_> {
-    declaratif::Regles::new(e.dsn.norme(), e.dpae.catalogue())
+    declaratif::Regles::new(e.dsn.norme(), &e.dsn.table().contrat, e.dpae.catalogue())
 }
 
 /// Enregistre les données déclaratives (à version attendue). `Ok(Some(motif))` : refus du dépôt

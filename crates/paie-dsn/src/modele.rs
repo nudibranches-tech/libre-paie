@@ -439,6 +439,10 @@ pub(crate) struct Contrat {
     pub(crate) regime_at: String,
     /// .040 code risque AT.
     pub(crate) code_risque_at: String,
+    /// .010 date de fin prévisionnelle (contrat à terme).
+    pub(crate) fin_previsionnelle: Option<Date>,
+    /// .021 motif de recours (contrat à terme).
+    pub(crate) motif_recours: Option<String>,
     /// .043 taux AT.
     pub(crate) taux_at: Option<String>,
     /// S21.G00.71.
@@ -622,6 +626,7 @@ impl Contrat {
             .r("007", self.nature.clone())
             .r("008", self.dispositif.clone())
             .r("009", self.numero.clone())
+            .o("010", self.fin_previsionnelle.map(ecrire_date))
             .r("011", self.unite_mesure.clone())
             .r("012", self.quotite_reference.clone())
             .r("013", self.quotite.clone())
@@ -631,6 +636,7 @@ impl Contrat {
             .r("018", self.regime_maladie.clone())
             .r("019", self.lieu_travail.clone())
             .r("020", self.regime_vieillesse.clone())
+            .o("021", self.motif_recours.clone())
             .r("024", self.travailleur_etranger.clone())
             .r("026", self.statut_emploi.clone())
             .r("036", self.emplois_multiples.clone())

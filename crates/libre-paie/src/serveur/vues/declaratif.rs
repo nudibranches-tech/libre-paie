@@ -9,7 +9,9 @@ use maud::{Html as Markup, html};
 
 use super::saisie::{Attr, F, jeton, recapitulatif};
 use super::{Bandeau, Contexte, page, url_dossier, url_salarie};
-use crate::serveur::declaratif::{CODES_CONTRAT, JOURS, OBJETS_CONTACT, QUOTITES, Regles};
+use crate::serveur::declaratif::{
+    CODES_CONTRAT, FIN_PREVISIONNELLE, JOURS, MOTIF_RECOURS, OBJETS_CONTACT, QUOTITES, Regles,
+};
 use crate::serveur::depot::{Dossier, Etablissement, Salarie};
 use crate::serveur::format;
 use crate::serveur::saisie::{Champs, Erreurs};
@@ -66,6 +68,11 @@ pub(crate) const LIBELLES: &[(&str, &str)] = &[
     ("pcs_ese", "Code PCS-ESE"),
     ("libelle_emploi", "Libellé de l'emploi"),
     ("nature_contrat", "Nature du contrat"),
+    (
+        "fin_previsionnelle",
+        "Date de fin prévisionnelle du contrat",
+    ),
+    ("motif_recours", "Motif de recours"),
     ("dispositif", "Dispositif de politique publique"),
     ("quotite_reference", "Quotité de référence"),
     ("quotite", "Quotité du contrat"),
@@ -109,6 +116,42 @@ fn code(
     aide: Option<&str>,
 ) -> Markup {
     code_ou_rien(f, r, nom, rubrique, etiquette, aide, false)
+}
+
+/// Libellés des motifs de recours au CDD pris en charge (C. trav. art. L1242-2, 1° et 2°).
+const LIBELLES_MOTIFS: &[(&str, &str)] = &[
+    ("01", "remplacement d'un salarié"),
+    ("02", "accroissement temporaire d'activité"),
+    (
+        "12",
+        "remplacement d'un salarié passé provisoirement à temps partiel",
+    ),
+    ("13", "attente de la suppression définitive du poste"),
+];
+
+/// Champs du contrat à terme : date de fin prévisionnelle et motif de recours, sans valeur par
+/// défaut (motifs pris en charge seulement).
+fn contrat_a_terme(f: &F<'_>, r: &Regles<'_>) -> Markup {
+    let actuel = f.c.valeur(MOTIF_RECOURS);
+    let aide = "Obligatoire pour un CDD de droit privé (nature 02) ; laisser vide pour un contrat \
+                sans terme. Rubrique S21.G00.40.021.";
+    html! {
+        (f.texte(FIN_PREVISIONNELLE, "Date de fin prévisionnelle du contrat", Attr { type_: "date", aide: Some("Obligatoire pour un CDD de droit privé (nature 02), généralement indiquée au contrat ; laisser vide pour un contrat sans terme. Rubrique S21.G00.40.010."), facultatif: true, ..Attr::default() }))
+        div class="champ" {
+            label for=(MOTIF_RECOURS) { "Motif de recours" span class="champ__aide" { " (CDD seulement)" } }
+            p class="champ__aide" id=(format!("{MOTIF_RECOURS}-aide")) { (aide) }
+            select id=(MOTIF_RECOURS) name=(MOTIF_RECOURS)
+                aria-invalid=[f.e.de(MOTIF_RECOURS).map(|_| "true")]
+                aria-describedby=[f.decrit(MOTIF_RECOURS, true)] {
+                option value="" selected[actuel.is_empty()] { "— aucun (contrat sans terme) —" }
+                @for x in r.motifs_recours() {
+                    @let libelle = LIBELLES_MOTIFS.iter().find(|(c, _)| c == x).map_or("", |(_, l)| l);
+                    option value=(x) selected[actuel == x] { (x) " — " (libelle) }
+                }
+            }
+            (f.erreur(MOTIF_RECOURS))
+        }
+    }
 }
 
 /// Comme [`code`] ; `facultatif` : vide signifie « aucun » (l'aide le dit).
@@ -374,6 +417,7 @@ pub(crate) fn salarie(
                 @for (nom, rubrique, etiquette) in QUOTITES {
                     (f.texte(nom, etiquette, Attr { aide: Some(&format!("Deux décimales, par exemple 151,67. Rubrique {rubrique}.")), mode: Some("decimal"), ..Attr::default() }))
                 }
+                (contrat_a_terme(&f, r))
             }
             fieldset class="formulaire__groupe panneau" {
                 legend { "Ancienneté et paie du mois" }

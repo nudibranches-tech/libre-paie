@@ -12,6 +12,7 @@ référence du moteur (`tests/golden/cas/`) et des données fictives de
 |---|---|
 | `deux-salaries-2026-12.dsn` | cas 01 (cadre au forfait jours) et 02 (ETAM au SMIC), décembre 2026 |
 | `01-…`, `02-…`, `03-…`, `04-…`, `07-…`, `08-…`, `10-…` | un cas de référence chacun |
+| `03-entree-en-cours-de-mois-cdd.dsn` | cas 03 déclaré en CDD de droit privé (fin prévisionnelle 15/05/2027, motif 02) |
 
 Les montants sont ceux du moteur ; les codes viennent de la table
 `crates/paie-dsn/donnees/correspondance-P27V01.toml`, **non validée** (revue juridique à faire) ;
@@ -52,6 +53,8 @@ DSN-Val 2027.1.0.6, mode batch `-nc`, relancé le 2026-12-19 après le rattachem
 la rémunération 002, le lieu de naissance en toutes lettres, l'identifiant PAS réservé au type 01
 la lecture des taux de ventilation dans le référentiel et le montant net versé avant prélèvement
 à la source, puis le 2026-12-20 après la protection sociale complémentaire (assiette de la CSG,
-net fiscal et net versé) : **0 anomalie** sur les huit fichiers
+net fiscal et net versé) : **0 anomalie** sur les huit fichiers. Le 2026-12-23, le fichier
+`03-entree-en-cours-de-mois-cdd.dsn` : **0 anomalie** ; témoins positifs : sans `S21.G00.40.010`,
+DSN-Val lève `S21.G00.40.010/CCH-12` ; sans `S21.G00.40.021`, il lève `S21.G00.40.021/SIG-11`
 (procédure : `docs/dsn/depot.md`, §3). Le relevé par fichier (empreinte, nombre d'anomalies) est
 joint à la PR.

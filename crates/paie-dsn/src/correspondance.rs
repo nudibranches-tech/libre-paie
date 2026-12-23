@@ -293,6 +293,15 @@ pub struct EntreeContrat {
     /// Natures de contrat (S21.G00.40.007) à durée indéterminée : un contrat marqué court (deux
     /// mois au plus) avec l'une d'elles est une entrée contradictoire, refusée.
     pub natures_sans_terme: Vec<String>,
+    /// Natures de contrat (S21.G00.40.007) dont la date de fin prévisionnelle (S21.G00.40.010)
+    /// est obligatoire (`S21.G00.40.010/CCH-12`). Pour toute autre nature, la date est refusée.
+    pub natures_fin_previsionnelle: Vec<String>,
+    /// Parmi elles, les natures prises en charge par le générateur, en liste fermée : les
+    /// autres (contrat de mission, stage, contrats publics ou maritimes…) sont refusées.
+    pub natures_a_terme_admises: Vec<String>,
+    /// Motifs de recours (S21.G00.40.021) pris en charge pour une nature à terme admise, en
+    /// liste fermée : tout autre motif refuse la DSN.
+    pub motifs_recours_admis: Vec<String>,
     /// Statut.
     pub statut: Statut,
     /// Confiance.
@@ -975,6 +984,51 @@ impl Correspondance {
                 enumeration("S21.G00.40.007", n),
                 TableSnafu {
                     motif: format!("contrat : nature {n} hors énumération")
+                }
+            );
+        }
+        ensure!(
+            !c.contrat.natures_fin_previsionnelle.is_empty()
+                && !c.contrat.natures_a_terme_admises.is_empty()
+                && !c.contrat.motifs_recours_admis.is_empty(),
+            TableSnafu {
+                motif: "contrat : liste de natures à terme ou de motifs de recours vide".to_owned()
+            }
+        );
+        for n in c
+            .contrat
+            .natures_fin_previsionnelle
+            .iter()
+            .chain(&c.contrat.natures_a_terme_admises)
+        {
+            ensure!(
+                enumeration("S21.G00.40.007", n),
+                TableSnafu {
+                    motif: format!("contrat : nature {n} hors énumération")
+                }
+            );
+            ensure!(
+                !c.contrat.natures_sans_terme.contains(n),
+                TableSnafu {
+                    motif: format!("contrat : nature {n} à la fois sans terme et à terme")
+                }
+            );
+        }
+        for n in &c.contrat.natures_a_terme_admises {
+            ensure!(
+                c.contrat.natures_fin_previsionnelle.contains(n),
+                TableSnafu {
+                    motif: format!(
+                        "contrat : nature admise {n} absente des natures à fin prévisionnelle"
+                    )
+                }
+            );
+        }
+        for m in &c.contrat.motifs_recours_admis {
+            ensure!(
+                enumeration("S21.G00.40.021", m),
+                TableSnafu {
+                    motif: format!("contrat : motif de recours {m} hors énumération")
                 }
             );
         }
