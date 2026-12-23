@@ -71,7 +71,13 @@ let rapport = valider(&norme, &octets);             // anomalies + contrôles no
   suspensions (65), heures supplémentaires (rémunérations 017/018, S21.G00.58 type 01, CTP 003 et
   004), primes (S21.G00.52), fin de contrat (S21.G00.62, absent du catalogue), plusieurs
   contrats ou versements par salarié,
-  régularisations, DSN « néant », DSN événementielles.
+  régularisations, DSN « néant », DSN événementielles. Contrats à terme : seul le CDD de droit
+  privé (nature 02) est déclaré, avec sa date de fin prévisionnelle (S21.G00.40.010) et un motif
+  de recours de la liste fermée de la table (S21.G00.40.021) ; les autres natures à terme
+  (contrat de mission, CDD public, stage…), les autres motifs et une fin prévisionnelle dans le
+  mois déclaré sont refusés (`dsn_generation_cdd_refus_explicites`). Une éventuelle modulation
+  de la contribution chômage selon la nature du contrat (C. trav. L5422-12, 2°) n'est pas
+  vérifiée : avertissement, essai seulement.
 - Non déclarés, faute d'être calculés par le moteur : formation professionnelle, taxe
   d'apprentissage. Préalable à tout envoi réel.
 - Calculés par le moteur mais non déclarés (nature de ligne `non_declaree` de la table :

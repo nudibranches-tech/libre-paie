@@ -1167,6 +1167,79 @@ async fn attendre_verrou_en_attente<T>(
     }
 }
 
+/// Un CDD saisi à l'écran sur PostgreSQL : le cabinet B ne peut ni lire ni écrire le contrat à
+/// terme du salarié de A (404, rien n'est écrit) ; A le déclare (contrôle positif) ; un serveur
+/// neuf relit la date de fin prévisionnelle et le motif, et produit la DSN et la DPAE d'essai avec
+/// la même date ; la date n'est jamais en clair dans la base ; B reste introuvable au niveau du
+/// dépôt.
+#[tokio::test]
+async fn tenant_pg_cdd_dsn_et_dpae() {
+    use super::declaratif::{
+        CDD_FIN, EMBAUCHE_CDD, declarer_cdd, saisir, salarie_cdd, verifier_cdd,
+    };
+    use crate::serveur::declaratif::{FIN_PREVISIONNELLE, MOTIF_RECOURS};
+    use crate::serveur::depot::{Depot, ErreurDepot, Tenant};
+
+    let b = base().await;
+    let r = routeur_pg(&b, A, U_A);
+    let (d, e, s) = saisir(&r, EMBAUCHE_CDD).await;
+    let rb = routeur_pg(&b, B, U_B);
+    let uri = format!("/dossiers/{d}/salaries/{s}/declarations");
+    assert_eq!(get(&rb, &uri).await.0, StatusCode::NOT_FOUND);
+    assert_eq!(
+        envoyer(&rb, &uri, &salarie_cdd()).await.0,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        compter(
+            &b,
+            "SELECT count(*) FROM document_chiffre WHERE nature = 'parametres_dsn'"
+        )
+        .await,
+        0,
+        "rien n'est écrit"
+    );
+    // Contrôle positif : A déclare le CDD, calcule ; un serveur neuf relit et déclare.
+    declarer_cdd(&r, &d, &e, &s).await;
+    let (st, _, _) = envoyer(&r, &format!("/dossiers/{d}/variables/{s}/confirmer"), &[]).await;
+    assert_eq!(st, StatusCode::SEE_OTHER);
+    let (st, _, _) = envoyer(&r, &format!("/dossiers/{d}/calcul"), &[]).await;
+    assert_eq!(st, StatusCode::SEE_OTHER);
+    let neuf = routeur_pg(&b, A, U_A);
+    verifier_cdd(&neuf, &d, &e, &s).await;
+    // Chiffré : la date de fin prévisionnelle n'est pas en clair dans la base.
+    let n: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM document_chiffre WHERE position(convert_to($1, 'UTF8') IN contenu_chiffre) > 0",
+    )
+    .bind(CDD_FIN)
+    .fetch_one(&b.admin)
+    .await
+    .unwrap();
+    assert_eq!(n, 0, "fin prévisionnelle en clair");
+    // Au niveau du dépôt : A relit sa date et son motif ; B est introuvable.
+    let depot = DepotPostgres::nouveau(b.stockage.clone());
+    let ta = Tenant::nouveau(
+        A,
+        crate::serveur::auth::autorisation::UtilisateurId::nouveau(U_A).unwrap(),
+    );
+    let tb = Tenant::nouveau(
+        B,
+        crate::serveur::auth::autorisation::UtilisateurId::nouveau(U_B).unwrap(),
+    );
+    let lu = depot.donnees_declaratives(&ta, &d).await.unwrap();
+    let contrat = &lu.salaries[&s].contrat.codes;
+    assert_eq!(contrat[FIN_PREVISIONNELLE], CDD_FIN);
+    assert_eq!(contrat[MOTIF_RECOURS], "02");
+    assert!(matches!(
+        depot.donnees_declaratives(&tb, &d).await,
+        Err(ErreurDepot::Introuvable { .. })
+    ));
+    assert!(matches!(
+        depot.enregistrer_donnees_declaratives(&tb, &d, lu).await,
+        Err(ErreurDepot::Introuvable { .. })
+    ));
+}
+
 /// Le figement du paramétrage des congés ne croise pas la création concurrente d'un premier
 /// compte : une transaction qui écrit un compte sous le verrou des comptes fait attendre le
 /// changement de tenue, qui voit ensuite le compte et refuse. Contrôle positif : sans compte, le

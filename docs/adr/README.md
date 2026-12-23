@@ -24,3 +24,4 @@
 | [0020](ADR-0020-conges-bulletin-cloture.md) | Congés dans le bulletin, clôture mensuelle et congés d'ancienneté Syntec | Proposée |
 | [0021](ADR-0021-regle-prouvee.md) | Ce qu'est une règle prouvée : énoncé borné, source primaire, arrondi hors preuve, validation du référentiel | Acceptée |
 | [0022](ADR-0022-saisie-declarative-et-dpae-dans-le-serveur.md) | Données déclaratives et congés saisis à l'écran, DPAE d'essai dans le serveur | Proposée |
+| [0023](ADR-0023-cdd-dsn-mensuelle.md) | CDD de droit privé dans la DSN mensuelle d'essai, périmètre fermé | Proposée |

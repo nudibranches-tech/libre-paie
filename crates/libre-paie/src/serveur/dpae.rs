@@ -143,10 +143,15 @@ fn personnelle(v: &str) -> DonneePersonnelle {
     DonneePersonnelle::nouvelle(v)
 }
 
+/// Nature du contrat de la DPAE. La date de fin prévisionnelle d'un CDD est celle des données
+/// déclaratives du contrat, la même que celle de la DSN mensuelle (`S21.G00.40.010`) : jamais la
+/// date de fin de la fiche de paie, ni une valeur par défaut.
 fn nature(code: &str, fin: Option<Date>) -> Result<NatureContrat, String> {
     let fin_exigee = || {
         fin.ok_or_else(|| {
-            "contrat à durée déterminée sans date de fin dans la fiche de paie".to_owned()
+            "contrat à durée déterminée sans date de fin prévisionnelle dans les données \
+             déclaratives du contrat"
+                .to_owned()
         })
     };
     Ok(match code {
@@ -316,7 +321,7 @@ fn embauche(
                 heure: h,
                 minute: m,
             },
-            nature: nature(&entree.contrat.nature, contrat_paie.date_fin)?,
+            nature: nature(&entree.contrat.nature, entree.contrat.fin_previsionnelle)?,
             periode_essai_jours: decl.periode_essai_jours,
             dispositif_politique_publique: dispositif(&entree.contrat.dispositif),
             libelle_emploi: Some(entree.contrat.libelle_emploi.clone()),
