@@ -171,6 +171,26 @@ pub(crate) enum Evenement {
         /// Action (bornée).
         action: ChampBorne,
     },
+    /// Explication d'un bulletin par l'IA locale (ADR-0024) : codes seulement, jamais de prompt,
+    /// de texte généré, de nom ni de montant.
+    ExplicationBulletin {
+        /// Utilisateur.
+        utilisateur: String,
+        /// Action (codes de dossier et de salarié, bornés).
+        action: ChampBorne,
+        /// Issue : `ia_acceptee`, `repli` ou `sans_ia`.
+        issue: &'static str,
+        /// Motif du repli, dans une liste fermée.
+        motif: Option<&'static str>,
+        /// Modèle épinglé (borné).
+        modele: ChampBorne,
+        /// Version du gabarit de prompt et du schéma.
+        gabarit: &'static str,
+        /// Durée de l'échange, en millisecondes.
+        duree_ms: u64,
+        /// Jetons consommés, s'ils sont annoncés.
+        jetons: Option<u64>,
+    },
     /// Refus de connexion anonymes écartés du journal par le limiteur, depuis la dernière ligne.
     RefusAnonymesEcartes {
         /// Nombre de refus écartés.

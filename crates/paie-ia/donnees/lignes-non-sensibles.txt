@@ -1,0 +1,54 @@
+# Lignes du bulletin qui peuvent entrer dans un prompt (ADR-0011 §7 ; ADR-0024).
+# Liste blanche FERMÉE : une ligne n'entre dans un prompt que si TOUTES ses rubriques du moteur
+# figurent ici (ou, pour une ligne sans rubrique, sa clé). Toute autre ligne est tenue pour
+# sensible : elle n'a que l'explication déterministe. Une rubrique qui révèle un état de santé
+# (absence maladie, maintien de salaire, indemnités journalières, accident du travail du
+# salarié, maternité, temps partiel thérapeutique, invalidité) n'entre JAMAIS ici.
+# `*` final : préfixe.
+
+[rubriques]
+salaire_base
+absence_non_remuneree
+absence_hors_contrat
+absence_conges_payes
+indemnite_conges_payes
+indemnite_compensatrice_conges_payes
+heures_supplementaires_*
+maladie
+vieillesse_plafonnee
+vieillesse_deplafonnee
+allocations_familiales
+accidents_du_travail
+csa
+fnal
+chomage
+ags
+dialogue_social
+versement_mobilite
+retraite_t1
+retraite_t2
+ceg_t1
+ceg_t2
+cet
+apec
+csg_deductible
+csg_non_deductible
+crds
+prevoyance_t1
+prevoyance_t2
+frais_sante
+forfait_social
+rgdu_urssaf
+rgdu_retraite_complementaire
+reduction_salariale_heures_supplementaires
+deduction_patronale_heures_supplementaires
+pas
+
+# Lignes sans rubrique : totaux et nets du bulletin.
+[cles]
+montant_brut
+montant_net_social
+montant_net_a_payer_avant_impot_sur_le_revenu
+montant_net_imposable
+montant_net_des_hc_hs_rtt_exonerees
+montant_net_a_payer_en_euros

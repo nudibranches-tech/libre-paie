@@ -200,6 +200,17 @@ impl Session {
         }
     }
 
+    /// Consigne un événement au nom de la session. Journal indisponible : erreur (échec fermé).
+    pub(crate) async fn consigner(&self, evenement: Evenement) -> Result<(), RefusAcces> {
+        self.journal
+            .consigner(Entree {
+                horodatage: (self.horloge)(),
+                evenement,
+            })
+            .await
+            .map_err(|_| RefusAcces::Journal)
+    }
+
     /// Libellé du rôle principal.
     pub(crate) fn role(&self) -> &'static str {
         self.habilitations

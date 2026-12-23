@@ -4,6 +4,7 @@
 
 use maud::{Html as Markup, html};
 use paie_bulletin::{BulletinClarifie, Convention, FILIGRANE, MENTIONS_FINALES};
+use paie_ia::{Explication, Issue as IssueIa, MENTION_IA, MENTION_SANS_IA, MotifRepli};
 
 use super::{
     Bandeau, Contexte, cycle, page, pastille_non_emissible, sous_titre_dossier, url_controle,
@@ -165,15 +166,85 @@ fn feuille(b: &BulletinClarifie) -> Markup {
     }
 }
 
-/// Écran 06.
+/// Pourquoi l'explication affichée est celle du logiciel alors que l'IA était demandée.
+fn motif_repli(m: MotifRepli) -> &'static str {
+    match m {
+        MotifRepli::Transport | MotifRepli::Delai | MotifRepli::Statut | MotifRepli::Taille => {
+            "L'IA locale n'a pas répondu à temps : l'explication ci-dessous est celle du logiciel."
+        }
+        MotifRepli::EntreeRefusee => {
+            "Ce bulletin contient un nom ou un identifiant qui ne doit pas être transmis à l'IA : l'explication ci-dessous est celle du logiciel."
+        }
+        MotifRepli::RienATransmettre => {
+            "Aucune ligne de ce bulletin n'est transmise à l'IA : l'explication ci-dessous est celle du logiciel."
+        }
+        MotifRepli::ReponseIllisible
+        | MotifRepli::ModeleInattendu
+        | MotifRepli::CleInvalide
+        | MotifRepli::Garde(_) => {
+            "La réponse de l'IA a été écartée par le contrôle automatique : l'explication ci-dessous est celle du logiciel."
+        }
+    }
+}
+
+/// Zone de l'explication du bulletin (ADR-0024) : vide tant qu'elle n'est pas demandée. Un
+/// texte généré porte toujours la mention [`MENTION_IA`] ; chaque ligne garde ses sources,
+/// affichées par le logiciel.
+fn zone_explication(x: Option<&Explication>) -> Markup {
+    let Some(x) = x else {
+        return html! { div id="explication" {} };
+    };
+    html! {
+        section id="explication" class="panneau section" aria-labelledby="titre-explication" {
+            div class="panneau__tete" { h2 id="titre-explication" { "Explication du bulletin" } }
+            div class="panneau__corps" {
+                @if x.contient_texte_genere() {
+                    div class="alerte alerte--info" role="note" {
+                        p class="alerte__titre" { (MENTION_IA) }
+                        p { "Les lignes marquées « IA » sont reformulées par le modèle ; les autres sont établies par le logiciel. Aucun nombre n'est écrit par le modèle : chaque valeur citée est reprise du bulletin." }
+                    }
+                } @else {
+                    p class="note" { (MENTION_SANS_IA) }
+                }
+                @if let IssueIa::Repli(m) = x.issue {
+                    p class="note" { (motif_repli(m)) }
+                }
+                ol class="explication" {
+                    @for l in &x.lignes {
+                        li {
+                            p {
+                                strong { (l.libelle) }
+                                @if l.generee { " " span class="pastille pastille--info" { "IA" } }
+                            }
+                            p { (l.texte) }
+                            @if !l.sources.is_empty() {
+                                details {
+                                    summary { "Sources" }
+                                    ul class="note" { @for src in &l.sources { li { (src) } } }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Écran 06. `explication` : l'explication demandée par « Expliquer ce bulletin ».
 pub(crate) fn vue(
     ctx: &Contexte,
     d: &Dossier,
     s: &Salarie,
     bilan: &Bilan,
     b: &BulletinClarifie,
+    explication: Option<&Explication>,
 ) -> Markup {
     let pdf = format!("/dossiers/{}/salaries/{}/bulletin.pdf", d.code, s.code);
+    let expliquer = format!(
+        "/dossiers/{}/salaries/{}/bulletin/explication",
+        d.code, s.code
+    );
     let bandeau = Bandeau {
         fil: vec![
             ("Dossiers".to_owned(), Some("/".to_owned())),
@@ -185,6 +256,10 @@ pub(crate) fn vue(
         sous_titre: Some(sous_titre_dossier(d)),
         actions: Some(html! {
             a class="bouton bouton--second" href=(format!("{}?salarie={}#preuves", url_controle(d), s.code)) { "Pourquoi ces montants ?" }
+            form class="actions" method="post" action=(expliquer) hx-post=(expliquer) hx-target="#explication" hx-select="#explication" hx-swap="outerHTML" {
+                input type="hidden" name="_csrf" value=(ctx.csrf);
+                button class="bouton bouton--second" type="submit" { "Expliquer ce bulletin" }
+            }
             a class="bouton" href=(pdf) download hx-boost="false" { "Télécharger le PDF" }
         }),
         cycle: Some(cycle(d, bilan, "bulletin")),
@@ -202,6 +277,7 @@ pub(crate) fn vue(
                 }
             }
         }
+        (zone_explication(explication))
         (feuille(b))
         dl class="rejeu ecran-seulement" {
             div { dt { "Moteur" } dd { code { (t.version_moteur) } } }

@@ -82,6 +82,13 @@ fn serveur(
             return Ok(ExitCode::FAILURE);
         }
     };
+    let ia = match paie_ia::lire_config(lire, &|p| std::fs::read_to_string(p)) {
+        Ok(c) => c,
+        Err(e) => {
+            writeln!(erreur, "ERREUR {e}")?;
+            return Ok(ExitCode::FAILURE);
+        }
+    };
     let mode = if oidc.is_some() {
         "authentification OIDC"
     } else {
@@ -98,6 +105,7 @@ fn serveur(
         oidc,
         annuaire,
         depot,
+        ia,
     };
     match crate::serveur::lancer(lancement) {
         Ok(()) => Ok(ExitCode::SUCCESS),

@@ -9,12 +9,15 @@
 //! - [`BulletinClarifie::html`] : rendu HTML sobre, sans JavaScript, avec la justification
 //!   dépliable (`<details>`) jusqu'à l'article.
 //! - [`BulletinClarifie::pdf`] : rendu PDF déterministe en pur Rust (mêmes entrées, mêmes octets).
+//! - [`BulletinClarifie::lignes_explicables`] : les lignes telles qu'imprimées, avec leurs
+//!   sources, matière de l'explication du bulletin (sans aucune donnée d'identité).
 //! - **Échec fermé** : un bulletin que le moteur déclare non émissible (ou dont une ligne du modèle
 //!   ne peut pas être produite) porte, dans **tous** ses rendus, le filigrane
 //!   « NON ÉMISSIBLE — pour contrôle » et la liste des motifs. Aucune fonction ne rend sans lui.
 
 mod document;
 mod erreur;
+mod explicable;
 mod format;
 mod html;
 mod libelles;
@@ -30,6 +33,7 @@ extern crate self as paie_bulletin;
 
 pub use document::MENTIONS_FINALES;
 pub use erreur::{ErreurBulletin, Resultat};
+pub use explicable::{LigneExplicable, ValeurAffichee};
 pub use libelles::LIBELLES_IMPOSES;
 pub use mentions::{
     Classification, ConventionCollective, Employeur, EtablissementMentions, IdentiteSalarie,

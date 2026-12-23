@@ -128,6 +128,14 @@ pub(crate) enum Action<'a> {
         /// Salarié.
         salarie: &'a str,
     },
+    /// Faire expliquer un bulletin par l'IA locale (ADR-0024) : rôles du cabinet seulement. Les
+    /// autres lecteurs du bulletin reçoivent l'explication déterministe, sans IA.
+    ExpliquerBulletinIa {
+        /// Dossier.
+        dossier: &'a str,
+        /// Salarié.
+        salarie: &'a str,
+    },
     /// Confirmer la saisie du mois d'un salarié.
     ConfirmerVariables {
         /// Dossier.
@@ -231,6 +239,9 @@ impl Action<'_> {
             Self::LireBulletin { dossier, salarie } => {
                 format!("lire_bulletin dossier={dossier} salarie={salarie}")
             }
+            Self::ExpliquerBulletinIa { dossier, salarie } => {
+                format!("expliquer_bulletin_ia dossier={dossier} salarie={salarie}")
+            }
             Self::ConfirmerVariables { dossier, salarie } => {
                 format!("confirmer_variables dossier={dossier} salarie={salarie}")
             }
@@ -269,6 +280,7 @@ impl Action<'_> {
         matches!(
             self,
             Self::ConfirmerVariables { .. }
+                | Self::ExpliquerBulletinIa { .. }
                 | Self::LancerCalcul { .. }
                 | Self::CreerDossier
                 | Self::SaisirDossier { .. }
@@ -295,6 +307,7 @@ impl Action<'_> {
             | Self::LireSalarie { dossier, .. }
             | Self::PreparerDpae { dossier, .. }
             | Self::LireBulletin { dossier, .. }
+            | Self::ExpliquerBulletinIa { dossier, .. }
             | Self::ConfirmerVariables { dossier, .. }
             | Self::GererCongesEquipe { dossier, .. }
             | Self::GererCompteConges { dossier, .. }
@@ -310,6 +323,7 @@ impl Action<'_> {
             Self::LireSalarie { salarie, .. }
             | Self::PreparerDpae { salarie, .. }
             | Self::LireBulletin { salarie, .. }
+            | Self::ExpliquerBulletinIa { salarie, .. }
             | Self::ConfirmerVariables { salarie, .. }
             | Self::GererCongesEquipe { salarie, .. }
             | Self::GererCompteConges { salarie, .. }
@@ -438,6 +452,52 @@ mod tests {
             dossier: "alpha".to_owned(),
             equipe: vec!["a-1".to_owned()],
         }
+    }
+
+    /// L'explication par l'IA est réservée aux rôles du cabinet (ADR-0024) : l'employeur, le
+    /// salarié et le manager lisent le bulletin et son explication déterministe, jamais un texte
+    /// généré non validé.
+    #[test]
+    fn expliquer_bulletin_ia_reserve_au_cabinet() {
+        let a = Action::ExpliquerBulletinIa {
+            dossier: "alpha",
+            salarie: "a-1",
+        };
+        assert_eq!(
+            autoriser(&[Habilitation::Responsable { cabinet: C }], &a),
+            Ok(C)
+        );
+        assert_eq!(
+            autoriser(&[Habilitation::Gestionnaire { cabinet: C }], &a),
+            Ok(C)
+        );
+        for h in [employeur(), salarie(), manager()] {
+            assert_eq!(
+                autoriser(std::slice::from_ref(&h), &a),
+                Err(Refus::ActionInterdite),
+                "{h:?}"
+            );
+            assert!(
+                autoriser(
+                    std::slice::from_ref(&h),
+                    &Action::LireBulletin {
+                        dossier: "alpha",
+                        salarie: "a-1"
+                    }
+                )
+                .is_ok()
+                    || matches!(h, Habilitation::Manager { .. })
+            );
+        }
+        let ailleurs = Action::ExpliquerBulletinIa {
+            dossier: "beta",
+            salarie: "a-1",
+        };
+        assert_eq!(
+            autoriser(&[employeur()], &ailleurs),
+            Err(Refus::HorsPerimetre)
+        );
+        assert!(a.sensible(), "journalisée avant l'appel au modèle");
     }
 
     /// Matrice complète : chaque rôle contre chaque action, dans et hors de son périmètre.

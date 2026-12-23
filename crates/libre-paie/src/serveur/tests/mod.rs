@@ -21,6 +21,7 @@ use tower::ServiceExt;
 
 mod conges_dsn;
 pub(super) mod declaratif;
+mod explication;
 mod oidc;
 #[cfg(feature = "test-pg")]
 mod pg;
@@ -117,6 +118,7 @@ pub(super) fn etat<D>(depot: D) -> Etat<D> {
         dsn: outils_dsn(),
         dpae: outils_dpae(),
         horloge: Horloge(Arc::new(maintenant_test)),
+        ia: None,
     }
 }
 

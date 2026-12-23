@@ -1,6 +1,6 @@
 [package]
 name = "paie-ia"
-description = "Propositions produites par une IA locale, typées, sourcées et validées par du code."
+description = "Explication du bulletin par une IA locale, sous garde-fou déterministe, avec repli sans IA."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,6 +8,25 @@ license.workspace = true
 repository.workspace = true
 authors.workspace = true
 publish.workspace = true
+
+# Aucune dépendance vers le moteur, les règles, le référentiel ni le stockage (ADR-0011, B1) :
+# l'entrée est une copie pseudonymisée des lignes imprimées, construite par le binaire.
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+snafu = { workspace = true }
+unicode-normalization = "0.1"
+ring = "0.17"
+tokio = { version = "1", features = ["time"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+hyper = { version = "1", default-features = false, features = ["client", "http1"] }
+hyper-rustls = { version = "0.27", default-features = false, features = ["ring", "native-tokio", "http1", "tls12"] }
+hyper-util = { version = "0.1", default-features = false, features = ["client-legacy", "http1", "tokio"] }
+http-body-util = "0.1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt", "macros", "net", "io-util", "time"] }
+proptest = { workspace = true }
 
 [lints]
 workspace = true

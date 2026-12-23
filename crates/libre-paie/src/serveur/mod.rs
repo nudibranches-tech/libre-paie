@@ -28,6 +28,7 @@ pub(crate) mod depot;
 pub(crate) mod documents;
 pub(crate) mod dpae;
 pub(crate) mod dsn;
+pub(crate) mod explication;
 pub(crate) mod format;
 pub(crate) mod garde;
 pub(crate) mod memoire;
@@ -100,6 +101,8 @@ pub(crate) struct Etat<D> {
     pub(crate) dpae: Arc<dpae::OutilsDpae>,
     /// Horloge de la bordure.
     pub(crate) horloge: Horloge,
+    /// Passerelle d'IA pour l'explication du bulletin (`None` : IA désactivée, le défaut).
+    pub(crate) ia: Option<Arc<paie_ia::Passerelle>>,
 }
 
 type Partage<D> = Arc<Etat<D>>;
@@ -539,6 +542,7 @@ async fn ecran_bulletin<D: Depot>(
             &sal,
             &bilan,
             &c.clarifie,
+            None,
         ))),
         Issue::Refuse { etape, motif } => Err(Erreur::new(
             Some(ctx),
@@ -548,6 +552,65 @@ async fn ecran_bulletin<D: Depot>(
             )),
         )),
     }
+}
+
+/// `POST /dossiers/{dossier}/salaries/{salarie}/bulletin/explication` : l'écran 06 avec
+/// l'explication du bulletin (ADR-0024). Tout lecteur du bulletin reçoit l'explication
+/// déterministe ; un rôle du cabinet reçoit le texte de l'IA locale si elle est configurée,
+/// sous garde-fou. Avec htmx, seule la zone `#explication` est remplacée.
+async fn expliquer_bulletin<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin((code, matricule)): Chemin<(String, String)>,
+) -> Reponse {
+    let (ctx, t) = autoriser(
+        &e,
+        &s,
+        Action::LireBulletin {
+            dossier: &code,
+            salarie: &matricule,
+        },
+    )
+    .await?;
+    let (d, sal, bilan, issue) = calcul_salarie(&e, &t, &ctx, &code, &matricule).await?;
+    let c = match &*issue {
+        Issue::Calcule(c) => c,
+        Issue::Refuse { etape, motif } => {
+            return Err(Erreur::new(
+                Some(ctx),
+                Echec::Conflit(format!(
+                    "Pas de bulletin à expliquer pour {} : calcul refusé à l'étape « {etape} ». {motif}",
+                    sal.nom
+                )),
+            ));
+        }
+    };
+    let ent = c.clarifie.entete();
+    let mut organisations = vec![ent.employeur_nom.as_str(), d.raison_sociale.as_str()];
+    organisations.extend(ent.matricule.as_deref());
+    let entree = explication::entree(&c.clarifie, &[&sal.nom, &ent.salarie_nom], &organisations)
+        .map_err(|x| Erreur::new(Some(ctx.clone()), Echec::Interne(x)))?;
+    let cabinet = ctx.cabinet.id.to_string();
+    let x = explication::expliquer(
+        e.ia.as_deref(),
+        &s,
+        explication::Cible {
+            cabinet: &cabinet,
+            dossier: &code,
+            salarie: &matricule,
+        },
+        &entree,
+    )
+    .await
+    .map_err(|r| Erreur::new(Some(ctx.clone()), Echec::Acces(r)))?;
+    Ok(html(&vues::bulletin::vue(
+        &ctx,
+        &d,
+        &sal,
+        &bilan,
+        &c.clarifie,
+        Some(&x),
+    )))
 }
 
 /// `GET /dossiers/{dossier}/salaries/{salarie}/bulletin.pdf` : le PDF de `paie-bulletin`.
@@ -2229,6 +2292,10 @@ pub(crate) fn routeur<D: Depot>(
             "/dossiers/{dossier}/salaries/{salarie}/bulletin.pdf",
             get(bulletin_pdf::<D>),
         )
+        .route(
+            "/dossiers/{dossier}/salaries/{salarie}/bulletin/explication",
+            post(expliquer_bulletin::<D>),
+        )
         .route("/dossiers/{dossier}/dsn", get(ecran_dsn::<D>))
         .route(
             "/dossiers/{dossier}/dsn/{etablissement}/fichier",
@@ -2339,6 +2406,8 @@ pub(crate) struct Lancement {
     pub(crate) annuaire: Option<std::path::PathBuf>,
     /// Dépôt de données choisi par l'environnement.
     pub(crate) depot: config::ConfigDepot,
+    /// Passerelle d'IA (`None` : IA désactivée, le défaut).
+    pub(crate) ia: Option<paie_ia::ConfigIa>,
 }
 
 /// Prépare l'authentification : OIDC validé (découverte, JWKS) ou démonstration locale. Vérifie
@@ -2424,6 +2493,7 @@ async fn servir<D: Depot>(
     auth: Arc<Authentification>,
     garde: garde::Garde,
     adresse: SocketAddr,
+    ia: Option<Arc<paie_ia::Passerelle>>,
 ) -> Result<(), String> {
     let dpae = Arc::new(dpae::OutilsDpae::p27v01()?);
     let routeur = routeur(
@@ -2433,6 +2503,7 @@ async fn servir<D: Depot>(
             dsn,
             dpae,
             horloge: Horloge::systeme(),
+            ia,
         },
         auth,
         garde,
@@ -2468,16 +2539,20 @@ pub(crate) fn lancer(l: Lancement) -> Result<(), String> {
             demo::referentiel_demo(&l.referentiel).map_err(|e| e.to_string())?,
         );
         let dsn = Arc::new(dsn::OutilsDsn::p27v01()?);
+        let ia = match &l.ia {
+            Some(c) => Some(Arc::new(paie_ia::Passerelle::nouvelle(c.clone())?)),
+            None => None,
+        };
         match &l.depot {
             config::ConfigDepot::Memoire => {
                 let depot = memoire::DepotMemoire::avec(vec![
                     demo::cabinet_demo(calculateur.referentiel()).map_err(|e| e.to_string())?,
                 ]);
-                servir(depot, calculateur, dsn, auth, garde, l.adresse).await
+                servir(depot, calculateur, dsn, auth, garde, l.adresse, ia).await
             }
             config::ConfigDepot::Postgresql(p) => {
                 let depot = connecter_postgres(p).await?;
-                servir(depot, calculateur, dsn, auth, garde, l.adresse).await
+                servir(depot, calculateur, dsn, auth, garde, l.adresse, ia).await
             }
         }
     })
