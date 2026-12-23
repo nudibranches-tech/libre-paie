@@ -389,7 +389,11 @@ impl CompteStocke {
                 })
                 .collect(),
             acquisition_refusee: None,
-            acquisitions_refusees: c.acquisitions_refusees.iter().map(RefusStocke::depuis).collect(),
+            acquisitions_refusees: c
+                .acquisitions_refusees
+                .iter()
+                .map(RefusStocke::depuis)
+                .collect(),
             date_anciennete: c.date_anciennete.map(ecrire_date),
             remunerations: c
                 .remunerations

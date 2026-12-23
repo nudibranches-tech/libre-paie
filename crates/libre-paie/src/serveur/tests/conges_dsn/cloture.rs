@@ -498,7 +498,8 @@ async fn cloture_acquiert_cumule_et_fige() {
         "{t}"
     );
     assert_eq!(
-        t.matches("≈ 1,6667 jour(s) acquis pour juillet 2026").count(),
+        t.matches("≈ 1,6667 jour(s) acquis pour juillet 2026")
+            .count(),
         2,
         "{t}"
     );
@@ -854,7 +855,10 @@ fn cloture_preparation_pure() {
     let compte = |code: &str| &p.comptes.iter().find(|(c, _)| c == code).unwrap().1;
     let b3 = compte("b-0003");
     assert!(!b3.incomplet());
-    assert_eq!(b3.journal.acquis_mensuels(Exercice(2026)).unwrap(), r("5/3"));
+    assert_eq!(
+        b3.journal.acquis_mensuels(Exercice(2026)).unwrap(),
+        r("5/3")
+    );
     let b5 = compte("b-0005");
     let refus: Vec<_> = b5.refus_ouverts().collect();
     assert_eq!(refus.len(), 1);

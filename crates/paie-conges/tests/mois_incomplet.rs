@@ -26,6 +26,9 @@ use paie_moteur::Nombre;
 use paie_referentiel::time::Date;
 use paie_types::Periode;
 
+/// Mois de paie, entrée, sortie, part attendue (numérateur, dénominateur).
+type Cas = (Periode, Date, Option<Date>, (i64, i64));
+
 fn p(a: u16, m: u8) -> Periode {
     Periode::new(a, m).unwrap()
 }
@@ -45,7 +48,7 @@ fn p(a: u16, m: u8) -> Periode {
 #[test]
 fn regle_equivalence_mois_entree_sortie_l3141_4() {
     let prm = params_equivalence();
-    let cas: [(Periode, Date, Option<Date>, (i64, i64)); 6] = [
+    let cas: [Cas; 6] = [
         (p(2026, 11), d(2026, 11, 16), None, (13, 24)),
         (p(2026, 3), d(2020, 1, 1), Some(d(2026, 3, 8)), (2, 7)),
         (p(2026, 12), d(2026, 12, 2), None, (1, 1)),

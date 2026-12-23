@@ -344,6 +344,7 @@ fn dsn_explications_groupees_et_nommees() {
 }
 
 mod cloture;
+mod mois_incomplet;
 
 // ---------- Congés ----------
 

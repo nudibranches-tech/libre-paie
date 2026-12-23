@@ -1302,3 +1302,95 @@ async fn tenant_pg_figement_du_parametrage_sans_course() {
     fermeture.await.unwrap().unwrap();
     assert_eq!(depot.clotures(&ta, &d).await.unwrap().len(), 1);
 }
+
+/// Régularisation d'un mois refusé sur PostgreSQL : le refus et sa régularisation vivent dans le
+/// document chiffré du compte (motif absent du texte en base), relus à l'identique. Le cabinet B
+/// reçoit 404 sur la route et ne change rien ; contrôle positif : le gestionnaire de A régularise
+/// décembre 2026 (un mois de travail effectif : 2,5 jours ouvrables → 3, L. 3141-7, × 5/6 = 2,5
+/// jours ouvrés).
+#[tokio::test]
+async fn tenant_pg_regularisation_d_un_mois_refuse() {
+    use crate::serveur::depot::{Depot, Tenant};
+    use crate::serveur::documents::ParametrageStocke;
+    use paie_stockage::{ContexteDossier, NatureDocument};
+
+    let b = base().await;
+    let r = routeur_pg(&b, A, U_A);
+    let (d, s) = saisir_tout(&r).await;
+    let depot = DepotPostgres::nouveau(b.stockage.clone());
+    let ta = Tenant::nouveau(
+        A,
+        crate::serveur::auth::autorisation::UtilisateurId::nouveau(U_A).unwrap(),
+    );
+    let parametrage = super::cabinet().conges.get("alpha").unwrap().clone();
+    let id_d =
+        paie_types::DossierId::depuis_octets(crate::serveur::postgres::uuid_octets(&d).unwrap());
+    let mut tx = b
+        .stockage
+        .ouvrir(ContexteDossier {
+            utilisateur: paie_stockage::UtilisateurId::depuis_texte(U_A).unwrap(),
+            dossier: id_d,
+        })
+        .await
+        .unwrap();
+    let json = serde_json::to_vec(&ParametrageStocke::depuis(&parametrage)).unwrap();
+    tx.ecrire_document(NatureDocument::ParametrageConges, id_d.octets(), 0, &json)
+        .await
+        .unwrap();
+    tx.valider().await.unwrap();
+    let sal = depot.salarie(&ta, &d, &s).await.unwrap();
+    let mut compte = crate::serveur::conges::compte_vide(&parametrage);
+    let decembre = paie_types::Periode::new(2026, 12).unwrap();
+    crate::serveur::conges::acquerir_mois_clos(
+        &mut compte,
+        &parametrage,
+        super::calculateur().referentiel(),
+        super::maintenant_test(),
+        decembre,
+        &sal.entrees.contrat,
+        Err("absence dans le mois".to_owned()),
+    );
+    depot
+        .enregistrer_compte_conges(&ta, &d, &s, compte)
+        .await
+        .unwrap();
+    let uri = format!("/dossiers/{d}/salaries/{s}/conges/regularisation");
+    let motif = "Regularisation-secrete-du-mois";
+    let corps = [
+        ("mois", "2026-12"),
+        ("mode", "declarer"),
+        ("travail_effectif", "1"),
+        ("arret_non_professionnel", "0"),
+        ("arret_avec_maintien", "0"),
+        ("motif", motif),
+    ];
+    let rb = routeur_pg(&b, B, U_B);
+    let (st, _, _) = envoyer(&rb, &uri, &corps).await;
+    assert_eq!(st, StatusCode::NOT_FOUND);
+    let avant = depot.compte_conges(&ta, &d, &s).await.unwrap().unwrap();
+    assert!(avant.incomplet());
+    let (st, _, corps_page) = envoyer(&r, &uri, &corps).await;
+    assert_eq!(st, StatusCode::SEE_OTHER, "{corps_page}");
+    let apres = depot.compte_conges(&ta, &d, &s).await.unwrap().unwrap();
+    assert_eq!(apres.version, avant.version + 1);
+    assert!(!apres.incomplet());
+    let g = apres.acquisitions_refusees[0]
+        .regularisation
+        .clone()
+        .unwrap();
+    assert_eq!(g.motif, motif);
+    assert_eq!(g.par, U_A);
+    assert_eq!(
+        g.jours.valeur(),
+        &num_rational::BigRational::new(5.into(), 2.into())
+    );
+    let n: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM document_chiffre
+         WHERE position(convert_to($1, 'UTF8') IN contenu_chiffre) > 0",
+    )
+    .bind(motif)
+    .fetch_one(&b.admin)
+    .await
+    .unwrap();
+    assert_eq!(n, 0);
+}

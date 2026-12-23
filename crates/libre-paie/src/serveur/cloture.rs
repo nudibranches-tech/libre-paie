@@ -123,8 +123,7 @@ pub(crate) fn close(clotures: &[Cloture], periode: Periode) -> Option<&Cloture> 
 /// dans le mois.
 fn mois_incomplet(e: &EntreesBulletin, premier: Date, dernier: Date) -> Option<&'static str> {
     let v = &e.variables;
-    let partiel =
-        e.contrat.date_debut > premier || e.contrat.date_fin.is_some_and(|f| f < dernier);
+    let partiel = e.contrat.date_debut > premier || e.contrat.date_fin.is_some_and(|f| f < dernier);
     let hors_contrat = |a: &paie_moteur::Absence| a.nature == NatureAbsence::HorsContrat;
     if v.absences.iter().any(|a| !hors_contrat(a)) {
         Some("absence dans le mois")

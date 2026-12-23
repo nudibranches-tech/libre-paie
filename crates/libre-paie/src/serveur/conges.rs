@@ -497,7 +497,8 @@ pub(crate) fn parts_presence(
         &SansSurcharges,
     )
     .map_err(|e| e.to_string())?;
-    let params = ParametresEquivalence::depuis_instantane(&instantane).map_err(|e| e.to_string())?;
+    let params =
+        ParametresEquivalence::depuis_instantane(&instantane).map_err(|e| e.to_string())?;
     part_mois_contrat(&params, mois, contrat.date_debut, contrat.date_fin)
         .map(|part| PartsMois::travail(Nombre(part)))
         .map_err(|e| e.to_string())

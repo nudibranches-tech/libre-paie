@@ -573,7 +573,7 @@ fn compte_demo(
             connu_a,
             (sal.entrees.periode, sal.entrees.contrat.date_debut),
         )
-            .map_err(|e| erreur(format!("{} : reprise : {e}", s.code)))?;
+        .map_err(|e| erreur(format!("{} : reprise : {e}", s.code)))?;
     }
     let premier = |x: &Option<String>| x.as_deref().map(periode).transpose();
     let (du, au) = (premier(&s.acquis_du)?, premier(&s.acquis_au)?);
