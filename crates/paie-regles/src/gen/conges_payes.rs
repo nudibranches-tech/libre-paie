@@ -139,6 +139,51 @@ impl CatalaValue for AcquisitionConges {
 }
 
 #[derive(Clone)]
+pub struct EquivalenceMoisIn {
+    pub jours_calendaires_presence_in: Decimal,
+    pub jours_lundi_samedi_presence_in: Decimal,
+    pub semaines_par_mois_in: Decimal,
+    pub jours_travail_par_mois_in: Decimal,
+}
+
+impl CatalaValue for EquivalenceMoisIn {
+    fn embed(&self) -> Value {
+        Value::Struct {
+            name: "EquivalenceMois_in",
+            fields: vec![
+                (
+                    "jours_calendaires_presence_in",
+                    self.jours_calendaires_presence_in.embed(),
+                ),
+                (
+                    "jours_lundi_samedi_presence_in",
+                    self.jours_lundi_samedi_presence_in.embed(),
+                ),
+                ("semaines_par_mois_in", self.semaines_par_mois_in.embed()),
+                (
+                    "jours_travail_par_mois_in",
+                    self.jours_travail_par_mois_in.embed(),
+                ),
+            ],
+        }
+    }
+}
+
+#[derive(Clone)]
+pub struct EquivalenceMois {
+    pub part_mois: Decimal,
+}
+
+impl CatalaValue for EquivalenceMois {
+    fn embed(&self) -> Value {
+        Value::Struct {
+            name: "EquivalenceMois",
+            fields: vec![("part_mois", self.part_mois.embed())],
+        }
+    }
+}
+
+#[derive(Clone)]
 pub struct CongesAncienneteIn {
     pub annees_anciennete_in: Integer,
     pub paliers_in: Array<PalierAnciennete>,
@@ -474,9 +519,9 @@ impl CatalaValue for EquivalenceOuvres {
 
 const LOC_POS_0: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    49,
+    52,
     12,
-    49,
+    52,
     32,
     &[
         "Déclarations",
@@ -486,9 +531,9 @@ const LOC_POS_0: SourcePosition = SourcePosition::new(
 
 const LOC_POS_1: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    50,
+    53,
     12,
-    50,
+    53,
     30,
     &[
         "Déclarations",
@@ -498,9 +543,9 @@ const LOC_POS_1: SourcePosition = SourcePosition::new(
 
 const LOC_POS_2: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    51,
+    54,
     12,
-    51,
+    54,
     24,
     &[
         "Déclarations",
@@ -510,10 +555,10 @@ const LOC_POS_2: SourcePosition = SourcePosition::new(
 
 const LOC_POS_3: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    58,
+    69,
     12,
-    58,
-    40,
+    69,
+    21,
     &[
         "Déclarations",
         "Congés payés : acquisition, report pour maladie, indemnité",
@@ -522,10 +567,10 @@ const LOC_POS_3: SourcePosition = SourcePosition::new(
 
 const LOC_POS_4: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    73,
+    76,
     12,
-    73,
-    35,
+    76,
+    40,
     &[
         "Déclarations",
         "Congés payés : acquisition, report pour maladie, indemnité",
@@ -534,10 +579,10 @@ const LOC_POS_4: SourcePosition = SourcePosition::new(
 
 const LOC_POS_5: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    74,
+    91,
     12,
-    74,
-    37,
+    91,
+    35,
     &[
         "Déclarations",
         "Congés payés : acquisition, report pour maladie, indemnité",
@@ -546,10 +591,10 @@ const LOC_POS_5: SourcePosition = SourcePosition::new(
 
 const LOC_POS_6: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    75,
+    92,
     12,
-    75,
-    42,
+    92,
+    37,
     &[
         "Déclarations",
         "Congés payés : acquisition, report pour maladie, indemnité",
@@ -558,10 +603,10 @@ const LOC_POS_6: SourcePosition = SourcePosition::new(
 
 const LOC_POS_7: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    76,
+    93,
     12,
-    76,
-    30,
+    93,
+    42,
     &[
         "Déclarations",
         "Congés payés : acquisition, report pour maladie, indemnité",
@@ -570,10 +615,10 @@ const LOC_POS_7: SourcePosition = SourcePosition::new(
 
 const LOC_POS_8: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    96,
+    94,
     12,
-    96,
-    29,
+    94,
+    30,
     &[
         "Déclarations",
         "Congés payés : acquisition, report pour maladie, indemnité",
@@ -582,10 +627,10 @@ const LOC_POS_8: SourcePosition = SourcePosition::new(
 
 const LOC_POS_9: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    97,
+    114,
     12,
-    97,
-    21,
+    114,
+    29,
     &[
         "Déclarations",
         "Congés payés : acquisition, report pour maladie, indemnité",
@@ -594,10 +639,10 @@ const LOC_POS_9: SourcePosition = SourcePosition::new(
 
 const LOC_POS_10: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    98,
+    115,
     12,
-    98,
-    35,
+    115,
+    21,
     &[
         "Déclarations",
         "Congés payés : acquisition, report pour maladie, indemnité",
@@ -606,10 +651,10 @@ const LOC_POS_10: SourcePosition = SourcePosition::new(
 
 const LOC_POS_11: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    109,
+    116,
     12,
-    109,
-    24,
+    116,
+    35,
     &[
         "Déclarations",
         "Congés payés : acquisition, report pour maladie, indemnité",
@@ -618,10 +663,10 @@ const LOC_POS_11: SourcePosition = SourcePosition::new(
 
 const LOC_POS_12: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    147,
+    127,
     12,
-    147,
-    33,
+    127,
+    24,
     &[
         "Déclarations",
         "Congés payés : acquisition, report pour maladie, indemnité",
@@ -630,10 +675,10 @@ const LOC_POS_12: SourcePosition = SourcePosition::new(
 
 const LOC_POS_13: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    149,
+    165,
     12,
-    149,
-    27,
+    165,
+    33,
     &[
         "Déclarations",
         "Congés payés : acquisition, report pour maladie, indemnité",
@@ -642,10 +687,10 @@ const LOC_POS_13: SourcePosition = SourcePosition::new(
 
 const LOC_POS_14: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    159,
+    167,
     12,
-    159,
-    26,
+    167,
+    27,
     &[
         "Déclarations",
         "Congés payés : acquisition, report pour maladie, indemnité",
@@ -654,9 +699,203 @@ const LOC_POS_14: SourcePosition = SourcePosition::new(
 
 const LOC_POS_15: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    236,
+    177,
+    12,
+    177,
+    26,
+    &[
+        "Déclarations",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_16: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    213,
+    5,
+    213,
     48,
-    236,
+    &[
+        "Code du travail, article L3141-4",
+        "Acquisition",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_17: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    213,
+    5,
+    213,
+    68,
+    &[
+        "Code du travail, article L3141-4",
+        "Acquisition",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_18: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    216,
+    5,
+    216,
+    57,
+    &[
+        "Code du travail, article L3141-4",
+        "Acquisition",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_19: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    219,
+    5,
+    221,
+    49,
+    &[
+        "Code du travail, article L3141-4",
+        "Acquisition",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_20: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    221,
+    23,
+    221,
+    36,
+    &[
+        "Code du travail, article L3141-4",
+        "Acquisition",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_21: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    221,
+    38,
+    221,
+    48,
+    &[
+        "Code du travail, article L3141-4",
+        "Acquisition",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_22: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    223,
+    3,
+    223,
+    55,
+    &[
+        "Code du travail, article L3141-4",
+        "Acquisition",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_23: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    223,
+    13,
+    223,
+    55,
+    &[
+        "Code du travail, article L3141-4",
+        "Acquisition",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_24: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    224,
+    3,
+    224,
+    70,
+    &[
+        "Code du travail, article L3141-4",
+        "Acquisition",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_25: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    224,
+    13,
+    224,
+    70,
+    &[
+        "Code du travail, article L3141-4",
+        "Acquisition",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_26: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    225,
+    3,
+    225,
+    45,
+    &[
+        "Code du travail, article L3141-4",
+        "Acquisition",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_27: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    225,
+    13,
+    225,
+    45,
+    &[
+        "Code du travail, article L3141-4",
+        "Acquisition",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_28: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    226,
+    3,
+    226,
+    50,
+    &[
+        "Code du travail, article L3141-4",
+        "Acquisition",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_29: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    226,
+    13,
+    226,
+    50,
+    &[
+        "Code du travail, article L3141-4",
+        "Acquisition",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_30: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    294,
+    48,
+    294,
     69,
     &[
         "Convention Syntec, article 5.5",
@@ -665,11 +904,11 @@ const LOC_POS_15: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_16: SourcePosition = SourcePosition::new(
+const LOC_POS_31: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    238,
+    296,
     46,
-    238,
+    296,
     74,
     &[
         "Convention Syntec, article 5.5",
@@ -678,11 +917,11 @@ const LOC_POS_16: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_17: SourcePosition = SourcePosition::new(
+const LOC_POS_32: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    244,
+    302,
     5,
-    244,
+    302,
     67,
     &[
         "Convention Syntec, article 5.5",
@@ -691,11 +930,11 @@ const LOC_POS_17: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_18: SourcePosition = SourcePosition::new(
+const LOC_POS_33: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    250,
+    308,
     5,
-    250,
+    308,
     74,
     &[
         "Convention Syntec, article 5.5",
@@ -704,11 +943,11 @@ const LOC_POS_18: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_19: SourcePosition = SourcePosition::new(
+const LOC_POS_34: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    253,
+    311,
     5,
-    253,
+    311,
     48,
     &[
         "Convention Syntec, article 5.5",
@@ -717,11 +956,11 @@ const LOC_POS_19: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_20: SourcePosition = SourcePosition::new(
+const LOC_POS_35: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    253,
+    311,
     22,
-    253,
+    311,
     48,
     &[
         "Convention Syntec, article 5.5",
@@ -730,11 +969,11 @@ const LOC_POS_20: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_21: SourcePosition = SourcePosition::new(
+const LOC_POS_36: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    256,
+    314,
     5,
-    258,
+    316,
     74,
     &[
         "Convention Syntec, article 5.5",
@@ -743,11 +982,11 @@ const LOC_POS_21: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_22: SourcePosition = SourcePosition::new(
+const LOC_POS_37: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    258,
+    316,
     49,
-    258,
+    316,
     73,
     &[
         "Convention Syntec, article 5.5",
@@ -756,11 +995,11 @@ const LOC_POS_22: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_23: SourcePosition = SourcePosition::new(
+const LOC_POS_38: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    261,
+    319,
     5,
-    264,
+    322,
     53,
     &[
         "Convention Syntec, article 5.5",
@@ -769,11 +1008,11 @@ const LOC_POS_23: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_24: SourcePosition = SourcePosition::new(
+const LOC_POS_39: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    266,
+    324,
     3,
-    266,
+    324,
     83,
     &[
         "Convention Syntec, article 5.5",
@@ -782,11 +1021,11 @@ const LOC_POS_24: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_25: SourcePosition = SourcePosition::new(
+const LOC_POS_40: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    266,
+    324,
     13,
-    266,
+    324,
     83,
     &[
         "Convention Syntec, article 5.5",
@@ -795,11 +1034,11 @@ const LOC_POS_25: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_26: SourcePosition = SourcePosition::new(
+const LOC_POS_41: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    291,
+    349,
     5,
-    295,
+    353,
     40,
     &[
         "Convention Syntec, article 5.1, 2. Congés d'ancienneté",
@@ -808,11 +1047,11 @@ const LOC_POS_26: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_27: SourcePosition = SourcePosition::new(
+const LOC_POS_42: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    293,
+    351,
     17,
-    293,
+    351,
     51,
     &[
         "Convention Syntec, article 5.1, 2. Congés d'ancienneté",
@@ -821,11 +1060,11 @@ const LOC_POS_27: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_28: SourcePosition = SourcePosition::new(
+const LOC_POS_43: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    348,
+    406,
     5,
-    348,
+    406,
     68,
     &[
         "Code du travail, article L3141-19-3",
@@ -834,11 +1073,11 @@ const LOC_POS_28: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_29: SourcePosition = SourcePosition::new(
+const LOC_POS_44: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    351,
+    409,
     5,
-    351,
+    409,
     48,
     &[
         "Code du travail, article L3141-19-3",
@@ -847,11 +1086,11 @@ const LOC_POS_29: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_30: SourcePosition = SourcePosition::new(
+const LOC_POS_45: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    354,
+    412,
     5,
-    354,
+    412,
     77,
     &[
         "Code du travail, article L3141-19-3",
@@ -860,11 +1099,11 @@ const LOC_POS_30: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_31: SourcePosition = SourcePosition::new(
+const LOC_POS_46: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    357,
+    415,
     52,
-    357,
+    415,
     56,
     &[
         "Code du travail, article L3141-19-3",
@@ -873,11 +1112,11 @@ const LOC_POS_31: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_32: SourcePosition = SourcePosition::new(
+const LOC_POS_47: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    362,
+    420,
     22,
-    362,
+    420,
     52,
     &[
         "Code du travail, article L3141-19-3",
@@ -886,11 +1125,11 @@ const LOC_POS_32: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_33: SourcePosition = SourcePosition::new(
+const LOC_POS_48: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    362,
+    420,
     22,
-    362,
+    420,
     68,
     &[
         "Code du travail, article L3141-19-3",
@@ -899,11 +1138,11 @@ const LOC_POS_33: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_34: SourcePosition = SourcePosition::new(
+const LOC_POS_49: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    366,
+    424,
     5,
-    366,
+    424,
     67,
     &[
         "Code du travail, article L3141-19-3",
@@ -912,11 +1151,11 @@ const LOC_POS_34: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_35: SourcePosition = SourcePosition::new(
+const LOC_POS_50: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    372,
+    430,
     5,
-    374,
+    432,
     77,
     &[
         "Code du travail, article L3141-19-3",
@@ -925,11 +1164,11 @@ const LOC_POS_35: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_36: SourcePosition = SourcePosition::new(
+const LOC_POS_51: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    373,
+    431,
     11,
-    373,
+    431,
     41,
     &[
         "Code du travail, article L3141-19-3",
@@ -938,11 +1177,11 @@ const LOC_POS_36: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_37: SourcePosition = SourcePosition::new(
+const LOC_POS_52: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    374,
+    432,
     11,
-    374,
+    432,
     41,
     &[
         "Code du travail, article L3141-19-3",
@@ -951,11 +1190,11 @@ const LOC_POS_37: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_38: SourcePosition = SourcePosition::new(
+const LOC_POS_53: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    374,
+    432,
     11,
-    374,
+    432,
     77,
     &[
         "Code du travail, article L3141-19-3",
@@ -964,11 +1203,11 @@ const LOC_POS_38: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_39: SourcePosition = SourcePosition::new(
+const LOC_POS_54: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    374,
+    432,
     44,
-    374,
+    432,
     77,
     &[
         "Code du travail, article L3141-19-3",
@@ -977,11 +1216,11 @@ const LOC_POS_39: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_40: SourcePosition = SourcePosition::new(
+const LOC_POS_55: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    376,
+    434,
     3,
-    376,
+    434,
     45,
     &[
         "Code du travail, article L3141-19-3",
@@ -990,11 +1229,11 @@ const LOC_POS_40: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_41: SourcePosition = SourcePosition::new(
+const LOC_POS_56: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    376,
+    434,
     13,
-    376,
+    434,
     45,
     &[
         "Code du travail, article L3141-19-3",
@@ -1003,11 +1242,11 @@ const LOC_POS_41: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_42: SourcePosition = SourcePosition::new(
+const LOC_POS_57: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    440,
+    498,
     5,
-    440,
+    498,
     39,
     &[
         "Code du travail, article L3141-28",
@@ -1016,11 +1255,11 @@ const LOC_POS_42: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_43: SourcePosition = SourcePosition::new(
+const LOC_POS_58: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    443,
+    501,
     5,
-    448,
+    506,
     64,
     &[
         "Code du travail, article L3141-28",
@@ -1029,11 +1268,11 @@ const LOC_POS_43: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_44: SourcePosition = SourcePosition::new(
+const LOC_POS_59: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    448,
+    506,
     11,
-    448,
+    506,
     63,
     &[
         "Code du travail, article L3141-28",
@@ -1042,11 +1281,11 @@ const LOC_POS_44: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_45: SourcePosition = SourcePosition::new(
+const LOC_POS_60: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    448,
+    506,
     31,
-    448,
+    506,
     62,
     &[
         "Code du travail, article L3141-28",
@@ -1055,11 +1294,11 @@ const LOC_POS_45: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_46: SourcePosition = SourcePosition::new(
+const LOC_POS_61: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    451,
+    509,
     5,
-    451,
+    509,
     46,
     &[
         "Code du travail, article L3141-28",
@@ -1068,11 +1307,11 @@ const LOC_POS_46: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_47: SourcePosition = SourcePosition::new(
+const LOC_POS_62: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    454,
+    512,
     31,
-    454,
+    512,
     48,
     &[
         "Code du travail, article L3141-28",
@@ -1081,298 +1320,103 @@ const LOC_POS_47: SourcePosition = SourcePosition::new(
     ],
 );
 
-const LOC_POS_48: SourcePosition = SourcePosition::new(
-    "conges/conges_payes.catala_fr",
-    459,
-    22,
-    459,
-    43,
-    &[
-        "Code du travail, article L3141-28",
-        "Indemnité de congés payés",
-        "Congés payés : acquisition, report pour maladie, indemnité",
-    ],
-);
-
-const LOC_POS_49: SourcePosition = SourcePosition::new(
-    "conges/conges_payes.catala_fr",
-    461,
-    3,
-    461,
-    44,
-    &[
-        "Code du travail, article L3141-28",
-        "Indemnité de congés payés",
-        "Congés payés : acquisition, report pour maladie, indemnité",
-    ],
-);
-
-const LOC_POS_50: SourcePosition = SourcePosition::new(
-    "conges/conges_payes.catala_fr",
-    461,
-    13,
-    461,
-    44,
-    &[
-        "Code du travail, article L3141-28",
-        "Indemnité de congés payés",
-        "Congés payés : acquisition, report pour maladie, indemnité",
-    ],
-);
-
-const LOC_POS_51: SourcePosition = SourcePosition::new(
-    "conges/conges_payes.catala_fr",
-    462,
-    3,
-    462,
-    49,
-    &[
-        "Code du travail, article L3141-28",
-        "Indemnité de congés payés",
-        "Congés payés : acquisition, report pour maladie, indemnité",
-    ],
-);
-
-const LOC_POS_52: SourcePosition = SourcePosition::new(
-    "conges/conges_payes.catala_fr",
-    462,
-    13,
-    462,
-    49,
-    &[
-        "Code du travail, article L3141-28",
-        "Indemnité de congés payés",
-        "Congés payés : acquisition, report pour maladie, indemnité",
-    ],
-);
-
-const LOC_POS_53: SourcePosition = SourcePosition::new(
-    "conges/conges_payes.catala_fr",
-    463,
-    3,
-    463,
-    47,
-    &[
-        "Code du travail, article L3141-28",
-        "Indemnité de congés payés",
-        "Congés payés : acquisition, report pour maladie, indemnité",
-    ],
-);
-
-const LOC_POS_54: SourcePosition = SourcePosition::new(
-    "conges/conges_payes.catala_fr",
-    463,
-    13,
-    463,
-    47,
-    &[
-        "Code du travail, article L3141-28",
-        "Indemnité de congés payés",
-        "Congés payés : acquisition, report pour maladie, indemnité",
-    ],
-);
-
-const LOC_POS_55: SourcePosition = SourcePosition::new(
-    "conges/conges_payes.catala_fr",
-    535,
-    5,
-    535,
-    53,
-    &[
-        "Équivalence jours ouvrés et jours ouvrables",
-        "Fractionnement",
-        "Congés payés : acquisition, report pour maladie, indemnité",
-    ],
-);
-
-const LOC_POS_56: SourcePosition = SourcePosition::new(
-    "conges/conges_payes.catala_fr",
-    535,
-    25,
-    535,
-    53,
-    &[
-        "Équivalence jours ouvrés et jours ouvrables",
-        "Fractionnement",
-        "Congés payés : acquisition, report pour maladie, indemnité",
-    ],
-);
-
-const LOC_POS_57: SourcePosition = SourcePosition::new(
-    "conges/conges_payes.catala_fr",
-    538,
-    5,
-    538,
-    53,
-    &[
-        "Équivalence jours ouvrés et jours ouvrables",
-        "Fractionnement",
-        "Congés payés : acquisition, report pour maladie, indemnité",
-    ],
-);
-
-const LOC_POS_58: SourcePosition = SourcePosition::new(
-    "conges/conges_payes.catala_fr",
-    538,
-    5,
-    542,
-    60,
-    &[
-        "Équivalence jours ouvrés et jours ouvrables",
-        "Fractionnement",
-        "Congés payés : acquisition, report pour maladie, indemnité",
-    ],
-);
-
-const LOC_POS_59: SourcePosition = SourcePosition::new(
-    "conges/conges_payes.catala_fr",
-    538,
-    40,
-    538,
-    53,
-    &[
-        "Équivalence jours ouvrés et jours ouvrables",
-        "Fractionnement",
-        "Congés payés : acquisition, report pour maladie, indemnité",
-    ],
-);
-
-const LOC_POS_60: SourcePosition = SourcePosition::new(
-    "conges/conges_payes.catala_fr",
-    539,
-    8,
-    539,
-    56,
-    &[
-        "Équivalence jours ouvrés et jours ouvrables",
-        "Fractionnement",
-        "Congés payés : acquisition, report pour maladie, indemnité",
-    ],
-);
-
-const LOC_POS_61: SourcePosition = SourcePosition::new(
-    "conges/conges_payes.catala_fr",
-    539,
-    43,
-    539,
-    56,
-    &[
-        "Équivalence jours ouvrés et jours ouvrables",
-        "Fractionnement",
-        "Congés payés : acquisition, report pour maladie, indemnité",
-    ],
-);
-
-const LOC_POS_62: SourcePosition = SourcePosition::new(
-    "conges/conges_payes.catala_fr",
-    540,
-    9,
-    540,
-    57,
-    &[
-        "Équivalence jours ouvrés et jours ouvrables",
-        "Fractionnement",
-        "Congés payés : acquisition, report pour maladie, indemnité",
-    ],
-);
-
 const LOC_POS_63: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    540,
-    44,
-    540,
-    57,
+    517,
+    22,
+    517,
+    43,
     &[
-        "Équivalence jours ouvrés et jours ouvrables",
-        "Fractionnement",
+        "Code du travail, article L3141-28",
+        "Indemnité de congés payés",
         "Congés payés : acquisition, report pour maladie, indemnité",
     ],
 );
 
 const LOC_POS_64: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    541,
-    13,
-    541,
-    57,
+    519,
+    3,
+    519,
+    44,
     &[
-        "Équivalence jours ouvrés et jours ouvrables",
-        "Fractionnement",
+        "Code du travail, article L3141-28",
+        "Indemnité de congés payés",
         "Congés payés : acquisition, report pour maladie, indemnité",
     ],
 );
 
 const LOC_POS_65: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    542,
-    16,
-    542,
-    58,
+    519,
+    13,
+    519,
+    44,
     &[
-        "Équivalence jours ouvrés et jours ouvrables",
-        "Fractionnement",
+        "Code du travail, article L3141-28",
+        "Indemnité de congés payés",
         "Congés payés : acquisition, report pour maladie, indemnité",
     ],
 );
 
 const LOC_POS_66: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    546,
-    5,
-    548,
-    23,
+    520,
+    3,
+    520,
+    49,
     &[
-        "Équivalence jours ouvrés et jours ouvrables",
-        "Fractionnement",
+        "Code du travail, article L3141-28",
+        "Indemnité de congés payés",
         "Congés payés : acquisition, report pour maladie, indemnité",
     ],
 );
 
 const LOC_POS_67: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    546,
-    8,
-    546,
-    47,
+    520,
+    13,
+    520,
+    49,
     &[
-        "Équivalence jours ouvrés et jours ouvrables",
-        "Fractionnement",
+        "Code du travail, article L3141-28",
+        "Indemnité de congés payés",
         "Congés payés : acquisition, report pour maladie, indemnité",
     ],
 );
 
 const LOC_POS_68: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    551,
-    5,
-    553,
-    23,
+    521,
+    3,
+    521,
+    47,
     &[
-        "Équivalence jours ouvrés et jours ouvrables",
-        "Fractionnement",
+        "Code du travail, article L3141-28",
+        "Indemnité de congés payés",
         "Congés payés : acquisition, report pour maladie, indemnité",
     ],
 );
 
 const LOC_POS_69: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    551,
-    8,
-    551,
-    55,
+    521,
+    13,
+    521,
+    47,
     &[
-        "Équivalence jours ouvrés et jours ouvrables",
-        "Fractionnement",
+        "Code du travail, article L3141-28",
+        "Indemnité de congés payés",
         "Congés payés : acquisition, report pour maladie, indemnité",
     ],
 );
 
 const LOC_POS_70: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    551,
-    29,
-    551,
-    55,
+    593,
+    5,
+    593,
+    53,
     &[
         "Équivalence jours ouvrés et jours ouvrables",
         "Fractionnement",
@@ -1382,10 +1426,10 @@ const LOC_POS_70: SourcePosition = SourcePosition::new(
 
 const LOC_POS_71: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    552,
-    32,
-    552,
-    58,
+    593,
+    25,
+    593,
+    53,
     &[
         "Équivalence jours ouvrés et jours ouvrables",
         "Fractionnement",
@@ -1395,10 +1439,10 @@ const LOC_POS_71: SourcePosition = SourcePosition::new(
 
 const LOC_POS_72: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    556,
+    596,
     5,
-    558,
-    23,
+    596,
+    53,
     &[
         "Équivalence jours ouvrés et jours ouvrables",
         "Fractionnement",
@@ -1408,10 +1452,10 @@ const LOC_POS_72: SourcePosition = SourcePosition::new(
 
 const LOC_POS_73: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    556,
-    8,
-    556,
-    61,
+    596,
+    5,
+    600,
+    60,
     &[
         "Équivalence jours ouvrés et jours ouvrables",
         "Fractionnement",
@@ -1421,10 +1465,10 @@ const LOC_POS_73: SourcePosition = SourcePosition::new(
 
 const LOC_POS_74: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    561,
-    5,
-    563,
-    23,
+    596,
+    40,
+    596,
+    53,
     &[
         "Équivalence jours ouvrés et jours ouvrables",
         "Fractionnement",
@@ -1434,10 +1478,10 @@ const LOC_POS_74: SourcePosition = SourcePosition::new(
 
 const LOC_POS_75: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    561,
+    597,
     8,
-    561,
-    69,
+    597,
+    56,
     &[
         "Équivalence jours ouvrés et jours ouvrables",
         "Fractionnement",
@@ -1447,10 +1491,10 @@ const LOC_POS_75: SourcePosition = SourcePosition::new(
 
 const LOC_POS_76: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    561,
-    36,
-    561,
-    69,
+    597,
+    43,
+    597,
+    56,
     &[
         "Équivalence jours ouvrés et jours ouvrables",
         "Fractionnement",
@@ -1460,10 +1504,10 @@ const LOC_POS_76: SourcePosition = SourcePosition::new(
 
 const LOC_POS_77: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    562,
-    39,
-    562,
-    72,
+    598,
+    9,
+    598,
+    57,
     &[
         "Équivalence jours ouvrés et jours ouvrables",
         "Fractionnement",
@@ -1473,10 +1517,10 @@ const LOC_POS_77: SourcePosition = SourcePosition::new(
 
 const LOC_POS_78: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    567,
-    5,
-    572,
-    29,
+    598,
+    44,
+    598,
+    57,
     &[
         "Équivalence jours ouvrés et jours ouvrables",
         "Fractionnement",
@@ -1486,10 +1530,10 @@ const LOC_POS_78: SourcePosition = SourcePosition::new(
 
 const LOC_POS_79: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    569,
-    10,
-    569,
-    23,
+    599,
+    13,
+    599,
+    57,
     &[
         "Équivalence jours ouvrés et jours ouvrables",
         "Fractionnement",
@@ -1499,10 +1543,10 @@ const LOC_POS_79: SourcePosition = SourcePosition::new(
 
 const LOC_POS_80: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    569,
-    10,
-    569,
-    43,
+    600,
+    16,
+    600,
+    58,
     &[
         "Équivalence jours ouvrés et jours ouvrables",
         "Fractionnement",
@@ -1512,10 +1556,10 @@ const LOC_POS_80: SourcePosition = SourcePosition::new(
 
 const LOC_POS_81: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    571,
-    12,
-    571,
-    25,
+    604,
+    5,
+    606,
+    23,
     &[
         "Équivalence jours ouvrés et jours ouvrables",
         "Fractionnement",
@@ -1525,10 +1569,10 @@ const LOC_POS_81: SourcePosition = SourcePosition::new(
 
 const LOC_POS_82: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    571,
-    12,
-    571,
-    42,
+    604,
+    8,
+    604,
+    47,
     &[
         "Équivalence jours ouvrés et jours ouvrables",
         "Fractionnement",
@@ -1538,10 +1582,10 @@ const LOC_POS_82: SourcePosition = SourcePosition::new(
 
 const LOC_POS_83: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    578,
+    609,
     5,
-    585,
-    29,
+    611,
+    23,
     &[
         "Équivalence jours ouvrés et jours ouvrables",
         "Fractionnement",
@@ -1551,10 +1595,10 @@ const LOC_POS_83: SourcePosition = SourcePosition::new(
 
 const LOC_POS_84: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    580,
-    10,
-    580,
-    30,
+    609,
+    8,
+    609,
+    55,
     &[
         "Équivalence jours ouvrés et jours ouvrables",
         "Fractionnement",
@@ -1564,10 +1608,10 @@ const LOC_POS_84: SourcePosition = SourcePosition::new(
 
 const LOC_POS_85: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    580,
-    10,
-    580,
-    57,
+    609,
+    29,
+    609,
+    55,
     &[
         "Équivalence jours ouvrés et jours ouvrables",
         "Fractionnement",
@@ -1577,10 +1621,10 @@ const LOC_POS_85: SourcePosition = SourcePosition::new(
 
 const LOC_POS_86: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    583,
-    12,
-    583,
+    610,
     32,
+    610,
+    58,
     &[
         "Équivalence jours ouvrés et jours ouvrables",
         "Fractionnement",
@@ -1590,10 +1634,10 @@ const LOC_POS_86: SourcePosition = SourcePosition::new(
 
 const LOC_POS_87: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    583,
-    12,
-    583,
-    56,
+    614,
+    5,
+    616,
+    23,
     &[
         "Équivalence jours ouvrés et jours ouvrables",
         "Fractionnement",
@@ -1603,10 +1647,10 @@ const LOC_POS_87: SourcePosition = SourcePosition::new(
 
 const LOC_POS_88: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    587,
-    37,
-    587,
-    65,
+    614,
+    8,
+    614,
+    61,
     &[
         "Équivalence jours ouvrés et jours ouvrables",
         "Fractionnement",
@@ -1616,10 +1660,10 @@ const LOC_POS_88: SourcePosition = SourcePosition::new(
 
 const LOC_POS_89: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    590,
-    30,
-    590,
-    73,
+    619,
+    5,
+    621,
+    23,
     &[
         "Équivalence jours ouvrés et jours ouvrables",
         "Fractionnement",
@@ -1629,10 +1673,10 @@ const LOC_POS_89: SourcePosition = SourcePosition::new(
 
 const LOC_POS_90: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    591,
-    36,
-    591,
-    54,
+    619,
+    8,
+    619,
+    69,
     &[
         "Équivalence jours ouvrés et jours ouvrables",
         "Fractionnement",
@@ -1642,10 +1686,10 @@ const LOC_POS_90: SourcePosition = SourcePosition::new(
 
 const LOC_POS_91: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    592,
-    3,
-    592,
-    43,
+    619,
+    36,
+    619,
+    69,
     &[
         "Équivalence jours ouvrés et jours ouvrables",
         "Fractionnement",
@@ -1655,10 +1699,10 @@ const LOC_POS_91: SourcePosition = SourcePosition::new(
 
 const LOC_POS_92: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    592,
-    13,
-    592,
-    43,
+    620,
+    39,
+    620,
+    72,
     &[
         "Équivalence jours ouvrés et jours ouvrables",
         "Fractionnement",
@@ -1668,10 +1712,10 @@ const LOC_POS_92: SourcePosition = SourcePosition::new(
 
 const LOC_POS_93: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    592,
-    35,
-    592,
-    43,
+    625,
+    5,
+    630,
+    29,
     &[
         "Équivalence jours ouvrés et jours ouvrables",
         "Fractionnement",
@@ -1681,10 +1725,10 @@ const LOC_POS_93: SourcePosition = SourcePosition::new(
 
 const LOC_POS_94: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    593,
-    3,
-    593,
-    47,
+    627,
+    10,
+    627,
+    23,
     &[
         "Équivalence jours ouvrés et jours ouvrables",
         "Fractionnement",
@@ -1694,9 +1738,204 @@ const LOC_POS_94: SourcePosition = SourcePosition::new(
 
 const LOC_POS_95: SourcePosition = SourcePosition::new(
     "conges/conges_payes.catala_fr",
-    593,
+    627,
+    10,
+    627,
+    43,
+    &[
+        "Équivalence jours ouvrés et jours ouvrables",
+        "Fractionnement",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_96: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    629,
+    12,
+    629,
+    25,
+    &[
+        "Équivalence jours ouvrés et jours ouvrables",
+        "Fractionnement",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_97: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    629,
+    12,
+    629,
+    42,
+    &[
+        "Équivalence jours ouvrés et jours ouvrables",
+        "Fractionnement",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_98: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    636,
+    5,
+    643,
+    29,
+    &[
+        "Équivalence jours ouvrés et jours ouvrables",
+        "Fractionnement",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_99: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    638,
+    10,
+    638,
+    30,
+    &[
+        "Équivalence jours ouvrés et jours ouvrables",
+        "Fractionnement",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_100: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    638,
+    10,
+    638,
+    57,
+    &[
+        "Équivalence jours ouvrés et jours ouvrables",
+        "Fractionnement",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_101: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    641,
+    12,
+    641,
+    32,
+    &[
+        "Équivalence jours ouvrés et jours ouvrables",
+        "Fractionnement",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_102: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    641,
+    12,
+    641,
+    56,
+    &[
+        "Équivalence jours ouvrés et jours ouvrables",
+        "Fractionnement",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_103: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    645,
+    37,
+    645,
+    65,
+    &[
+        "Équivalence jours ouvrés et jours ouvrables",
+        "Fractionnement",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_104: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    648,
+    30,
+    648,
+    73,
+    &[
+        "Équivalence jours ouvrés et jours ouvrables",
+        "Fractionnement",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_105: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    649,
+    36,
+    649,
+    54,
+    &[
+        "Équivalence jours ouvrés et jours ouvrables",
+        "Fractionnement",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_106: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    650,
+    3,
+    650,
+    43,
+    &[
+        "Équivalence jours ouvrés et jours ouvrables",
+        "Fractionnement",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_107: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    650,
     13,
-    593,
+    650,
+    43,
+    &[
+        "Équivalence jours ouvrés et jours ouvrables",
+        "Fractionnement",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_108: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    650,
+    35,
+    650,
+    43,
+    &[
+        "Équivalence jours ouvrés et jours ouvrables",
+        "Fractionnement",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_109: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    651,
+    3,
+    651,
+    47,
+    &[
+        "Équivalence jours ouvrés et jours ouvrables",
+        "Fractionnement",
+        "Congés payés : acquisition, report pour maladie, indemnité",
+    ],
+);
+
+const LOC_POS_110: SourcePosition = SourcePosition::new(
+    "conges/conges_payes.catala_fr",
+    651,
+    13,
+    651,
     47,
     &[
         "Équivalence jours ouvrés et jours ouvrables",
@@ -1748,14 +1987,14 @@ pub fn acquisition_conges__trace(
                 mois_travail_effectif.clone(),
                 mois_arret_avec_maintien_conventionnel.clone(),
             )?,
-            LOC_POS_17,
+            LOC_POS_32,
         ));
     } else {
         mois_comptes_comme_travail__1 = None;
     }
     match &mois_comptes_comme_travail__1 {
         None => {
-            mois_comptes_comme_travail = Some((mois_travail_effectif.clone(), LOC_POS_15));
+            mois_comptes_comme_travail = Some((mois_travail_effectif.clone(), LOC_POS_30));
         }
         Some(x) => {
             let x = x.clone();
@@ -1770,14 +2009,14 @@ pub fn acquisition_conges__trace(
                 mois_arret_non_professionnel.clone(),
                 mois_arret_avec_maintien_conventionnel.clone(),
             )?,
-            LOC_POS_18,
+            LOC_POS_33,
         ));
     } else {
         mois_comptes_comme_arret__1 = None;
     }
     match &mois_comptes_comme_arret__1 {
         None => {
-            mois_comptes_comme_arret = Some((mois_arret_non_professionnel.clone(), LOC_POS_16));
+            mois_comptes_comme_arret = Some((mois_arret_non_professionnel.clone(), LOC_POS_31));
         }
         Some(x) => {
             let x = x.clone();
@@ -1790,7 +2029,7 @@ pub fn acquisition_conges__trace(
         None => {
             return Err(rt::Error::new(
                 rt::ErrorKind::NoValue,
-                vec![LOC_POS_20],
+                vec![LOC_POS_35],
                 None,
             ));
         }
@@ -1801,7 +2040,7 @@ pub fn acquisition_conges__trace(
     }
     let mut jours_acquis_travail__2: Option<(Decimal, SourcePosition)> = Some((
         rt::o_mult_rat_rat(jours_par_mois.clone(), jours_acquis_travail__1.clone())?,
-        LOC_POS_19,
+        LOC_POS_34,
     ));
     match &jours_acquis_travail__2 {
         None => {
@@ -1822,7 +2061,7 @@ pub fn acquisition_conges__trace(
         None => {
             return Err(rt::Error::new(
                 rt::ErrorKind::NoValue,
-                vec![LOC_POS_22],
+                vec![LOC_POS_37],
                 None,
             ));
         }
@@ -1839,7 +2078,7 @@ pub fn acquisition_conges__trace(
                 jours_acquis_arret__1.clone(),
             )?,
         )?,
-        LOC_POS_21,
+        LOC_POS_36,
     ));
     match &jours_acquis_arret__2 {
         None => {
@@ -1863,7 +2102,7 @@ pub fn acquisition_conges__trace(
                 jours_acquis_arret.clone(),
             )?)?,
         )?,
-        LOC_POS_23,
+        LOC_POS_38,
     ));
     match &jours_acquis__1 {
         None => {
@@ -1879,7 +2118,7 @@ pub fn acquisition_conges__trace(
         }
     }
     if (!rt::o_lte(
-        LOC_POS_25,
+        LOC_POS_40,
         mois_arret_avec_maintien_conventionnel.clone(),
         mois_arret_non_professionnel.clone(),
     )?) {
@@ -1895,7 +2134,7 @@ pub fn acquisition_conges__trace(
         );
         return Err(rt::Error::new(
             rt::ErrorKind::AssertionFailed,
-            vec![LOC_POS_24],
+            vec![LOC_POS_39],
             None,
         ));
     }
@@ -1912,6 +2151,170 @@ pub fn acquisition_conges__valeur()
     Ok(Rc::new(acquisition_conges))
 }
 
+pub fn equivalence_mois(equivalence_mois_in: EquivalenceMoisIn) -> Result<EquivalenceMois> {
+    equivalence_mois__trace(equivalence_mois_in, &rt::PuitsMuet)
+}
+
+/// Variante de [equivalence_mois] qui envoie ses traces (debug_print) au puits donné.
+pub fn equivalence_mois__trace(
+    equivalence_mois_in: EquivalenceMoisIn,
+    __puits: &dyn rt::PuitsTrace,
+) -> Result<EquivalenceMois> {
+    let mut jours_calendaires_presence: Decimal;
+    jours_calendaires_presence = equivalence_mois_in.jours_calendaires_presence_in.clone();
+    let mut jours_lundi_samedi_presence: Decimal;
+    jours_lundi_samedi_presence = equivalence_mois_in.jours_lundi_samedi_presence_in.clone();
+    let mut semaines_par_mois: Decimal;
+    semaines_par_mois = equivalence_mois_in.semaines_par_mois_in.clone();
+    let mut jours_travail_par_mois: Decimal;
+    jours_travail_par_mois = equivalence_mois_in.jours_travail_par_mois_in.clone();
+    let mut part_semaines: Option<(Decimal, SourcePosition)>;
+    part_semaines = Some((
+        rt::o_div_rat_rat(
+            LOC_POS_17,
+            rt::o_div_rat_rat(
+                LOC_POS_16,
+                jours_calendaires_presence.clone(),
+                rt::o_torat_int(rt::integer_of_i64(7i64))?,
+            )?,
+            semaines_par_mois.clone(),
+        )?,
+        LOC_POS_17,
+    ));
+    let mut part_jours: Option<(Decimal, SourcePosition)>;
+    part_jours = Some((
+        rt::o_div_rat_rat(
+            LOC_POS_18,
+            jours_lundi_samedi_presence.clone(),
+            jours_travail_par_mois.clone(),
+        )?,
+        LOC_POS_18,
+    ));
+    let mut part_mois: Decimal;
+    let mut part_mois__1: Decimal;
+    match &part_semaines {
+        None => {
+            return Err(rt::Error::new(
+                rt::ErrorKind::NoValue,
+                vec![LOC_POS_20],
+                None,
+            ));
+        }
+        Some(arg) => {
+            let arg = arg.clone();
+            part_mois__1 = arg.0.clone();
+        }
+    }
+    let mut part_mois__2: Decimal;
+    match &part_jours {
+        None => {
+            return Err(rt::Error::new(
+                rt::ErrorKind::NoValue,
+                vec![LOC_POS_21],
+                None,
+            ));
+        }
+        Some(arg) => {
+            let arg = arg.clone();
+            part_mois__2 = arg.0.clone();
+        }
+    }
+    let mut part_mois__3: Option<(Decimal, SourcePosition)> = Some((
+        decimal_fr::min(
+            rt::o_torat_int(rt::integer_of_i64(1i64))?,
+            decimal_fr::max(part_mois__1.clone(), part_mois__2.clone())?,
+        )?,
+        LOC_POS_19,
+    ));
+    match &part_mois__3 {
+        None => {
+            return Err(rt::Error::new(
+                rt::ErrorKind::NoValue,
+                vec![LOC_POS_3],
+                None,
+            ));
+        }
+        Some(arg) => {
+            let arg = arg.clone();
+            part_mois = arg.0.clone();
+        }
+    }
+    if (!rt::o_gte(
+        LOC_POS_23,
+        jours_calendaires_presence.clone(),
+        rt::o_torat_int(rt::integer_of_i64(0i64))?,
+    )?) {
+        let _ = rt::debug_print(
+            __puits,
+            "jours_calendaires_presence",
+            &jours_calendaires_presence.clone(),
+        );
+        return Err(rt::Error::new(
+            rt::ErrorKind::AssertionFailed,
+            vec![LOC_POS_22],
+            None,
+        ));
+    }
+    if (!rt::o_lte(
+        LOC_POS_25,
+        jours_lundi_samedi_presence.clone(),
+        jours_calendaires_presence.clone(),
+    )?) {
+        let _ = rt::debug_print(
+            __puits,
+            "jours_lundi_samedi_presence",
+            &jours_lundi_samedi_presence.clone(),
+        );
+        let _ = rt::debug_print(
+            __puits,
+            "jours_calendaires_presence",
+            &jours_calendaires_presence.clone(),
+        );
+        return Err(rt::Error::new(
+            rt::ErrorKind::AssertionFailed,
+            vec![LOC_POS_24],
+            None,
+        ));
+    }
+    if (!rt::o_gt(
+        LOC_POS_27,
+        semaines_par_mois.clone(),
+        rt::o_torat_int(rt::integer_of_i64(0i64))?,
+    )?) {
+        let _ = rt::debug_print(__puits, "semaines_par_mois", &semaines_par_mois.clone());
+        return Err(rt::Error::new(
+            rt::ErrorKind::AssertionFailed,
+            vec![LOC_POS_26],
+            None,
+        ));
+    }
+    if (!rt::o_gt(
+        LOC_POS_29,
+        jours_travail_par_mois.clone(),
+        rt::o_torat_int(rt::integer_of_i64(0i64))?,
+    )?) {
+        let _ = rt::debug_print(
+            __puits,
+            "jours_travail_par_mois",
+            &jours_travail_par_mois.clone(),
+        );
+        return Err(rt::Error::new(
+            rt::ErrorKind::AssertionFailed,
+            vec![LOC_POS_28],
+            None,
+        ));
+    }
+    return Ok(EquivalenceMois {
+        part_mois: part_mois.clone(),
+    });
+}
+
+/// Accesseur de [equivalence_mois] comme valeur de première classe.
+pub fn equivalence_mois__valeur() -> Result<Rc<dyn Fn(EquivalenceMoisIn) -> Result<EquivalenceMois>>>
+{
+    Ok(Rc::new(equivalence_mois))
+}
+
 pub fn conges_anciennete(conges_anciennete_in: CongesAncienneteIn) -> Result<CongesAnciennete> {
     let mut annees_anciennete: Integer;
     annees_anciennete = conges_anciennete_in.annees_anciennete_in.clone();
@@ -1922,7 +2325,7 @@ pub fn conges_anciennete(conges_anciennete_in: CongesAncienneteIn) -> Result<Con
     let mut jours_ouvres_supplementaires__2: Rc<dyn Fn(Decimal, Decimal) -> Result<Decimal>>;
     let jours_ouvres_supplementaires__2: Rc<dyn Fn(Decimal, Decimal) -> Result<Decimal>> = {
         Rc::new(move |x: Decimal, y: Decimal| -> Result<Decimal> {
-            if rt::o_gt(LOC_POS_26, x.clone(), y.clone())? {
+            if rt::o_gt(LOC_POS_41, x.clone(), y.clone())? {
                 return Ok(x.clone());
             } else {
                 return Ok(y.clone());
@@ -1940,7 +2343,7 @@ pub fn conges_anciennete(conges_anciennete_in: CongesAncienneteIn) -> Result<Con
         let annees_anciennete = annees_anciennete.clone();
         Rc::new(move |palier__1: PalierAnciennete| -> Result<bool> {
             return Ok(rt::o_lte(
-                LOC_POS_27,
+                LOC_POS_42,
                 palier__1.annees.clone(),
                 annees_anciennete.clone(),
             )?);
@@ -1963,12 +2366,12 @@ pub fn conges_anciennete(conges_anciennete_in: CongesAncienneteIn) -> Result<Con
         }
     }
     let mut jours_ouvres_supplementaires__6: Option<(Decimal, SourcePosition)> =
-        Some((jours_ouvres_supplementaires__1.clone(), LOC_POS_26));
+        Some((jours_ouvres_supplementaires__1.clone(), LOC_POS_41));
     match &jours_ouvres_supplementaires__6 {
         None => {
             return Err(rt::Error::new(
                 rt::ErrorKind::NoValue,
-                vec![LOC_POS_3],
+                vec![LOC_POS_4],
                 None,
             ));
         }
@@ -2014,18 +2417,18 @@ pub fn report_maladie__trace(
     let mut fin_report_depuis_la_reference: Option<(Date, SourcePosition)>;
     fin_report_depuis_la_reference = Some((
         date_fr::ajout_arrondi_superieur(date_fin_periode_reference.clone(), duree_report.clone())?,
-        LOC_POS_30,
+        LOC_POS_45,
     ));
     let mut date_limite_information: Date;
     let mut date_limite_information__1: Option<(Date, SourcePosition)> = Some((
         date_fr::ajout_arrondi_superieur(date_reprise.clone(), delai_information.clone())?,
-        LOC_POS_28,
+        LOC_POS_43,
     ));
     match &date_limite_information__1 {
         None => {
             return Err(rt::Error::new(
                 rt::ErrorKind::NoValue,
-                vec![LOC_POS_4],
+                vec![LOC_POS_5],
                 None,
             ));
         }
@@ -2037,17 +2440,17 @@ pub fn report_maladie__trace(
     let mut information_dans_le_delai: bool;
     let mut information_dans_le_delai__1: Option<(bool, SourcePosition)> = Some((
         rt::o_lte(
-            LOC_POS_29,
+            LOC_POS_44,
             date_information.clone(),
             date_limite_information.clone(),
         )?,
-        LOC_POS_29,
+        LOC_POS_44,
     ));
     match &information_dans_le_delai__1 {
         None => {
             return Err(rt::Error::new(
                 rt::ErrorKind::NoValue,
-                vec![LOC_POS_5],
+                vec![LOC_POS_6],
                 None,
             ));
         }
@@ -2065,7 +2468,7 @@ pub fn report_maladie__trace(
             None => {
                 return Err(rt::Error::new(
                     rt::ErrorKind::NoValue,
-                    vec![LOC_POS_32],
+                    vec![LOC_POS_47],
                     None,
                 ));
             }
@@ -2076,18 +2479,18 @@ pub fn report_maladie__trace(
         }
         report_expire_avant_la_reprise__2 = Some((
             rt::o_lte(
-                LOC_POS_33,
+                LOC_POS_48,
                 report_expire_avant_la_reprise__3.clone(),
                 date_reprise.clone(),
             )?,
-            LOC_POS_33,
+            LOC_POS_48,
         ));
     } else {
         report_expire_avant_la_reprise__2 = None;
     }
     match &report_expire_avant_la_reprise__2 {
         None => {
-            report_expire_avant_la_reprise__1 = Some((false, LOC_POS_31));
+            report_expire_avant_la_reprise__1 = Some((false, LOC_POS_46));
         }
         Some(x) => {
             let x = x.clone();
@@ -2098,7 +2501,7 @@ pub fn report_maladie__trace(
         None => {
             return Err(rt::Error::new(
                 rt::ErrorKind::NoValue,
-                vec![LOC_POS_6],
+                vec![LOC_POS_7],
                 None,
             ));
         }
@@ -2117,7 +2520,7 @@ pub fn report_maladie__trace(
                 None => {
                     return Err(rt::Error::new(
                         rt::ErrorKind::NoValue,
-                        vec![LOC_POS_36],
+                        vec![LOC_POS_51],
                         None,
                     ));
                 }
@@ -2132,7 +2535,7 @@ pub fn report_maladie__trace(
                 None => {
                     return Err(rt::Error::new(
                         rt::ErrorKind::NoValue,
-                        vec![LOC_POS_37],
+                        vec![LOC_POS_52],
                         None,
                     ));
                 }
@@ -2143,12 +2546,12 @@ pub fn report_maladie__trace(
             }
             fin_periode_report__3 = rt::o_add_dat_dur(
                 rt::DateRounding::AbortOnRound,
-                LOC_POS_38,
+                LOC_POS_53,
                 fin_periode_report__4.clone(),
-                rt::o_sub_dat_dat(LOC_POS_39, date_information.clone(), date_reprise.clone())?,
+                rt::o_sub_dat_dat(LOC_POS_54, date_information.clone(), date_reprise.clone())?,
             )?;
         }
-        fin_periode_report__2 = Some((fin_periode_report__3.clone(), LOC_POS_35));
+        fin_periode_report__2 = Some((fin_periode_report__3.clone(), LOC_POS_50));
     } else {
         fin_periode_report__2 = None;
     }
@@ -2156,7 +2559,7 @@ pub fn report_maladie__trace(
         None => {
             fin_periode_report__1 = Some((
                 date_fr::ajout_arrondi_superieur(date_information.clone(), duree_report.clone())?,
-                LOC_POS_34,
+                LOC_POS_49,
             ));
         }
         Some(x) => {
@@ -2168,7 +2571,7 @@ pub fn report_maladie__trace(
         None => {
             return Err(rt::Error::new(
                 rt::ErrorKind::NoValue,
-                vec![LOC_POS_7],
+                vec![LOC_POS_8],
                 None,
             ));
         }
@@ -2177,12 +2580,12 @@ pub fn report_maladie__trace(
             fin_periode_report = arg.0.clone();
         }
     }
-    if (!rt::o_gte(LOC_POS_41, date_information.clone(), date_reprise.clone())?) {
+    if (!rt::o_gte(LOC_POS_56, date_information.clone(), date_reprise.clone())?) {
         let _ = rt::debug_print(__puits, "date_information", &date_information.clone());
         let _ = rt::debug_print(__puits, "date_reprise", &date_reprise.clone());
         return Err(rt::Error::new(
             rt::ErrorKind::AssertionFailed,
-            vec![LOC_POS_40],
+            vec![LOC_POS_55],
             None,
         ));
     }
@@ -2231,7 +2634,7 @@ pub fn indemnite_conges__trace(
     let mut jours_droit_hors_fractionnement: Option<(Decimal, SourcePosition)>;
     jours_droit_hors_fractionnement = Some((
         rt::o_sub_rat_rat(jours_droit.clone(), jours_fractionnement.clone())?,
-        LOC_POS_42,
+        LOC_POS_57,
     ));
     let mut indemnite_dixieme: Money;
     let mut indemnite_dixieme__1: Decimal;
@@ -2239,7 +2642,7 @@ pub fn indemnite_conges__trace(
         None => {
             return Err(rt::Error::new(
                 rt::ErrorKind::NoValue,
-                vec![LOC_POS_45],
+                vec![LOC_POS_60],
                 None,
             ));
         }
@@ -2261,18 +2664,18 @@ pub fn indemnite_conges__trace(
                 fraction_indemnite.clone(),
             )?,
             rt::o_div_rat_rat(
-                LOC_POS_44,
+                LOC_POS_59,
                 jours_indemnises.clone(),
                 indemnite_dixieme__1.clone(),
             )?,
         )?)?,
-        LOC_POS_43,
+        LOC_POS_58,
     ));
     match &indemnite_dixieme__2 {
         None => {
             return Err(rt::Error::new(
                 rt::ErrorKind::NoValue,
-                vec![LOC_POS_8],
+                vec![LOC_POS_9],
                 None,
             ));
         }
@@ -2284,17 +2687,17 @@ pub fn indemnite_conges__trace(
     let mut maintien_plus_favorable: bool;
     let mut maintien_plus_favorable__1: Option<(bool, SourcePosition)> = Some((
         rt::o_gt(
-            LOC_POS_46,
+            LOC_POS_61,
             remuneration_maintien.clone(),
             indemnite_dixieme.clone(),
         )?,
-        LOC_POS_46,
+        LOC_POS_61,
     ));
     match &maintien_plus_favorable__1 {
         None => {
             return Err(rt::Error::new(
                 rt::ErrorKind::NoValue,
-                vec![LOC_POS_10],
+                vec![LOC_POS_11],
                 None,
             ));
         }
@@ -2307,13 +2710,13 @@ pub fn indemnite_conges__trace(
     let mut indemnite__1: Option<(Money, SourcePosition)>;
     let mut indemnite__2: Option<(Money, SourcePosition)>;
     if maintien_plus_favorable.clone() {
-        indemnite__2 = Some((remuneration_maintien.clone(), LOC_POS_48));
+        indemnite__2 = Some((remuneration_maintien.clone(), LOC_POS_63));
     } else {
         indemnite__2 = None;
     }
     match &indemnite__2 {
         None => {
-            indemnite__1 = Some((indemnite_dixieme.clone(), LOC_POS_47));
+            indemnite__1 = Some((indemnite_dixieme.clone(), LOC_POS_62));
         }
         Some(x) => {
             let x = x.clone();
@@ -2324,7 +2727,7 @@ pub fn indemnite_conges__trace(
         None => {
             return Err(rt::Error::new(
                 rt::ErrorKind::NoValue,
-                vec![LOC_POS_9],
+                vec![LOC_POS_10],
                 None,
             ));
         }
@@ -2333,17 +2736,17 @@ pub fn indemnite_conges__trace(
             indemnite = arg.0.clone();
         }
     }
-    if (!rt::o_lte(LOC_POS_50, jours_indemnises.clone(), jours_droit.clone())?) {
+    if (!rt::o_lte(LOC_POS_65, jours_indemnises.clone(), jours_droit.clone())?) {
         let _ = rt::debug_print(__puits, "jours_droit", &jours_droit.clone());
         let _ = rt::debug_print(__puits, "jours_indemnises", &jours_indemnises.clone());
         return Err(rt::Error::new(
             rt::ErrorKind::AssertionFailed,
-            vec![LOC_POS_49],
+            vec![LOC_POS_64],
             None,
         ));
     }
     if (!rt::o_gte(
-        LOC_POS_52,
+        LOC_POS_67,
         jours_fractionnement.clone(),
         rt::o_torat_int(rt::integer_of_i64(0i64))?,
     )?) {
@@ -2354,12 +2757,12 @@ pub fn indemnite_conges__trace(
         );
         return Err(rt::Error::new(
             rt::ErrorKind::AssertionFailed,
-            vec![LOC_POS_51],
+            vec![LOC_POS_66],
             None,
         ));
     }
     if (!rt::o_lt(
-        LOC_POS_54,
+        LOC_POS_69,
         jours_fractionnement.clone(),
         jours_droit.clone(),
     )?) {
@@ -2371,7 +2774,7 @@ pub fn indemnite_conges__trace(
         let _ = rt::debug_print(__puits, "jours_droit", &jours_droit.clone());
         return Err(rt::Error::new(
             rt::ErrorKind::AssertionFailed,
-            vec![LOC_POS_53],
+            vec![LOC_POS_68],
             None,
         ));
     }
@@ -2401,11 +2804,11 @@ pub fn periode_prise(periode_prise_in: PeriodePriseIn) -> Result<PeriodePrise> {
     annee_periode = Some((
         date_fr::acces_annee(rt::o_add_dat_dur(
             rt::DateRounding::AbortOnRound,
-            LOC_POS_56,
+            LOC_POS_71,
             date_fin_exercice.clone(),
             Duration::new(0, 0, 1),
         )?)?,
-        LOC_POS_55,
+        LOC_POS_70,
     ));
     let mut hors_periode: bool;
     let mut hors_periode__1: Integer;
@@ -2413,7 +2816,7 @@ pub fn periode_prise(periode_prise_in: PeriodePriseIn) -> Result<PeriodePrise> {
         None => {
             return Err(rt::Error::new(
                 rt::ErrorKind::NoValue,
-                vec![LOC_POS_59],
+                vec![LOC_POS_74],
                 None,
             ));
         }
@@ -2427,7 +2830,7 @@ pub fn periode_prise(periode_prise_in: PeriodePriseIn) -> Result<PeriodePrise> {
         None => {
             return Err(rt::Error::new(
                 rt::ErrorKind::NoValue,
-                vec![LOC_POS_61],
+                vec![LOC_POS_76],
                 None,
             ));
         }
@@ -2441,7 +2844,7 @@ pub fn periode_prise(periode_prise_in: PeriodePriseIn) -> Result<PeriodePrise> {
         None => {
             return Err(rt::Error::new(
                 rt::ErrorKind::NoValue,
-                vec![LOC_POS_63],
+                vec![LOC_POS_78],
                 None,
             ));
         }
@@ -2452,33 +2855,33 @@ pub fn periode_prise(periode_prise_in: PeriodePriseIn) -> Result<PeriodePrise> {
     }
     let mut hors_periode__4: Option<(bool, SourcePosition)> = Some((
         (rt::o_lt(
-            LOC_POS_57,
+            LOC_POS_72,
             date_fr::acces_annee(date_prise.clone())?,
             hors_periode__1.clone(),
         )? || (rt::o_gt(
-            LOC_POS_60,
+            LOC_POS_75,
             date_fr::acces_annee(date_prise.clone())?,
             hors_periode__2.clone(),
         )? || (rt::o_eq(
-            LOC_POS_62,
+            LOC_POS_77,
             date_fr::acces_annee(date_prise.clone())?,
             hors_periode__3.clone(),
         )? && (rt::o_lt(
-            LOC_POS_64,
+            LOC_POS_79,
             date_fr::acces_mois(date_prise.clone())?,
             mois_debut.clone(),
         )? || rt::o_gt(
-            LOC_POS_65,
+            LOC_POS_80,
             date_fr::acces_mois(date_prise.clone())?,
             mois_fin.clone(),
         )?)))),
-        LOC_POS_58,
+        LOC_POS_73,
     ));
     match &hors_periode__4 {
         None => {
             return Err(rt::Error::new(
                 rt::ErrorKind::NoValue,
-                vec![LOC_POS_11],
+                vec![LOC_POS_12],
                 None,
             ));
         }
@@ -2533,7 +2936,7 @@ pub fn fractionnement(fractionnement_in: FractionnementIn) -> Result<Fractionnem
     let mut jours_au_dela_du_principal: Option<(Decimal, SourcePosition)>;
     let mut jours_au_dela_du_principal__1: Decimal;
     if rt::o_gt(
-        LOC_POS_67,
+        LOC_POS_82,
         jours_principal_dus.clone(),
         plafond_principal.clone(),
     )? {
@@ -2542,7 +2945,7 @@ pub fn fractionnement(fractionnement_in: FractionnementIn) -> Result<Fractionnem
     } else {
         jours_au_dela_du_principal__1 = rt::o_torat_int(rt::integer_of_i64(0i64))?;
     }
-    jours_au_dela_du_principal = Some((jours_au_dela_du_principal__1.clone(), LOC_POS_66));
+    jours_au_dela_du_principal = Some((jours_au_dela_du_principal__1.clone(), LOC_POS_81));
     let mut jours_comptes: Option<(Decimal, SourcePosition)>;
     let mut jours_comptes__1: Decimal;
     let mut jours_comptes__2: Decimal;
@@ -2550,7 +2953,7 @@ pub fn fractionnement(fractionnement_in: FractionnementIn) -> Result<Fractionnem
         None => {
             return Err(rt::Error::new(
                 rt::ErrorKind::NoValue,
-                vec![LOC_POS_70],
+                vec![LOC_POS_85],
                 None,
             ));
         }
@@ -2560,7 +2963,7 @@ pub fn fractionnement(fractionnement_in: FractionnementIn) -> Result<Fractionnem
         }
     }
     if rt::o_gt(
-        LOC_POS_69,
+        LOC_POS_84,
         jours_hors_periode.clone(),
         jours_comptes__2.clone(),
     )? {
@@ -2569,7 +2972,7 @@ pub fn fractionnement(fractionnement_in: FractionnementIn) -> Result<Fractionnem
             None => {
                 return Err(rt::Error::new(
                     rt::ErrorKind::NoValue,
-                    vec![LOC_POS_71],
+                    vec![LOC_POS_86],
                     None,
                 ));
             }
@@ -2582,11 +2985,11 @@ pub fn fractionnement(fractionnement_in: FractionnementIn) -> Result<Fractionnem
     } else {
         jours_comptes__1 = rt::o_torat_int(rt::integer_of_i64(0i64))?;
     }
-    jours_comptes = Some((jours_comptes__1.clone(), LOC_POS_68));
+    jours_comptes = Some((jours_comptes__1.clone(), LOC_POS_83));
     let mut jours_au_dela_du_principal_syntec: Option<(Decimal, SourcePosition)>;
     let mut jours_au_dela_du_principal_syntec__1: Decimal;
     if rt::o_gt(
-        LOC_POS_73,
+        LOC_POS_88,
         jours_principal_dus_ouvres.clone(),
         syntec_plafond_principal.clone(),
     )? {
@@ -2598,7 +3001,7 @@ pub fn fractionnement(fractionnement_in: FractionnementIn) -> Result<Fractionnem
         jours_au_dela_du_principal_syntec__1 = rt::o_torat_int(rt::integer_of_i64(0i64))?;
     }
     jours_au_dela_du_principal_syntec =
-        Some((jours_au_dela_du_principal_syntec__1.clone(), LOC_POS_72));
+        Some((jours_au_dela_du_principal_syntec__1.clone(), LOC_POS_87));
     let mut jours_comptes_syntec: Option<(Decimal, SourcePosition)>;
     let mut jours_comptes_syntec__1: Decimal;
     let mut jours_comptes_syntec__2: Decimal;
@@ -2606,7 +3009,7 @@ pub fn fractionnement(fractionnement_in: FractionnementIn) -> Result<Fractionnem
         None => {
             return Err(rt::Error::new(
                 rt::ErrorKind::NoValue,
-                vec![LOC_POS_76],
+                vec![LOC_POS_91],
                 None,
             ));
         }
@@ -2616,7 +3019,7 @@ pub fn fractionnement(fractionnement_in: FractionnementIn) -> Result<Fractionnem
         }
     }
     if rt::o_gt(
-        LOC_POS_75,
+        LOC_POS_90,
         jours_hors_periode_ouvres.clone(),
         jours_comptes_syntec__2.clone(),
     )? {
@@ -2625,7 +3028,7 @@ pub fn fractionnement(fractionnement_in: FractionnementIn) -> Result<Fractionnem
             None => {
                 return Err(rt::Error::new(
                     rt::ErrorKind::NoValue,
-                    vec![LOC_POS_77],
+                    vec![LOC_POS_92],
                     None,
                 ));
             }
@@ -2641,7 +3044,7 @@ pub fn fractionnement(fractionnement_in: FractionnementIn) -> Result<Fractionnem
     } else {
         jours_comptes_syntec__1 = rt::o_torat_int(rt::integer_of_i64(0i64))?;
     }
-    jours_comptes_syntec = Some((jours_comptes_syntec__1.clone(), LOC_POS_74));
+    jours_comptes_syntec = Some((jours_comptes_syntec__1.clone(), LOC_POS_89));
     let mut jours_supplementaires: Decimal;
     let mut jours_supplementaires__1: Option<(Decimal, SourcePosition)>;
     let mut jours_supplementaires__2: Option<(Decimal, SourcePosition)>;
@@ -2655,7 +3058,7 @@ pub fn fractionnement(fractionnement_in: FractionnementIn) -> Result<Fractionnem
                 None => {
                     return Err(rt::Error::new(
                         rt::ErrorKind::NoValue,
-                        vec![LOC_POS_84],
+                        vec![LOC_POS_99],
                         None,
                     ));
                 }
@@ -2665,7 +3068,7 @@ pub fn fractionnement(fractionnement_in: FractionnementIn) -> Result<Fractionnem
                 }
             }
             if rt::o_gte(
-                LOC_POS_85,
+                LOC_POS_100,
                 jours_supplementaires__4.clone(),
                 syntec_seuil_deux_jours.clone(),
             )? {
@@ -2676,7 +3079,7 @@ pub fn fractionnement(fractionnement_in: FractionnementIn) -> Result<Fractionnem
                     None => {
                         return Err(rt::Error::new(
                             rt::ErrorKind::NoValue,
-                            vec![LOC_POS_86],
+                            vec![LOC_POS_101],
                             None,
                         ));
                     }
@@ -2686,7 +3089,7 @@ pub fn fractionnement(fractionnement_in: FractionnementIn) -> Result<Fractionnem
                     }
                 }
                 if rt::o_gte(
-                    LOC_POS_87,
+                    LOC_POS_102,
                     jours_supplementaires__5.clone(),
                     syntec_seuil_un_jour.clone(),
                 )? {
@@ -2696,7 +3099,7 @@ pub fn fractionnement(fractionnement_in: FractionnementIn) -> Result<Fractionnem
                 }
             }
         }
-        jours_supplementaires__2 = Some((jours_supplementaires__3.clone(), LOC_POS_83));
+        jours_supplementaires__2 = Some((jours_supplementaires__3.clone(), LOC_POS_98));
     } else {
         jours_supplementaires__2 = None;
     }
@@ -2711,7 +3114,7 @@ pub fn fractionnement(fractionnement_in: FractionnementIn) -> Result<Fractionnem
                     None => {
                         return Err(rt::Error::new(
                             rt::ErrorKind::NoValue,
-                            vec![LOC_POS_79],
+                            vec![LOC_POS_94],
                             None,
                         ));
                     }
@@ -2721,7 +3124,7 @@ pub fn fractionnement(fractionnement_in: FractionnementIn) -> Result<Fractionnem
                     }
                 }
                 if rt::o_gte(
-                    LOC_POS_80,
+                    LOC_POS_95,
                     jours_supplementaires__4.clone(),
                     seuil_deux_jours.clone(),
                 )? {
@@ -2732,7 +3135,7 @@ pub fn fractionnement(fractionnement_in: FractionnementIn) -> Result<Fractionnem
                         None => {
                             return Err(rt::Error::new(
                                 rt::ErrorKind::NoValue,
-                                vec![LOC_POS_81],
+                                vec![LOC_POS_96],
                                 None,
                             ));
                         }
@@ -2742,7 +3145,7 @@ pub fn fractionnement(fractionnement_in: FractionnementIn) -> Result<Fractionnem
                         }
                     }
                     if rt::o_gte(
-                        LOC_POS_82,
+                        LOC_POS_97,
                         jours_supplementaires__5.clone(),
                         seuil_un_jour.clone(),
                     )? {
@@ -2752,7 +3155,7 @@ pub fn fractionnement(fractionnement_in: FractionnementIn) -> Result<Fractionnem
                     }
                 }
             }
-            jours_supplementaires__1 = Some((jours_supplementaires__3.clone(), LOC_POS_78));
+            jours_supplementaires__1 = Some((jours_supplementaires__3.clone(), LOC_POS_93));
         }
         Some(x) => {
             let x = x.clone();
@@ -2763,7 +3166,7 @@ pub fn fractionnement(fractionnement_in: FractionnementIn) -> Result<Fractionnem
         None => {
             return Err(rt::Error::new(
                 rt::ErrorKind::NoValue,
-                vec![LOC_POS_12],
+                vec![LOC_POS_13],
                 None,
             ));
         }
@@ -2774,12 +3177,12 @@ pub fn fractionnement(fractionnement_in: FractionnementIn) -> Result<Fractionnem
     }
     let mut en_jours_ouvres: bool;
     let mut en_jours_ouvres__1: Option<(bool, SourcePosition)> =
-        Some((convention_syntec_applicable.clone(), LOC_POS_88));
+        Some((convention_syntec_applicable.clone(), LOC_POS_103));
     match &en_jours_ouvres__1 {
         None => {
             return Err(rt::Error::new(
                 rt::ErrorKind::NoValue,
-                vec![LOC_POS_13],
+                vec![LOC_POS_14],
                 None,
             ));
         }
@@ -2817,20 +3220,20 @@ pub fn equivalence_ouvres__trace(
     let mut plancher: Option<(Decimal, SourcePosition)>;
     plancher = Some((
         rt::o_div_rat_rat(
-            LOC_POS_89,
+            LOC_POS_104,
             semaine_decomptee.clone(),
             jours_semaine_ouvrables.clone(),
         )?,
-        LOC_POS_89,
+        LOC_POS_104,
     ));
     let mut rapport_retenu: Decimal;
     let mut rapport_retenu__1: Option<(Decimal, SourcePosition)> =
-        Some((equivalence_ouvres__1.clone(), LOC_POS_90));
+        Some((equivalence_ouvres__1.clone(), LOC_POS_105));
     match &rapport_retenu__1 {
         None => {
             return Err(rt::Error::new(
                 rt::ErrorKind::NoValue,
-                vec![LOC_POS_14],
+                vec![LOC_POS_15],
                 None,
             ));
         }
@@ -2844,7 +3247,7 @@ pub fn equivalence_ouvres__trace(
         None => {
             return Err(rt::Error::new(
                 rt::ErrorKind::NoValue,
-                vec![LOC_POS_93],
+                vec![LOC_POS_108],
                 None,
             ));
         }
@@ -2854,7 +3257,7 @@ pub fn equivalence_ouvres__trace(
         }
     }
     if (!rt::o_gte(
-        LOC_POS_92,
+        LOC_POS_107,
         equivalence_ouvres__1.clone(),
         equivalence_ouvres__2.clone(),
     )?) {
@@ -2866,12 +3269,12 @@ pub fn equivalence_ouvres__trace(
         );
         return Err(rt::Error::new(
             rt::ErrorKind::AssertionFailed,
-            vec![LOC_POS_91],
+            vec![LOC_POS_106],
             None,
         ));
     }
     if (!rt::o_lte(
-        LOC_POS_95,
+        LOC_POS_110,
         equivalence_ouvres__1.clone(),
         rt::o_torat_int(rt::integer_of_i64(1i64))?,
     )?) {
@@ -2882,7 +3285,7 @@ pub fn equivalence_ouvres__trace(
         );
         return Err(rt::Error::new(
             rt::ErrorKind::AssertionFailed,
-            vec![LOC_POS_94],
+            vec![LOC_POS_109],
             None,
         ));
     }

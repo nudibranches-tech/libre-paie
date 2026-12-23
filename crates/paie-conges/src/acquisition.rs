@@ -6,8 +6,11 @@
 //! période de référence, l'acquisition d'un mois est la différence entre le total de la règle
 //! appliquée au cumul de l'exercice après ce mois et le total appliqué au cumul d'avant.
 //!
-//! Le décompte des mois de travail effectif et des mois d'arrêt (équivalence de L. 3141-4) est fait
-//! hors de la règle : l'appelant fournit, pour le mois, la part de mois de chaque nature.
+//! Le décompte des mois de travail effectif et des mois d'arrêt à partir des absences est fait hors
+//! de la règle : l'appelant fournit, pour le mois, la part de mois de chaque nature. Pour un mois
+//! couvert en partie par le contrat (entrée ou sortie dans le mois), sans absence ni arrêt,
+//! [`part_mois_contrat`] donne la part de travail effectif par l'équivalence de L. 3141-4
+//! (`Conges_payes.EquivalenceMois`).
 
 use num_bigint::BigInt;
 use num_rational::BigRational;
@@ -15,7 +18,8 @@ use num_traits::{Signed, Zero};
 use paie_moteur::Nombre;
 use paie_referentiel::time::Date;
 use paie_regles::conges_payes::{
-    AcquisitionConges, AcquisitionCongesIn, CongesAnciennete, CongesAncienneteIn, PalierAnciennete,
+    AcquisitionConges, AcquisitionCongesIn, CongesAnciennete, CongesAncienneteIn, EquivalenceMois,
+    EquivalenceMoisIn, PalierAnciennete,
 };
 use paie_types::Periode;
 
@@ -25,8 +29,8 @@ use crate::config::{ConfigConges, Exercice, UniteJours};
 use crate::erreur::{
     EntreeInvalideSnafu, ErreurConges, MouvementSnafu, NonPrisEnChargeSnafu, Resultat,
 };
-use crate::journal::{CumulMois, Journal, Nature, NouveauMouvement, Source};
-use crate::parametres::ParametresConges;
+use crate::journal::{CumulMois, Declaration, Journal, Nature, NouveauMouvement, Source};
+use crate::parametres::{ParametresConges, ParametresEquivalence};
 use crate::unite::rapport_unite;
 
 /// Part de mois de chaque nature pour un mois de paie. Chaque valeur est dans [0, 1] ; les mois
@@ -77,6 +81,60 @@ pub fn mois_hors_contrat(periode: Periode, debut: Date, fin: Option<Date>) -> Re
     let premier = date(annee, periode.mois(), 1)?;
     let dernier = date(annee, periode.mois(), periode.nombre_de_jours())?;
     Ok(debut > dernier || fin.is_some_and(|f| f < premier))
+}
+
+/// Part du mois de paie `periode` en travail effectif quand le contrat ne le couvre qu'en partie
+/// (entrée après le premier jour, sortie avant le dernier), **sans absence ni arrêt** dans le
+/// mois : l'équivalence de L. 3141-4 (« quatre semaines ou vingt-quatre jours de travail »)
+/// calculée par `Conges_payes.EquivalenceMois` sur les jours de présence au contrat. Un mois
+/// entièrement couvert vaut un mois. Les jours sont comptés ici (calendrier), la règle et ses
+/// paramètres (`conges-equivalence-semaines-par-mois`, `conges-equivalence-jours-par-mois`) sont
+/// dans Catala et le référentiel.
+///
+/// L'appelant garantit l'absence d'absence et d'arrêt : ce module ne les voit pas.
+///
+/// # Errors
+/// Mois hors du contrat, fin du contrat avant son début, règle Catala en échec.
+pub fn part_mois_contrat(
+    params: &ParametresEquivalence,
+    periode: Periode,
+    debut: Date,
+    fin: Option<Date>,
+) -> Resultat<BigRational> {
+    if fin.is_some_and(|f| f < debut) {
+        return Err(invalide("fin_contrat", "fin du contrat avant son début"));
+    }
+    if mois_hors_contrat(periode, debut, fin)? {
+        return Err(invalide(
+            "periode",
+            format!("{periode} est hors du contrat de travail : aucune présence à compter"),
+        ));
+    }
+    let annee = i32::from(periode.annee());
+    let premier = date(annee, periode.mois(), 1)?;
+    let dernier = date(annee, periode.mois(), periode.nombre_de_jours())?;
+    let du = debut.max(premier);
+    let au = fin.map_or(dernier, |f| f.min(dernier));
+    let (mut calendaires, mut lundi_samedi) = (0_i64, 0_i64);
+    let mut jour = du;
+    while jour <= au {
+        calendaires = calendaires.saturating_add(1);
+        if jour.weekday() != paie_referentiel::time::Weekday::Sunday {
+            lundi_samedi = lundi_samedi.saturating_add(1);
+        }
+        jour = crate::calc::jour_suivant(jour)?;
+    }
+    let r: EquivalenceMois = appeler(
+        "EquivalenceMois",
+        paie_regles::conges_payes::equivalence_mois,
+        EquivalenceMoisIn {
+            jours_calendaires_presence_in: entier(calendaires),
+            jours_lundi_samedi_presence_in: entier(lundi_samedi),
+            semaines_par_mois_in: params.semaines_par_mois.clone(),
+            jours_travail_par_mois_in: params.jours_par_mois.clone(),
+        },
+    )?;
+    Ok(r.part_mois)
 }
 
 impl MoisAcquisition {
@@ -351,6 +409,41 @@ impl Journal {
         params: &ParametresConges,
         mois: &MoisAcquisition,
     ) -> Resultat<(u64, BigRational)> {
+        self.acquerir(config, params, mois, None)
+    }
+
+    /// Inscrit l'acquisition d'un mois dont les parts sont **déclarées** par le gestionnaire (la
+    /// clôture a refusé le mois : absence, arrêt, date d'ancienneté manquante…), avec son motif.
+    /// Même calcul que [`Journal::acquerir_mois`] : la règle `AcquisitionConges` sur le cumul de
+    /// l'exercice ; la déclaration est conservée dans le mouvement. Un mois antérieur à des mois
+    /// déjà acquis de l'exercice s'ajoute au cumul : l'arrondi et le plafond portent toujours sur
+    /// le total de la période.
+    ///
+    /// # Errors
+    /// Celles de [`Journal::acquerir_mois`] ; motif ou auteur vide.
+    pub fn acquerir_mois_declare(
+        &mut self,
+        config: &ConfigConges,
+        params: &ParametresConges,
+        mois: &MoisAcquisition,
+        declaration: Declaration,
+    ) -> Resultat<(u64, BigRational)> {
+        if declaration.motif.trim().is_empty() || declaration.auteur.trim().is_empty() {
+            return Err(invalide(
+                "declaration",
+                "une acquisition déclarée exige un motif et un auteur",
+            ));
+        }
+        self.acquerir(config, params, mois, Some(declaration))
+    }
+
+    fn acquerir(
+        &mut self,
+        config: &ConfigConges,
+        params: &ParametresConges,
+        mois: &MoisAcquisition,
+        declaration: Option<Declaration>,
+    ) -> Resultat<(u64, BigRational)> {
         if config.unite != self.unite {
             return Err(invalide(
                 "unite",
@@ -441,6 +534,7 @@ impl Journal {
             source: Source::Acquisition {
                 mois: mois.periode,
                 cumul: apres,
+                declaration,
             },
         })?;
         if let Some(a) = anciennete {

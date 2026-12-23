@@ -164,6 +164,8 @@ dimension « date de conclusion ». Les dimensions (`categorie_effectif`,
 | `Conges_payes.AcquisitionConges.plafond_jours_arret_non_professionnel` | `conges/conges-plafond-jours-arret-non-professionnel` |
 | `Conges_payes.AcquisitionConges.plafond_jours_total` | `conges/conges-plafond-jours` |
 | `Conges_payes.Fractionnement.jours_deux_jours` | `conges/conges-fractionnement-jours-deux-jours` |
+| `Conges_payes.EquivalenceMois.semaines_par_mois` | `conges/conges-equivalence-semaines-par-mois` |
+| `Conges_payes.EquivalenceMois.jours_travail_par_mois` | `conges/conges-equivalence-jours-par-mois` |
 | `Conges_payes.EquivalenceOuvres.jours_semaine_ouvrables` | `conges/conges-semaine-jours-ouvrables` |
 | `Conges_payes.Fractionnement.syntec_jours_deux_jours` | `syntec/conges-syntec-fractionnement-jours-deux-jours` |
 | `Conges_payes.Fractionnement.syntec_jours_un_jour` | `syntec/conges-syntec-fractionnement-jours-un-jour` |
@@ -440,6 +442,8 @@ taux, plafond, SMIC… restent refusés, ainsi qu'un nom de la forme
 | `Conges_payes.AcquisitionConges.mois_arret_avec_maintien_conventionnel` | mois | mois d'arrêt avec maintien conventionnel sur la période de référence | cumul : absences de la période de référence |
 | `Conges_payes.AcquisitionConges.mois_arret_non_professionnel` | mois | mois d'arrêt non professionnel sur la période de référence | cumul : absences de la période de référence |
 | `Conges_payes.AcquisitionConges.mois_travail_effectif` | mois | mois de travail effectif et assimilés sur la période de référence | cumul : présence de la période de référence |
+| `Conges_payes.EquivalenceMois.jours_calendaires_presence` | jours | jours calendaires du mois couverts par le contrat | événement : entrée ou sortie du contrat dans le mois |
+| `Conges_payes.EquivalenceMois.jours_lundi_samedi_presence` | jours | jours du lundi au samedi du mois couverts par le contrat | événement : entrée ou sortie du contrat dans le mois |
 | `Conges_payes.IndemniteConges.jours_indemnises` | jours | jours de congé pris, ou non pris à la rupture | saisie de paie : absences pour congés payés |
 | `Conges_payes.Fractionnement.jours_hors_periode` | jours | jours ouvrables de congé pris hors période de prise sur l'exercice | saisie de paie : absences pour congés payés |
 | `Conges_payes.Fractionnement.jours_hors_periode_ouvres` | jours | jours ouvrés de congé pris hors période de prise sur l'exercice | saisie de paie : absences pour congés payés |

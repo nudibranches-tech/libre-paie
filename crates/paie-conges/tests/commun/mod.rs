@@ -12,7 +12,10 @@ use std::path::Path;
 
 use num_bigint::BigInt;
 use num_rational::BigRational;
-use paie_conges::{ConfigConges, JourMois, ParametresConges, PolitiqueSolde, besoins_conges};
+use paie_conges::{
+    ConfigConges, JourMois, ParametresConges, ParametresEquivalence, PolitiqueSolde,
+    besoins_conges, besoins_equivalence,
+};
 use paie_moteur::resoudre_instantane;
 use paie_referentiel::time::{Date, Month};
 use paie_referentiel::{Referentiel, SansSurcharges, instant_exact};
@@ -39,6 +42,22 @@ pub(crate) fn params() -> ParametresConges {
     )
     .unwrap();
     ParametresConges::depuis_instantane(&instantane).unwrap()
+}
+
+/// Paramètres de l'équivalence de L. 3141-4, lus dans le référentiel réel du dépôt au 15/01/2027,
+/// connus le 23/12/2026 (date de leur saisie).
+pub(crate) fn params_equivalence() -> ParametresEquivalence {
+    let racine = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../referentiel");
+    let referentiel = Referentiel::charge(&racine).unwrap();
+    let instantane = resoudre_instantane(
+        &referentiel,
+        &besoins_equivalence(),
+        d(2027, 1, 15),
+        instant_exact("2026-12-23T23:00:00+01:00").unwrap(),
+        &SansSurcharges,
+    )
+    .unwrap();
+    ParametresEquivalence::depuis_instantane(&instantane).unwrap()
 }
 
 pub(crate) fn juin() -> JourMois {

@@ -32,6 +32,8 @@ pub mod ids {
     pub const FRACTIONNEMENT_PLAFOND_PRINCIPAL: &str =
         "conges-fractionnement-plafond-principal-jours";
     pub const SEMAINE_OUVRABLE: &str = "conges-semaine-jours-ouvrables";
+    pub const EQUIVALENCE_SEMAINES: &str = "conges-equivalence-semaines-par-mois";
+    pub const EQUIVALENCE_JOURS: &str = "conges-equivalence-jours-par-mois";
     pub const SYNTEC_SEUIL_UN: &str = "conges-syntec-fractionnement-seuil-un-jour";
     pub const SYNTEC_SEUIL_DEUX: &str = "conges-syntec-fractionnement-seuil-deux-jours";
     pub const SYNTEC_JOURS_UN: &str = "conges-syntec-fractionnement-jours-un-jour";
@@ -88,6 +90,53 @@ pub fn besoins_conges() -> Vec<Besoin> {
         }),
     )
     .collect()
+}
+
+/// Paramètres de l'équivalence de L. 3141-4 (`EquivalenceMois`), lus seulement pour un mois couvert
+/// en partie par le contrat : à résoudre à la date du mois, à l'instant de connaissance de la
+/// clôture.
+#[must_use]
+pub fn besoins_equivalence() -> Vec<Besoin> {
+    [ids::EQUIVALENCE_SEMAINES, ids::EQUIVALENCE_JOURS]
+        .into_iter()
+        .map(|identifiant| Besoin {
+            identifiant,
+            cle: Cle::default(),
+        })
+        .collect()
+}
+
+/// Paramètres de l'équivalence de L. 3141-4 : quatre semaines ou vingt-quatre jours de travail
+/// valent un mois de travail effectif.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParametresEquivalence {
+    /// Semaines de travail assimilées à un mois.
+    pub semaines_par_mois: BigRational,
+    /// Jours de travail assimilés à un mois.
+    pub jours_par_mois: BigRational,
+    /// Identifiants des valeurs lues encore `non_validee`.
+    pub valeurs_non_validees: Vec<String>,
+}
+
+impl ParametresEquivalence {
+    /// Lit les paramètres de [`besoins_equivalence`] dans un instantané.
+    ///
+    /// # Errors
+    /// Paramètre absent ou mal typé.
+    pub fn depuis_instantane(instantane: &Instantane) -> Result<Self, ErreurConges> {
+        let mut non_validees: Vec<String> = besoins_equivalence()
+            .iter()
+            .filter_map(|b| lire(instantane, b.identifiant, &b.cle).ok())
+            .filter(|v| v.statut() == Statut::NonValidee)
+            .map(|v| v.valeur.id.clone())
+            .collect();
+        non_validees.sort();
+        Ok(Self {
+            semaines_par_mois: nombre(instantane, ids::EQUIVALENCE_SEMAINES)?,
+            jours_par_mois: nombre(instantane, ids::EQUIVALENCE_JOURS)?,
+            valeurs_non_validees: non_validees,
+        })
+    }
 }
 
 /// Paramètres de l'indemnité de congés payés seule (`IndemniteConges`) : les mêmes que lit le

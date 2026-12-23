@@ -71,6 +71,47 @@ champ d'application TestAcquisition:
   assertion loi_maintien_partiel = 27,0
 ```
 
+## Équivalence d'un mois incomplet (L. 3141-4)
+
+Quatre semaines ou vingt-quatre jours de travail valent un mois (L. 3141-4,
+LEGIARTI000033020822, base LEGI de la DILA lue le 23/12/2026). Jours comptés
+au calendrier de 2026, sans le moteur :
+
+| Cas | Semaines ÷ 4 | Lundi–samedi ÷ 24 | Attendu |
+|---|---|---|---|
+| Entrée le lundi 16/11/2026 (16 au 30 : 15 jours, dont 13 du lundi au samedi) | 15/28 ≈ 0,5357 | 13/24 ≈ 0,5417 | **13/24** |
+| Sortie le dimanche 08/03/2026 (1er au 8 : 8 jours, dont 6 du lundi au samedi) | 8/28 ≈ 0,2857 | 6/24 = 0,25 | **2/7** |
+| Entrée le mercredi 02/12/2026 (2 au 31 : 30 jours, dont 26 du lundi au samedi) | 30/28 | 26/24 | **1** (un mois au plus) |
+| Aucun jour | 0 | 0 | **0** |
+
+```catala
+#[test]
+déclaration champ d'application TestEquivalenceMois:
+  interne equivalence contenu Conges_payes.EquivalenceMois
+    dépend de calendaires contenu décimal, lundi_samedi contenu décimal
+  résultat entree_16_novembre contenu décimal
+  résultat sortie_8_mars contenu décimal
+  résultat entree_2_decembre contenu décimal
+  résultat aucun_jour contenu décimal
+
+champ d'application TestEquivalenceMois:
+  définition equivalence de calendaires, lundi_samedi égal à
+    résultat de Conges_payes.EquivalenceMois avec {
+      -- jours_calendaires_presence: calendaires
+      -- jours_lundi_samedi_presence: lundi_samedi
+      -- semaines_par_mois: 4,0
+      -- jours_travail_par_mois: 24,0
+    }
+  définition entree_16_novembre égal à (equivalence de 15,0, 13,0).part_mois
+  définition sortie_8_mars égal à (equivalence de 8,0, 6,0).part_mois
+  définition entree_2_decembre égal à (equivalence de 30,0, 26,0).part_mois
+  définition aucun_jour égal à (equivalence de 0,0, 0,0).part_mois
+  assertion entree_16_novembre = 13,0 / 24,0
+  assertion sortie_8_mars = 2,0 / 7,0
+  assertion entree_2_decembre = 1,0
+  assertion aucun_jour = 0,0
+```
+
 ## Congés d'ancienneté Syntec
 
 4 ans : **0** ; 5 ans : **1** ; 12 ans : **2** ; 25 ans : **4**.

@@ -29,18 +29,19 @@ mod unite;
 
 pub use acquisition::{
     MoisAcquisition, annees_revolues, droit_du_cumul, droit_du_cumul_avant_arrondi,
-    jours_anciennete_syntec, mois_hors_contrat,
+    jours_anciennete_syntec, mois_hors_contrat, part_mois_contrat,
 };
 pub use config::{ConfigConges, Exercice, JourMois, JourSemaine, PolitiqueSolde, UniteJours};
 pub use decompte::{PeriodeConge, decompter, decompter_par_mois, jours_decomptes_du_mois};
 pub use dsn::{Absence, AbsenceDsn, BlocDsn, MotifAbsence, absences_dsn};
 pub use erreur::{ErreurConges, Resultat};
 pub use journal::{
-    Couverture, CumulMois, Journal, Lot, Mouvement, Nature, NouveauMouvement, PartReprise,
-    RepriseExercice, Source,
+    Couverture, CumulMois, Declaration, Journal, Lot, Mouvement, Nature, NouveauMouvement,
+    PartReprise, RepriseExercice, Source,
 };
 pub use parametres::{
-    ParametresConges, ParametresIndemnite, besoins_conges, besoins_indemnite, ids,
+    ParametresConges, ParametresEquivalence, ParametresIndemnite, besoins_conges,
+    besoins_equivalence, besoins_indemnite, ids,
 };
 pub use prise::ResultatPrise;
 pub use report::{EntreeReport, ResultatReport};

@@ -70,6 +70,11 @@ pub enum Source {
         mois: Periode,
         /// Cumul de l'exercice après ce mois.
         cumul: CumulMois,
+        /// Parts du mois déclarées par le gestionnaire, avec son motif, quand la clôture n'a pas
+        /// pu les établir (régularisation d'un mois refusé) ; absent pour une acquisition de la
+        /// clôture.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        declaration: Option<Declaration>,
     },
     /// Jours supplémentaires de fractionnement (C. trav. L. 3141-23), cumul accordé à l'exercice.
     Fractionnement {
@@ -143,6 +148,15 @@ pub enum Source {
         /// Auteur (obligatoire, non nominatif : identifiant d'utilisateur).
         auteur: String,
     },
+}
+
+/// Qui a déclaré une acquisition, et pourquoi.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Declaration {
+    /// Motif (obligatoire).
+    pub motif: String,
+    /// Auteur (obligatoire, non nominatif : identifiant d'utilisateur).
+    pub auteur: String,
 }
 
 /// Part d'un exercice reprise d'un autre logiciel.
@@ -312,7 +326,12 @@ fn controler(n: &NouveauMouvement) -> Resultat<()> {
             "seul un report porte une nouvelle échéance, et il en porte toujours une",
         ));
     }
-    if let Source::Saisie { motif, auteur } | Source::Reprise { motif, auteur, .. } = &n.source
+    if let Source::Saisie { motif, auteur }
+    | Source::Reprise { motif, auteur, .. }
+    | Source::Acquisition {
+        declaration: Some(Declaration { motif, auteur }),
+        ..
+    } = &n.source
         && (motif.trim().is_empty() || auteur.trim().is_empty())
     {
         return Err(refus("une régularisation exige un motif et un auteur"));

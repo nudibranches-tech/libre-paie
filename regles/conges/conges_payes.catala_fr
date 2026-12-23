@@ -13,9 +13,12 @@ Les durées (2,5 jours, 2 jours, 24 et 30 jours, 15 mois) et les fractions
 (un dixième, 80 %) sont des entrées. Elles sont **absentes du référentiel** à
 ce jour (à créer dans le domaine `divers`).
 
-Le décompte des mois de travail effectif et des périodes assimilées (y
-compris l'équivalence de L. 3141-4 : quatre semaines ou vingt-quatre jours
-valent un mois) est fait hors de Catala, à partir des absences.
+Le décompte des mois de travail effectif et des périodes assimilées à partir
+des absences est fait hors de Catala. L'équivalence de L. 3141-4 (quatre
+semaines ou vingt-quatre jours valent un mois) est écrite ici pour un mois
+de paie couvert en partie par le contrat (entrée ou sortie dans le mois),
+sans absence ni arrêt (`EquivalenceMois`) ; le décompte des jours de
+présence est fait hors de Catala, à partir des dates du contrat.
 
 ## Déclarations
 
@@ -49,6 +52,21 @@ déclaration champ d'application AcquisitionConges:
   résultat jours_acquis_travail contenu décimal
   résultat jours_acquis_arret contenu décimal
   résultat jours_acquis contenu décimal
+
+déclaration champ d'application EquivalenceMois:
+  # Jours calendaires du mois couverts par le contrat (entrée et sortie
+  # comprises)
+  entrée jours_calendaires_presence contenu décimal
+  # Parmi eux, les jours du lundi au samedi (majorant des jours de travail
+  # d'un salarié qui ne travaille ni le dimanche ni un jour férié chômé)
+  entrée jours_lundi_samedi_presence contenu décimal
+  # conges/conges-equivalence-semaines-par-mois
+  entrée semaines_par_mois contenu décimal
+  # conges/conges-equivalence-jours-par-mois
+  entrée jours_travail_par_mois contenu décimal
+  interne part_semaines contenu décimal
+  interne part_jours contenu décimal
+  résultat part_mois contenu décimal
 
 déclaration champ d'application CongesAnciennete:
   entrée annees_anciennete contenu entier
@@ -167,6 +185,46 @@ Le salarié a droit à un congé de deux jours et demi ouvrables par mois de
 travail effectif chez le même employeur.
 
 La durée totale du congé exigible ne peut excéder trente jours ouvrables.
+
+### Code du travail, article L3141-4 | LEGIARTI000033020822
+
+Sont assimilées à un mois de travail effectif pour la détermination de la
+durée du congé les périodes équivalentes à quatre semaines ou vingt-quatre
+jours de travail.
+
+Lecture retenue pour un mois couvert en partie par le contrat, sans absence
+ni arrêt : la part du mois est la plus grande des deux équivalences, bornée à
+un mois. Les semaines sont les jours calendaires de présence divisés par
+sept ; les jours de travail sont majorés par les jours du lundi au samedi de
+la présence. Chacune des deux mesures donne au moins ce que donnerait la
+lecture correspondante du texte : la part retenue n'est jamais inférieure à
+l'une ou à l'autre (le texte dit « quatre semaines **ou** vingt-quatre
+jours »). Un mois entier vaut un mois (L. 3141-3 : « par mois »), même s'il
+compte plus de quatre semaines. **Non validé** (question ouverte) : la
+proportionnalité d'une période inférieure à quatre semaines, le décompte des
+jours de travail, et l'équivalence appliquée mois par mois plutôt qu'à toute
+la période de référence (compter les semaines de toute la période peut donner
+davantage que les mois du calendrier : vingt-six semaines valent six mois et
+demi).
+
+```catala
+champ d'application EquivalenceMois:
+  définition part_semaines égal à
+    (jours_calendaires_presence / décimal de 7) / semaines_par_mois
+
+  définition part_jours égal à
+    jours_lundi_samedi_presence / jours_travail_par_mois
+
+  définition part_mois égal à
+    Décimal.min de
+      (décimal de 1),
+      (Décimal.max de part_semaines, part_jours)
+
+  assertion jours_calendaires_presence >= décimal de 0
+  assertion jours_lundi_samedi_presence <= jours_calendaires_presence
+  assertion semaines_par_mois > décimal de 0
+  assertion jours_travail_par_mois > décimal de 0
+```
 
 ### Code du travail, article L3141-5 | LEGIARTI000053153300
 
