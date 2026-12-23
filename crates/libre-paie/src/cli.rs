@@ -463,6 +463,10 @@ mod tests {
             ("LIBRE_PAIE_DEPOT", "postgresql".to_owned()),
             ("LIBRE_PAIE_DATABASE_URL", url.to_owned()),
             ("LIBRE_PAIE_KEK_FILE", "/kek-jamais-lue".to_owned()),
+            (
+                "LIBRE_PAIE_CLE_CONTEXTE_FILE",
+                "/cle-contexte-jamais-lue".to_owned(),
+            ),
         ];
         if let Some(t) = tls {
             vars.push(("LIBRE_PAIE_DB_TLS", t.to_owned()));
