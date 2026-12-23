@@ -34,7 +34,7 @@ deny:
 # Démonstration locale en mémoire : données fictives du binaire (six dossiers de démonstration),
 # serveur sur http://127.0.0.1:8080/ (boucle locale seulement, sans connexion). Ctrl-C pour arrêter.
 demo:
-    env -u LIBRE_PAIE_DEPOT -u LIBRE_PAIE_DATABASE_URL -u LIBRE_PAIE_DATABASE_URL_FILE -u LIBRE_PAIE_KEK_FILE -u OIDC_ISSUER_URL cargo run --quiet -p libre-paie -- serveur --referentiel referentiel
+    env -u LIBRE_PAIE_DEPOT -u LIBRE_PAIE_DATABASE_URL -u LIBRE_PAIE_DATABASE_URL_FILE -u LIBRE_PAIE_KEK_FILE -u LIBRE_PAIE_CLE_CONTEXTE_FILE -u OIDC_ISSUER_URL cargo run --quiet -p libre-paie -- serveur --referentiel referentiel
 
 # Démonstration locale sur PostgreSQL : conteneur jetable (supprimé à l'arrêt), migrations, cabinet
 # fictif amorcé, serveur branché sur paie-stockage (RLS, chiffrement) sur http://127.0.0.1:8080/.

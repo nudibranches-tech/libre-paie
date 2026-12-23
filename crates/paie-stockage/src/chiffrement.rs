@@ -27,7 +27,7 @@ use crate::erreur::{
 
 const VERSION_FORMAT: u8 = 1;
 const TAILLE_NONCE: usize = 12;
-const TAILLE_CLE: usize = 32;
+pub(crate) const TAILLE_CLE: usize = 32;
 /// Taille maximale du fichier de KEK : 64 chiffres hexadécimaux et un saut de ligne.
 const TAILLE_FICHIER_KEK: usize = 2 * TAILLE_CLE + 1;
 
@@ -77,51 +77,13 @@ impl Kek {
     /// # Errors
     /// Fichier illisible, trop ouvert ou mal formé.
     pub fn depuis_fichier(chemin: &Path) -> Resultat<Self> {
-        let mut options = std::fs::OpenOptions::new();
-        options.read(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            options.custom_flags(libc::O_NONBLOCK);
-        }
-        let mut fichier = options.open(chemin).context(KekIllisibleSnafu)?;
-        let meta = fichier.metadata().context(KekIllisibleSnafu)?;
-        ensure!(meta.is_file(), crate::erreur::KekNonFichierSnafu);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let mode = meta.permissions().mode() & 0o7777;
-            ensure!(
-                mode & 0o7177 == 0,
-                crate::erreur::KekPermissionsSnafu { mode }
-            );
-        }
-        Self::depuis_lecteur(&mut fichier)
+        lire_cle_fichier(chemin, QUOI_KEK).map(Self::depuis_cle)
     }
 
     /// Lit au plus 66 octets de `lecteur` ; plus de 65 est un format refusé.
+    #[cfg(test)]
     fn depuis_lecteur(lecteur: &mut impl std::io::Read) -> Resultat<Self> {
-        let mut tampon = Zeroizing::new([0_u8; TAILLE_FICHIER_KEK + 1]);
-        let mut lus = 0_usize;
-        loop {
-            let reste = tampon.get_mut(lus..).context(KekFormatSnafu)?;
-            if reste.is_empty() {
-                break;
-            }
-            let n = match lecteur.read(reste) {
-                Ok(n) => n,
-                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
-                Err(e) => return Err(e).context(KekIllisibleSnafu),
-            };
-            if n == 0 {
-                break;
-            }
-            lus = lus.checked_add(n).context(KekFormatSnafu)?;
-        }
-        ensure!(lus <= TAILLE_FICHIER_KEK, KekFormatSnafu);
-        let octets = tampon.get(..lus).context(KekFormatSnafu)?;
-        let texte = std::str::from_utf8(octets).ok().context(KekFormatSnafu)?;
-        Self::depuis_hex(texte)
+        cle_depuis_lecteur(lecteur, QUOI_KEK).map(Self::depuis_cle)
     }
 
     /// Lit une KEK écrite en 64 chiffres hexadécimaux (au plus un saut de ligne final).
@@ -129,19 +91,7 @@ impl Kek {
     /// # Errors
     /// [`crate::ErreurStockage::KekFormat`] si le texte n'a pas cette forme.
     pub fn depuis_hex(texte: &str) -> Resultat<Self> {
-        let texte = texte.strip_suffix('\n').unwrap_or(texte);
-        ensure!(
-            texte.len() == 2 * TAILLE_CLE && texte.bytes().all(|o| o.is_ascii_hexdigit()),
-            KekFormatSnafu
-        );
-        let mut octets = Zeroizing::new([0_u8; TAILLE_CLE]);
-        for (i, octet) in octets.iter_mut().enumerate() {
-            let debut = i.checked_mul(2).context(KekFormatSnafu)?;
-            let fin = debut.checked_add(2).context(KekFormatSnafu)?;
-            let paire = texte.get(debut..fin).context(KekFormatSnafu)?;
-            *octet = u8::from_str_radix(paire, 16).ok().context(KekFormatSnafu)?;
-        }
-        Ok(Self::depuis_cle(octets))
+        cle_depuis_hex(texte, QUOI_KEK).map(Self::depuis_cle)
     }
 
     /// Empreinte publique de la KEK (8 premiers octets de SHA-256, préfixés), stockée
@@ -162,6 +112,89 @@ impl Kek {
         octets.copy_from_slice(&clair);
         Ok(Dek(octets))
     }
+}
+
+/// Nom de la KEK dans les messages d'erreur.
+const QUOI_KEK: &str = "KEK";
+
+/// Lit une clé de 256 bits dans un fichier, selon les règles de [`Kek::depuis_fichier`] ;
+/// `quoi` nomme la clé dans les erreurs.
+pub(crate) fn lire_cle_fichier(
+    chemin: &Path,
+    quoi: &'static str,
+) -> Resultat<Zeroizing<[u8; TAILLE_CLE]>> {
+    let mut options = std::fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(libc::O_NONBLOCK);
+    }
+    let mut fichier = options.open(chemin).context(KekIllisibleSnafu { quoi })?;
+    let meta = fichier.metadata().context(KekIllisibleSnafu { quoi })?;
+    ensure!(meta.is_file(), crate::erreur::KekNonFichierSnafu { quoi });
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = meta.permissions().mode() & 0o7777;
+        ensure!(
+            mode & 0o7177 == 0,
+            crate::erreur::KekPermissionsSnafu { quoi, mode }
+        );
+    }
+    cle_depuis_lecteur(&mut fichier, quoi)
+}
+
+/// Lit au plus 66 octets de `lecteur` ; plus de 65 est un format refusé.
+fn cle_depuis_lecteur(
+    lecteur: &mut impl std::io::Read,
+    quoi: &'static str,
+) -> Resultat<Zeroizing<[u8; TAILLE_CLE]>> {
+    let mut tampon = Zeroizing::new([0_u8; TAILLE_FICHIER_KEK + 1]);
+    let mut lus = 0_usize;
+    loop {
+        let reste = tampon.get_mut(lus..).context(KekFormatSnafu { quoi })?;
+        if reste.is_empty() {
+            break;
+        }
+        let n = match lecteur.read(reste) {
+            Ok(n) => n,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e).context(KekIllisibleSnafu { quoi }),
+        };
+        if n == 0 {
+            break;
+        }
+        lus = lus.checked_add(n).context(KekFormatSnafu { quoi })?;
+    }
+    ensure!(lus <= TAILLE_FICHIER_KEK, KekFormatSnafu { quoi });
+    let octets = tampon.get(..lus).context(KekFormatSnafu { quoi })?;
+    let texte = std::str::from_utf8(octets)
+        .ok()
+        .context(KekFormatSnafu { quoi })?;
+    cle_depuis_hex(texte, quoi)
+}
+
+/// Lit une clé écrite en 64 chiffres hexadécimaux (au plus un saut de ligne final).
+pub(crate) fn cle_depuis_hex(
+    texte: &str,
+    quoi: &'static str,
+) -> Resultat<Zeroizing<[u8; TAILLE_CLE]>> {
+    let texte = texte.strip_suffix('\n').unwrap_or(texte);
+    ensure!(
+        texte.len() == 2 * TAILLE_CLE && texte.bytes().all(|o| o.is_ascii_hexdigit()),
+        KekFormatSnafu { quoi }
+    );
+    let mut octets = Zeroizing::new([0_u8; TAILLE_CLE]);
+    for (i, octet) in octets.iter_mut().enumerate() {
+        let debut = i.checked_mul(2).context(KekFormatSnafu { quoi })?;
+        let fin = debut.checked_add(2).context(KekFormatSnafu { quoi })?;
+        let paire = texte.get(debut..fin).context(KekFormatSnafu { quoi })?;
+        *octet = u8::from_str_radix(paire, 16)
+            .ok()
+            .context(KekFormatSnafu { quoi })?;
+    }
+    Ok(octets)
 }
 
 /// Clé de données d'un dossier (DEK), en clair uniquement en mémoire.
@@ -419,7 +452,7 @@ mod tests {
         let rep = rep.parent().unwrap();
         assert!(matches!(
             Kek::depuis_fichier(rep),
-            Err(crate::ErreurStockage::KekNonFichier)
+            Err(crate::ErreurStockage::KekNonFichier { .. })
         ));
     }
 
@@ -439,7 +472,7 @@ mod tests {
         std::os::unix::fs::symlink("/dev/zero", &zero).unwrap();
         assert!(matches!(
             Kek::depuis_fichier(&zero),
-            Err(crate::ErreurStockage::KekNonFichier)
+            Err(crate::ErreurStockage::KekNonFichier { .. })
         ));
         // Un fichier ordinaire trop long : refusé, quelle que soit sa taille.
         use std::os::unix::fs::PermissionsExt;
@@ -453,7 +486,7 @@ mod tests {
             assert!(
                 matches!(
                     Kek::depuis_fichier(&long),
-                    Err(crate::ErreurStockage::KekFormat)
+                    Err(crate::ErreurStockage::KekFormat { .. })
                 ),
                 "{longueur}"
             );
@@ -494,7 +527,7 @@ mod tests {
                 .recv_timeout(std::time::Duration::from_secs(5))
                 .unwrap_or_else(|_| panic!("ouverture bloquée sur le FIFO {chemin:?}"));
             assert!(
-                matches!(r, Err(crate::ErreurStockage::KekNonFichier)),
+                matches!(r, Err(crate::ErreurStockage::KekNonFichier { .. })),
                 "{chemin:?} : {r:?}"
             );
         }
@@ -505,7 +538,7 @@ mod tests {
         // Un lecteur sans fin : la lecture s'arrête d'elle-même et refuse.
         assert!(matches!(
             Kek::depuis_lecteur(&mut std::io::repeat(b'a')),
-            Err(crate::ErreurStockage::KekFormat)
+            Err(crate::ErreurStockage::KekFormat { .. })
         ));
         // Contrôle positif : exactement 65 octets conformes.
         let texte = "ab".repeat(32) + "\n";
@@ -514,7 +547,7 @@ mod tests {
         let plus_un = texte + "\n";
         assert!(matches!(
             Kek::depuis_lecteur(&mut plus_un.as_bytes()),
-            Err(crate::ErreurStockage::KekFormat)
+            Err(crate::ErreurStockage::KekFormat { .. })
         ));
     }
 
@@ -646,7 +679,7 @@ mod tests {
             assert!(
                 matches!(
                     Kek::depuis_hex(texte),
-                    Err(crate::ErreurStockage::KekFormat)
+                    Err(crate::ErreurStockage::KekFormat { .. })
                 ),
                 "{texte:?}"
             );
@@ -655,7 +688,7 @@ mod tests {
         assert!(Kek::depuis_hex(&"AB".repeat(32)).is_ok());
         assert!(matches!(
             Kek::depuis_hex(&format!(" {}a", "ab".repeat(31))),
-            Err(crate::ErreurStockage::KekFormat)
+            Err(crate::ErreurStockage::KekFormat { .. })
         ));
     }
 }

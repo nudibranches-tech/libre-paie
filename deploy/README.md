@@ -12,14 +12,14 @@ deploy/terraform/
 | Ressource | Rôle |
 |---|---|
 | `hyperfluid_environment` | Un environnement par étage, nommé par `environment_name`, `deletion_protection = true`. |
-| `hyperfluid_container_app` `libre-paie` | Le binaire unique, **seulement si `deploy_app`** (voir « Garde-fous »). **Minimum 1 réplica** : les tâches planifiées (DSN, échéances) ne survivent pas au scale-to-zero. KEK montée en fichier `0400`, sonde `/sante`, métriques `/metrics`. Il ne reçoit **que** l'URL de `lp_execution` ; pas de conteneur d'init. |
+| `hyperfluid_container_app` `libre-paie` | Le binaire unique, **seulement si `deploy_app`** (voir « Garde-fous »). **Minimum 1 réplica** : les tâches planifiées (DSN, échéances) ne survivent pas au scale-to-zero. KEK et clé de contexte (ADR-0024) montées en fichiers `0400`, sonde `/sante`, métriques `/metrics`. Il ne reçoit **que** l'URL de `lp_execution` ; pas de conteneur d'init. |
 | `hyperfluid_managed_postgresql` `paie` | PostgreSQL 17, privé, sauvegarde quotidienne, PITR (WAL toutes les 300 s), extensions `pgaudit`, `citext`, `vector`. |
 | `hyperfluid_managed_postgresql_user` | `lp_migrations` et `lp_execution` (mots de passe écrits par la plateforme dans le gestionnaire de secrets, jamais par Terraform). |
 | `hyperfluid_bucket` | `documents` (pièces vivantes), `archives` (pièces figées), `sauvegardes`. |
 | `hyperfluid_backup_target` `pitr` | Vers le bucket `sauvegardes`. |
 | `hyperfluid_s3_access_key` + `hyperfluid_service_account_access` | Clé S3 de l'application, limitée à `documents` et `archives` : `list_objects`, `read_objects`, `create_objects`, `write_objects`. **Aucun droit de suppression ni de rétention**, par choix : la conservation légale interdit à l'application d'effacer, et l'effacement RGPD passe par la destruction de la clé du dossier (ADR-0005). |
 | `hyperfluid_secret` (2) | Identifiant et secret de la clé S3, en écriture seule, sous `secret_prefix`. |
-| `data.hyperfluid_secret` | KEK et secrets externes : **référencés, jamais créés ni lus** ; le plan échoue s'ils manquent. |
+| `data.hyperfluid_secret` | KEK, clé de contexte et secrets externes : **référencés, jamais créés ni lus** ; le plan échoue s'ils manquent. |
 | `hyperfluid_service_link` | Application vers PostgreSQL, seul chemin réseau ouvert. |
 
 Les buckets et la base portent `prevent_destroy`. Aucune valeur sensible n'est écrite dans le code : tout secret est un nom.
@@ -35,6 +35,7 @@ Aucune n'a de valeur par défaut : le module ne nomme aucune instance.
 | `secret_prefix` | Préfixe des secrets créés par le module. |
 | `service_account_client_id` | Compte de service dédié à l'étage. Le module y fixe `grants`, `roles` et `attributes` : tout droit déjà attaché au compte est retiré à l'apply. Un compte par étage, sans autre usage. |
 | `kek_secret_name` | Secret de la clé maîtresse, créé hors Terraform. |
+| `cle_contexte_secret_name` | Secret de la clé de contexte (64 chiffres hexadécimaux, distincte de la KEK), créé hors Terraform. La même clé est installée en base par `libre-paie stockage migrer` (`LIBRE_PAIE_CLE_CONTEXTE_FILE`) ; sans elle, ou avec une autre, le serveur refuse de démarrer (ADR-0024). |
 | `image_repository`, `image_tag` | Image OCI au **tag immuable** (jamais `latest`). |
 
 ## Garde-fous
@@ -42,7 +43,7 @@ Aucune n'a de valeur par défaut : le module ne nomme aucune instance.
 - **Pas d'application sans authentification.** `deploy_app` est faux et `oidc` nul par défaut ; `deploy_app = true` est refusé au plan tant que `oidc` est nul. `just deploiement-garde-fous` vérifie ces propriétés en CI.
 - **Pas d'exposition par défaut** : `expose_to_internet` est faux.
 - **État chiffré obligatoire** : l'état contient la clé S3 de l'application. Chiffrer l'état (chiffrement natif d'OpenTofu) avant tout plan.
-- **Migrations à la main.** L'URL de `lp_migrations` n'est jamais donnée à l'application ; l'opérateur lance `libre-paie migrate` hors du conteneur, à chaque version, avant de changer `image_tag`.
+- **Migrations à la main.** L'URL de `lp_migrations` n'est jamais donnée à l'application ; l'opérateur lance `libre-paie stockage migrer` hors du conteneur, à chaque version, avant de changer `image_tag`, avec la clé de contexte (`LIBRE_PAIE_CLE_CONTEXTE_FILE`) : elle est installée en base à chaque passage. Changer la clé de contexte = la remplacer dans le secret, relancer `stockage migrer`, puis redémarrer l'application (entre les deux, les requêtes sont refusées : échec fermé).
 
 ## Appeler le module
 
@@ -57,6 +58,7 @@ module "libre_paie" {
   secret_prefix             = "<préfixe des secrets>"
   service_account_client_id = "<client_id>"
   kek_secret_name           = "<nom du secret de la KEK>"
+  cle_contexte_secret_name  = "<nom du secret de la clé de contexte>"
   image_repository          = "<dépôt de l'image>"
   image_tag                 = "<tag immuable>"
 }

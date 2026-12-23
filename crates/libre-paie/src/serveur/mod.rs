@@ -2387,8 +2387,9 @@ async fn preparer(l: &Lancement) -> Result<(Arc<Authentification>, Vec<String>),
     Ok((Arc::new(auth), hotes))
 }
 
-/// Ouvre le dépôt PostgreSQL : KEK lue, rôle d'exécution vérifié par sa liste blanche fermée
-/// (ADR-0016), pool ouvert. Tout échec arrête le démarrage. L'URL n'est jamais écrite.
+/// Ouvre le dépôt PostgreSQL : KEK et clé de contexte lues, rôle d'exécution vérifié par sa liste
+/// blanche fermée (ADR-0016), pool ouvert, clé de contexte reconnue par la base (ADR-0024). Tout
+/// échec arrête le démarrage. L'URL n'est jamais écrite.
 pub(crate) async fn connecter_postgres(
     p: &config::ConfigPostgres,
 ) -> Result<postgres::DepotPostgres, String> {
@@ -2396,6 +2397,8 @@ pub(crate) async fn connecter_postgres(
     // Les options vérifiées par la configuration (TLS, hôte) sont celles de la connexion.
     let options = p.options.exposer().clone();
     let kek = paie_stockage::Kek::depuis_fichier(&p.kek).map_err(|e| format!("KEK : {e}"))?;
+    let cle_contexte = paie_stockage::CleContexte::depuis_fichier(&p.cle_contexte)
+        .map_err(|e| format!("clé de contexte : {e}"))?;
     let mut verification = sqlx::PgConnection::connect_with(
         &options
             .clone()
@@ -2410,9 +2413,10 @@ pub(crate) async fn connecter_postgres(
         .close()
         .await
         .map_err(|e| format!("connexion à la base : {e}"))?;
-    let stockage = paie_stockage::Stockage::connecter(options, &p.schema, kek, p.connexions)
-        .await
-        .map_err(|e| format!("pool de connexions : {e}"))?;
+    let stockage =
+        paie_stockage::Stockage::connecter(options, &p.schema, kek, cle_contexte, p.connexions)
+            .await
+            .map_err(|e| format!("pool de connexions : {e}"))?;
     Ok(postgres::DepotPostgres::nouveau(stockage))
 }
 
@@ -2452,7 +2456,7 @@ async fn servir<D: Depot>(
 ///
 /// Échec fermé : refus de démarrer hors boucle locale si l'OIDC n'est pas configuré et validé ;
 /// refus du dépôt en mémoire (données de démonstration) avec l'OIDC ; refus du dépôt PostgreSQL
-/// si la KEK, la connexion ou le rôle d'exécution ne sont pas conformes.
+/// si la KEK, la clé de contexte, la connexion ou le rôle d'exécution ne sont pas conformes.
 pub(crate) fn lancer(l: Lancement) -> Result<(), String> {
     if l.oidc.is_some() && matches!(l.depot, config::ConfigDepot::Memoire) {
         return Err("le dépôt en mémoire (données de démonstration) est réservé à la démonstration locale : avec l'OIDC, configurez LIBRE_PAIE_DEPOT=postgresql".to_owned());

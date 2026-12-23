@@ -214,6 +214,7 @@ sequenceDiagram
 | `LIBRE_PAIE_DEPOT` | `memoire` (défaut si aucune variable du stockage n'est posée) ou `postgresql` |
 | `LIBRE_PAIE_DATABASE_URL` ou `LIBRE_PAIE_DATABASE_URL_FILE` | URL du rôle `lp_execution` (secret), l'une ou l'autre |
 | `LIBRE_PAIE_KEK_FILE` | KEK (64 chiffres hexadécimaux, fichier 0400 ou 0600) |
+| `LIBRE_PAIE_CLE_CONTEXTE_FILE` | clé de contexte (ADR-0024 : 64 chiffres hexadécimaux, fichier 0400 ou 0600, distincte de la KEK) ; exigée aussi par `stockage migrer`, qui l'installe en base |
 | `LIBRE_PAIE_SCHEMA` | schéma, `paie` par défaut |
 | `LIBRE_PAIE_DB_CONNEXIONS` | taille du pool, 8 par défaut |
 | `LIBRE_PAIE_DB_TLS` | `desactive_boucle_locale` seulement : connexion sans TLS admise vers la boucle locale effective (conteneur de `just demo-pg`) ; sans elle, l'URL doit porter `sslmode=verify-full` (recommandé) ou `verify-ca` ; `require` est refusé (pas d'authentification du serveur), comme `hostaddr` et les sockets |
@@ -264,8 +265,9 @@ UUID, `dossier`, `salarie`, `equipe` selon le rôle) ; tout champ inconnu est re
   Employeur, `salarie` → Salarié. À ajouter au schéma : l'**émetteur** à côté de `sujet_oidc`
   (unicité sur le couple), le rôle **manager** et son équipe, et l'accès d'un salarié à ses
   bulletins (la RLS du stockage ne lui ouvre rien).
-- **Contexte tenant** : fait. Le dépôt PostgreSQL pose `lp.utilisateur_id` et `lp.dossier_id`
-  par transaction (`Stockage::ouvrir`) ; la RLS revérifie en base l'appartenance et le mandat.
+- **Contexte tenant** : fait. Le dépôt PostgreSQL pose par transaction un jeton de contexte
+  signé (`Stockage::ouvrir`, ADR-0024), que la base vérifie ; la RLS revérifie en base
+  l'appartenance et le mandat.
 - **Journal d'audit** : une table en ajout seul (droits `INSERT` seuls pour `lp_execution`),
   ou le registre chaîné.
 - **Sessions** : une table, pour que plusieurs réplicas partagent les sessions.

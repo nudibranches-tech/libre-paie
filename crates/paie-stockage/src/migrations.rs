@@ -56,6 +56,11 @@ pub const MIGRATIONS: &[Migration] = &[
         nom: "saisie",
         sql: include_str!("../migrations/0004_saisie.sql"),
     },
+    Migration {
+        version: 5,
+        nom: "contexte_signe",
+        sql: include_str!("../migrations/0005_contexte_signe.sql"),
+    },
 ];
 
 /// Seul propriétaire admis des schémas cible et journal.
@@ -65,7 +70,7 @@ const PROPRIETAIRE: &str = "lp_migrations";
 const VERROU_MIGRATIONS: i64 = 0x6c70_6d69_6772;
 
 /// Refuse un rôle de migration autre que [`PROPRIETAIRE`], superutilisateur ou `BYPASSRLS`.
-async fn verifier_role_migrations(conn: &mut PgConnection) -> Resultat<()> {
+pub(crate) async fn verifier_role_migrations(conn: &mut PgConnection) -> Resultat<()> {
     let (role, superutilisateur, bypassrls): (String, bool, bool) = sqlx::query_as(
         "SELECT rolname::text, rolsuper, rolbypassrls
          FROM pg_catalog.pg_roles WHERE rolname = current_user",

@@ -2,6 +2,7 @@ locals {
   env_slug      = hyperfluid_environment.this.slug
   app_slug      = "libre-paie"
   kek_path      = "/run/secrets/libre-paie/kek"
+  contexte_path = "/run/secrets/libre-paie/cle-contexte"
   annuaire_path = "/run/secrets/libre-paie/annuaire.toml"
 
   oidc_env = var.oidc == null ? {} : {
@@ -23,6 +24,7 @@ locals {
       LIBRE_PAIE_HTTP_PORT           = "8080"
       LIBRE_PAIE_METRICS_PORT        = "9090"
       LIBRE_PAIE_KEK_FILE            = local.kek_path
+      LIBRE_PAIE_CLE_CONTEXTE_FILE   = local.contexte_path
       LIBRE_PAIE_S3_ENDPOINT         = hyperfluid_s3_access_key.app.endpoint
       LIBRE_PAIE_S3_REGION           = hyperfluid_s3_access_key.app.region
       LIBRE_PAIE_S3_BUCKET_DOCUMENTS = hyperfluid_bucket.documents.name
@@ -196,7 +198,7 @@ resource "hyperfluid_s3_access_key" "app" {
 # --- Secrets ------------------------------------------------------------------
 # La clé S3 est émise par la plateforme et renvoyée par le provider : elle est
 # donc dans l'état, qui doit être chiffré. Le secret Hyperfluid, lui, est écrit
-# en écriture seule. La KEK et les secrets externes sont seulement référencés.
+# en écriture seule. La KEK, la clé de contexte et les secrets externes sont seulement référencés.
 
 resource "hyperfluid_secret" "s3_access_key_id" {
   name             = "${var.secret_prefix}/s3-access-key-id"
@@ -217,6 +219,11 @@ resource "hyperfluid_secret" "s3_secret_access_key" {
 # Échoue au plan si l'opérateur n'a pas créé le secret : échec fermé.
 data "hyperfluid_secret" "kek" {
   name = var.kek_secret_name
+}
+
+# Clé de contexte (ADR-0024), distincte de la KEK, créée par l'opérateur : échec fermé.
+data "hyperfluid_secret" "cle_contexte" {
+  name = var.cle_contexte_secret_name
 }
 
 # Annuaire des utilisateurs (identités OIDC et habilitations), créé par l'opérateur.
@@ -274,6 +281,11 @@ resource "hyperfluid_container_app" "app" {
       {
         mount_path  = local.kek_path
         secret_name = data.hyperfluid_secret.kek.name
+        mode        = "0400"
+      },
+      {
+        mount_path  = local.contexte_path
+        secret_name = data.hyperfluid_secret.cle_contexte.name
         mode        = "0400"
       },
     ],

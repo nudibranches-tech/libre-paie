@@ -48,27 +48,37 @@ pub enum ErreurStockage {
         version: i64,
     },
 
-    /// Le fichier de KEK est illisible.
-    #[snafu(display("fichier de KEK illisible : {source}"))]
+    /// Le fichier d'une clé (KEK, clé de contexte) est illisible.
+    #[snafu(display("fichier de {quoi} illisible : {source}"))]
     KekIllisible {
+        /// Clé en cause.
+        quoi: &'static str,
         /// Erreur d'origine.
         source: std::io::Error,
     },
 
-    /// Le fichier de KEK est lisible par le groupe ou par tous.
-    #[snafu(display("fichier de KEK trop ouvert (mode {mode:o}) : 0400 ou 0600 attendus"))]
+    /// Le fichier d'une clé est lisible par le groupe ou par tous.
+    #[snafu(display("fichier de {quoi} trop ouvert (mode {mode:o}) : 0400 ou 0600 attendus"))]
     KekPermissions {
+        /// Clé en cause.
+        quoi: &'static str,
         /// Mode du fichier.
         mode: u32,
     },
 
-    /// Le chemin de la KEK ne désigne pas un fichier ordinaire.
-    #[snafu(display("la KEK doit être un fichier ordinaire"))]
-    KekNonFichier,
+    /// Le chemin d'une clé ne désigne pas un fichier ordinaire.
+    #[snafu(display("la {quoi} doit être un fichier ordinaire"))]
+    KekNonFichier {
+        /// Clé en cause.
+        quoi: &'static str,
+    },
 
-    /// Le contenu de la KEK n'est pas 64 chiffres hexadécimaux.
-    #[snafu(display("KEK mal formée : 64 chiffres hexadécimaux attendus"))]
-    KekFormat,
+    /// Le contenu d'une clé n'est pas 64 chiffres hexadécimaux.
+    #[snafu(display("{quoi} mal formée : 64 chiffres hexadécimaux attendus"))]
+    KekFormat {
+        /// Clé en cause.
+        quoi: &'static str,
+    },
 
     /// La DEK du dossier a été enveloppée par une autre KEK.
     #[snafu(display("la clé du dossier est enveloppée par une autre KEK"))]
@@ -101,6 +111,14 @@ pub enum ErreurStockage {
     /// Le contexte demandé n'autorise pas l'accès au dossier.
     #[snafu(display("accès au dossier refusé pour ce contexte"))]
     ContexteRefuse,
+
+    /// La base refuse le jeton de contexte (ADR-0024) : clé de contexte absente de la base ou
+    /// différente de celle de l'application, jeton expiré (horloges décalées) ou altéré.
+    #[snafu(display("contexte de dossier refusé par la base : {motif}"))]
+    ContexteNonVerifie {
+        /// Message de la base, sans donnée.
+        motif: String,
+    },
 
     /// Le cabinet a déjà créé un dossier de ce SIREN (l'unicité vaut par cabinet : rien n'est
     /// révélé des dossiers des autres cabinets).
@@ -170,7 +188,10 @@ mod tests {
                 "registre altéré à l'entrée 7",
             ),
             (
-                ErreurStockage::KekPermissions { mode: 0o644 },
+                ErreurStockage::KekPermissions {
+                    quoi: "KEK",
+                    mode: 0o644,
+                },
                 "fichier de KEK trop ouvert (mode 644) : 0400 ou 0600 attendus",
             ),
             (
@@ -217,9 +238,10 @@ mod tests {
         assert!(e.source().is_some());
         assert!(e.to_string().starts_with("base de données : "));
         let e = ErreurStockage::KekIllisible {
+            quoi: "KEK",
             source: std::io::Error::from(std::io::ErrorKind::NotFound),
         };
         assert!(e.source().is_some());
-        assert!(ErreurStockage::KekFormat.source().is_none());
+        assert!(ErreurStockage::KekFormat { quoi: "KEK" }.source().is_none());
     }
 }

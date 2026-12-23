@@ -22,11 +22,14 @@ const VARIABLES_OIDC: [&str; 8] = [
 ];
 
 /// Variables du stockage, retirées elles aussi.
-const VARIABLES_STOCKAGE: [&str; 7] = [
+const VARIABLES_STOCKAGE: [&str; 10] = [
     "LIBRE_PAIE_DEPOT",
     "LIBRE_PAIE_DATABASE_URL",
     "LIBRE_PAIE_DATABASE_URL_FILE",
     "LIBRE_PAIE_KEK_FILE",
+    "LIBRE_PAIE_CLE_CONTEXTE_FILE",
+    "LIBRE_PAIE_MIGRATIONS_DATABASE_URL",
+    "LIBRE_PAIE_MIGRATIONS_DATABASE_URL_FILE",
     "LIBRE_PAIE_SCHEMA",
     "LIBRE_PAIE_DB_CONNEXIONS",
     "LIBRE_PAIE_DB_TLS",
@@ -232,6 +235,7 @@ fn amorcer_demo_refuse_hors_base_jetable_locale() {
             "postgres://u:p@base.exemple.invalid/b?sslmode=verify-full",
         ),
         ("LIBRE_PAIE_KEK_FILE", "kek-absente"),
+        ("LIBRE_PAIE_CLE_CONTEXTE_FILE", "cle-absente"),
     ];
     let sortie = lance_avec(
         &["stockage", "amorcer-demo", "--je-confirme-base-jetable"],
@@ -251,6 +255,7 @@ fn amorcer_demo_refuse_hors_base_jetable_locale() {
         ),
         ("LIBRE_PAIE_DB_TLS", "desactive_boucle_locale"),
         ("LIBRE_PAIE_KEK_FILE", "kek-absente"),
+        ("LIBRE_PAIE_CLE_CONTEXTE_FILE", "cle-absente"),
     ];
     let sortie = lance_avec(&["stockage", "amorcer-demo"], &locale);
     assert_eq!(sortie.status.code(), Some(1));
@@ -272,4 +277,29 @@ fn amorcer_demo_refuse_hors_base_jetable_locale() {
     assert_eq!(sortie.status.code(), Some(1));
     let erreur = String::from_utf8_lossy(&sortie.stderr);
     assert!(erreur.contains("KEK"), "{erreur}");
+}
+
+/// `stockage migrer` exige la clé de contexte (ADR-0024) et la lit avant toute connexion (l'hôte
+/// n'existe pas) : sans elle, ou illisible, refus. Contrôle positif : la variable posée, l'échec
+/// vient ensuite du fichier absent, jamais de la connexion.
+#[test]
+fn migrer_exige_la_cle_de_contexte() {
+    let url = (
+        "LIBRE_PAIE_MIGRATIONS_DATABASE_URL",
+        "postgres://u:p@base.exemple.invalid/b?sslmode=verify-full",
+    );
+    let sortie = lance_avec(&["stockage", "migrer"], &[url]);
+    assert_eq!(sortie.status.code(), Some(1));
+    let erreur = String::from_utf8_lossy(&sortie.stderr);
+    assert!(erreur.contains("LIBRE_PAIE_CLE_CONTEXTE_FILE"), "{erreur}");
+    let sortie = lance_avec(
+        &["stockage", "migrer"],
+        &[url, ("LIBRE_PAIE_CLE_CONTEXTE_FILE", "cle-absente")],
+    );
+    assert_eq!(sortie.status.code(), Some(1));
+    let erreur = String::from_utf8_lossy(&sortie.stderr);
+    assert!(
+        erreur.contains("fichier de clé de contexte illisible") && !erreur.contains("connexion"),
+        "{erreur}"
+    );
 }

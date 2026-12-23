@@ -29,8 +29,8 @@ use super::declaratif::DonneesDeclaratives;
 /// habilitations désignent pour l'action demandée.
 ///
 /// Les handlers n'en obtiennent un que par `Session::autoriser` (module `auth`). Le dépôt
-/// PostgreSQL posera `lp.utilisateur_id` (et `lp.dossier_id`) à chaque transaction : la
-/// RLS revérifie alors, en base, appartenance et mandat.
+/// PostgreSQL pose à chaque transaction le jeton de contexte signé (utilisateur, et dossier), que
+/// la base vérifie (ADR-0024) : la RLS revérifie alors, en base, appartenance et mandat.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Tenant {
     cabinet: CabinetId,
@@ -51,7 +51,7 @@ impl Tenant {
         self.cabinet
     }
 
-    /// Utilisateur authentifié (contexte `lp.utilisateur_id` de la RLS). Lu par le dépôt
+    /// Utilisateur authentifié (porté par le jeton de contexte de la RLS). Lu par le dépôt
     /// PostgreSQL ; le dépôt en mémoire est rangé par cabinet seulement.
     #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) fn utilisateur(&self) -> &UtilisateurId {

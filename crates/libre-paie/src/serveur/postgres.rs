@@ -1,8 +1,9 @@
 //! Dépôt PostgreSQL : le trait [`Depot`] sur `paie-stockage` (ADR-0015, ADR-0018).
 //!
 //! - Chaque opération ouvre une transaction de dossier (`Stockage::ouvrir`) : le contexte
-//!   (`lp.utilisateur_id`, `lp.dossier_id`) est posé dans la transaction et la RLS forcée revérifie
-//!   en base l'appartenance de l'utilisateur et le mandat du cabinet.
+//!   (utilisateur, dossier) est posé dans la transaction sous la forme d'un jeton signé que la base
+//!   vérifie (ADR-0024), et la RLS forcée revérifie en base l'appartenance de l'utilisateur et le
+//!   mandat du cabinet.
 //! - En défense en profondeur, le dépôt vérifie d'abord que le dossier demandé fait partie des
 //!   mandats actifs **du cabinet du tenant** (`dossiers_du_cabinet`) : un utilisateur membre de deux
 //!   cabinets ne lit pas, depuis l'un, un dossier de l'autre.

@@ -3,7 +3,8 @@
 //! Aucune donnée n'est accessible hors d'un contexte tenant : toute opération métier
 //! passe par une [`TransactionDossier`], ouverte avec un [`ContexteDossier`]. Le
 //! contexte est posé dans la transaction (`set_config(..., true)`, c'est-à-dire
-//! `SET LOCAL`) et la RLS PostgreSQL, forcée, filtre chaque table (ADR-0005).
+//! `SET LOCAL`) sous la forme d'un jeton signé par la [`CleContexte`], que la base vérifie
+//! (ADR-0024) ; la RLS PostgreSQL, forcée, filtre chaque table (ADR-0005).
 //!
 //! Le rôle de connexion est `lp_execution` : ni propriétaire, ni `BYPASSRLS`
 //! ([`verifier_role_execution`]). Les migrations sont appliquées par `lp_migrations`
@@ -12,6 +13,7 @@
 
 mod administration;
 mod chiffrement;
+mod contexte;
 mod document;
 mod erreur;
 mod migrations;
@@ -25,6 +27,7 @@ mod surcharges;
 
 pub use administration::Administration;
 pub use chiffrement::Kek;
+pub use contexte::{CleContexte, DUREE_JETON_SECONDES, installer_cle_contexte};
 pub use document::{DocumentLu, NatureDocument};
 pub use erreur::{ErreurStockage, Resultat};
 pub use migrations::{MIGRATIONS, Migration, appliquer_migrations};

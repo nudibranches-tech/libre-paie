@@ -7,6 +7,7 @@
 //! | `LIBRE_PAIE_DATABASE_URL` | URL de connexion du rôle `lp_execution` (secret injecté par la plateforme) |
 //! | `LIBRE_PAIE_DATABASE_URL_FILE` | ou : fichier qui contient cette URL (exclusif de la précédente) |
 //! | `LIBRE_PAIE_KEK_FILE` | fichier de la KEK (64 chiffres hexadécimaux, mode 0400 ou 0600) |
+//! | `LIBRE_PAIE_CLE_CONTEXTE_FILE` | fichier de la clé de contexte (ADR-0024), même format, distincte de la KEK |
 //! | `LIBRE_PAIE_SCHEMA` | schéma des tables, `paie` par défaut |
 //! | `LIBRE_PAIE_DB_CONNEXIONS` | taille du pool, 8 par défaut (1 à 64) |
 //! | `LIBRE_PAIE_DB_TLS` | seule valeur admise : `desactive_boucle_locale` (voir plus bas) |
@@ -35,11 +36,12 @@ use sqlx::ConnectOptions as _;
 use sqlx::postgres::{PgConnectOptions, PgSslMode};
 
 /// Variables qui configurent le stockage PostgreSQL.
-pub(crate) const VARIABLES: [&str; 7] = [
+pub(crate) const VARIABLES: [&str; 8] = [
     "LIBRE_PAIE_DEPOT",
     "LIBRE_PAIE_DATABASE_URL",
     "LIBRE_PAIE_DATABASE_URL_FILE",
     "LIBRE_PAIE_KEK_FILE",
+    "LIBRE_PAIE_CLE_CONTEXTE_FILE",
     "LIBRE_PAIE_SCHEMA",
     "LIBRE_PAIE_DB_CONNEXIONS",
     "LIBRE_PAIE_DB_TLS",
@@ -128,6 +130,8 @@ pub(crate) struct ConfigPostgres {
     pub(crate) options: OptionsSecretes,
     /// Fichier de la KEK.
     pub(crate) kek: PathBuf,
+    /// Fichier de la clé de contexte (ADR-0024).
+    pub(crate) cle_contexte: PathBuf,
     /// Schéma des tables.
     pub(crate) schema: NomSchema,
     /// Taille du pool.
@@ -191,6 +195,8 @@ pub(crate) fn lire_config(
             let options = options_verifiees(&url, posee("LIBRE_PAIE_DB_TLS").as_deref())?;
             let kek = posee("LIBRE_PAIE_KEK_FILE")
                 .ok_or("LIBRE_PAIE_DEPOT=postgresql exige LIBRE_PAIE_KEK_FILE")?;
+            let cle_contexte = posee("LIBRE_PAIE_CLE_CONTEXTE_FILE")
+                .ok_or("LIBRE_PAIE_DEPOT=postgresql exige LIBRE_PAIE_CLE_CONTEXTE_FILE")?;
             let schema = match posee("LIBRE_PAIE_SCHEMA") {
                 Some(s) => NomSchema::new(&s).map_err(|e| format!("LIBRE_PAIE_SCHEMA : {e}"))?,
                 None => NomSchema::paie(),
@@ -206,6 +212,7 @@ pub(crate) fn lire_config(
             Ok(ConfigDepot::Postgresql(Box::new(ConfigPostgres {
                 options: OptionsSecretes(options),
                 kek: PathBuf::from(kek),
+                cle_contexte: PathBuf::from(cle_contexte),
                 schema,
                 connexions,
             })))
@@ -264,6 +271,7 @@ mod tests {
             ("LIBRE_PAIE_DEPOT", "postgresql"),
             ("LIBRE_PAIE_DATABASE_URL", URL),
             ("LIBRE_PAIE_KEK_FILE", "/k"),
+            ("LIBRE_PAIE_CLE_CONTEXTE_FILE", "/c"),
         ])
         .unwrap();
         let ConfigDepot::Postgresql(p) = ok else {
@@ -272,10 +280,12 @@ mod tests {
         assert_eq!(p.options.exposer().get_host(), "base.exemple.invalid");
         assert_eq!(p.schema, NomSchema::paie());
         assert_eq!(p.connexions, 8);
+        assert_eq!(p.cle_contexte, PathBuf::from("/c"));
         let fichier = config(&[
             ("LIBRE_PAIE_DEPOT", "postgresql"),
             ("LIBRE_PAIE_DATABASE_URL_FILE", "/secrets/url"),
             ("LIBRE_PAIE_KEK_FILE", "/k"),
+            ("LIBRE_PAIE_CLE_CONTEXTE_FILE", "/c"),
         ])
         .unwrap();
         let ConfigDepot::Postgresql(f) = fichier else {
@@ -287,9 +297,16 @@ mod tests {
             "saut de ligne final retiré"
         );
         for incomplet in [
+            // KEK sans clé de contexte (ADR-0024) : refus.
+            vec![
+                ("LIBRE_PAIE_DEPOT", "postgresql"),
+                ("LIBRE_PAIE_DATABASE_URL", URL),
+                ("LIBRE_PAIE_KEK_FILE", "/k"),
+            ],
             vec![
                 ("LIBRE_PAIE_DEPOT", "postgresql"),
                 ("LIBRE_PAIE_KEK_FILE", "/k"),
+                ("LIBRE_PAIE_CLE_CONTEXTE_FILE", "/c"),
             ],
             vec![
                 ("LIBRE_PAIE_DEPOT", "postgresql"),
@@ -300,33 +317,48 @@ mod tests {
                 ("LIBRE_PAIE_DATABASE_URL", URL),
                 ("LIBRE_PAIE_DATABASE_URL_FILE", "/secrets/url"),
                 ("LIBRE_PAIE_KEK_FILE", "/k"),
+                ("LIBRE_PAIE_CLE_CONTEXTE_FILE", "/c"),
             ],
             vec![
                 ("LIBRE_PAIE_DEPOT", "postgresql"),
                 ("LIBRE_PAIE_DATABASE_URL", "mysql://x"),
                 ("LIBRE_PAIE_KEK_FILE", "/k"),
+                ("LIBRE_PAIE_CLE_CONTEXTE_FILE", "/c"),
             ],
             vec![
                 ("LIBRE_PAIE_DEPOT", "postgresql"),
                 ("LIBRE_PAIE_DATABASE_URL", URL),
                 ("LIBRE_PAIE_KEK_FILE", "/k"),
+                ("LIBRE_PAIE_CLE_CONTEXTE_FILE", "/c"),
                 ("LIBRE_PAIE_SCHEMA", "Paie; DROP"),
             ],
             vec![
                 ("LIBRE_PAIE_DEPOT", "postgresql"),
                 ("LIBRE_PAIE_DATABASE_URL", URL),
                 ("LIBRE_PAIE_KEK_FILE", "/k"),
+                ("LIBRE_PAIE_CLE_CONTEXTE_FILE", "/c"),
                 ("LIBRE_PAIE_DB_CONNEXIONS", "0"),
             ],
             vec![
                 ("LIBRE_PAIE_DEPOT", "postgresql"),
                 ("LIBRE_PAIE_DATABASE_URL_FILE", "/absent"),
                 ("LIBRE_PAIE_KEK_FILE", "/k"),
+                ("LIBRE_PAIE_CLE_CONTEXTE_FILE", "/c"),
             ],
         ] {
             let e = config(&incomplet).unwrap_err();
             assert!(!e.contains("secret-de-test"), "l'URL ne fuit pas : {e}");
         }
+        let sans_cle = config(&[
+            ("LIBRE_PAIE_DEPOT", "postgresql"),
+            ("LIBRE_PAIE_DATABASE_URL", URL),
+            ("LIBRE_PAIE_KEK_FILE", "/k"),
+        ])
+        .unwrap_err();
+        assert!(
+            sans_cle.contains("LIBRE_PAIE_CLE_CONTEXTE_FILE"),
+            "{sans_cle}"
+        );
     }
 
     /// TLS exigé avec authentification du serveur, vérifié sur les options **effectives** de sqlx
@@ -338,6 +370,7 @@ mod tests {
                 ("LIBRE_PAIE_DEPOT", "postgresql".to_owned()),
                 ("LIBRE_PAIE_DATABASE_URL", url.to_owned()),
                 ("LIBRE_PAIE_KEK_FILE", "/k".to_owned()),
+                ("LIBRE_PAIE_CLE_CONTEXTE_FILE", "/c".to_owned()),
             ];
             if let Some(t) = tls {
                 v.push(("LIBRE_PAIE_DB_TLS", t.to_owned()));
@@ -438,6 +471,7 @@ mod tests {
             ("LIBRE_PAIE_DEPOT", "postgresql"),
             ("LIBRE_PAIE_DATABASE_URL", URL),
             ("LIBRE_PAIE_KEK_FILE", "/k"),
+            ("LIBRE_PAIE_CLE_CONTEXTE_FILE", "/c"),
         ])
         .unwrap();
         assert!(!format!("{c:?}").contains("secret-de-test"));

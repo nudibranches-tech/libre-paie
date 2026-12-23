@@ -152,8 +152,17 @@ superutilisateur ou `BYPASSRLS`** (`RoleNonConforme`).
 
 ## Contexte de tenant
 - Le contexte est posé **par transaction** (`set_config(..., true)`, équivalent de
-  `SET LOCAL`) : `lp.utilisateur_id` et `lp.dossier_id`. Aucun `SET` de session n'est jamais
-  émis.
+  `SET LOCAL`) sous la forme d'un **jeton signé** `lp.contexte` (ADR-0024) :
+  `v1:<utilisateur>:<dossier ou vide>:<pid>:<expiration>:<HMAC-SHA256>`, signé par la
+  `CleContexte` (fichier `LIBRE_PAIE_CLE_CONTEXTE_FILE`, distincte de la KEK). Aucun `SET` de
+  session n'est jamais émis.
+- La base vérifie le jeton dans `paie.contexte_verifie()` (`SECURITY DEFINER`) : la clé vit
+  dans `paie.cle_contexte`, illisible par `lp_execution`, installée par
+  `installer_cle_contexte` (connecté en `lp_migrations`, appelé par `libre-paie stockage
+  migrer`). Un jeton mal formé, mal signé, d'une autre session ou expiré lève `LPC01`
+  (`ErreurStockage::ContexteNonVerifie`). Les anciens paramètres `lp.utilisateur_id` et
+  `lp.dossier_id` ne sont plus lus. `Stockage::connecter` refuse de s'ouvrir si la base n'a
+  pas la même clé.
 - `paie.dossier_courant()` ne renvoie le dossier que si l'utilisateur est actif (non
   désactivé) **et** :
   - il a dans ce dossier un rôle employeur actif ; ou
@@ -161,8 +170,8 @@ superutilisateur ou `BYPASSRLS`** (`RoleNonConforme`).
     révoqué, commencé (`debut <= now()`) et non échu (`fin` absente ou future).
 
   L'heure est celle de la base, jamais celle de l'appelant. Sinon, aucune ligne n'est
-  visible ni insérable. Un contexte absent ou partiel ne donne rien ; un contexte mal formé
-  est une erreur.
+  visible ni insérable. Un contexte absent, ou d'utilisateur seul, ne donne aucune ligne de
+  dossier ; un jeton invalide est une erreur.
 - Le rôle `salarie` n'ouvre aucun accès au dossier (échec fermé).
 - Côté Rust, le seul chemin vers les données est `Stockage::ouvrir(ContexteDossier)`. Il
   refuse (`ContexteRefuse`) un contexte non autorisé avant toute requête.
