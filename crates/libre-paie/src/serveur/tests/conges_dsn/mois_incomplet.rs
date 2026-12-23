@@ -411,6 +411,18 @@ async fn regle_regularisation_d_un_mois_avec_arret_ccn_5_5() {
             "exige un motif",
         ),
         (
+            vec![
+                ("mois", "2026-11"),
+                ("mode", "declarer"),
+                ("travail_effectif", "0"),
+                ("arret_non_professionnel", "0"),
+                ("arret_avec_maintien", "0"),
+                ("motif", " "),
+            ],
+            StatusCode::CONFLICT,
+            "exige un motif",
+        ),
+        (
             champs("1,5", "arrêt").to_vec(),
             StatusCode::CONFLICT,
             "entre 0 et 1",
@@ -453,6 +465,7 @@ async fn regle_regularisation_d_un_mois_avec_arret_ccn_5_5() {
         "{t}"
     );
     assert!(t.contains("Mois régularisés : 1"), "{t}");
+    verifier_accessibilite(base, &page);
 }
 
 /// La régularisation est réservée au cabinet (gestionnaire, responsable) : employeur, salarié et
@@ -492,6 +505,8 @@ async fn regularisation_roles_et_csrf() {
     let (_, page) = get(&r_, EPSILON_MARC).await;
     assert!(texte(&page).contains("Compteur incomplet pour la période 2025–2026"));
     assert!(page.contains("/regularisation"));
+    // Formulaires de régularisation et de relance : champs étiquetés, titres, tableaux.
+    verifier_accessibilite(EPSILON_MARC, &page);
     // Contrôle positif : le gestionnaire passe la garde (refus métier : date toujours absente).
     let (s, _, _) = poster(&r_, &uri, &corps, true).await;
     assert_eq!(s, StatusCode::CONFLICT);
