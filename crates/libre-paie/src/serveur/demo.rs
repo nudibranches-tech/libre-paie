@@ -373,6 +373,8 @@ struct FichierDsnEtablissement {
     entree: EtablissementEntree,
     urssaf: OrganismeEntree,
     retraite_complementaire: Option<OrganismeEntree>,
+    #[serde(default)]
+    adhesions: Vec<paie_dsn::generateur::AdhesionEntree>,
 }
 
 #[derive(Deserialize)]
@@ -406,6 +408,7 @@ fn dsn_demo() -> Result<BTreeMap<String, ParametresDsn>, ErreurDemo> {
                                     entree: e.entree,
                                     urssaf: e.urssaf,
                                     retraite_complementaire: e.retraite_complementaire,
+                                    adhesions: e.adhesions,
                                 },
                             )
                         })

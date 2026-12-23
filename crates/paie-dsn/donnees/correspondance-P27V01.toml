@@ -24,7 +24,7 @@
 
 [meta]
 norme = "P27V01"
-consulte_le = "2026-12-19"
+consulte_le = "2026-12-23"
 
 [[source]]
 id = "S1"
@@ -43,7 +43,7 @@ url = "https://www.urssaf.fr/files/live/sites/urssaffr/files/outils-documentatio
 
 [[source]]
 id = "S8"
-reference = "Urssaf, tableur d'équivalence DI/DA (CTP ↔ codes de cotisation individuelle et bases), données ouvertes"
+reference = "Urssaf, tableur d'équivalence DI/DA (CTP ↔ codes de cotisation individuelle et bases), données ouvertes ; lignes des CTP 479, 012, 480 et 578 (versions 1.0 et 1.9) relues sur l'export du 2026-12-23"
 url = "https://open.urssaf.fr/explore/dataset/equivalence-dida/"
 
 [[source]]
@@ -242,28 +242,20 @@ rubrique = "deduction_patronale_heures_supplementaires"
 organisme = "urssaf"
 prise_en_charge = false
 motif = "heures supplémentaires non prises en charge (voir heures_supplementaires_)"
-# Protection sociale complémentaire et forfait social : calculés par le moteur, pas encore
-# déclarés. Les blocs de la complémentaire (S21.G00.15 adhésion, S21.G00.70 affiliation,
-# S21.G00.78 base 31 et S21.G00.81 cotisations individuelles) et le code du forfait social au
-# bordereau Urssaf ne sont pas sourcés ni testés au format : la DSN n'est produite qu'en essai,
-# avec un avertissement par ligne (issue « DSN : déclarer la protection sociale complémentaire et
-# le forfait social »).
+# Protection sociale complémentaire : déclarée à l'organisme complémentaire du contrat du dossier
+# (section [[complementaire]] plus bas). Forfait social : Urssaf, CTP 479 (section [[agregee]]).
 [[ligne]]
 rubrique = "prevoyance_t1"
-organisme = "non_declaree"
-motif = "prévoyance : blocs S21.G00.15, 70, 78 (base 31) et 81 non produits"
+organisme = "complementaire"
 [[ligne]]
 rubrique = "prevoyance_t2"
-organisme = "non_declaree"
-motif = "prévoyance : blocs S21.G00.15, 70, 78 (base 31) et 81 non produits"
+organisme = "complementaire"
 [[ligne]]
 rubrique = "frais_sante"
-organisme = "non_declaree"
-motif = "frais de santé : blocs S21.G00.15, 70, 78 (base 31) et 81 non produits"
+organisme = "complementaire"
 [[ligne]]
 rubrique = "forfait_social"
-organisme = "non_declaree"
-motif = "forfait social : code de cotisation agrégée du bordereau Urssaf non sourcé"
+organisme = "urssaf"
 [[ligne]]
 rubrique = "retraite_t1"
 organisme = "retraite_complementaire"
@@ -412,6 +404,15 @@ statut = "non_validee"
 confiance = "primaire"
 sources = ["S3"]
 note = "assiette du versement mobilité (fiche 7)"
+
+[[base]]
+code = "05"
+montant = ["forfait_social.assiette"]
+lignes = ["forfait_social"]
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S1", "S8"]
+note = "assiette du forfait social : base 05 pour le CTP 479 depuis le 01/01/2023 (tableau d'équivalence DI/DA, version 1.9 ; la base 13 de la version 1.0 n'a plus cours)"
 
 # Composants de base (S21.G00.79).
 [[composant]]
@@ -630,6 +631,20 @@ confiance = "infere"
 sources = ["S1", "S4"]
 
 [[individuelle]]
+code = "071"
+base = "05"
+lignes = ["forfait_social"]
+assiette = ["forfait_social.assiette"]
+montant = ["forfait_social.total"]
+taux = ["forfait_social.taux_patronal"]
+taux_exige = "8.00"
+organisme = "urssaf"
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S2", "S8"]
+note = "CTP 479 (forfait social 8 %) : code 071, base 05, avec assiette, montant et taux (tableau d'équivalence DI/DA, version 1.9 du 01/01/2023). Le libellé du CTP fixe le taux : un autre taux du bulletin refuse la DSN"
+
+[[individuelle]]
 code = "018"
 base = "03"
 lignes = ["rgdu_urssaf"]
@@ -823,6 +838,17 @@ confiance = "primaire"
 sources = ["S3"]
 
 [[agregee]]
+ctp = "479"
+qualifiant = "920"
+lignes = ["forfait_social"]
+assiette = ["forfait_social.assiette"]
+montant = ["forfait_social.total"]
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S2", "S8"]
+note = "forfait social 8 % (table des CTP : en vigueur depuis le 01/01/2016, sans fin) ; qualifiant 920, assiette seule, sans taux ni montant (tableau d'équivalence DI/DA, version 1.9). Les régularisations (CTP 478) ne sont pas écrites"
+
+[[agregee]]
 ctp = "668"
 qualifiant = "921"
 lignes = ["rgdu_urssaf"]
@@ -833,3 +859,79 @@ statut = "non_validee"
 confiance = "primaire"
 sources = ["S2", "S3"]
 note = "fiche 10 : montant sans signe ; régularisation défavorable (CTP 669) non écrite : une RGDU du mois positive bloque"
+
+# ---------------------------------------------------------------------------------------------------
+# Protection sociale complémentaire (cahier technique CT2027.1.3, § 2.2.4.1 et 2.2.4.2, blocs
+# S21.G00.15, 70, 78, 79 et 81, consultés le 2026-12-23 ; aucun texte recopié).
+# - Une adhésion (S21.G00.15) par contrat collectif du dossier (référence, code de l'organisme,
+#   délégataire éventuel : données saisies), personnel couvert « 01 » si au moins un salarié de
+#   la déclaration y est affilié, « 02 » sinon.
+# - Pour chaque salarié dont le bulletin porte une ligne du contrat : une affiliation (S21.G00.70 ;
+#   option et population seulement si l'organisme les a fournies), une base 31 de montant nul
+#   (S21.G00.78.004 = 0 pour un organisme complémentaire) qui porte l'identifiant de l'affiliation
+#   (S21.G00.78.005), au moins un composant de base 10 à 21, 23 ou 24 (S21.G00.79.001/CCH-11 et
+#   CCH-12) et une seule cotisation 059 (S21.G00.81.001/CCH-15), sans organisme, assiette, commune
+#   ni taux (S21.G00.81.002/CCH-11, 81.003/CCH-12, 81.005/CCH-11 ; 81.007 « non concerné »), dont
+#   le montant est la cotisation totale du salarié pour l'affiliation (définition de S21.G00.81.004).
+# - Aucun versement à l'organisme complémentaire (S21.G00.20 et 55) : facultatif, à l'échéance de
+#   paiement du contrat (§ 2.2.4.4) ; non écrit.
+# Les types de composants retenus ne sont pas définis par le cahier (libellés seuls) : choix
+# déduits, `infere`, question juridique « DSN : types de composants de base des cotisations de
+# prévoyance et de santé ».
+
+[adhesion]
+personnel_couvert = "01"
+personnel_non_couvert = "02"
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S1"]
+note = "S21.G00.15.004 : au moins un salarié de l'établissement couvert ce mois (01), aucun (02)"
+
+[[complementaire]]
+contrat = "prevoyance"
+base = "31"
+code = "059"
+lignes = ["prevoyance_t1", "prevoyance_t2"]
+montant = ["prevoyance_t1.total", "prevoyance_t2.total"]
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S1"]
+note = "cotisation de prévoyance du salarié, parts salariale et patronale des deux tranches"
+
+[[complementaire.composant]]
+type = "11"
+lignes = ["prevoyance_t1"]
+montant = ["prevoyance_t1.assiette"]
+statut = "non_validee"
+confiance = "infere"
+sources = ["S1"]
+note = "assiette de la tranche 1 (jusqu'au plafond) : « tranche A prévoyance »"
+
+[[complementaire.composant]]
+type = "24"
+lignes = ["prevoyance_t2"]
+montant = ["prevoyance_t2.assiette"]
+statut = "non_validee"
+confiance = "infere"
+sources = ["S1"]
+note = "assiette de la tranche 2 du moteur (celle de la retraite complémentaire, d'un à huit plafonds) : « tranche 2 unifiée prévoyance »"
+
+[[complementaire]]
+contrat = "sante"
+base = "31"
+code = "059"
+lignes = ["frais_sante"]
+montant = ["frais_sante.total"]
+statut = "non_validee"
+confiance = "primaire"
+sources = ["S1"]
+note = "cotisation forfaitaire mensuelle de frais de santé, parts salariale et patronale"
+
+[[complementaire.composant]]
+type = "20"
+lignes = ["frais_sante"]
+montant = ["frais_sante.total"]
+statut = "non_validee"
+confiance = "infere"
+sources = ["S1"]
+note = "cotisation forfaitaire du contrat : « montant forfaitaire prévoyance »"

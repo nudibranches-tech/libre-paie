@@ -548,39 +548,354 @@ fn regle_dsn_net_verse_sans_la_part_patronale_de_sante_refuse() {
     }
 }
 
-/// Les lignes de protection sociale complémentaire et le forfait social sont calculés mais pas
-/// encore déclarés (blocs S21.G00.15, 70, 78 base 31, 81 et code du bordereau non sourcés) : la
-/// DSN n'est produite qu'en essai, avec un avertissement par ligne ; un envoi réel est refusé
-/// avec ces motifs.
+/// Valeurs d'un bloc du fichier produit, relu par le parseur (indépendamment du générateur).
+fn blocs(dsn: &paie_dsn::DsnGeneree, bloc: &str) -> Vec<BTreeMap<String, String>> {
+    let norme = Norme::p27v01().unwrap();
+    let lignes = paie_dsn::physique::lire(dsn.octets()).unwrap();
+    let (m, _) = paie_dsn::message::structurer(&norme, &lignes);
+    m.occurrences(bloc)
+        .iter()
+        .map(|n| {
+            [
+                "001", "002", "003", "004", "005", "006", "007", "012", "013",
+            ]
+            .iter()
+            .filter_map(|r| n.valeur(r).map(|v| ((*r).to_owned(), v.to_owned())))
+            .collect()
+        })
+        .collect()
+}
+
+/// Bases 31 du fichier : (identifiant d'affiliation, montant 78.004, composants (type, montant),
+/// cotisations (code, montant 81.004, une rubrique 81.002/003/005/007 présente)).
+type Base31 = (
+    String,
+    String,
+    Vec<(String, String)>,
+    Vec<(String, String, bool)>,
+);
+
+fn bases_31(dsn: &paie_dsn::DsnGeneree) -> Vec<Base31> {
+    let norme = Norme::p27v01().unwrap();
+    let lignes = paie_dsn::physique::lire(dsn.octets()).unwrap();
+    let (m, _) = paie_dsn::message::structurer(&norme, &lignes);
+    m.occurrences("S21.G00.78")
+        .iter()
+        .filter(|b| b.valeur("001") == Some("31"))
+        .map(|b| {
+            (
+                b.valeur("005").unwrap_or_default().to_owned(),
+                b.valeur("004").unwrap().to_owned(),
+                b.enfants_de("S21.G00.79")
+                    .map(|c| {
+                        (
+                            c.valeur("001").unwrap().to_owned(),
+                            c.valeur("004").unwrap().to_owned(),
+                        )
+                    })
+                    .collect(),
+                b.enfants_de("S21.G00.81")
+                    .map(|c| {
+                        (
+                            c.valeur("001").unwrap().to_owned(),
+                            c.valeur("004").unwrap_or_default().to_owned(),
+                            ["002", "003", "005", "007"]
+                                .iter()
+                                .any(|r| c.valeur(r).is_some()),
+                        )
+                    })
+                    .collect(),
+            )
+        })
+        .collect()
+}
+
+/// Montants de la protection sociale complémentaire et du forfait social déclarés, attendus
+/// recalculés depuis la définition des rubriques (cahier technique CT2027.1.3, blocs S21.G00.78,
+/// 79 et 81, consulté le 2026-12-23 : base 31 toujours à zéro pour un organisme complémentaire ;
+/// composant = paramètre du calcul de la cotisation ; cotisation 059 = montant TOTAL de la
+/// cotisation du salarié pour l'affiliation, sans organisme, assiette ni taux) et du tableau
+/// d'équivalence DI/DA de l'Urssaf (version 1.9, CTP 479 : base 05, code 071 avec assiette,
+/// montant et taux ; cotisation agrégée 479, qualifiant 920, assiette seule arrondie à l'euro),
+/// à partir des taux du contrat fictif (`tests/golden/contrats-psc.toml`) et du forfait social à
+/// 8 % (CSS L. 137-15 et L. 137-16, `forfait-social-prevoyance`). Attendus recalculés à la main
+/// par un relecteur indépendant, sans le moteur ni le générateur (2026-12-23). Chaque cas
+/// distingue le montant déclaré de son voisin :
+/// - cas 10 (cadre, 18 000 €, plafond 4 005 €) : tranche 1 = 4 005,00, tranche 2 = 13 995,00
+///   (distinctes du brut) ; prévoyance 059 = 0 + arrondi(4 005 × 1,5 %) 60,08 +
+///   arrondi(13 995 × 0,6 %) 83,97 × 2 = 228,02 (la seule part patronale ferait 144,05) ; santé
+///   059 = 40,25 + 40,25 = 80,50 (part patronale seule : 40,25) ; forfait social : assiette
+///   60,08 + 83,97 + 40,25 = 184,30 (contributions patronales seules), montant
+///   arrondi(184,30 × 8 %) = 14,74, CTP 479 : 184,00 ;
+/// - cas 02 (ETAM, brut 1 897,39 sous le plafond) : un seul composant, tranche 1 = 1 897,39 ;
+///   prévoyance 059 = arrondi(1 897,39 × 0,40 %) 7,59 + arrondi(1 897,39 × 0,45 %) 8,54 = 16,13 ;
+///   santé 059 = 32,20 + 48,30 = 80,50 ; forfait social : assiette 8,54 + 48,30 = 56,84, montant
+///   4,55, CTP 479 : 57,00 ;
+/// - cas 01 + 02 : CTP 479 sur la somme des assiettes, 109,30 + 56,84 = 166,14 → 166,00 (ces cas
+///   ne distinguent pas « somme puis arrondi » de « arrondis puis somme » : l'arrondi du bordereau
+///   est vérifié par `dsn_generation_invariants_du_fichier`).
 #[test]
-fn dsn_protection_sociale_non_declaree_essai_seulement() {
+fn regle_dsn_protection_sociale_complementaire_et_forfait_social() {
+    let r = referentiel();
+    let norme = Norme::p27v01().unwrap();
+    let table = Correspondance::p27v01(&norme).unwrap();
+    let cas = |nom: &str| {
+        let paies = [commun::paie_du_cas(&r, nom)];
+        generer(&norme, &table, &r, &entree(&paies), &paies).unwrap()
+    };
+    let c = |v: &[(&str, &str)]| -> Vec<(String, String)> {
+        v.iter()
+            .map(|(a, b)| ((*a).to_owned(), (*b).to_owned()))
+            .collect()
+    };
+    let cotisation = |m: &str| vec![("059".to_owned(), m.to_owned(), false)];
+    let d10 = cas("10-cadre-au-dessus-de-4-plafonds");
+    assert_eq!(
+        bases_31(&d10),
+        vec![
+            (
+                "1".to_owned(),
+                "0.00".to_owned(),
+                c(&[("11", "4005.00"), ("24", "13995.00")]),
+                cotisation("228.02"),
+            ),
+            (
+                "2".to_owned(),
+                "0.00".to_owned(),
+                c(&[("20", "80.50")]),
+                cotisation("80.50"),
+            ),
+        ]
+    );
+    let forfait = |d: &paie_dsn::DsnGeneree| -> [String; 5] {
+        let base = blocs(d, "S21.G00.78")
+            .into_iter()
+            .find(|b| b["001"] == "05")
+            .unwrap();
+        let ind = blocs(d, "S21.G00.81")
+            .into_iter()
+            .find(|b| b["001"] == "071")
+            .unwrap();
+        assert_eq!(ind["002"], "78861779300013", "SIRET de l'Urssaf");
+        let agr = blocs(d, "S21.G00.23")
+            .into_iter()
+            .find(|b| b["001"] == "479")
+            .unwrap();
+        assert_eq!(agr["002"], "920");
+        assert!(!agr.contains_key("003") && !agr.contains_key("005"));
+        [
+            base["004"].clone(),
+            ind["003"].clone(),
+            ind["004"].clone(),
+            ind["007"].clone(),
+            agr["004"].clone(),
+        ]
+    };
+    assert_eq!(
+        forfait(&d10),
+        ["184.30", "184.30", "14.74", "8.00", "184.00"].map(str::to_owned)
+    );
+    let d02 = cas("02-etam-35h-au-smic");
+    assert_eq!(
+        bases_31(&d02),
+        vec![
+            (
+                "1".to_owned(),
+                "0.00".to_owned(),
+                c(&[("11", "1897.39")]),
+                cotisation("16.13"),
+            ),
+            (
+                "2".to_owned(),
+                "0.00".to_owned(),
+                c(&[("20", "80.50")]),
+                cotisation("80.50"),
+            ),
+        ]
+    );
+    assert_eq!(
+        forfait(&d02),
+        ["56.84", "56.84", "4.55", "8.00", "57.00"].map(str::to_owned)
+    );
+    let paies = deux_salaries(&r);
+    let d = generer(&norme, &table, &r, &entree(&paies), &paies).unwrap();
+    let agr = blocs(&d, "S21.G00.23")
+        .into_iter()
+        .find(|b| b["001"] == "479")
+        .unwrap();
+    assert_eq!(agr["004"], "166.00");
+}
+
+/// Adhésions et affiliations : une adhésion par contrat (S21.G00.15, identifiants 1 et 2,
+/// personnel couvert « 01 »), une affiliation par contrat et par salarié (S21.G00.70) qui la
+/// référence, option et population recopiées seulement si l'entrée les donne, délégataire
+/// recopié ; l'envoi réel est refusé tant que ces déclarations ne sont pas validées.
+#[test]
+fn dsn_protection_sociale_adhesions_et_affiliations() {
+    let r = referentiel();
+    let norme = Norme::p27v01().unwrap();
+    let table = Correspondance::p27v01(&norme).unwrap();
+    let paies = deux_salaries(&r);
+    let e = entree(&paies);
+    let dsn = generer(&norme, &table, &r, &e, &paies).unwrap();
+    let adhesions = blocs(&dsn, "S21.G00.15");
+    assert_eq!(adhesions.len(), 2);
+    for (a, (reference, organisme, id)) in adhesions.iter().zip([
+        ("PREV-FICTIF-001", "A10101", "1"),
+        ("SANTE-FICTIF-001", "A10102", "2"),
+    ]) {
+        assert_eq!(a["001"], reference);
+        assert_eq!(a["002"], organisme);
+        assert!(!a.contains_key("003"));
+        assert_eq!(a["004"], "01");
+        assert_eq!(a["005"], id);
+    }
+    let affiliations = blocs(&dsn, "S21.G00.70");
+    assert_eq!(affiliations.len(), 4, "deux salariés, deux contrats");
+    let attendu = [
+        (None, "CADRES", "1", "1"),
+        (Some("BASE"), "CADRES", "2", "2"),
+        (None, "NONCADRES", "1", "1"),
+        (Some("BASE"), "NONCADRES", "2", "2"),
+    ];
+    for (a, (option, population, id, adhesion)) in affiliations.iter().zip(attendu) {
+        assert_eq!(a.get("004").map(String::as_str), option);
+        assert_eq!(a["005"], population);
+        assert_eq!(a["012"], id);
+        assert_eq!(a["013"], adhesion);
+    }
+    let mut nue = e.clone();
+    for s in &mut nue.salaries {
+        for a in &mut s.affiliations {
+            a.option = None;
+            a.population = None;
+        }
+    }
+    let d = generer(&norme, &table, &r, &nue, &paies).unwrap();
+    assert!(
+        blocs(&d, "S21.G00.70")
+            .iter()
+            .all(|a| !a.contains_key("004") && !a.contains_key("005"))
+    );
+    // Délégataire de gestion : recopié dans le modèle ; sa valeur est contrôlée par une table
+    // externe que le validateur natif n'a pas, le fichier sort donc.
+    let mut deleg = e.clone();
+    deleg.adhesions[0].delegataire = Some("D00001".to_owned());
+    let d = generer(&norme, &table, &r, &deleg, &paies).unwrap();
+    assert_eq!(blocs(&d, "S21.G00.15")[0]["003"], "D00001");
+    let mut reel = e;
+    reel.demande_envoi_reel = true;
+    match generer(&norme, &table, &r, &reel, &paies) {
+        Err(ErreurGeneration::EnvoiReelRefuse { motifs }) => {
+            for m in [
+                "prévoyance 059",
+                "frais de santé 059",
+                "adhésion S21.G00.15.004",
+            ] {
+                assert!(motifs.iter().any(|x| x.contains(m)), "{m} : {motifs:?}");
+            }
+        }
+        autre => panic!("refus du réel attendu, obtenu {:?}", autre.map(|_| ())),
+    }
+}
+
+/// Échec fermé de la complémentaire : adhésion absente ou en double ; affiliation absente, en
+/// double, sans cotisation ou sans déclaration dans la table. Contrôles positifs : l'entrée du
+/// dépôt passe ; une adhésion sans salarié affilié sort avec le personnel couvert « 02 ».
+#[test]
+fn dsn_protection_sociale_donnee_manquante_refusee() {
     let r = referentiel();
     let norme = Norme::p27v01().unwrap();
     let table = Correspondance::p27v01(&norme).unwrap();
     let paies = [commun::paie_du_cas(&r, "02-etam-35h-au-smic")];
-    let dsn = generer(&norme, &table, &r, &entree(&paies), &paies).unwrap();
-    assert!(dsn.essai());
-    for rubrique in ["prevoyance_t1", "frais_sante", "forfait_social"] {
-        assert!(
-            dsn.avertissements()
-                .iter()
-                .any(|a| a.contains(&format!("ligne {rubrique} non déclarée"))),
-            "{rubrique} : {:?}",
-            dsn.avertissements()
-        );
-    }
-    let mut reel = entree(&paies);
-    reel.demande_envoi_reel = true;
-    match generer(&norme, &table, &r, &reel, &paies) {
-        Err(ErreurGeneration::EnvoiReelRefuse { motifs }) => {
-            assert!(
-                motifs
-                    .iter()
-                    .any(|m| m.contains("frais_sante non déclarée")),
-                "{motifs:?}"
-            );
+    let e = entree(&paies);
+    assert!(generer(&norme, &table, &r, &e, &paies).is_ok());
+    let refus = |x: &DsnMensuelleEntree, t: &Correspondance, attendu: &str| match generer(
+        &norme, t, &r, x, &paies,
+    ) {
+        Err(
+            ErreurGeneration::NonDeclarable { motif, .. } | ErreurGeneration::Entree { motif, .. },
+        ) => {
+            assert!(motif.contains(attendu), "{attendu} : {motif}");
         }
-        autre => panic!("refus du réel attendu, obtenu {:?}", autre.map(|_| ())),
+        autre => panic!("{attendu} : refus attendu, obtenu {:?}", autre.map(|_| ())),
+    };
+    let mut x = e.clone();
+    x.adhesions.remove(0);
+    refus(&x, &table, "cotisation prévoyance sans adhésion");
+    let mut x = e.clone();
+    x.adhesions.push(x.adhesions[1].clone());
+    refus(&x, &table, "adhésion frais de santé déclarée deux fois");
+    let mut x = e.clone();
+    x.salaries[0].affiliations.remove(1);
+    refus(
+        &x,
+        &table,
+        "cotisation frais de santé au bulletin sans affiliation",
+    );
+    let mut x = e.clone();
+    let a = x.salaries[0].affiliations[0].clone();
+    x.salaries[0].affiliations.push(a);
+    refus(&x, &table, "affiliation prévoyance déclarée deux fois");
+    // Table sans déclaration de la santé : une affiliation de santé est refusée.
+    let texte = paie_dsn::correspondance::P27V01;
+    let derniere = texte.rfind("[[complementaire]]").unwrap();
+    let sans_sante = texte[..derniere].replace(
+        "rubrique = \"frais_sante\"\norganisme = \"complementaire\"",
+        "rubrique = \"frais_sante\"\norganisme = \"non_declaree\"\nmotif = \"essai\"",
+    );
+    let t = Correspondance::charger(&sans_sante, &norme).unwrap();
+    refus(
+        &e,
+        &t,
+        "affiliation frais de santé sans déclaration dans la table",
+    );
+    let mut x = e.clone();
+    x.salaries[0].affiliations.remove(1);
+    let d = generer(&norme, &t, &r, &x, &paies).unwrap();
+    assert!(d.essai());
+    assert_eq!(blocs(&d, "S21.G00.15")[1]["004"], "02");
+    assert!(blocs(&d, "S21.G00.70").iter().all(|a| a["013"] != "2"));
+    // Contrat dont la ligne manque au bulletin mais auquel le salarié est affilié : refusé.
+    let fictive = texte
+        .replace(
+            "rubrique = \"frais_sante\"\norganisme = \"complementaire\"",
+            "rubrique = \"frais_sante\"\norganisme = \"non_declaree\"\nmotif = \"essai\"\n[[ligne]]\nrubrique = \"sante_fictive\"\norganisme = \"complementaire\"",
+        )
+        .replace(
+            "lignes = [\"frais_sante\"]\nmontant = [\"frais_sante.total\"]",
+            "lignes = [\"sante_fictive\"]\nmontant = [\"sante_fictive.total\"]",
+        );
+    let t = Correspondance::charger(&fictive, &norme).unwrap();
+    refus(
+        &e,
+        &t,
+        "affiliation frais de santé sans cotisation au bulletin",
+    );
+}
+
+/// Le CTP 479 et le code 071 sont ceux du forfait social à 8 % (table des CTP de l'Urssaf,
+/// libellé « forfait social 8 % », consultée le 2026-12-19) : un taux du référentiel qui change
+/// (ici 10 %) refuse la DSN au lieu de déclarer sous l'ancien code. Contrôle positif : au taux du
+/// référentiel, la DSN sort.
+#[test]
+fn regle_dsn_forfait_social_taux_du_code_exige() {
+    let norme = Norme::p27v01().unwrap();
+    let table = Correspondance::p27v01(&norme).unwrap();
+    let r = referentiel();
+    let paies = [commun::paie_du_cas(&r, "02-etam-35h-au-smic")];
+    assert!(generer(&norme, &table, &r, &entree(&paies), &paies).is_ok());
+    let r10 = commun::referentiel_golden_modifie(|chemin, texte| {
+        if chemin.contains("forfait-social") {
+            *texte = texte.replace("\"0.08\"", "\"0.10\"");
+        }
+    });
+    let paies = [commun::paie_du_cas(&r10, "02-etam-35h-au-smic")];
+    match generer(&norme, &table, &r10, &entree(&paies), &paies) {
+        Err(ErreurGeneration::NonDeclarable { motif, .. }) => {
+            assert!(motif.contains("071") && motif.contains("8.00"), "{motif}");
+        }
+        autre => panic!("refus attendu, obtenu {:?}", autre.map(|_| ())),
     }
 }
 
@@ -1116,7 +1431,8 @@ fn dsn_generation_ensemble_incoherent_refuse() {
 /// Invariants vérifiés sur le **fichier** produit (relu par le parseur, indépendamment du
 /// générateur et des fichiers figés), pour chaque cas déclarable : Σ81 Urssaf hors 142, arrondie
 /// à l'euro, = S21.G00.22.005 ; aucun bloc 20 Urssaf en virement ; versement Agirc-Arrco = Σ81
-/// sans organisme ; S21.G00.23.005 seulement pour le CTP 668 ; montants des blocs 22 et 23 à
+/// sans organisme hors 059 ; une base 31 de montant nul par affiliation, avec un composant au
+/// moins et une seule cotisation 059 sans organisme ; S21.G00.23.005 seulement pour le CTP 668 ; montants des blocs 22 et 23 à
 /// l'euro ; un taux (81.007) pour chaque cotisation Urssaf hors réduction 018.
 #[test]
 fn dsn_generation_invariants_du_fichier() {
@@ -1144,9 +1460,46 @@ fn dsn_generation_invariants_du_fichier() {
         let (m, _) = paie_dsn::message::structurer(&norme, &lignes);
         let mut s81_urssaf = 0i64;
         let mut s81_aa = 0i64;
+        let adhesions: Vec<&str> = m
+            .occurrences("S21.G00.15")
+            .iter()
+            .map(|a| a.valeur("005").unwrap())
+            .collect();
+        for individu in m.occurrences("S21.G00.30") {
+            let affiliations: Vec<&str> = individu
+                .enfants_de("S21.G00.40")
+                .flat_map(|c| c.enfants_de("S21.G00.70"))
+                .map(|a| {
+                    assert!(adhesions.contains(&a.valeur("013").unwrap()));
+                    a.valeur("012").unwrap()
+                })
+                .collect();
+            let bases: Vec<_> = individu
+                .enfants_de("S21.G00.50")
+                .flat_map(|v| v.enfants_de("S21.G00.78"))
+                .filter(|b| b.valeur("001") == Some("31"))
+                .collect();
+            assert_eq!(
+                bases.len(),
+                affiliations.len(),
+                "une base 31 par affiliation"
+            );
+            for b in bases {
+                assert_eq!(b.valeur("004"), Some("0.00"));
+                assert!(affiliations.contains(&b.valeur("005").unwrap()));
+                assert!(b.enfants_de("S21.G00.79").count() >= 1);
+                let c: Vec<_> = b.enfants_de("S21.G00.81").collect();
+                assert_eq!(c.len(), 1);
+                assert_eq!(c[0].valeur("001"), Some("059"));
+            }
+        }
         for c in m.occurrences("S21.G00.81") {
             let code = c.valeur("001").unwrap();
             let montant = centimes(c.valeur("004").unwrap());
+            if code == "059" {
+                assert!(c.valeur("002").is_none());
+                continue;
+            }
             match c.valeur("002") {
                 Some(o) if o == e.urssaf.identifiant => {
                     if code != "142" {
@@ -1224,7 +1577,7 @@ proptest::proptest! {
         });
         let mut table: toml::Table = toml::from_str(paie_dsn::correspondance::P27V01).unwrap();
         let mut cibles = Vec::new();
-        for section in ["individuelle", "agregee"] {
+        for section in ["individuelle", "agregee", "complementaire"] {
             let entrees = table[section].as_array().unwrap();
             for (i, x) in entrees.iter().enumerate() {
                 let n = x["montant"].as_array().unwrap().len();

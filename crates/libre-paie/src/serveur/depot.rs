@@ -375,6 +375,9 @@ pub(crate) struct EtablissementDsn {
     pub(crate) urssaf: OrganismeEntree,
     /// Groupe de protection sociale Agirc-Arrco.
     pub(crate) retraite_complementaire: Option<OrganismeEntree>,
+    /// Adhésions aux contrats de protection sociale complémentaire.
+    #[serde(default)]
+    pub(crate) adhesions: Vec<paie_dsn::generateur::AdhesionEntree>,
 }
 
 /// Choix du dossier pour les congés : configuration de `paie-conges` et calendrier des jours

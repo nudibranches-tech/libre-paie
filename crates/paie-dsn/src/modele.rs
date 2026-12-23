@@ -53,11 +53,13 @@ pub(crate) const CARDINALITES: &[(&str, u32, Option<u32>)] = &[
     ("S20.G00.05", 1, None),
     ("S21.G00.06", 1, Some(1)),
     ("S21.G00.11", 1, Some(1)),
+    ("S21.G00.15", 0, None),
     ("S21.G00.20", 0, None),
     ("S21.G00.22", 0, None),
     ("S21.G00.23", 0, None),
     ("S21.G00.30", 0, None),
     ("S21.G00.40", 1, None),
+    ("S21.G00.70", 0, None),
     ("S21.G00.71", 1, None),
     ("S21.G00.50", 1, None),
     ("S21.G00.51", 1, None),
@@ -224,12 +226,29 @@ pub(crate) struct Etablissement {
     pub(crate) adresse: Adresse,
     /// .022 code IDCC principal.
     pub(crate) idcc: String,
+    /// S21.G00.15.
+    pub(crate) adhesions: Vec<Adhesion>,
     /// S21.G00.20.
     pub(crate) versements: Vec<VersementOrganisme>,
     /// S21.G00.22.
     pub(crate) bordereaux: Vec<Bordereau>,
     /// S21.G00.30.
     pub(crate) individus: Vec<Individu>,
+}
+
+/// S21.G00.15 : adhésion à un contrat collectif de protection sociale complémentaire.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Adhesion {
+    /// .001 référence du contrat.
+    pub(crate) reference: String,
+    /// .002 code de l'organisme.
+    pub(crate) organisme: String,
+    /// .003 code du délégataire de gestion.
+    pub(crate) delegataire: Option<String>,
+    /// .004 personnel couvert.
+    pub(crate) personnel_couvert: String,
+    /// .005 identifiant technique de l'adhésion.
+    pub(crate) identifiant: String,
 }
 
 /// S21.G00.20 : versement à un organisme.
@@ -441,8 +460,23 @@ pub(crate) struct Contrat {
     pub(crate) code_risque_at: String,
     /// .043 taux AT.
     pub(crate) taux_at: Option<String>,
+    /// S21.G00.70.
+    pub(crate) affiliations: Vec<Affiliation>,
     /// S21.G00.71.
     pub(crate) retraites: UnOuPlus<RetraiteComplementaire>,
+}
+
+/// S21.G00.70 : affiliation du salarié à un contrat de protection sociale complémentaire.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Affiliation {
+    /// .004 option retenue (fournie par l'organisme, sur sa demande).
+    pub(crate) option: Option<String>,
+    /// .005 population de rattachement (fournie par l'organisme, sur sa demande).
+    pub(crate) population: Option<String>,
+    /// .012 identifiant technique de l'affiliation.
+    pub(crate) identifiant: String,
+    /// .013 identifiant technique de l'adhésion.
+    pub(crate) adhesion: String,
 }
 
 /// S21.G00.71 : retraite complémentaire.
@@ -525,6 +559,8 @@ pub(crate) struct BaseAssujettie {
     pub(crate) fin: Date,
     /// .004 montant.
     pub(crate) montant: Montant,
+    /// .005 identifiant technique de l'affiliation (base 31 seulement).
+    pub(crate) affiliation: Option<String>,
     /// S21.G00.79.
     pub(crate) composants: Vec<Composant>,
     /// S21.G00.81.
@@ -638,6 +674,14 @@ impl Contrat {
             .r("039", self.regime_at.clone())
             .r("040", self.code_risque_at.clone())
             .o("043", self.taux_at.clone())
+            .e(self.affiliations.iter().map(|a| {
+                B::new("S21.G00.70")
+                    .o("004", a.option.clone())
+                    .o("005", a.population.clone())
+                    .r("012", a.identifiant.clone())
+                    .r("013", a.adhesion.clone())
+                    .fin()
+            }))
             .e(self
                 .retraites
                 .iter()
@@ -684,6 +728,7 @@ impl VersementIndividu {
                     .d("002", b.debut)
                     .d("003", b.fin)
                     .m("004", b.montant)
+                    .o("005", b.affiliation.clone())
                     .e(b.composants.iter().map(|c| {
                         B::new("S21.G00.79")
                             .r("001", c.type_composant.clone())
@@ -745,6 +790,15 @@ impl DsnMensuelle {
             &et.adresse,
         )
         .r("022", et.idcc.clone())
+        .e(et.adhesions.iter().map(|a| {
+            B::new("S21.G00.15")
+                .r("001", a.reference.clone())
+                .r("002", a.organisme.clone())
+                .o("003", a.delegataire.clone())
+                .r("004", a.personnel_couvert.clone())
+                .r("005", a.identifiant.clone())
+                .fin()
+        }))
         .e(et.versements.iter().map(|v| {
             B::new("S21.G00.20")
                 .r("001", v.organisme.clone())

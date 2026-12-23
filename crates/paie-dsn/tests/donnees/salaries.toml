@@ -6,6 +6,10 @@
 [cadre]
 date_versement = "2026-12-31"
 identifiant_taux_pas = "100000001"
+affiliations = [
+  { contrat = "prevoyance", population = "CADRES" },
+  { contrat = "sante", option = "BASE", population = "CADRES" },
+]
 [cadre.identite]
 nir = "1900375999001"
 nom = "EXEMPLE"
@@ -48,6 +52,10 @@ valeur = "1"
 date_versement = "2026-12-31"
 # Barème non personnalisé : pas d'identifiant de taux (S21.G00.50.008).
 heures_remunerees = "151.67"
+affiliations = [
+  { contrat = "prevoyance", population = "NONCADRES" },
+  { contrat = "sante", option = "BASE", population = "NONCADRES" },
+]
 [etam.identite]
 nir = "2921175999002"
 nom = "MODELE"

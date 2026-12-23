@@ -116,6 +116,10 @@ pub enum OrganismeLigne {
     Urssaf,
     /// Retraite complémentaire Agirc-Arrco.
     RetraiteComplementaire,
+    /// Protection sociale complémentaire (prévoyance, frais de santé) : déclarée à l'organisme
+    /// complémentaire du contrat du dossier (adhésion S21.G00.15, affiliation S21.G00.70, base 31
+    /// et cotisation individuelle 059), selon une entrée `[[complementaire]]` de la table.
+    Complementaire,
     /// Ligne calculée par le moteur que la DSN ne déclare pas encore (blocs ou codes non
     /// sourcés) : elle n'entre dans aucun bloc, le générateur l'écrit en avertissement avec son
     /// motif, ce qui interdit l'envoi réel. Jamais une omission silencieuse.
@@ -207,6 +211,11 @@ pub struct Entree {
     /// Organisme de la cotisation individuelle (`urssaf`).
     #[serde(default)]
     pub organisme: Option<String>,
+    /// Taux exigé (pourcentage écrit, `8.00`) : le taux calculé depuis `taux` doit lui être égal,
+    /// sinon la DSN est refusée. Pour un code dont le libellé fixe le taux (CTP « forfait social
+    /// 8 % ») : un taux du bulletin qui change ne se déclare jamais sous l'ancien code.
+    #[serde(default)]
+    pub taux_exige: Option<String>,
     /// Ventilation d'une autre cotisation : exclue des versements.
     #[serde(default)]
     pub ventilation: bool,
@@ -361,6 +370,78 @@ pub struct TauxVentiles {
 /// Taux ventilés d'un bulletin, par ligne du bulletin.
 pub type Ventiles = BTreeMap<String, TauxVentiles>;
 
+/// Nature d'un contrat collectif de protection sociale complémentaire souscrit par l'employeur.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NatureContratComplementaire {
+    /// Prévoyance (incapacité, invalidité, décès).
+    Prevoyance,
+    /// Frais de santé.
+    Sante,
+}
+
+impl NatureContratComplementaire {
+    /// Libellé court, pour les messages.
+    #[must_use]
+    pub fn libelle(self) -> &'static str {
+        match self {
+            Self::Prevoyance => "prévoyance",
+            Self::Sante => "frais de santé",
+        }
+    }
+}
+
+/// Déclaration d'un contrat de protection sociale complémentaire (cahier technique, § 2.2.4) :
+/// pour chaque salarié dont le bulletin porte l'une des `lignes`, une affiliation (S21.G00.70)
+/// à l'adhésion du contrat de cette nature (S21.G00.15), une base assujettie `base` de montant
+/// nul qui porte l'identifiant de l'affiliation (S21.G00.78.005), ses composants (S21.G00.79) et
+/// une seule cotisation individuelle `code` (S21.G00.81, sans organisme ni assiette).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EntreeComplementaire {
+    /// Nature du contrat (une entrée par nature).
+    pub contrat: NatureContratComplementaire,
+    /// Code de base assujettie (S21.G00.78.001).
+    pub base: String,
+    /// Code de cotisation individuelle (S21.G00.81.001).
+    pub code: String,
+    /// Lignes du bulletin de ce contrat (organisme `complementaire`).
+    pub lignes: Vec<String>,
+    /// Montant de la cotisation individuelle (S21.G00.81.004) : grandeurs des seules `lignes`.
+    pub montant: Vec<String>,
+    /// Composants de base (S21.G00.79) : `type`, lignes, montant.
+    #[serde(rename = "composant")]
+    pub composants: Vec<Entree>,
+    /// Statut.
+    pub statut: Statut,
+    /// Confiance.
+    pub confiance: Confiance,
+    /// Sources.
+    pub sources: Vec<String>,
+    /// Note.
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+/// Codes du bloc « adhésion » (S21.G00.15.004 : au moins un salarié couvert, ou aucun).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EntreeAdhesion {
+    /// Au moins un salarié de l'établissement est couvert ce mois.
+    pub personnel_couvert: String,
+    /// Aucun salarié de l'établissement n'est couvert ce mois.
+    pub personnel_non_couvert: String,
+    /// Statut.
+    pub statut: Statut,
+    /// Confiance.
+    pub confiance: Confiance,
+    /// Sources.
+    pub sources: Vec<String>,
+    /// Note.
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
 /// Codes de l'envoi (S10.G00.00.005) : données de la norme, jamais de l'entrée.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -447,6 +528,11 @@ pub struct Correspondance {
     /// Cotisations agrégées (S21.G00.23).
     #[serde(rename = "agregee")]
     pub agregees: Vec<Entree>,
+    /// Codes du bloc adhésion (S21.G00.15).
+    pub adhesion: EntreeAdhesion,
+    /// Contrats de protection sociale complémentaire.
+    #[serde(rename = "complementaire")]
+    pub complementaires: Vec<EntreeComplementaire>,
 }
 
 /// Champ d'une ligne du bulletin.
@@ -1105,6 +1191,114 @@ impl Correspondance {
                 }
             );
         }
+        for e in c.individuelles.iter().chain(&c.agregees) {
+            if let Some(t) = &e.taux_exige {
+                ensure!(
+                    !e.taux.is_empty()
+                        && t.split_once('.').is_some_and(|(a, b)| {
+                            !a.is_empty()
+                                && b.len() >= 2
+                                && a.bytes().chain(b.bytes()).all(|o| o.is_ascii_digit())
+                        }),
+                    TableSnafu {
+                        motif: format!("{} : taux exigé {t} sans taux ou illisible", e.code)
+                    }
+                );
+            }
+        }
+        source_connue(&c.adhesion.sources, "adhésion")?;
+        ensure!(
+            enumeration("S21.G00.15.004", &c.adhesion.personnel_couvert)
+                && enumeration("S21.G00.15.004", &c.adhesion.personnel_non_couvert)
+                && c.adhesion.personnel_couvert != c.adhesion.personnel_non_couvert,
+            TableSnafu {
+                motif: "adhésion : codes du personnel couvert hors énumération ou confondus"
+                    .to_owned()
+            }
+        );
+        let mut natures = BTreeSet::new();
+        let mut lignes_complementaires = BTreeSet::new();
+        for e in &c.complementaires {
+            let quoi = e.contrat.libelle();
+            source_connue(&e.sources, quoi)?;
+            ensure!(
+                natures.insert(e.contrat),
+                TableSnafu {
+                    motif: format!("{quoi} : contrat déclaré deux fois")
+                }
+            );
+            ensure!(
+                enumeration("S21.G00.78.001", &e.base)
+                    && enumeration("S21.G00.81.001", &e.code)
+                    && !c.bases.iter().any(|b| b.code == e.base),
+                TableSnafu {
+                    motif: format!(
+                        "{quoi} : base ou code hors énumération, ou base partagée avec [[base]]"
+                    )
+                }
+            );
+            ensure!(
+                !e.lignes.is_empty() && !e.montant.is_empty() && !e.composants.is_empty(),
+                TableSnafu {
+                    motif: format!("{quoi} : lignes, montant et composants requis")
+                }
+            );
+            for r in &e.lignes {
+                ensure!(
+                    c.lignes
+                        .iter()
+                        .any(|l| l.rubrique.as_deref() == Some(r.as_str())
+                            && l.organisme == OrganismeLigne::Complementaire
+                            && l.prise_en_charge)
+                        && lignes_complementaires.insert(r.clone()),
+                    TableSnafu {
+                        motif: format!(
+                            "{quoi} : ligne {r} non complémentaire, non prise en charge ou partagée"
+                        )
+                    }
+                );
+            }
+            // Montant et composants ne lisent que les lignes du contrat : la cotisation 059
+            // réconcilie exactement avec elles.
+            let du_contrat = |g: &String| -> Result<bool, ErreurCorrespondance> {
+                Ok(match lire_grandeur(g)?.1 {
+                    Grandeur::Ligne(r, _) => e.lignes.contains(&r),
+                    _ => false,
+                })
+            };
+            for g in &e.montant {
+                ensure!(
+                    du_contrat(g)?,
+                    TableSnafu {
+                        motif: format!("{quoi} : montant {g} hors des lignes du contrat")
+                    }
+                );
+            }
+            for k in &e.composants {
+                verifier(k, "S21.G00.79.001")?;
+                ensure!(
+                    !k.lignes.is_empty()
+                        && k.lignes.iter().all(|r| e.lignes.contains(r))
+                        && k.assiette.is_empty()
+                        && k.taux.is_empty()
+                        && k.condition.is_none(),
+                    TableSnafu {
+                        motif: format!("{quoi} : composant {} mal formé", k.code)
+                    }
+                );
+                for g in &k.montant {
+                    ensure!(
+                        du_contrat(g)?,
+                        TableSnafu {
+                            motif: format!(
+                                "{quoi} : composant {} lit {g} hors des lignes du contrat",
+                                k.code
+                            )
+                        }
+                    );
+                }
+            }
+        }
         for p in &c.pas {
             ensure!(
                 enumeration("S21.G00.50.007", &p.code),
@@ -1156,6 +1350,12 @@ impl Correspondance {
                     dans(&c.individuelles),
                     TableSnafu {
                         motif: format!("ligne {r} sans cotisation individuelle")
+                    }
+                ),
+                OrganismeLigne::Complementaire => ensure!(
+                    lignes_complementaires.contains(r),
+                    TableSnafu {
+                        motif: format!("ligne complémentaire {r} sans contrat [[complementaire]]")
                     }
                 ),
                 OrganismeLigne::Remuneration => {}
@@ -1258,6 +1458,36 @@ mod tests {
         let t = P27V01.replacen(
             "parametre_complement = \"maladie-employeur-complement-ctp-635\"",
             "parametre_complement = \"maladie-employeur-part-ctp-100\"",
+            1,
+        );
+        assert!(Correspondance::charger(&t, &n).is_err());
+        // Complémentaire : composant hors énumération, contrat en double, ligne sans contrat,
+        // montant hors des lignes du contrat, taux exigé sans taux.
+        let t = P27V01.replacen("type = \"24\"", "type = \"99\"", 1);
+        assert!(Correspondance::charger(&t, &n).is_err());
+        let t = P27V01.replacen("contrat = \"sante\"", "contrat = \"prevoyance\"", 1);
+        assert!(Correspondance::charger(&t, &n).is_err());
+        let t = P27V01.replacen(
+            "lignes = [\"prevoyance_t1\", \"prevoyance_t2\"]",
+            "lignes = [\"prevoyance_t1\"]",
+            1,
+        );
+        assert!(Correspondance::charger(&t, &n).is_err());
+        let t = P27V01.replacen(
+            "montant = [\"prevoyance_t1.total\", \"prevoyance_t2.total\"]",
+            "montant = [\"prevoyance_t1.total\", \"frais_sante.total\"]",
+            1,
+        );
+        assert!(Correspondance::charger(&t, &n).is_err());
+        let t = P27V01.replacen(
+            "taux = [\"forfait_social.taux_patronal\"]\ntaux_exige",
+            "taux_exige",
+            1,
+        );
+        assert!(Correspondance::charger(&t, &n).is_err());
+        let t = P27V01.replacen(
+            "personnel_non_couvert = \"02\"",
+            "personnel_non_couvert = \"01\"",
             1,
         );
         assert!(Correspondance::charger(&t, &n).is_err());

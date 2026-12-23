@@ -109,14 +109,14 @@ use sha2::{Digest, Sha256};
 use snafu::Snafu;
 
 use crate::correspondance::{
-    Condition, Correspondance, Entree, ErreurCorrespondance, OrganismeLigne, Statut, Ventiles,
-    ligne, pourcentage,
+    Condition, Correspondance, Entree, ErreurCorrespondance, NatureContratComplementaire,
+    OrganismeLigne, Statut, Ventiles, ligne, pourcentage,
 };
 use crate::modele::{
-    Activite, Adresse, Anciennete, BaseAssujettie, Bordereau, Composant, Contact, Contrat,
-    CotisationAgregee, CotisationIndividuelle, Declaration, DsnMensuelle, ElementNet, Emetteur,
-    Entreprise, Envoi, Etablissement, Individu, Remuneration, RetraiteComplementaire, UnOuPlus,
-    VersementIndividu, VersementOrganisme,
+    Activite, Adhesion, Adresse, Affiliation, Anciennete, BaseAssujettie, Bordereau, Composant,
+    Contact, Contrat, CotisationAgregee, CotisationIndividuelle, Declaration, DsnMensuelle,
+    ElementNet, Emetteur, Entreprise, Envoi, Etablissement, Individu, Remuneration,
+    RetraiteComplementaire, UnOuPlus, VersementIndividu, VersementOrganisme,
 };
 use crate::norme::Norme;
 use crate::physique::{self, Ligne};
@@ -330,6 +330,38 @@ pub struct OrganismeEntree {
     pub iban: Option<String>,
 }
 
+/// Adhésion de l'établissement à un contrat collectif de protection sociale complémentaire
+/// (S21.G00.15) : données du contrat saisies au dossier, aucune valeur par défaut.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdhesionEntree {
+    /// Nature du contrat (prévoyance ou frais de santé) : une adhésion par nature.
+    pub contrat: NatureContratComplementaire,
+    /// Référence du contrat chez l'organisme (S21.G00.15.001).
+    pub reference: String,
+    /// Code de l'organisme complémentaire (S21.G00.15.002 : institution de prévoyance, mutuelle,
+    /// société d'assurance ou organisme non fédéré).
+    pub organisme: String,
+    /// Code du délégataire de gestion (S21.G00.15.003), seulement sur instruction de l'organisme.
+    #[serde(default)]
+    pub delegataire: Option<String>,
+}
+
+/// Affiliation du salarié au contrat d'une nature (S21.G00.70) : le salarié est couvert. L'option
+/// et la population ne se déclarent que si l'organisme les a fournies.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AffiliationEntree {
+    /// Nature du contrat.
+    pub contrat: NatureContratComplementaire,
+    /// Code de l'option retenue par le salarié (S21.G00.70.004).
+    #[serde(default)]
+    pub option: Option<String>,
+    /// Code de la population de rattachement (S21.G00.70.005).
+    #[serde(default)]
+    pub population: Option<String>,
+}
+
 /// Identité du salarié (S21.G00.30) : donnée nominative, absente du moteur.
 #[derive(Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -464,6 +496,10 @@ pub struct SalarieEntree {
     /// Heures rémunérées du mois (S21.G00.53), requises pour un contrat en heures.
     #[serde(default)]
     pub heures_remunerees: Option<String>,
+    /// Affiliations aux contrats de protection sociale complémentaire : une par nature dont le
+    /// bulletin porte une cotisation, et aucune autre.
+    #[serde(default)]
+    pub affiliations: Vec<AffiliationEntree>,
 }
 
 impl std::fmt::Debug for SalarieEntree {
@@ -479,6 +515,7 @@ impl std::fmt::Debug for SalarieEntree {
                 &crate::modele::masque_option(self.identifiant_taux_pas.as_ref()),
             )
             .field("heures_remunerees", &self.heures_remunerees)
+            .field("affiliations", &self.affiliations)
             .finish()
     }
 }
@@ -504,6 +541,10 @@ pub struct DsnMensuelleEntree {
     /// Groupe de protection sociale Agirc-Arrco.
     #[serde(default)]
     pub retraite_complementaire: Option<OrganismeEntree>,
+    /// Adhésions de l'établissement aux contrats de protection sociale complémentaire (au plus
+    /// une par nature).
+    #[serde(default)]
+    pub adhesions: Vec<AdhesionEntree>,
     /// Le dossier est configuré pour l'envoi réel. Sans cette configuration, le fichier est
     /// toujours un essai ; avec elle, il n'est réel que si toutes les conditions du réel sont
     /// réunies, sinon la génération est refusée.
@@ -647,6 +688,8 @@ struct Generation<'a> {
     avertissements: Vec<String>,
     agregats: BTreeMap<usize, Agregat>,
     versement_aa: Montant,
+    /// Rangs (dans `entree.adhesions`) des adhésions auxquelles au moins un salarié est affilié.
+    adhesions_couvertes: std::collections::BTreeSet<usize>,
 }
 
 impl Default for Agregat {
@@ -726,6 +769,7 @@ impl Generation<'_> {
         };
         let mut attendu_urssaf = Montant::ZERO;
         let mut attendu_aa = Montant::ZERO;
+        let mut attendu_oc = Montant::ZERO;
         for l in &b.lignes {
             let Some(r) = self.table.reconnaitre(&l.rubrique) else {
                 continue;
@@ -742,12 +786,23 @@ impl Generation<'_> {
                 OrganismeLigne::RetraiteComplementaire => {
                     attendu_aa = ajouter(attendu_aa, total, "réconciliation")?;
                 }
+                OrganismeLigne::Complementaire => {
+                    attendu_oc = ajouter(attendu_oc, total, "réconciliation")?;
+                }
                 OrganismeLigne::Remuneration | OrganismeLigne::NonDeclaree => {}
             }
         }
         let mut urssaf = Montant::ZERO;
         let mut aa = Montant::ZERO;
+        let mut oc = Montant::ZERO;
         for base in bases {
+            if base.affiliation.is_some() {
+                // Base d'une affiliation : sa seule cotisation est celle du contrat.
+                for c in &base.cotisations {
+                    oc = ajouter(oc, c.montant.unwrap_or(Montant::ZERO), "réconciliation")?;
+                }
+                continue;
+            }
             for c in &base.cotisations {
                 let Some(e) =
                     self.table.individuelles.iter().find(|e| {
@@ -804,7 +859,135 @@ impl Generation<'_> {
                 "Agirc-Arrco : cotisations individuelles {aa} ≠ lignes du bulletin {attendu_aa}"
             )));
         }
+        if oc != attendu_oc {
+            return Err(ecart(format!(
+                "organismes complémentaires : cotisations individuelles {oc} ≠ lignes du bulletin \
+                 {attendu_oc}"
+            )));
+        }
         Ok(())
+    }
+
+    /// Affiliations et bases 31 d'un salarié, une par contrat dont le bulletin porte une ligne
+    /// (cahier technique, § 2.2.4.1 et 2.2.4.2). Échec fermé : contrat sans adhésion de
+    /// l'établissement, cotisation sans affiliation du salarié, affiliation sans cotisation,
+    /// affiliation en double, aucun composant.
+    fn complementaires(
+        &mut self,
+        rang: usize,
+        s: &SalarieEntree,
+        b: &paie_moteur::Bulletin,
+        debut: Date,
+        fin: Date,
+        ventiles: &Ventiles,
+    ) -> Resultat<(Vec<Affiliation>, Vec<BaseAssujettie>)> {
+        let refus = |motif: String| ErreurGeneration::NonDeclarable {
+            salarie: rang,
+            motif,
+        };
+        let mut natures = std::collections::BTreeSet::new();
+        for a in &s.affiliations {
+            if !natures.insert(a.contrat) {
+                return Err(refus(format!(
+                    "affiliation {} déclarée deux fois",
+                    a.contrat.libelle()
+                )));
+            }
+        }
+        let mut affiliations = Vec::new();
+        let mut bases = Vec::new();
+        for e in &self.table.complementaires {
+            let quoi = e.contrat.libelle();
+            let mut present = false;
+            for l in &e.lignes {
+                present |= ligne(b, l)?.is_some();
+            }
+            let affiliation = s.affiliations.iter().find(|a| a.contrat == e.contrat);
+            let affiliation = match (present, affiliation) {
+                (false, None) => continue,
+                (false, Some(_)) => {
+                    return Err(refus(format!(
+                        "affiliation {quoi} sans cotisation au bulletin"
+                    )));
+                }
+                (true, None) => {
+                    return Err(refus(format!(
+                        "cotisation {quoi} au bulletin sans affiliation du salarié"
+                    )));
+                }
+                (true, Some(a)) => a,
+            };
+            let mut rangs = self
+                .entree
+                .adhesions
+                .iter()
+                .enumerate()
+                .filter(|(_, a)| a.contrat == e.contrat)
+                .map(|(i, _)| i);
+            let (Some(i), None) = (rangs.next(), rangs.next()) else {
+                return Err(refus(format!(
+                    "cotisation {quoi} sans adhésion unique de l'établissement au contrat"
+                )));
+            };
+            self.adhesions_couvertes.insert(i);
+            noter_statut(&mut self.avertissements, e.statut, quoi, &e.code);
+            let identifiant = affiliations.len().saturating_add(1).to_string();
+            let mut composants = Vec::new();
+            for k in &e.composants {
+                let mut present = false;
+                for l in &k.lignes {
+                    present |= ligne(b, l)?.is_some();
+                }
+                if !present {
+                    continue;
+                }
+                noter_statut(&mut self.avertissements, k.statut, "composant", &k.code);
+                composants.push(Composant {
+                    type_composant: k.code.clone(),
+                    montant: self.table.evaluer(b, &k.montant, ventiles)?,
+                });
+            }
+            if composants.is_empty() {
+                return Err(refus(format!("{quoi} : aucun composant de base")));
+            }
+            affiliations.push(Affiliation {
+                option: affiliation.option.clone(),
+                population: affiliation.population.clone(),
+                identifiant: identifiant.clone(),
+                adhesion: i.saturating_add(1).to_string(),
+            });
+            // Organisme complémentaire : base toujours à zéro (définition de S21.G00.78.004) ;
+            // la cotisation 059 porte le montant total, sans organisme, assiette ni taux.
+            bases.push(BaseAssujettie {
+                code: e.base.clone(),
+                debut,
+                fin,
+                montant: Montant::ZERO,
+                affiliation: Some(identifiant),
+                composants,
+                cotisations: vec![CotisationIndividuelle {
+                    code: e.code.clone(),
+                    organisme: None,
+                    assiette: None,
+                    montant: Some(self.table.evaluer(b, &e.montant, ventiles)?),
+                    commune: None,
+                    taux: None,
+                }],
+            });
+        }
+        if let Some(a) = s.affiliations.iter().find(|a| {
+            !self
+                .table
+                .complementaires
+                .iter()
+                .any(|e| e.contrat == a.contrat)
+        }) {
+            return Err(refus(format!(
+                "affiliation {} sans déclaration dans la table",
+                a.contrat.libelle()
+            )));
+        }
+        Ok((affiliations, bases))
     }
 
     #[allow(clippy::too_many_lines)] // une étape par bloc, dans l'ordre du message
@@ -848,7 +1031,7 @@ impl Generation<'_> {
             .ok_or_else(|| refus(format!("unité de mesure inconnue pour {temps}")))?;
         noter_statut(&mut self.avertissements, unite.statut, "unité", &unite.code);
         let c = &s.contrat;
-        let contrat = Contrat {
+        let mut contrat = Contrat {
             date_debut: p.entrees().contrat.date_debut,
             statut_conventionnel: c.statut_conventionnel.clone(),
             statut_categoriel: c.statut_categoriel.clone(),
@@ -883,6 +1066,7 @@ impl Generation<'_> {
                 2,
                 &ventiles,
             )?,
+            affiliations: Vec::new(),
             retraites: UnOuPlus {
                 premier: RetraiteComplementaire {
                     code_regime: c.code_regime_retraite.clone(),
@@ -1066,6 +1250,7 @@ impl Generation<'_> {
                 debut,
                 fin,
                 montant: self.table.evaluer(b, &e.montant, &ventiles)?,
+                affiliation: None,
                 composants: Vec::new(),
                 cotisations: Vec::new(),
             });
@@ -1121,6 +1306,15 @@ impl Generation<'_> {
             let taux = self
                 .table
                 .taux(b, &e.taux, DECIMALES_TAUX_INDIVIDUEL, &ventiles)?;
+            if let Some(exige) = &e.taux_exige
+                && taux.as_deref() != Some(exige.as_str())
+            {
+                return Err(refus(format!(
+                    "cotisation {} : taux {} différent du taux {exige} de son code",
+                    e.code,
+                    taux.as_deref().unwrap_or("absent")
+                )));
+            }
             let cible = bases
                 .iter_mut()
                 .find(|x| x.code == base)
@@ -1134,6 +1328,11 @@ impl Generation<'_> {
                 taux,
             });
         }
+
+        // Protection sociale complémentaire : affiliations (S21.G00.70) et bases 31.
+        let (affiliations, bases_oc) = self.complementaires(rang, s, b, debut, fin, &ventiles)?;
+        contrat.affiliations = affiliations;
+        bases.extend(bases_oc);
 
         // Réconciliation avec le bulletin : pour chaque organisme, les cotisations individuelles
         // (hors ventilations) = somme des lignes du bulletin de cet organisme (salarial +
@@ -1382,6 +1581,15 @@ fn construire(
         }
     }
     verifier_ensemble(entree, paies)?;
+    let mut natures = std::collections::BTreeSet::new();
+    for a in &entree.adhesions {
+        if !natures.insert(a.contrat) {
+            return Err(entree_err(
+                "adhesions",
+                format!("adhésion {} déclarée deux fois", a.contrat.libelle()),
+            ));
+        }
+    }
     let mois = entree.declaration.mois;
     let debut_mois = jour(mois, 1)?;
     let fin_mois = jour(mois, mois.nombre_de_jours())?;
@@ -1401,11 +1609,39 @@ fn construire(
         avertissements: Vec::new(),
         agregats: BTreeMap::new(),
         versement_aa: Montant::ZERO,
+        adhesions_couvertes: std::collections::BTreeSet::new(),
     };
     let mut individus = Vec::new();
     for (i, (s, p)) in entree.salaries.iter().zip(paies).enumerate() {
         individus.push(g.individu(i.saturating_add(1), s, p)?);
     }
+
+    // Adhésions (S21.G00.15), identifiées par leur rang ; personnel couvert si au moins un salarié
+    // de la déclaration y est affilié.
+    if !entree.adhesions.is_empty() {
+        noter_statut(
+            &mut g.avertissements,
+            table.adhesion.statut,
+            "adhésion",
+            "S21.G00.15.004",
+        );
+    }
+    let adhesions = entree
+        .adhesions
+        .iter()
+        .enumerate()
+        .map(|(i, a)| Adhesion {
+            reference: a.reference.clone(),
+            organisme: a.organisme.clone(),
+            delegataire: a.delegataire.clone(),
+            personnel_couvert: if g.adhesions_couvertes.contains(&i) {
+                table.adhesion.personnel_couvert.clone()
+            } else {
+                table.adhesion.personnel_non_couvert.clone()
+            },
+            identifiant: i.saturating_add(1).to_string(),
+        })
+        .collect();
 
     // Essai ou réel : jamais l'entrée seule. Réel si et seulement si le dossier le demande, que
     // toutes les paies sont émissibles et que toute la correspondance employée est validée.
@@ -1555,6 +1791,7 @@ fn construire(
                     nic: e.etablissement.nic.clone(),
                     adresse: (&e.etablissement.adresse).into(),
                     idcc: e.etablissement.idcc.clone(),
+                    adhesions,
                     versements,
                     bordereaux: vec![Bordereau {
                         organisme: e.urssaf.identifiant.clone(),
@@ -1598,6 +1835,10 @@ fn reconcilier(table: &Correspondance, d: &DsnMensuelle, urssaf: &str) -> Result
     for ind in &et.individus {
         for v in ind.versements.iter() {
             for b in &v.bases {
+                if b.affiliation.is_some() {
+                    // Organisme complémentaire : réconcilié avec le bulletin, sans versement.
+                    continue;
+                }
                 for c in &b.cotisations {
                     if ventilations.contains(c.code.as_str()) {
                         continue;

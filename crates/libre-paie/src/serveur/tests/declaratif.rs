@@ -56,6 +56,12 @@ pub(crate) const ETAB_DSN_OK: &[(&str, &str)] = &[
     ("retraite_identifiant", "77568291700015"),
     ("retraite_entite", ""),
     ("retraite_mode_paiement", "02"),
+    ("prevoyance_reference", "PREV-FICTIF-001"),
+    ("prevoyance_organisme", "A10101"),
+    ("prevoyance_delegataire", ""),
+    ("sante_reference", "SANTE-FICTIF-001"),
+    ("sante_organisme", "A10102"),
+    ("sante_delegataire", ""),
 ];
 
 /// Salarié déclaré : technicien ETAM en CDI, né à Paris (cohérent avec le NIR fictif [`NIR`]).
@@ -97,6 +103,10 @@ pub(crate) const SALARIE_DSN_OK: &[(&str, &str)] = &[
     ("anciennete_valeur", "1"),
     ("identifiant_taux_pas", ""),
     ("heures_remunerees", "151,67"),
+    ("prevoyance_option", ""),
+    ("prevoyance_population", "ETAM"),
+    ("sante_option", "BASE"),
+    ("sante_population", ""),
     ("heure_embauche", "09:00"),
     ("periode_essai_jours", "60"),
     ("sante_travail", "SPST0001"),
@@ -330,6 +340,21 @@ async fn parcours_saisie_dsn_et_dpae_en_memoire() {
         rubrique(&octets, "S21.G00.40.012").as_deref(),
         Some("151.67")
     );
+    // Protection sociale complémentaire : contrats saisis à l'écran de l'établissement, option et
+    // population saisies à celui du salarié (les rubriques vides restent absentes).
+    let texte = String::from_utf8_lossy(&octets);
+    for l in [
+        "S21.G00.15.001,'PREV-FICTIF-001'",
+        "S21.G00.15.002,'A10101'",
+        "S21.G00.15.001,'SANTE-FICTIF-001'",
+        "S21.G00.15.002,'A10102'",
+        "S21.G00.70.005,'ETAM'\nS21.G00.70.012,'1'\nS21.G00.70.013,'1'",
+        "S21.G00.70.004,'BASE'\nS21.G00.70.012,'2'\nS21.G00.70.013,'2'",
+        "S21.G00.81.001,'059'",
+        "S21.G00.23.001,'479'",
+    ] {
+        assert!(texte.contains(l), "{l}");
+    }
     // DPAE d'essai.
     verifier_dpae(&r, &d, &s).await;
     // Les formulaires sont servis pré-remplis, accessibles, avec le jeton.
@@ -775,4 +800,48 @@ async fn demonstration_en_lecture_seule_au_niveau_du_depot() {
     ));
     // Les données DSN de la démonstration restent lues depuis ses fichiers.
     assert!(depot.parametres_dsn(&t, "alpha").await.unwrap().is_some());
+}
+
+/// Sans contrat de prévoyance saisi pour l'établissement, la DSN est refusée (échec fermé) et
+/// l'écran dit pourquoi ; un contrat saisi à moitié est une erreur de saisie (422, rien
+/// d'écrit). Contrôle positif : `parcours_saisie_dsn_et_dpae_en_memoire`.
+#[tokio::test]
+async fn dsn_refusee_sans_contrat_complementaire_saisi() {
+    let r = routeur_saisie(A, &[A]);
+    let (d, e, s) = saisir(&r, EMBAUCHE).await;
+    declarer(&r, &d, &e, &s).await;
+    let uri = format!("/dossiers/{d}/etablissements/{e}/declarations");
+    let mut champs: Vec<(&str, &str)> = ETAB_DSN_OK.to_vec();
+    for (k, v) in &mut champs {
+        if *k == "prevoyance_organisme" {
+            *v = "";
+        }
+    }
+    let (st, _, corps) = envoyer(&r, &uri, &champs).await;
+    assert_eq!(st, StatusCode::UNPROCESSABLE_ENTITY, "{corps}");
+    for (k, v) in &mut champs {
+        if k.starts_with("prevoyance_") {
+            *v = "";
+        }
+    }
+    let (st, _, corps) = envoyer(&r, &uri, &champs).await;
+    assert_eq!(st, StatusCode::SEE_OTHER, "{corps}");
+    let (st, _, _) = envoyer(&r, &format!("/dossiers/{d}/variables/{s}/confirmer"), &[]).await;
+    assert_eq!(st, StatusCode::SEE_OTHER);
+    let (st, _, _) = envoyer(&r, &format!("/dossiers/{d}/calcul"), &[]).await;
+    assert_eq!(st, StatusCode::SEE_OTHER);
+    let (st, dsn) = get(&r, &format!("/dossiers/{d}/dsn")).await;
+    assert_eq!(st, StatusCode::OK);
+    assert!(!dsn.contains("Fichier d'essai produit"), "{dsn}");
+    assert!(
+        dsn.contains("cotisation prévoyance sans adhésion unique de l&#39;établissement")
+            || dsn.contains("cotisation prévoyance sans adhésion unique de l'établissement"),
+        "{dsn}"
+    );
+    assert_eq!(
+        telecharger(&r, &format!("/dossiers/{d}/dsn/{e}/fichier"))
+            .await
+            .0,
+        StatusCode::CONFLICT
+    );
 }
