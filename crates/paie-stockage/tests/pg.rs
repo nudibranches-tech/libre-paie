@@ -4070,7 +4070,22 @@ async fn tenant_contexte_pose_sans_signature_ignore() {
     assert_eq!(visibles(&mut tx, m.b).await, 0);
     assert_eq!(toutes_visibles(&mut tx).await, 0);
     tx.rollback().await.unwrap();
-    // Contrôle positif.
+    // Jeton signé d'utilisateur seul (contexte d'une liste de dossiers), complété à la main par
+    // un dossier auquel cet utilisateur a pourtant accès : rien, le jeton seul fait foi.
+    let mut tx = c.begin().await.unwrap();
+    poser_jeton(&mut tx, m.u_a, None, true).await;
+    sqlx::query("SELECT set_config('lp.dossier_id', $1, true)")
+        .bind(m.a.to_string())
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    assert_eq!(visibles(&mut tx, m.a).await, 0);
+    tx.rollback().await.unwrap();
+    // Contrôles positifs, sur la même connexion.
+    let mut tx = c.begin().await.unwrap();
+    poser_jeton(&mut tx, m.u_a, Some(m.a), true).await;
+    assert_eq!(visibles(&mut tx, m.a).await, 6);
+    tx.rollback().await.unwrap();
     let mut tx = c.begin().await.unwrap();
     poser_jeton(&mut tx, m.u_b, Some(m.b), true).await;
     assert_eq!(visibles(&mut tx, m.b).await, 6);
