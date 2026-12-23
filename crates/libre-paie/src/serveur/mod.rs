@@ -1998,8 +1998,111 @@ async fn declarer_anciennete<D: Depot>(
     )
     .await?;
     let date = lire_date_saisie(&ctx, "Date d'ancienneté", &f.date_anciennete)?;
-    let (_, compte) = compte_et_parametrage(&e, &t, &ctx, &code, &matricule).await?;
-    let r = conges::declarer_anciennete(&compte, date);
+    let (p, compte) = compte_et_parametrage(&e, &t, &ctx, &code, &matricule).await?;
+    let r = conges::declarer_anciennete(
+        &compte,
+        &p,
+        e.calculateur.referentiel(),
+        e.horloge.maintenant(),
+        date,
+        &acte_gestionnaire(&e, &s),
+    );
+    ecrire_compte(&e, &s, &t, &ctx, (&code, &matricule), r).await
+}
+
+/// Le gestionnaire (ou le responsable du cabinet) qui tient le compte, maintenant.
+fn acte_gestionnaire<D: Depot>(e: &Etat<D>, s: &Session) -> conges::Acte {
+    conges::Acte {
+        date: e.horloge.maintenant().date(),
+        utilisateur: s.utilisateur.as_str().to_owned(),
+        role: Role::Gestionnaire,
+    }
+}
+
+/// Formulaire de régularisation d'un mois refusé par la clôture.
+#[derive(Debug, serde::Deserialize)]
+pub(crate) struct FormRegularisation {
+    /// Mois refusé (`AAAA-MM`).
+    mois: String,
+    /// `declarer` : parts saisies ; `relancer` : parts établies par la clôture.
+    mode: String,
+    /// Part du mois en travail effectif ou assimilé (vide en relance).
+    #[serde(default)]
+    travail_effectif: String,
+    /// Part du mois en arrêt non professionnel (vide en relance).
+    #[serde(default)]
+    arret_non_professionnel: String,
+    /// Parmi elle, part avec maintien de salaire conventionnel (vide en relance).
+    #[serde(default)]
+    arret_avec_maintien: String,
+    /// Motif.
+    motif: String,
+}
+
+/// `POST /dossiers/{dossier}/salaries/{salarie}/conges/regularisation` : régularisation motivée
+/// d'un mois dont la clôture a refusé l'acquisition (gestionnaire ou responsable du cabinet).
+async fn regulariser_mois<D: Depot>(
+    State(e): State<Partage<D>>,
+    Extension(s): Extension<Session>,
+    Chemin((code, matricule)): Chemin<(String, String)>,
+    Form(f): Form<FormRegularisation>,
+) -> Reponse {
+    let (ctx, t) = autoriser(
+        &e,
+        &s,
+        Action::GererCompteConges {
+            dossier: &code,
+            salarie: &matricule,
+        },
+    )
+    .await?;
+    let mois = lire_mois(&ctx, "Mois", &f.mois)?;
+    let parts = match f.mode.as_str() {
+        "declarer" => Some(depot::PartsMois {
+            travail_effectif: paie_moteur::Nombre(lire_nombre(
+                &ctx,
+                "Travail effectif",
+                &f.travail_effectif,
+            )?),
+            arret_non_professionnel: paie_moteur::Nombre(lire_nombre(
+                &ctx,
+                "Arrêt non professionnel",
+                &f.arret_non_professionnel,
+            )?),
+            arret_avec_maintien: paie_moteur::Nombre(lire_nombre(
+                &ctx,
+                "Dont maintien conventionnel",
+                &f.arret_avec_maintien,
+            )?),
+        }),
+        "relancer"
+            if f.travail_effectif.is_empty()
+                && f.arret_non_professionnel.is_empty()
+                && f.arret_avec_maintien.is_empty() =>
+        {
+            None
+        }
+        _ => {
+            return Err(requete(
+                &ctx,
+                "Régularisation : mode inconnu, ou parts saisies avec une relance.".to_owned(),
+            ));
+        }
+    };
+    let (p, compte) = compte_et_parametrage(&e, &t, &ctx, &code, &matricule).await?;
+    let saisie = conges::SaisieRegularisation {
+        mois,
+        parts,
+        motif: f.motif.trim().to_owned(),
+    };
+    let r = conges::regulariser_mois(
+        &compte,
+        &p,
+        e.calculateur.referentiel(),
+        e.horloge.maintenant(),
+        &saisie,
+        &acte_gestionnaire(&e, &s),
+    );
     ecrire_compte(&e, &s, &t, &ctx, (&code, &matricule), r).await
 }
 
@@ -2041,19 +2144,28 @@ async fn reprendre_exercice<D: Depot>(
         motif: f.motif.trim().to_owned(),
     };
     let (p, compte) = compte_et_parametrage(&e, &t, &ctx, &code, &matricule).await?;
-    let acte = conges::Acte {
-        date: e.horloge.maintenant().date(),
-        utilisateur: s.utilisateur.as_str().to_owned(),
-        role: Role::Gestionnaire,
-    };
+    let acte = acte_gestionnaire(&e, &s);
     let d = e.depot.dossier(&t, &code).await.map_err(echec(&ctx))?;
+    let sal = e
+        .depot
+        .salarie(&t, &code, &matricule)
+        .await
+        .map_err(echec(&ctx))?;
     let params = conges::parametres_du_mois(
         e.calculateur.referentiel(),
         e.horloge.maintenant(),
         saisie.jusqu_a,
     )
     .map_err(|m| Erreur::new(Some(ctx.clone()), Echec::Conflit(m)))?;
-    let r = conges::reprendre_exercice(&compte, &p, &params, d.periode, &saisie, &acte);
+    let r = conges::reprendre_exercice(
+        &compte,
+        &p,
+        &params,
+        d.periode,
+        sal.entrees.contrat.date_debut,
+        &saisie,
+        &acte,
+    );
     ecrire_compte(&e, &s, &t, &ctx, (&code, &matricule), r).await
 }
 
@@ -2250,6 +2362,10 @@ pub(crate) fn routeur<D: Depot>(
         .route(
             "/dossiers/{dossier}/salaries/{salarie}/conges/reprise",
             post(reprendre_exercice::<D>),
+        )
+        .route(
+            "/dossiers/{dossier}/salaries/{salarie}/conges/regularisation",
+            post(regulariser_mois::<D>),
         )
         .route(
             "/dossiers/{dossier}/salaries/{salarie}/conges/demandes/{demande}/{decision}",

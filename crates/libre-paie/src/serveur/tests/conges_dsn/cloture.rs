@@ -471,7 +471,9 @@ fn reprise_conges_periode_de_reference_et_types() {
 ///   payés (L. 3141-5 1°) : 2 mois = 5 jours ouvrables (entier) × 5/6 = 25/6 ; acquis en juillet
 ///   25/6 − 5/2 = 5/3 ≈ 1,6667 ; brut du cas 08 cumulé (3 000,00 € : salaire, absence et indemnité
 ///   de congés payés, L. 3141-24 I 1°) sur 2026-2027.
-/// - PLAFOND Marc (e-0002) : compteur incomplet, aucune acquisition ; 18 000,00 € cumulés.
+/// - PLAFOND Marc (e-0002) : mai 2026 refusé (date d'ancienneté non déclarée) rend incomplète la
+///   seule période 2025-2026 ; juin et juillet, de la période 2026-2027, s'acquièrent comme pour
+///   Léa (5/3 en juillet) ; 18 000,00 € cumulés.
 #[tokio::test]
 async fn cloture_acquiert_cumule_et_fige() {
     let depot = DepotMemoire::avec(vec![cabinet()]);
@@ -495,7 +497,11 @@ async fn cloture_acquiert_cumule_et_fige() {
         t.contains("Rémunération de référence 2026–2027 : 3 000,00 € cumulés"),
         "{t}"
     );
-    assert!(t.contains("compteur incomplet, aucune acquisition"), "{t}");
+    assert_eq!(
+        t.matches("≈ 1,6667 jour(s) acquis pour juillet 2026").count(),
+        2,
+        "{t}"
+    );
     assert!(
         t.contains("Rémunération de référence 2026–2027 : 18 000,00 € cumulés"),
         "{t}"
@@ -804,16 +810,20 @@ async fn cloture_atomique_et_unique() {
 }
 
 /// Préparation pure : saisie en cours et période déjà close refusées avant tout calcul ; un mois
-/// incomplet (entrée dans le mois, cas 03) rend le compteur incomplet ; un élément de salaire
-/// hors de la liste fermée (heures supplémentaires, cas 06) n'est pas cumulé.
+/// d'entrée sans absence (cas 03, entrée le lundi 16/11/2026) s'acquiert pour sa part de présence
+/// (L. 3141-4 : 15 jours dont 13 du lundi au samedi, max(15/28, 13/24) = 13/24 de mois ;
+/// 2,5 × 13/24 ≈ 1,354 → 2 jours ouvrables, L. 3141-7, × 5/6 = 5/3 ≈ 1,6667 jours ouvrés) ; un
+/// mois avec une absence maladie (cas 05) rend incomplète la seule période 2026-2027 ; un élément
+/// de salaire hors de la liste fermée (heures supplémentaires, cas 06) n'est pas cumulé.
+/// Instant de connaissance : le 23/12/2026, date de saisie des paramètres de l'équivalence.
 #[test]
 fn cloture_preparation_pure() {
     let c = cabinet();
     let calc = calculateur();
     let acte = ActeCloture {
-        le: d(2026, 12, 20),
+        le: d(2026, 12, 23),
         par: "u",
-        connu_a: maintenant_test(),
+        connu_a: paie_referentiel::instant_exact("2026-12-23T10:00:00Z").unwrap(),
     };
     let preparer_dossier = |code: &str, clotures: &[Cloture]| {
         let (dos, sal) = c.dossiers.iter().find(|(x, _)| x.code == code).unwrap();
@@ -841,17 +851,21 @@ fn cloture_preparation_pure() {
     };
     // Bêta : b-0003 entre le 16/11/2026 (cas 03), b-0005 absent pour maladie (cas 05).
     let p = preparer_dossier("beta", &[]).unwrap();
-    for (code, compte) in &p.comptes {
-        let motif = compte.acquisition_refusee.as_deref().unwrap_or_default();
-        assert!(
-            motif.contains("entrée dans le mois") || motif.contains("absence dans le mois"),
-            "{code} : {motif}"
-        );
-    }
+    let compte = |code: &str| &p.comptes.iter().find(|(c, _)| c == code).unwrap().1;
+    let b3 = compte("b-0003");
+    assert!(!b3.incomplet());
+    assert_eq!(b3.journal.acquis_mensuels(Exercice(2026)).unwrap(), r("5/3"));
+    let b5 = compte("b-0005");
+    let refus: Vec<_> = b5.refus_ouverts().collect();
+    assert_eq!(refus.len(), 1);
+    assert!(refus[0].motif.contains("absence dans le mois"), "{refus:?}");
+    assert_eq!(refus[0].exercice, Exercice(2026));
+    assert_eq!(refus[0].parts, None);
+    assert!(b5.refus_ouvert(Exercice(2025)).is_none());
     // Delta : heures supplémentaires, brut non cumulé, acquisition faite (mois entier).
     let p = preparer_dossier("delta", &[]).unwrap();
     let (_, compte) = &p.comptes[0];
-    assert!(compte.acquisition_refusee.is_none());
+    assert!(!compte.incomplet());
     let derniere = compte.remunerations.last().unwrap();
     assert_eq!(derniere.brut, Montant::ZERO);
     assert!(matches!(
@@ -950,7 +964,7 @@ fn regle_acquisition_du_serveur_bornee_par_le_contrat() {
     );
     assert!(texte.contains("hors du contrat de travail"), "{texte}");
     assert!(avant.journal.mouvements().is_empty());
-    assert!(avant.acquisition_refusee.is_some());
+    assert!(avant.incomplet());
     let mut entier = conges::compte_vide(&p);
     let texte = conges::acquerir_mois_entier(
         &mut entier,
@@ -960,7 +974,7 @@ fn regle_acquisition_du_serveur_bornee_par_le_contrat() {
         Periode::new(2026, 12).unwrap(),
         &s.entrees.contrat,
     );
-    assert!(entier.acquisition_refusee.is_none(), "{texte}");
+    assert!(!entier.incomplet(), "{texte}");
     assert_eq!(
         entier.journal.solde_exercice(Exercice(2026)).unwrap(),
         r("5/2")
@@ -995,7 +1009,7 @@ fn regle_acquisition_du_serveur_bornee_par_la_sortie() {
         );
         assert!(texte.contains(attendu), "{texte}");
         assert!(compte.journal.mouvements().is_empty());
-        assert!(compte.acquisition_refusee.is_some());
+        assert!(compte.incomplet());
     }
     let mut aout = conges::compte_vide(&p);
     let texte = conges::acquerir_mois_entier(
@@ -1006,7 +1020,7 @@ fn regle_acquisition_du_serveur_bornee_par_la_sortie() {
         Periode::new(2026, 8).unwrap(),
         &contrat,
     );
-    assert!(aout.acquisition_refusee.is_none(), "{texte}");
+    assert!(!aout.incomplet(), "{texte}");
     assert!(!aout.journal.mouvements().is_empty());
     // Sortie le dernier jour du mois : le mois est couvert en entier, il s'acquiert.
     let mut dernier_jour = contrat.clone();
@@ -1020,7 +1034,7 @@ fn regle_acquisition_du_serveur_bornee_par_la_sortie() {
         Periode::new(2026, 8).unwrap(),
         &dernier_jour,
     );
-    assert!(fin_aout.acquisition_refusee.is_none(), "{texte}");
+    assert!(!fin_aout.incomplet(), "{texte}");
     assert!(!fin_aout.journal.mouvements().is_empty());
 }
 
@@ -1047,7 +1061,7 @@ fn regle_mois_d_entree_partiel_refuse_hors_cloture() {
         "{texte}"
     );
     assert!(compte.journal.mouvements().is_empty());
-    assert!(compte.acquisition_refusee.is_some());
+    assert!(compte.incomplet());
     let mut entier = conges::compte_vide(&p);
     conges::acquerir_mois_entier(
         &mut entier,
@@ -1101,7 +1115,7 @@ fn regle_cloture_de_mai_attribue_l_anciennete() {
         texte.contains("date d'ancienneté du salarié non déclarée"),
         "{texte}"
     );
-    assert!(sans.acquisition_refusee.is_some());
+    assert!(sans.incomplet());
     assert!(sans.journal.mouvements().is_empty());
 }
 
@@ -1194,15 +1208,15 @@ fn regle_compteur_incomplet_refuse_la_reprise_du_conge() {
         let resultat = preparer(dos.periode, &s, &c, &p);
         match date_declaree {
             None => {
-                assert!(c.acquisition_refusee.is_some());
+                assert!(c.incomplet());
                 let motif = resultat.unwrap_err();
                 assert!(
-                    motif.contains("compteur de congés est incomplet"),
+                    motif.contains("compteur de la période de référence du congé est incomplet"),
                     "{motif}"
                 );
             }
             Some(_) => {
-                assert!(c.acquisition_refusee.is_none());
+                assert!(!c.incomplet());
                 let cp = resultat
                     .unwrap()
                     .unwrap()
@@ -1236,7 +1250,8 @@ fn regle_compteur_incomplet_refuse_la_reprise_du_conge() {
 }
 
 /// Saisies du compte à l'écran 09 : date d'ancienneté (refusée après une attribution), reprise
-/// d'une période (refusée hors de la période, ou sur une période qui a déjà des rémunérations).
+/// d'une période (refusée hors de la période, avant l'entrée du salarié, ou sur une période qui a
+/// déjà des rémunérations).
 #[tokio::test]
 async fn compte_saisies_anciennete_et_reprise() {
     let r = routeur_avec(vec![gestionnaire()]);
@@ -1265,9 +1280,21 @@ async fn compte_saisies_anciennete_et_reprise() {
     let (s, _, page) = poster(&r, &format!("{base}/reprise"), &reprise("2026-07"), true).await;
     assert_eq!(s, StatusCode::CONFLICT);
     assert!(texte(&page).contains("n'est pas dans la période de référence"));
-    let (s, _, _) = poster(&r, &format!("{base}/reprise"), &reprise("2025-05"), true).await;
-    assert_eq!(s, StatusCode::SEE_OTHER);
+    // MODÈLE Bruno est entré le 01/12/2026 : une période de 2024-2025 précède son entrée
+    // (C. trav. L. 3141-3), refusée, rien n'est inscrit.
     let (s, _, page) = poster(&r, &format!("{base}/reprise"), &reprise("2025-05"), true).await;
+    assert_eq!(s, StatusCode::CONFLICT);
+    assert!(
+        texte(&page).contains("précède l'entrée du salarié le 01/12/2026"),
+        "{}",
+        texte(&page)
+    );
+    assert!(!texte(&page).contains("Reprise jusqu'en mai 2025"));
+    // Contrôle positif : SORTANT Inès, entrée le 04/04/2022, période 2024-2025 vide.
+    let ines = "/dossiers/alpha/salaries/a-0031/conges";
+    let (s, _, _) = poster(&r, &format!("{ines}/reprise"), &reprise("2025-05"), true).await;
+    assert_eq!(s, StatusCode::SEE_OTHER);
+    let (s, _, page) = poster(&r, &format!("{ines}/reprise"), &reprise("2025-05"), true).await;
     assert_eq!(s, StatusCode::CONFLICT);
     assert!(
         texte(&page).contains("déjà des rémunérations"),
@@ -1308,38 +1335,38 @@ async fn compte_saisies_anciennete_et_reprise() {
             "positives ou nulles",
         ),
         (
-            saisie("2026-04", "2025", "25", "11", "34100"),
+            saisie("2025-04", "2024", "25", "11", "34100"),
             "dépassent le droit",
         ),
         (
-            saisie("2026-04", "2025", "20", "-1", "34100"),
+            saisie("2025-04", "2024", "20", "-1", "34100"),
             "compris entre 0",
         ),
         // Revue 3 : 20 jours pour 11 mois, sous le droit de 11 mois avant arrondi
         // (11 × 2,5 = 27,5 jours ouvrables × 5/6 = 22,9167 jours ouvrés).
         (
-            saisie("2026-04", "2025", "20", "11", "34100"),
+            saisie("2025-04", "2024", "20", "11", "34100"),
             "sont inférieurs au droit de 11 mois",
         ),
         // Ancien logiciel à 2,08 jours ouvrés par mois (11 × 2,08 = 22,88) ou qui tronque (22,91) :
         // refusé, et le message donne le minimum (22,9167) que l'aide dit d'arrondir à 22,92.
         (
-            saisie("2026-04", "2025", "22,88", "11", "34100"),
+            saisie("2025-04", "2024", "22,88", "11", "34100"),
             "(au moins ≈ 22,9167 : L. 3141-3",
         ),
         (
-            saisie("2026-04", "2025", "22,91", "11", "34100"),
+            saisie("2025-04", "2024", "22,91", "11", "34100"),
             "(au moins ≈ 22,9167 : L. 3141-3",
         ),
         // Revue 3 : arrêts repris négatifs.
         (
             [
-                ("exercice", "2025"),
+                ("exercice", "2024"),
                 ("droit", "22,92"),
                 ("supplementaires", "0"),
                 ("pris", "0"),
                 ("mois_acquis", "11"),
-                ("jusqu_a", "2026-04"),
+                ("jusqu_a", "2025-04"),
                 ("remuneration", "34100"),
                 ("arrets_non_professionnels", "-1"),
                 ("motif", "reprise"),
@@ -1347,13 +1374,13 @@ async fn compte_saisies_anciennete_et_reprise() {
             "positives ou nulles",
         ),
         (
-            saisie("2026-04", "2025", "20", "12", "34100"),
+            saisie("2025-04", "2024", "20", "12", "34100"),
             "compris entre 0",
         ),
     ] {
         let (s, _, page) = poster(
             &r,
-            "/dossiers/alpha/salaries/a-0044/conges/reprise",
+            "/dossiers/alpha/salaries/a-0007/conges/reprise",
             &champs,
             true,
         )
@@ -1361,19 +1388,23 @@ async fn compte_saisies_anciennete_et_reprise() {
         assert_eq!(s, StatusCode::CONFLICT, "{motif}");
         assert!(texte(&page).contains(motif), "{motif} : {}", texte(&page));
     }
-    // Contrôle positif : novembre 2026 précède la paie de décembre (période vide de MODÈLE Bruno).
-    let (s, _, _) = poster(
+    // Novembre 2026 précède la paie de décembre, mais aussi l'entrée de MODÈLE Bruno (01/12/2026) :
+    // refusé (L. 3141-3).
+    let (s, _, page) = poster(
         &r,
         "/dossiers/alpha/salaries/a-0012/conges/reprise",
         &saisie("2026-11", "2026", "12,5", "6", "13800"),
         true,
     )
     .await;
-    assert_eq!(s, StatusCode::SEE_OTHER);
+    assert_eq!(s, StatusCode::CONFLICT);
+    assert!(texte(&page).contains("précède l'entrée du salarié"));
+    let (_, page) = get(&r, ines).await;
+    assert!(texte(&page).contains("Reprise jusqu'en mai 2025"));
     let (_, page) = get(&r, base).await;
     let t = texte(&page);
     assert!(t.contains("01/05/2021"), "{t}");
-    assert!(t.contains("Reprise jusqu'en mai 2025"), "{t}");
+    assert!(!t.contains("Reprise jusqu'en"), "{t}");
     assert!(t.contains("article 3.7"), "{t}");
     // Aide de la reprise : la valeur d'un ancien logiciel à 2,08 jours par mois ou qui tronque est
     // refusée, et l'aide dit quoi saisir.

@@ -16,7 +16,7 @@ use paie_dsn::generateur::{
     ContactEntree, EmetteurEntree, EntrepriseEntree, EnvoiEntree, EtablissementEntree,
     OrganismeEntree, SalarieEntree,
 };
-use paie_moteur::EntreesBulletin;
+use paie_moteur::{EntreesBulletin, Nombre};
 use paie_referentiel::time::{Date, OffsetDateTime};
 use paie_types::{CabinetId, Montant, Periode};
 use serde::Deserialize;
@@ -440,16 +440,114 @@ pub(crate) struct CompteConges {
     pub(crate) journal: Journal,
     /// Demandes, dans l'ordre de leur identifiant.
     pub(crate) demandes: Vec<DemandeConge>,
-    /// Une acquisition mensuelle a été refusée par `paie-conges` (congés d'ancienneté dus,
-    /// paramètre absent…) : le compteur est incomplet. Les congés payés de ce salarié ne peuvent
-    /// alors être ni demandés ni validés (échec fermé).
-    pub(crate) acquisition_refusee: Option<String>,
+    /// Acquisitions mensuelles refusées par la clôture (absence, arrêt, date d'ancienneté non
+    /// déclarée…), dans l'ordre des clôtures, régularisées ou non. Tant qu'un mois n'est pas
+    /// régularisé, le compteur de sa période de référence est **incomplet** : un congé payé imputé
+    /// sur cette période ne peut être ni demandé, ni validé, ni payé par le bulletin (échec
+    /// fermé). Les autres périodes ne sont pas touchées. Un refus n'est jamais effacé : sa
+    /// régularisation s'y ajoute.
+    pub(crate) acquisitions_refusees: Vec<AcquisitionRefusee>,
     /// Date à partir de laquelle court l'ancienneté du salarié dans l'entreprise, **déclarée**
     /// (congés d'ancienneté Syntec 5.1, 2.) ; aucune valeur par défaut.
     pub(crate) date_anciennete: Option<Date>,
     /// Rémunérations de la période de référence (L. 3141-24 I), par exercice : reprises d'un
     /// autre logiciel ou cumulées par les clôtures mensuelles.
     pub(crate) remunerations: Vec<RemunerationReference>,
+}
+
+impl CompteConges {
+    /// Refus d'acquisition non régularisés.
+    pub(crate) fn refus_ouverts(&self) -> impl Iterator<Item = &AcquisitionRefusee> {
+        self.acquisitions_refusees
+            .iter()
+            .filter(|r| r.regularisation.is_none())
+    }
+
+    /// Premier refus non régularisé de la période de référence `e`, s'il y en a un.
+    pub(crate) fn refus_ouvert(&self, e: Exercice) -> Option<&AcquisitionRefusee> {
+        self.refus_ouverts().find(|r| r.exercice == e)
+    }
+
+    /// Vrai si une période de référence au moins est incomplète.
+    pub(crate) fn incomplet(&self) -> bool {
+        self.refus_ouverts().next().is_some()
+    }
+}
+
+/// Parts d'un mois de paie, en mois (chacune entre 0 et 1), telles que `paie-conges` les reçoit
+/// (`MoisAcquisition`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct PartsMois {
+    /// Travail effectif et périodes assimilées (accidents du travail compris, L. 3141-5).
+    pub(crate) travail_effectif: Nombre,
+    /// Arrêt non professionnel (L. 3141-5 7°).
+    pub(crate) arret_non_professionnel: Nombre,
+    /// Parmi lui, la part avec maintien de salaire conventionnel (CCN Syntec 5.5).
+    pub(crate) arret_avec_maintien: Nombre,
+}
+
+impl PartsMois {
+    /// Un mois de travail effectif.
+    pub(crate) fn travail(part: Nombre) -> Self {
+        Self {
+            travail_effectif: part,
+            arret_non_professionnel: Nombre::zero(),
+            arret_avec_maintien: Nombre::zero(),
+        }
+    }
+
+    /// Vrai si les parts d'arrêt sont nulles.
+    pub(crate) fn nulles_hors_travail(&self) -> bool {
+        self.arret_non_professionnel.valeur() == Nombre::zero().valeur()
+            && self.arret_avec_maintien.valeur() == Nombre::zero().valeur()
+    }
+
+    /// Vrai si toutes les parts sont nulles.
+    pub(crate) fn nulles(&self) -> bool {
+        [
+            &self.travail_effectif,
+            &self.arret_non_professionnel,
+            &self.arret_avec_maintien,
+        ]
+        .iter()
+        .all(|n| n.valeur() == Nombre::zero().valeur())
+    }
+}
+
+/// L'acquisition d'un mois refusée par la clôture.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct AcquisitionRefusee {
+    /// Mois de paie.
+    pub(crate) mois: Periode,
+    /// Période de référence du mois : son compteur est incomplet tant que le refus est ouvert.
+    pub(crate) exercice: Exercice,
+    /// Motif du refus.
+    pub(crate) motif: String,
+    /// Premier jour du contrat à la clôture.
+    pub(crate) debut_contrat: Date,
+    /// Dernier jour du contrat à la clôture, s'il est connu.
+    pub(crate) fin_contrat: Option<Date>,
+    /// Parts du mois établies par la clôture, quand le refus vient d'ailleurs (date d'ancienneté
+    /// non déclarée, paramètre absent…) : une relance les reprend telles quelles. Absentes quand
+    /// la clôture n'a pas pu les établir (absence, arrêt) : le gestionnaire les déclare.
+    pub(crate) parts: Option<PartsMois>,
+    /// Régularisation, une fois faite.
+    pub(crate) regularisation: Option<Regularisation>,
+}
+
+/// Régularisation d'un mois refusé : parts déclarées (ou reprises de la clôture), motif, auteur.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Regularisation {
+    /// Date de la régularisation (horloge de la bordure).
+    pub(crate) le: Date,
+    /// Identifiant de l'utilisateur (jamais son nom).
+    pub(crate) par: String,
+    /// Motif.
+    pub(crate) motif: String,
+    /// Parts du mois retenues.
+    pub(crate) parts: PartsMois,
+    /// Jours inscrits au journal pour ce mois (congés d'ancienneté non compris).
+    pub(crate) jours: Nombre,
 }
 
 /// D'où vient une rémunération de la période de référence.

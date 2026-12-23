@@ -389,7 +389,7 @@ async fn conges_compteurs_du_salarie() {
     let (_, page) = get(&r, "/dossiers/epsilon/salaries/e-0002/conges").await;
     let t = texte(&page);
     assert!(
-        t.contains("Compteur incomplet : congés payés bloqués"),
+        t.contains("Compteur incomplet pour la période 2025–2026 : mai 2026 non acquis"),
         "{t}"
     );
     assert!(
@@ -578,7 +578,7 @@ async fn conges_saisies_refusees() {
             "2027-02-15",
             "2027-02-16",
             StatusCode::CONFLICT,
-            "compteur de congés payés de ce salarié est incomplet",
+            "période de référence dont le compteur est incomplet",
         ),
     ];
     for (s, t, du, au, statut, motif) in cas {

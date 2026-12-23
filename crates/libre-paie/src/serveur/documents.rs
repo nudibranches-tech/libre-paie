@@ -18,8 +18,9 @@ use paie_referentiel::time::OffsetDateTime;
 use serde::{Deserialize, Serialize};
 
 use super::depot::{
-    Cloture, ClotureSalarie, CompteConges, DemandeConge, Geste, OrigineRemuneration,
-    ParametrageConges, RemunerationReference, SaisieSalarie, Trace,
+    AcquisitionRefusee, Cloture, ClotureSalarie, CompteConges, DemandeConge, Geste,
+    OrigineRemuneration, ParametrageConges, PartsMois, Regularisation, RemunerationReference,
+    SaisieSalarie, Trace,
 };
 use paie_conges::Exercice;
 use paie_types::{Montant, Periode};
@@ -234,6 +235,99 @@ struct RemunerationStockee {
     origine: OrigineStockee,
 }
 
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PartsStockees {
+    travail_effectif: Nombre,
+    arret_non_professionnel: Nombre,
+    arret_avec_maintien: Nombre,
+}
+
+impl PartsStockees {
+    fn depuis(p: &PartsMois) -> Self {
+        Self {
+            travail_effectif: p.travail_effectif.clone(),
+            arret_non_professionnel: p.arret_non_professionnel.clone(),
+            arret_avec_maintien: p.arret_avec_maintien.clone(),
+        }
+    }
+
+    fn vers(self) -> PartsMois {
+        PartsMois {
+            travail_effectif: self.travail_effectif,
+            arret_non_professionnel: self.arret_non_professionnel,
+            arret_avec_maintien: self.arret_avec_maintien,
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RegularisationStockee {
+    le: String,
+    par: String,
+    motif: String,
+    parts: PartsStockees,
+    jours: Nombre,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RefusStocke {
+    mois: Periode,
+    exercice: Exercice,
+    motif: String,
+    debut_contrat: String,
+    fin_contrat: Option<String>,
+    parts: Option<PartsStockees>,
+    regularisation: Option<RegularisationStockee>,
+}
+
+impl RefusStocke {
+    fn depuis(r: &AcquisitionRefusee) -> Self {
+        Self {
+            mois: r.mois,
+            exercice: r.exercice,
+            motif: r.motif.clone(),
+            debut_contrat: ecrire_date(r.debut_contrat),
+            fin_contrat: r.fin_contrat.map(ecrire_date),
+            parts: r.parts.as_ref().map(PartsStockees::depuis),
+            regularisation: r.regularisation.as_ref().map(|g| RegularisationStockee {
+                le: ecrire_date(g.le),
+                par: g.par.clone(),
+                motif: g.motif.clone(),
+                parts: PartsStockees::depuis(&g.parts),
+                jours: g.jours.clone(),
+            }),
+        }
+    }
+
+    fn vers(self) -> Result<AcquisitionRefusee, Illisible> {
+        let regularisation = match self.regularisation {
+            Some(g) => Some(Regularisation {
+                le: date(&g.le)?,
+                par: g.par,
+                motif: g.motif,
+                parts: g.parts.vers(),
+                jours: g.jours,
+            }),
+            None => None,
+        };
+        Ok(AcquisitionRefusee {
+            mois: self.mois,
+            exercice: self.exercice,
+            motif: self.motif,
+            debut_contrat: date(&self.debut_contrat)?,
+            fin_contrat: match &self.fin_contrat {
+                Some(f) => Some(date(f)?),
+                None => None,
+            },
+            parts: self.parts.map(PartsStockees::vers),
+            regularisation,
+        })
+    }
+}
+
 /// Compte de congés d'un salarié (document `compte_conges`). La version est celle du document.
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -241,7 +335,12 @@ pub(crate) struct CompteStocke {
     unite: UniteJours,
     mouvements: Vec<Mouvement>,
     demandes: Vec<DemandeStockee>,
+    /// Forme antérieure : un refus d'acquisition non rattaché à un mois ni à une période de
+    /// référence. Lu pour être refusé (jamais écrit) : un compte qui en porte un est illisible.
+    #[serde(default, skip_serializing)]
     acquisition_refusee: Option<String>,
+    #[serde(default)]
+    acquisitions_refusees: Vec<RefusStocke>,
     date_anciennete: Option<String>,
     remunerations: Vec<RemunerationStockee>,
 }
@@ -289,7 +388,8 @@ impl CompteStocke {
                         .collect(),
                 })
                 .collect(),
-            acquisition_refusee: c.acquisition_refusee.clone(),
+            acquisition_refusee: None,
+            acquisitions_refusees: c.acquisitions_refusees.iter().map(RefusStocke::depuis).collect(),
             date_anciennete: c.date_anciennete.map(ecrire_date),
             remunerations: c
                 .remunerations
@@ -321,6 +421,15 @@ impl CompteStocke {
     }
 
     pub(crate) fn vers(self, version: u64) -> Result<CompteConges, Illisible> {
+        if self.acquisition_refusee.is_some() {
+            return Err(Illisible(
+                "compte de congés d'une forme antérieure : refus d'acquisition non rattaché à un mois",
+            ));
+        }
+        let mut acquisitions_refusees = Vec::new();
+        for r in self.acquisitions_refusees {
+            acquisitions_refusees.push(r.vers()?);
+        }
         let journal = Journal::rejouer(self.unite, self.mouvements)
             .map_err(|_| Illisible("journal de congés incohérent"))?;
         let mut demandes = Vec::new();
@@ -395,7 +504,7 @@ impl CompteStocke {
             version,
             journal,
             demandes,
-            acquisition_refusee: self.acquisition_refusee,
+            acquisitions_refusees,
             date_anciennete,
             remunerations,
         })

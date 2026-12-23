@@ -54,7 +54,7 @@ fn remunerations(
                     dd {
                         @match c.date_anciennete {
                             Some(x) => { (format::date(x)) }
-                            None => { span class="pastille pastille--attention" { "⚠ non déclarée" } " : la clôture de mai refusera l'acquisition (échec fermé)" }
+                            None => { span class="pastille pastille--attention" { "⚠ non déclarée" } " : la clôture de mai refusera l'acquisition de mai (échec fermé) ; la déclarer ensuite la relance" }
                         }
                     }
                 }
@@ -173,6 +173,137 @@ fn remunerations(
                                 input id="motif" name="motif" required placeholder="Reprise du logiciel précédent";
                             }
                             div class="actions" { button class="bouton" type="submit" { "Enregistrer la reprise" } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// `AAAA-MM`, la valeur d'un champ `month`.
+fn mois_iso(p: paie_types::Periode) -> String {
+    format!("{:04}-{:02}", p.annee(), p.mois())
+}
+
+/// Mois dont la clôture a refusé l'acquisition : alerte et formulaires de régularisation pour
+/// ceux qui sont ouverts, historique des régularisations. Rien n'est calculé ici : les parts sont
+/// saisies, les jours viennent de `paie-conges`.
+fn refus_acquisition(
+    ctx: &Contexte,
+    d: &Dossier,
+    s: &Salarie,
+    c: &CompteConges,
+    droits: &Droits,
+) -> Markup {
+    let base = url_conges_salarie(d, &s.code);
+    let regularises: Vec<_> = c
+        .acquisitions_refusees
+        .iter()
+        .filter_map(|r| r.regularisation.as_ref().map(|g| (r, g)))
+        .collect();
+    html! {
+        @for r in c.refus_ouverts() {
+            div class="alerte alerte--bloquante" role="alert" {
+                p class="alerte__titre" {
+                    "Compteur incomplet pour la période " (r.exercice.0) "–" (r.exercice.0.saturating_add(1))
+                    " : " (format::periode(r.mois)) " non acquis"
+                }
+                p { (r.motif) }
+                p class="note" {
+                    "Un congé payé pris sur cette période ne peut être ni demandé, ni validé, ni payé tant que le mois n'est pas régularisé. "
+                    "Les autres périodes de référence ne sont pas bloquées."
+                }
+                @if let Some(x) = &r.parts {
+                    p class="note" {
+                        "Parts établies par la clôture : " (format::quantite(&x.travail_effectif)) " mois de travail effectif. "
+                        "Le refus vient d'ailleurs (voir le motif) : une fois la cause corrigée, relancez l'acquisition."
+                    }
+                }
+            }
+            @if droits.compte {
+                @let id = mois_iso(r.mois);
+                form class="formulaire formulaire--large" method="post" action=(format!("{base}/regularisation")) {
+                    (csrf(ctx))
+                    input type="hidden" name="mois" value=(id);
+                    input type="hidden" name="mode" value="declarer";
+                    fieldset class="groupe" {
+                        legend { "Régulariser " (format::periode(r.mois)) " : parts du mois" }
+                        p class="aide" id=(format!("aide-parts-{id}")) {
+                            "Part du mois de 0 à 1 (virgule décimale) : quatre semaines ou vingt-quatre jours de travail valent un mois (C. trav. L. 3141-4), "
+                            "par exemple 0,75 pour trois semaines sur quatre. Les congés payés et les arrêts pour accident du travail ou maladie professionnelle "
+                            "comptent en travail effectif (L. 3141-5) ; un arrêt non professionnel acquiert deux jours par mois au plus (L. 3141-5-1), "
+                            "et la part avec maintien de salaire conventionnel compte comme du travail (convention Syntec, art. 5.5). "
+                            "Saisissez 0 partout pour un mois sans aucun droit. libre-paie calcule les jours."
+                        }
+                        div class="formulaire__ligne" {
+                            div class="champ" {
+                                label for=(format!("travail-{id}")) class="obligatoire" { "Travail effectif ou assimilé" }
+                                input id=(format!("travail-{id}")) name="travail_effectif" class="num" inputmode="decimal" required aria-describedby=(format!("aide-parts-{id}"));
+                            }
+                            div class="champ" {
+                                label for=(format!("arret-{id}")) class="obligatoire" { "Arrêt non professionnel" }
+                                input id=(format!("arret-{id}")) name="arret_non_professionnel" class="num" inputmode="decimal" required aria-describedby=(format!("aide-parts-{id}"));
+                            }
+                            div class="champ" {
+                                label for=(format!("maintien-{id}")) class="obligatoire" { "Dont maintien conventionnel" }
+                                input id=(format!("maintien-{id}")) name="arret_avec_maintien" class="num" inputmode="decimal" required aria-describedby=(format!("aide-parts-{id}"));
+                            }
+                        }
+                        div class="champ" {
+                            label for=(format!("motif-regul-{id}")) class="obligatoire" { "Motif" }
+                            input id=(format!("motif-regul-{id}")) name="motif" required maxlength="200" placeholder="Absence du 14 au 18 : trois semaines de travail sur quatre";
+                        }
+                        div class="actions" { button class="bouton" type="submit" { "Régulariser " (format::periode(r.mois)) } }
+                    }
+                }
+                @if r.parts.is_some() {
+                    form class="formulaire" method="post" action=(format!("{base}/regularisation")) {
+                        (csrf(ctx))
+                        input type="hidden" name="mois" value=(id);
+                        input type="hidden" name="mode" value="relancer";
+                        fieldset class="groupe" {
+                            legend { "Relancer " (format::periode(r.mois)) " avec les parts de la clôture" }
+                            div class="champ" {
+                                label for=(format!("motif-relance-{id}")) class="obligatoire" { "Motif" }
+                                input id=(format!("motif-relance-{id}")) name="motif" required maxlength="200" placeholder="Date d'ancienneté déclarée";
+                            }
+                            div class="actions" { button class="bouton bouton--second" type="submit" { "Relancer l'acquisition" } }
+                        }
+                    }
+                }
+            }
+        }
+        @if !regularises.is_empty() {
+            details class="section" {
+                summary { "Mois régularisés : " (regularises.len()) }
+                div class="tableau-cadre" {
+                    table class="grille grille--compacte" {
+                        caption { "Refus de la clôture et leur régularisation (jamais effacés)" }
+                        thead { tr {
+                            th scope="col" { "Mois" }
+                            th scope="col" { "Refus" }
+                            th scope="col" { "Régularisation" }
+                            th scope="col" class="num" { "Travail effectif" }
+                            th scope="col" class="num" { "Arrêt (dont maintien)" }
+                            th scope="col" class="num" { "Jours" }
+                        } }
+                        tbody {
+                            @for (r, g) in &regularises {
+                                tr {
+                                    th scope="row" { (format::periode(r.mois)) }
+                                    td { (r.motif) }
+                                    td {
+                                        span class="chiffres" { (format::date(g.le)) } " : " (g.motif)
+                                        " (" code { (g.par) } ")"
+                                    }
+                                    td class="num chiffres" { (format::quantite(&g.parts.travail_effectif)) }
+                                    td class="num chiffres" {
+                                        (format::quantite(&g.parts.arret_non_professionnel)) " (" (format::quantite(&g.parts.arret_avec_maintien)) ")"
+                                    }
+                                    td class="num chiffres" { (format::quantite(&g.jours)) }
+                                }
+                            }
                         }
                     }
                 }
@@ -307,7 +438,7 @@ pub(crate) fn vue_dossier(
                                         }
                                         td class="num" { (en_attente(c)) }
                                         td {
-                                            @if c.acquisition_refusee.is_some() {
+                                            @if c.incomplet() {
                                                 span class="pastille etat-bloquee" { span class="pastille__picto" aria-hidden="true" { "✕" } "Incomplet" }
                                             } @else {
                                                 span class="pastille etat-calculee" { span class="pastille__picto" aria-hidden="true" { "∑" } "À jour" }
@@ -589,13 +720,7 @@ pub(crate) fn vue_salarie(
                 }
             }
             Some((p, c)) => {
-                @if let Some(motif) = &c.acquisition_refusee {
-                    div class="alerte alerte--bloquante" role="alert" {
-                        p class="alerte__titre" { "Compteur incomplet : congés payés bloqués" }
-                        p { (motif) }
-                        p class="note" { "libre-paie refuse plutôt que d'afficher un solde faux. Les autres types de congé restent possibles." }
-                    }
-                }
+                (refus_acquisition(ctx, d, s, c, droits))
                 section class="section" aria-labelledby="titre-compteurs-salarie" {
                     h2 id="titre-compteurs-salarie" { "Compteurs" }
                     @match compteurs(c, p, aujourdhui) {

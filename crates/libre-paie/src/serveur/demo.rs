@@ -565,7 +565,14 @@ fn compte_demo(
     let mut compte = conges::compte_vide(p);
     compte.date_anciennete = s.date_anciennete.as_deref().map(date).transpose()?;
     if let Some(r) = &s.reprise_exercice {
-        compte = reprise_demo(&compte, p, r, referentiel, connu_a, sal.entrees.periode)
+        compte = reprise_demo(
+            &compte,
+            p,
+            r,
+            referentiel,
+            connu_a,
+            (sal.entrees.periode, sal.entrees.contrat.date_debut),
+        )
             .map_err(|e| erreur(format!("{} : reprise : {e}", s.code)))?;
     }
     let premier = |x: &Option<String>| x.as_deref().map(periode).transpose();
@@ -654,7 +661,7 @@ fn reprise_demo(
     r: &FichierRepriseExercice,
     referentiel: &Referentiel,
     connu_a: paie_referentiel::time::OffsetDateTime,
-    periode_en_cours: Periode,
+    (periode_en_cours, entree): (Periode, paie_referentiel::time::Date),
 ) -> Result<CompteConges, ErreurDemo> {
     let nombre =
         |x: &str| paie_referentiel::rationnel(x).ok_or_else(|| erreur(format!("nombre {x}")));
@@ -683,7 +690,7 @@ fn reprise_demo(
         utilisateur: AUTEUR_GESTIONNAIRE.to_owned(),
         role: Role::Gestionnaire,
     };
-    conges::reprendre_exercice(compte, p, &params, periode_en_cours, &saisie, &acte)
+    conges::reprendre_exercice(compte, p, &params, periode_en_cours, entree, &saisie, &acte)
         .map_err(|e| erreur(e.to_string()))
 }
 
@@ -838,7 +845,7 @@ mod tests {
             .get(&("alpha".to_owned(), "a-0044".to_owned()))
             .unwrap();
         assert!(daniel.journal.mouvements().is_empty());
-        assert!(daniel.acquisition_refusee.is_none());
+        assert!(!daniel.incomplet());
     }
 
     /// Une donnée de démonstration qui acquiert avant l'entrée fait échouer le chargement (au lieu
@@ -879,7 +886,7 @@ mod tests {
             connu_a,
         )
         .unwrap();
-        assert!(compte.acquisition_refusee.is_none());
+        assert!(!compte.incomplet());
         assert_eq!(compte.journal.mouvements().len(), 1);
     }
 
@@ -895,7 +902,13 @@ mod tests {
             feries_chomes: BTreeSet::new(),
         };
         let connu_a = instant_exact("2026-12-19T18:00:00Z").unwrap();
-        let periode = Periode::new(2026, 10).unwrap();
+        let entree = paie_referentiel::time::Date::from_calendar_date(
+            2020,
+            paie_referentiel::time::Month::January,
+            6,
+        )
+        .unwrap();
+        let periode = (Periode::new(2026, 10).unwrap(), entree);
         let reprise = |droit: &str, jusqu_a: &str| FichierRepriseExercice {
             exercice: 2025,
             droit: droit.to_owned(),
@@ -929,7 +942,7 @@ mod tests {
         )
         .unwrap_err();
         assert!(e.to_string().contains("inférieurs au droit"), "{e}");
-        let tard = Periode::new(2026, 4).unwrap();
+        let tard = (Periode::new(2026, 4).unwrap(), entree);
         let e = reprise_demo(
             &vide,
             &p,

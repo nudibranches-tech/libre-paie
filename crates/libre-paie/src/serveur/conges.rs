@@ -11,15 +11,19 @@ use num_rational::BigRational;
 use num_traits::One;
 use paie_conges::demande::{self, Avertissement, Contexte, Demande, Effet, Etat, Role, TypeConge};
 use paie_conges::{
-    ErreurConges, Exercice, Journal, MoisAcquisition, Nature, ParametresConges, PartReprise,
-    PeriodeConge, Source, besoins_conges, decompter,
+    Declaration, ErreurConges, Exercice, Journal, MoisAcquisition, Nature, ParametresConges,
+    ParametresEquivalence, PartReprise, PeriodeConge, Source, besoins_conges, besoins_equivalence,
+    decompter, part_mois_contrat,
 };
 use paie_moteur::{Nombre, resoudre_instantane};
 use paie_referentiel::time::{Date, OffsetDateTime};
 use paie_referentiel::{Referentiel, SansSurcharges};
 use paie_types::Periode;
 
-use super::depot::{CompteConges, DemandeConge, Geste, ParametrageConges, Trace};
+use super::depot::{
+    AcquisitionRefusee, CompteConges, DemandeConge, Geste, ParametrageConges, PartsMois,
+    Regularisation, Trace,
+};
 use super::format;
 
 /// Qui agit, et quand (date de la bordure, identifiant de l'utilisateur).
@@ -97,7 +101,8 @@ pub(crate) enum RefusConges {
         /// Année sans calendrier.
         annee: i32,
     },
-    /// Le compteur est incomplet (acquisition refusée) : pas de congés payés.
+    /// Le compteur de la période de référence sur laquelle le congé serait imputé est incomplet
+    /// (acquisition refusée, non régularisée) : pas de congés payés sur cette période.
     CompteurIncomplet {
         /// Motif de l'acquisition refusée.
         motif: String,
@@ -136,8 +141,9 @@ impl std::fmt::Display for RefusConges {
             ),
             Self::CompteurIncomplet { motif } => write!(
                 f,
-                "le compteur de congés payés de ce salarié est incomplet ({motif}) : aucun congé payé \
-                 ne peut être demandé ni validé tant qu'il n'est pas régularisé"
+                "le congé serait pris sur une période de référence dont le compteur est incomplet \
+                 ({motif}) : il ne peut être ni demandé ni validé tant que le mois n'est pas \
+                 régularisé"
             ),
             Self::DemandeInconnue { id } => write!(f, "aucune demande n° {id} pour ce salarié"),
             Self::Interdite { decision, etat } => write!(
@@ -232,10 +238,28 @@ pub(crate) fn compte_vide(p: &ParametrageConges) -> CompteConges {
         version: 0,
         journal: Journal::nouveau(p.config.unite),
         demandes: Vec::new(),
-        acquisition_refusee: None,
+        acquisitions_refusees: Vec::new(),
         date_anciennete: None,
         remunerations: Vec::new(),
     }
+}
+
+/// Refuse un congé payé dont l'une des prises toucherait une période de référence au compteur
+/// incomplet. `apres` est le journal avec la prise inscrite, `avant` celui d'avant : seuls les
+/// mouvements ajoutés comptent.
+fn controler_imputation(
+    compte: &CompteConges,
+    avant: &Journal,
+    apres: &Journal,
+) -> Result<(), RefusConges> {
+    for m in apres.mouvements().iter().skip(avant.mouvements().len()) {
+        if let Some(r) = compte.refus_ouvert(m.exercice) {
+            return Err(RefusConges::CompteurIncomplet {
+                motif: r.motif.clone(),
+            });
+        }
+    }
+    Ok(())
 }
 
 fn controler_calendrier(p: &ParametrageConges, periode: &PeriodeConge) -> Result<(), RefusConges> {
@@ -272,12 +296,11 @@ pub(crate) fn soumettre(
     acte: &Acte,
 ) -> Result<CompteConges, RefusConges> {
     controler_calendrier(p, &periode)?;
-    if type_conge == TypeConge::CongesPayes
-        && let Some(motif) = &compte.acquisition_refusee
-    {
-        return Err(RefusConges::CompteurIncomplet {
-            motif: motif.clone(),
-        });
+    if type_conge == TypeConge::CongesPayes && compte.incomplet() {
+        // Prise simulée sur une copie : les périodes qu'elle toucherait doivent être complètes.
+        let mut essai = compte.journal.clone();
+        essai.prendre_periode(&p.config, u64::MAX, &periode, feries(p))?;
+        controler_imputation(compte, &compte.journal, &essai)?;
     }
     let jours = decompter(&p.config, &periode, feries(p))?;
     let solde = compte.journal.solde_disponible(&p.config, periode.debut)?;
@@ -375,16 +398,12 @@ pub(crate) fn decider(
                 type_conge: TypeConge::CongesPayes,
                 ..
             } => {
-                if let Some(motif) = &compte.acquisition_refusee {
-                    return Err(RefusConges::CompteurIncomplet {
-                        motif: motif.clone(),
-                    });
-                }
                 controler_calendrier(p, &courante.periode)?;
                 let r =
                     suivant
                         .journal
                         .prendre_periode(&p.config, id, &courante.periode, feries(p))?;
+                controler_imputation(compte, &compte.journal, &suivant.journal)?;
                 if let Some(m) = r.manque {
                     avertissements.push(format!(
                         "la prise dépasse le solde de {} jour(s) : le dépassement est imputé à la période en cours",
@@ -447,18 +466,174 @@ pub(crate) fn parametres_du_mois(
     ParametresConges::depuis_instantane(&instantane).map_err(|e| e.to_string())
 }
 
-/// Inscrit au compte l'acquisition d'un mois entier de travail effectif ou assimilé (L. 3141-5
-/// 1° : les congés payés pris comptent), calculée par la règle Catala de `paie-conges` avec les
-/// paramètres du référentiel en vigueur le dernier jour du mois, tels que connus à `connu_a`. Le
-/// mois d'ouverture de la période de prise, `paie-conges` attribue aussi les congés d'ancienneté
-/// Syntec, à partir de [`CompteConges::date_anciennete`]. Un refus de `paie-conges` est consigné
-/// dans [`CompteConges::acquisition_refusee`] et arrête les acquisitions suivantes ; c'est le cas
-/// d'un mois entièrement hors du contrat (`contrat`, L. 3141-3 : rien ne s'acquiert avant l'entrée
-/// ni après la sortie). Un mois que le contrat ne couvre pas en entier (entrée après le premier
-/// jour, sortie avant le dernier) est refusé de la même façon : l'équivalence de L. 3141-4 n'est
-/// pas formalisée, quel que soit l'appelant.
+/// Premier et dernier jour d'un mois de paie.
+fn bornes_mois(mois: Periode) -> Result<(Date, Date), String> {
+    super::reprise_conges::bornes(mois)
+}
+
+/// Parts du mois de paie `mois` pour un salarié **sans absence ni arrêt** dans le mois (la clôture
+/// le vérifie) : un mois entier de travail effectif si le contrat le couvre en entier ; sinon, pour
+/// une entrée ou une sortie dans le mois, l'équivalence de L. 3141-4 calculée par `paie-conges`
+/// (`Conges_payes.EquivalenceMois`), avec les paramètres en vigueur le dernier jour du mois tels que
+/// connus à `connu_a`.
+///
+/// # Errors
+/// Mois hors du contrat, paramètre irrésoluble, règle en échec (message en français).
+pub(crate) fn parts_presence(
+    referentiel: &Referentiel,
+    connu_a: OffsetDateTime,
+    mois: Periode,
+    contrat: &paie_moteur::Contrat,
+) -> Result<PartsMois, String> {
+    let (premier, dernier) = bornes_mois(mois)?;
+    if contrat.date_debut <= premier && contrat.date_fin.is_none_or(|f| f >= dernier) {
+        return Ok(PartsMois::travail(Nombre(BigRational::one())));
+    }
+    let instantane = resoudre_instantane(
+        referentiel,
+        &besoins_equivalence(),
+        dernier,
+        connu_a,
+        &SansSurcharges,
+    )
+    .map_err(|e| e.to_string())?;
+    let params = ParametresEquivalence::depuis_instantane(&instantane).map_err(|e| e.to_string())?;
+    part_mois_contrat(&params, mois, contrat.date_debut, contrat.date_fin)
+        .map(|part| PartsMois::travail(Nombre(part)))
+        .map_err(|e| e.to_string())
+}
+
+/// Inscrit au journal l'acquisition de `mois` pour ces parts (règle Catala de `paie-conges`,
+/// paramètres du référentiel en vigueur le dernier jour du mois, connus à `connu_a`), déclarée si
+/// `declaration` est donnée. Le mois d'ouverture de la période de prise, `paie-conges` attribue
+/// aussi les congés d'ancienneté Syntec à partir de [`CompteConges::date_anciennete`]. Renvoie les
+/// jours acquis pour le mois.
+#[allow(clippy::too_many_arguments)]
+fn inscrire(
+    compte: &mut CompteConges,
+    p: &ParametrageConges,
+    referentiel: &Referentiel,
+    connu_a: OffsetDateTime,
+    mois: Periode,
+    contrat: (Date, Option<Date>),
+    parts: &PartsMois,
+    declaration: Option<Declaration>,
+) -> Result<BigRational, String> {
+    let params = parametres_du_mois(referentiel, connu_a, mois)?;
+    let m = MoisAcquisition {
+        periode: mois,
+        debut_contrat: contrat.0,
+        fin_contrat: contrat.1,
+        travail_effectif: parts.travail_effectif.clone(),
+        arret_non_professionnel: parts.arret_non_professionnel.clone(),
+        arret_avec_maintien: parts.arret_avec_maintien.clone(),
+        date_anciennete: compte.date_anciennete,
+    };
+    let r = match declaration {
+        None => compte.journal.acquerir_mois(&p.config, &params, &m),
+        Some(d) => compte
+            .journal
+            .acquerir_mois_declare(&p.config, &params, &m, d),
+    };
+    r.map(|(_, jours)| jours).map_err(|e| e.to_string())
+}
+
+/// Compte rendu d'une acquisition : jours du mois, part de mois si elle n'est pas entière, congés
+/// d'ancienneté inscrits depuis le mouvement `avant`.
+fn compte_rendu_acquisition(
+    compte: &CompteConges,
+    avant: usize,
+    mois: Periode,
+    jours: &BigRational,
+    parts: &PartsMois,
+) -> String {
+    let mut texte = format!(
+        "{} jour(s) acquis pour {}",
+        jours_fr(jours),
+        format::periode(mois)
+    );
+    if parts.travail_effectif.valeur() != &BigRational::one() || !parts.nulles_hors_travail() {
+        texte.push_str(&format!(
+            " ({} mois de travail effectif{})",
+            format::quantite(&parts.travail_effectif),
+            if parts.nulles_hors_travail() {
+                String::new()
+            } else {
+                format!(
+                    ", {} mois d'arrêt non professionnel dont {} avec maintien",
+                    format::quantite(&parts.arret_non_professionnel),
+                    format::quantite(&parts.arret_avec_maintien)
+                )
+            }
+        ));
+    }
+    for m in compte.journal.mouvements().iter().skip(avant) {
+        if let Source::AncienneteSyntec {
+            annees,
+            appreciee_le,
+        } = &m.source
+        {
+            texte.push_str(&format!(
+                " ; {} jour(s) de congés d'ancienneté Syntec ({annees} an(s) au {}) pour la période de référence {}–{}",
+                jours_fr(m.jours.valeur()),
+                format::date(*appreciee_le),
+                m.exercice.0,
+                m.exercice.0.saturating_add(1)
+            ));
+        }
+    }
+    texte
+}
+
+/// Inscrit au compte l'acquisition du mois clos `mois` : `parts` sont les parts établies par la
+/// clôture ([`parts_presence`]), ou le motif qui l'en a empêchée (absence, arrêt : équivalence de
+/// L. 3141-4 non formalisée). Un refus, de la clôture ou de `paie-conges` (date d'ancienneté non
+/// déclarée, mois hors du contrat…), est consigné dans [`CompteConges::acquisitions_refusees`] :
+/// la période de référence du mois devient incomplète jusqu'à sa régularisation
+/// ([`regulariser_mois`]). Les autres mois s'acquièrent normalement : le cumul de la période les
+/// porte, l'arrondi et le plafond s'appliquent au total, et le mois régularisé s'y ajoutera.
 ///
 /// Renvoie le compte rendu en français (jours acquis, congés d'ancienneté, ou refus).
+pub(crate) fn acquerir_mois_clos(
+    compte: &mut CompteConges,
+    p: &ParametrageConges,
+    referentiel: &Referentiel,
+    connu_a: OffsetDateTime,
+    mois: Periode,
+    contrat: &paie_moteur::Contrat,
+    parts: Result<PartsMois, String>,
+) -> String {
+    let avant = compte.journal.mouvements().len();
+    let dates = (contrat.date_debut, contrat.date_fin);
+    let resultat = match &parts {
+        Ok(x) => inscrire(compte, p, referentiel, connu_a, mois, dates, x, None),
+        Err(motif) => Err(motif.clone()),
+    };
+    match (resultat, parts) {
+        (Ok(jours), Ok(x)) => compte_rendu_acquisition(compte, avant, mois, &jours, &x),
+        (Err(motif), parts) => {
+            let texte = format!("acquisition de {mois} refusée : {motif}");
+            let exercice = bornes_mois(mois)
+                .map(|(premier, _)| p.config.exercice_de(premier))
+                .unwrap_or(Exercice(i32::from(mois.annee())));
+            compte.acquisitions_refusees.push(AcquisitionRefusee {
+                mois,
+                exercice,
+                motif: texte.clone(),
+                debut_contrat: contrat.date_debut,
+                fin_contrat: contrat.date_fin,
+                parts: parts.ok(),
+                regularisation: None,
+            });
+            texte
+        }
+        (Ok(_), Err(motif)) => motif,
+    }
+}
+
+/// Acquisition d'un mois **entier** hors clôture (historique de la démonstration) : un mois que
+/// le contrat ne couvre pas en entier est refusé comme par la clôture d'un mois avec absence (il
+/// se régularise), un mois couvert s'acquiert. Voir [`acquerir_mois_clos`].
 pub(crate) fn acquerir_mois_entier(
     compte: &mut CompteConges,
     p: &ParametrageConges,
@@ -467,99 +642,126 @@ pub(crate) fn acquerir_mois_entier(
     mois: Periode,
     contrat: &paie_moteur::Contrat,
 ) -> String {
-    if let Some(motif) = &compte.acquisition_refusee {
-        return format!("compteur incomplet, aucune acquisition ({motif})");
-    }
-    let avant = compte.journal.mouvements().len();
-    let resultat = (|| -> Result<BigRational, String> {
-        let fin = paie_referentiel::time::Date::from_calendar_date(
-            i32::from(mois.annee()),
-            paie_referentiel::time::Month::try_from(mois.mois()).map_err(|e| e.to_string())?,
-            mois.nombre_de_jours(),
-        )
-        .map_err(|e| e.to_string())?;
-        if !paie_conges::mois_hors_contrat(mois, contrat.date_debut, contrat.date_fin)
-            .map_err(|e| e.to_string())?
-        {
-            let premier =
-                paie_referentiel::time::Date::from_calendar_date(fin.year(), fin.month(), 1)
-                    .map_err(|e| e.to_string())?;
-            if contrat.date_debut > premier {
-                return Err(format!(
-                    "{mois} n'est pas couvert en entier par le contrat (entrée le {}) : \
-                     équivalence de L. 3141-4 non formalisée",
-                    format::date(contrat.date_debut)
-                ));
-            }
-            if let Some(sortie) = contrat.date_fin.filter(|f| *f < fin) {
-                return Err(format!(
-                    "{mois} n'est pas couvert en entier par le contrat (sortie le {}) : \
-                     équivalence de L. 3141-4 non formalisée",
-                    format::date(sortie)
-                ));
-            }
+    let hors = paie_conges::mois_hors_contrat(mois, contrat.date_debut, contrat.date_fin)
+        .map_err(|e| e.to_string());
+    let parts = bornes_mois(mois).and_then(|(premier, dernier)| {
+        if hors? {
+            // `paie-conges` refuse le mois, avec le motif de L. 3141-3.
+            Ok(PartsMois::travail(Nombre(BigRational::one())))
+        } else if contrat.date_debut > premier {
+            Err(format!(
+                "{mois} n'est pas couvert en entier par le contrat (entrée le {}) : seule la \
+                 clôture applique l'équivalence de L. 3141-4",
+                format::date(contrat.date_debut)
+            ))
+        } else if let Some(sortie) = contrat.date_fin.filter(|f| *f < dernier) {
+            Err(format!(
+                "{mois} n'est pas couvert en entier par le contrat (sortie le {}) : seule la \
+                 clôture applique l'équivalence de L. 3141-4",
+                format::date(sortie)
+            ))
+        } else {
+            Ok(PartsMois::travail(Nombre(BigRational::one())))
         }
-        let instantane = resoudre_instantane(
-            referentiel,
-            &besoins_conges(),
-            fin,
-            connu_a,
-            &SansSurcharges,
-        )
-        .map_err(|e| e.to_string())?;
-        let params = ParametresConges::depuis_instantane(&instantane).map_err(|e| e.to_string())?;
-        compte
-            .journal
-            .acquerir_mois(
-                &p.config,
-                &params,
-                &MoisAcquisition {
-                    periode: mois,
-                    debut_contrat: contrat.date_debut,
-                    fin_contrat: contrat.date_fin,
-                    travail_effectif: Nombre(BigRational::one()),
-                    arret_non_professionnel: Nombre::zero(),
-                    arret_avec_maintien: Nombre::zero(),
-                    date_anciennete: compte.date_anciennete,
-                },
-            )
-            .map(|(_, jours)| jours)
-            .map_err(|e| e.to_string())
-    })();
-    match resultat {
-        Ok(jours) => {
-            let mut texte = format!(
-                "{} jour(s) acquis pour {}",
-                jours_fr(&jours),
-                format::periode(mois)
-            );
-            for m in compte.journal.mouvements().iter().skip(avant) {
-                if let Source::AncienneteSyntec {
-                    annees,
-                    appreciee_le,
-                } = &m.source
-                {
-                    texte.push_str(&format!(
-                        " ; {} jour(s) de congés d'ancienneté Syntec ({annees} an(s) au {}) pour la période de référence {}–{}",
-                        jours_fr(m.jours.valeur()),
-                        format::date(*appreciee_le),
-                        m.exercice.0,
-                        m.exercice.0.saturating_add(1)
-                    ));
-                }
-            }
-            texte
-        }
-        Err(motif) => {
-            let texte = format!("acquisition de {mois} refusée : {motif}");
-            compte.acquisition_refusee = Some(texte.clone());
-            texte
-        }
-    }
+    });
+    acquerir_mois_clos(compte, p, referentiel, connu_a, mois, contrat, parts)
 }
 
 fn jours_fr(r: &BigRational) -> String {
     jours(r)
+}
+
+/// Régularisation d'un mois refusé, saisie par le gestionnaire.
+#[derive(Debug, Clone)]
+pub(crate) struct SaisieRegularisation {
+    /// Mois refusé.
+    pub(crate) mois: Periode,
+    /// Parts du mois déclarées. `None` : reprendre les parts établies par la clôture (relance).
+    pub(crate) parts: Option<PartsMois>,
+    /// Motif (obligatoire).
+    pub(crate) motif: String,
+}
+
+/// Régularise un mois refusé par la clôture : inscrit son acquisition au journal pour les parts
+/// déclarées par le gestionnaire (ou celles que la clôture avait établies), avec le motif et
+/// l'auteur (`Journal::acquerir_mois_declare`), et consigne la régularisation dans le refus, qui
+/// reste visible. Des parts toutes nulles (aucun travail effectif ni arrêt assimilé, mois hors du
+/// contrat) n'inscrivent aucun jour. La période de référence redevient complète si c'était son
+/// dernier refus ouvert.
+///
+/// # Errors
+/// Aucun refus ouvert pour ce mois, motif vide, parts à reprendre absentes, refus de
+/// `paie-conges` (parts hors de [0, 1], mois hors du contrat avec des parts, congés d'ancienneté
+/// hors du cas couvert…) : rien n'est modifié.
+pub(crate) fn regulariser_mois(
+    compte: &CompteConges,
+    p: &ParametrageConges,
+    referentiel: &Referentiel,
+    connu_a: OffsetDateTime,
+    saisie: &SaisieRegularisation,
+    acte: &Acte,
+) -> Result<CompteConges, RefusConges> {
+    let motif = saisie.motif.trim();
+    if motif.is_empty() {
+        return Err(RefusConges::Saisie(
+            "une régularisation exige un motif".to_owned(),
+        ));
+    }
+    let rang = compte
+        .acquisitions_refusees
+        .iter()
+        .position(|r| r.mois == saisie.mois && r.regularisation.is_none())
+        .ok_or_else(|| {
+            RefusConges::Saisie(format!(
+                "aucune acquisition refusée à régulariser pour {}",
+                format::periode(saisie.mois)
+            ))
+        })?;
+    let mut suivant = compte.clone();
+    let refus = suivant
+        .acquisitions_refusees
+        .get(rang)
+        .cloned()
+        .ok_or_else(|| RefusConges::Saisie("refus introuvable".to_owned()))?;
+    let parts = match (&saisie.parts, &refus.parts) {
+        (Some(x), _) | (None, Some(x)) => x.clone(),
+        (None, None) => {
+            return Err(RefusConges::Saisie(format!(
+                "la clôture n'a pas établi les parts de {} : déclarez-les",
+                format::periode(saisie.mois)
+            )));
+        }
+    };
+    let jours = if parts.nulles() {
+        BigRational::from_integer(0.into())
+    } else {
+        inscrire(
+            &mut suivant,
+            p,
+            referentiel,
+            connu_a,
+            refus.mois,
+            (refus.debut_contrat, refus.fin_contrat),
+            &parts,
+            Some(Declaration {
+                motif: motif.to_owned(),
+                auteur: acte.utilisateur.clone(),
+            }),
+        )
+        .map_err(RefusConges::Saisie)?
+    };
+    let cible = suivant
+        .acquisitions_refusees
+        .get_mut(rang)
+        .ok_or_else(|| RefusConges::Saisie("refus introuvable".to_owned()))?;
+    cible.regularisation = Some(Regularisation {
+        le: acte.date,
+        par: acte.utilisateur.clone(),
+        motif: motif.to_owned(),
+        parts,
+        jours: Nombre(jours),
+    });
+    Ok(suivant)
 }
 
 /// Déclare la date à partir de laquelle court l'ancienneté du salarié (congés d'ancienneté Syntec,
@@ -568,11 +770,20 @@ fn jours_fr(r: &BigRational) -> String {
 /// ininterrompus non comptés ; libre-paie compte ensuite des années révolues depuis cette date.
 /// Refusée une fois des congés d'ancienneté attribués : la changer les fausserait.
 ///
+/// Les mois refusés dont la clôture avait établi les parts (refus venu d'ailleurs, typiquement la
+/// date d'ancienneté manquante le mois d'ouverture de la période de prise) sont **relancés** avec
+/// la nouvelle date, au nom du déclarant, motif à l'appui ; un mois qui reste refusé reste ouvert,
+/// sans erreur pour la déclaration.
+///
 /// # Errors
 /// Congés d'ancienneté déjà attribués avec la date précédente.
 pub(crate) fn declarer_anciennete(
     compte: &CompteConges,
+    p: &ParametrageConges,
+    referentiel: &Referentiel,
+    connu_a: OffsetDateTime,
     date: Date,
+    acte: &Acte,
 ) -> Result<CompteConges, RefusConges> {
     if compte
         .journal
@@ -588,6 +799,24 @@ pub(crate) fn declarer_anciennete(
     }
     let mut suivant = compte.clone();
     suivant.date_anciennete = Some(date);
+    let a_relancer: Vec<Periode> = suivant
+        .refus_ouverts()
+        .filter(|r| r.parts.is_some())
+        .map(|r| r.mois)
+        .collect();
+    for mois in a_relancer {
+        let saisie = SaisieRegularisation {
+            mois,
+            parts: None,
+            motif: format!(
+                "acquisition relancée après la déclaration de la date d'ancienneté ({})",
+                format::date(date)
+            ),
+        };
+        if let Ok(relance) = regulariser_mois(&suivant, p, referentiel, connu_a, &saisie, acte) {
+            suivant = relance;
+        }
+    }
     Ok(suivant)
 }
 
@@ -619,14 +848,22 @@ pub(crate) struct SaisieReprise {
 /// Inscrit la reprise d'une période de référence : jours au journal
 /// (`Journal::reprendre_exercice`) et rémunérations de référence jusqu'au mois déclaré.
 ///
+/// Aucun congé ne s'acquiert avant l'entrée chez le même employeur (C. trav. L. 3141-3) : les mois
+/// repris sont bornés par les mois couverts par le contrat (`entree`, date de début du contrat
+/// saisi), le mois d'entrée compris. Un transfert du contrat (L. 1224-1) ou un CDD suivi d'un CDI
+/// (L. 1243-11) ne sont pas modélisés : la date de début du contrat saisi doit alors être celle du
+/// premier contrat ; sinon la reprise est refusée (ADR-0023).
+///
 /// # Errors
-/// Mois hors de la période de référence, période qui a déjà des mouvements ou des rémunérations,
-/// nombres refusés par `paie-conges`, motif vide.
+/// Mois hors de la période de référence ou antérieur à l'entrée, mois repris au-delà de ceux du
+/// contrat, période qui a déjà des mouvements ou des rémunérations, nombres refusés par
+/// `paie-conges`, motif vide.
 pub(crate) fn reprendre_exercice(
     compte: &CompteConges,
     p: &ParametrageConges,
     params: &ParametresConges,
     periode_en_cours: Periode,
+    entree: Date,
     saisie: &SaisieReprise,
     acte: &Acte,
 ) -> Result<CompteConges, RefusConges> {
@@ -661,17 +898,31 @@ pub(crate) fn reprendre_exercice(
                 .to_owned(),
         );
     }
-    let mois_couverts = i64::from(mois.0.saturating_sub(rang(debut).0))
+    if mois < rang(entree) {
+        return refus(format!(
+            "le dernier mois repris ({}) précède l'entrée du salarié le {} : aucun congé ne \
+             s'acquiert avant l'entrée chez le même employeur (C. trav. L. 3141-3). Un transfert \
+             du contrat ou un CDD suivi d'un CDI se saisissent avec la date de début du premier \
+             contrat",
+            format::periode(saisie.jusqu_a),
+            format::date(entree)
+        ));
+    }
+    // Premier mois que couvrent à la fois la période de référence et le contrat.
+    let depuis = rang(debut).max(rang(entree));
+    let mois_couverts = i64::from(mois.0.saturating_sub(depuis.0))
         .saturating_mul(12)
         .saturating_add(i64::from(mois.1))
-        .saturating_sub(i64::from(rang(debut).1))
+        .saturating_sub(i64::from(depuis.1))
         .saturating_add(1);
     if saisie.mois_acquis < BigRational::from_integer(0.into())
         || saisie.mois_acquis > BigRational::from_integer(mois_couverts.into())
     {
         return refus(format!(
             "les mois de travail effectif repris sont compris entre 0 et les {mois_couverts} mois \
-             couverts par la reprise"
+             de la période couverts par le contrat jusqu'au dernier mois repris (entrée le {} ; \
+             C. trav. L. 3141-3 : rien ne s'acquiert avant l'entrée chez le même employeur)",
+            format::date(entree)
         ));
     }
     if compte
@@ -800,9 +1051,22 @@ pub(crate) fn periode_de_reference(
 /// Libellé de la nature et de la source d'un mouvement du journal.
 pub(crate) fn libelle_mouvement(nature: Nature, source: &Source) -> String {
     match source {
-        Source::Acquisition { mois, .. } => {
+        Source::Acquisition {
+            mois,
+            declaration: None,
+            ..
+        } => {
             format!("Acquisition de {} (règle Catala)", format::periode(*mois))
         }
+        Source::Acquisition {
+            mois,
+            declaration: Some(d),
+            ..
+        } => format!(
+            "Acquisition de {} sur parts déclarées (règle Catala) : {}",
+            format::periode(*mois),
+            d.motif
+        ),
         Source::Fractionnement { .. } => "Jours de fractionnement".to_owned(),
         Source::Demande { demande } => format!("Prise, demande n° {demande}"),
         Source::AnnulationDemande { demande, .. } => {

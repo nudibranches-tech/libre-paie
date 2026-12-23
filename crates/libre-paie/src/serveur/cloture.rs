@@ -11,22 +11,24 @@
 //! Échec fermé :
 //! - refus de toute la clôture si la saisie n'est pas close ou si un bulletin du dossier est
 //!   refusé (on ne fige pas une paie incomplète) ;
-//! - par salarié, un mois qui n'est pas entier en travail effectif ou assimilé (absence, arrêt,
-//!   entrée ou sortie dans le mois) n'est pas acquis : le compteur devient incomplet, avec son
-//!   motif (L. 3141-4, équivalence de quatre semaines ou vingt-quatre jours, non formalisée) ;
+//! - par salarié, un mois d'entrée ou de sortie sans absence ni arrêt s'acquiert pour sa part de
+//!   présence (équivalence de L. 3141-4, `Conges_payes.EquivalenceMois`) ; un mois avec une
+//!   absence, un arrêt ou une indemnité compensatrice n'est pas acquis : le compteur de **sa**
+//!   période de référence devient incomplet, avec son motif, jusqu'à une régularisation motivée
+//!   du gestionnaire (parts du mois déclarées) ; les autres mois et périodes s'acquièrent ;
 //! - un bulletin qui porte un élément de salaire autre que le salaire de base, l'absence et
 //!   l'indemnité de congés payés n'est pas cumulé dans la rémunération de référence : sa place
 //!   dans l'assiette du dixième n'est pas tranchée, l'indemnité de cet exercice sera refusée.
 
 use std::collections::BTreeMap;
 
-use paie_moteur::EntreesBulletin;
+use paie_moteur::{EntreesBulletin, NatureAbsence};
 use paie_referentiel::Referentiel;
 use paie_referentiel::time::{Date, OffsetDateTime};
 use paie_types::{Montant, Periode};
 
 use super::calcul::{Bilan, EtatPaie, Issue};
-use super::conges::{acquerir_mois_entier, compte_vide};
+use super::conges::{acquerir_mois_clos, compte_vide, parts_presence};
 use super::depot::{
     Cloture, ClotureSalarie, CompteConges, Cycle, Dossier, OrigineRemuneration, ParametrageConges,
     RemunerationReference,
@@ -112,15 +114,22 @@ pub(crate) fn close(clotures: &[Cloture], periode: Periode) -> Option<&Cloture> 
     clotures.iter().find(|c| c.periode == periode)
 }
 
-/// Pourquoi le mois n'est pas entier en travail effectif ou assimilé, s'il ne l'est pas.
+/// Pourquoi la clôture ne peut pas établir les parts du mois (absence, arrêt, indemnité
+/// compensatrice), s'il y a une raison. L'entrée et la sortie dans le mois n'en sont pas une : la
+/// présence au contrat suffit à l'équivalence de L. 3141-4 ([`parts_presence`]).
+///
+/// L'absence « hors contrat » du bulletin (`NatureAbsence::HorsContrat`) est la retenue des jours
+/// d'avant l'entrée ou d'après la sortie : elle n'est admise que si le contrat commence ou finit
+/// dans le mois.
 fn mois_incomplet(e: &EntreesBulletin, premier: Date, dernier: Date) -> Option<&'static str> {
     let v = &e.variables;
-    if e.contrat.date_debut > premier {
-        Some("entrée dans le mois")
-    } else if e.contrat.date_fin.is_some_and(|f| f < dernier) {
-        Some("sortie dans le mois")
-    } else if !v.absences.is_empty() {
+    let partiel =
+        e.contrat.date_debut > premier || e.contrat.date_fin.is_some_and(|f| f < dernier);
+    let hors_contrat = |a: &paie_moteur::Absence| a.nature == NatureAbsence::HorsContrat;
+    if v.absences.iter().any(|a| !hors_contrat(a)) {
         Some("absence dans le mois")
+    } else if !partiel && v.absences.iter().any(hors_contrat) {
+        Some("absence « hors contrat » alors que le contrat couvre tout le mois")
     } else if v.arret_maladie.is_some() {
         Some("arrêt de travail dans le mois")
     } else if v.indemnite_compensatrice.is_some() {
@@ -198,31 +207,25 @@ pub(crate) fn preparer(
                 .cloned()
                 .flatten()
                 .unwrap_or_else(|| compte_vide(p));
-            match mois_incomplet(entrees, premier, dernier) {
-                Some(raison) => {
-                    let motif = format!(
-                        "acquisition de {} refusée : {raison}, équivalence de L. 3141-4 non formalisée",
-                        d.periode
-                    );
-                    compte_rendu.push(format!("Congés : {motif}"));
-                    if compte.acquisition_refusee.is_none() {
-                        compte.acquisition_refusee = Some(motif);
-                    }
-                }
-                None => {
-                    compte_rendu.push(format!(
-                        "Congés : {}",
-                        acquerir_mois_entier(
-                            &mut compte,
-                            p,
-                            referentiel,
-                            acte.connu_a,
-                            d.periode,
-                            &entrees.contrat,
-                        )
-                    ));
-                }
-            }
+            let parts = match mois_incomplet(entrees, premier, dernier) {
+                Some(raison) => Err(format!(
+                    "{raison} : la part du mois en travail effectif ou assimilé (équivalence de \
+                     L. 3141-4) n'est pas établie par libre-paie ; le gestionnaire la déclare"
+                )),
+                None => parts_presence(referentiel, acte.connu_a, d.periode, &entrees.contrat),
+            };
+            compte_rendu.push(format!(
+                "Congés : {}",
+                acquerir_mois_clos(
+                    &mut compte,
+                    p,
+                    referentiel,
+                    acte.connu_a,
+                    d.periode,
+                    &entrees.contrat,
+                    parts,
+                )
+            ));
             let exercice = p.config.exercice_de(premier);
             let deja_repris = compte.remunerations.iter().any(|r| {
                 r.exercice == exercice
@@ -309,38 +312,40 @@ mod tests {
         Date::from_calendar_date(a, paie_referentiel::time::Month::try_from(m).unwrap(), j).unwrap()
     }
 
-    /// Mois entier : entrée le premier jour (cas 02, 01/12/2026) ou sortie le dernier ; mois
-    /// incomplet : entrée le 16/11/2026 (cas 03), sortie la veille du dernier jour, absence.
+    /// L'entrée et la sortie dans le mois ne sont plus des raisons de refus (équivalence de
+    /// L. 3141-4) ; l'absence et l'arrêt en restent.
     #[test]
     fn mois_entier_ou_incomplet() {
         let (e, _) = lire_cas("02-etam-35h-au-smic").unwrap();
         let (premier, dernier) = (d(2026, 12, 1), d(2026, 12, 31));
         assert_eq!(mois_incomplet(&e, premier, dernier), None);
         let mut x = e.clone();
-        x.contrat.date_fin = Some(dernier);
-        assert_eq!(mois_incomplet(&x, premier, dernier), None);
         x.contrat.date_fin = Some(d(2026, 12, 30));
-        assert_eq!(
-            mois_incomplet(&x, premier, dernier),
-            Some("sortie dans le mois")
-        );
+        assert_eq!(mois_incomplet(&x, premier, dernier), None);
         let mut x = e.clone();
         x.contrat.date_debut = d(2026, 12, 2);
-        assert_eq!(
-            mois_incomplet(&x, premier, dernier),
-            Some("entrée dans le mois")
-        );
+        assert_eq!(mois_incomplet(&x, premier, dernier), None);
         // Arrêt de travail sans ligne d'absence (le moteur l'accepte) : jamais un mois entier.
         let (mut e5, _) = lire_cas("05-arret-maladie-maintien-syntec").unwrap();
+        let nov = (d(2026, 11, 1), d(2026, 11, 30));
+        assert_eq!(
+            mois_incomplet(&e5, nov.0, nov.1),
+            Some("absence dans le mois")
+        );
         e5.variables.absences.clear();
         assert_eq!(
-            mois_incomplet(&e5, d(2026, 11, 1), d(2026, 11, 30)),
+            mois_incomplet(&e5, nov.0, nov.1),
             Some("arrêt de travail dans le mois")
         );
-        let (e, _) = lire_cas("03-entree-en-cours-de-mois").unwrap();
+        // Entrée le 16/11/2026 : l'absence « hors contrat » des jours d'avant l'entrée est admise.
+        let (e3, _) = lire_cas("03-entree-en-cours-de-mois").unwrap();
+        assert_eq!(mois_incomplet(&e3, nov.0, nov.1), None);
+        // La même absence avec un contrat qui couvre tout le mois : refus.
+        let mut x = e3.clone();
+        x.contrat.date_debut = d(2026, 11, 1);
         assert_eq!(
-            mois_incomplet(&e, d(2026, 11, 1), d(2026, 11, 30)),
-            Some("entrée dans le mois")
+            mois_incomplet(&x, nov.0, nov.1),
+            Some("absence « hors contrat » alors que le contrat couvre tout le mois")
         );
     }
 }
