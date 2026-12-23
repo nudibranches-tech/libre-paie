@@ -7,6 +7,7 @@ validateur natif. Spécification : `specs/001-dsn-mensuelle/`. Dépôt : `docs/d
 - [ADR-0005](../../docs/adr/ADR-0005-architecture.md) : génération et validateur natif dans le monolithe.
 - [ADR-0007](../../docs/adr/ADR-0007-referentiel-bitemporel.md) : un bulletin non émissible interdit un envoi réel.
 - [ADR-0010](../../docs/adr/ADR-0010-dsn-catalogue-et-correspondance.md) : catalogue embarqué, table de correspondance sourcée, essai et réel.
+- [ADR-0024](../../docs/adr/ADR-0024-dsn-protection-sociale-complementaire.md) : protection sociale complémentaire et forfait social.
 
 ## Interface
 ```rust
@@ -59,6 +60,12 @@ let rapport = valider(&norme, &octets);             // anomalies + contrôles no
 - Échec fermé testé : bulletin d'un autre mois, ligne inconnue, convention différente, effectifs
   ou établissements mêlés, même paie deux fois, taux AT différents, sceau invalide, NIR mal formé,
   arrêt (05), heures supplémentaires (06), fin de contrat (09), réel demandé sans ses conditions.
+- Protection sociale complémentaire (ADR-0024) : adhésions `S21.G00.15` (entrée `adhesions`, une
+  par nature de contrat), affiliations `S21.G00.70` (entrée `affiliations` du salarié), base `31`
+  nulle, composants et cotisation `059` au total du salarié, réconciliée avec le bulletin ; forfait
+  social : base `05`, code `071`, CTP `479`, `taux_exige`. Attendus indépendants :
+  `regle_dsn_protection_sociale_complementaire_et_forfait_social` ; échec fermé :
+  `dsn_protection_sociale_donnee_manquante_refusee`, `regle_dsn_forfait_social_taux_du_code_exige`.
 - Validation linéaire : index des blocs construit une fois (fichier de 35 Mo, 4 000 salariés :
   6 s en build optimisé, contre plus de 6 min pour 1 000 salariés avant l'index).
 
@@ -74,10 +81,11 @@ let rapport = valider(&norme, &octets);             // anomalies + contrôles no
   régularisations, DSN « néant », DSN événementielles.
 - Non déclarés, faute d'être calculés par le moteur : formation professionnelle, taxe
   d'apprentissage. Préalable à tout envoi réel.
-- Calculés par le moteur mais non déclarés (nature de ligne `non_declaree` de la table :
-  avertissement, essai seulement, réel refusé) : prévoyance, frais de santé (blocs S21.G00.15,
-  70, 78 base 31, 81) et forfait social (code du bordereau). Test
-  `dsn_protection_sociale_non_declaree_essai_seulement`.
+- Complémentaire : aucun versement à l'organisme (`S21.G00.20`, `55`, facultatifs) ; un contrat
+  par nature et par établissement ; types de composants `11`, `24`, `20` déduits des libellés
+  (`infere`, question « DSN : types de composants de base des cotisations de prévoyance et de
+  santé ») ; ni ayants droit, ni dates d'affiliation, ni cotisations d'établissement (`S21.G00.82`).
+  La nature de ligne `non_declaree` reste disponible (avertissement, essai seulement).
 - Entrées libres, non recoupées avec la paie scellée : heures rémunérées (`S21.G00.53.002`),
   quotités du contrat, ancienneté (`S21.G00.86`).
 - Contrôles non évalués : tables de référence externes (CRE, communes, PCS-ESE, IDCC, organismes),

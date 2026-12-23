@@ -917,14 +917,13 @@ impl Generation<'_> {
                 }
                 (true, Some(a)) => a,
             };
-            let mut rangs = self
+            // Au plus une adhésion par nature : vérifié par `construire` avant les salariés.
+            let Some(i) = self
                 .entree
                 .adhesions
                 .iter()
-                .enumerate()
-                .filter(|(_, a)| a.contrat == e.contrat)
-                .map(|(i, _)| i);
-            let (Some(i), None) = (rangs.next(), rangs.next()) else {
+                .position(|a| a.contrat == e.contrat)
+            else {
                 return Err(refus(format!(
                     "cotisation {quoi} sans adhésion unique de l'établissement au contrat"
                 )));
